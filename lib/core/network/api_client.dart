@@ -47,21 +47,57 @@ class ApiClient {
   Future<dynamic> get(String path, {Map<String, Object?>? query, bool authenticated = false}) =>
       _request('GET', path, query: query, authenticated: authenticated);
 
-  Future<dynamic> post(String path, {Object? body, bool authenticated = false}) =>
-      _request('POST', path, body: body, authenticated: authenticated);
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    Map<String, Object?>? query,
+    bool authenticated = false,
+    bool replayOnUnauthorized = true,
+  }) => _request(
+    'POST',
+    path,
+    body: body,
+    query: query,
+    authenticated: authenticated,
+    replayOnUnauthorized: replayOnUnauthorized,
+  );
+
+  Future<dynamic> put(
+    String path, {
+    Object? body,
+    bool authenticated = false,
+    bool replayOnUnauthorized = false,
+  }) => _request(
+    'PUT',
+    path,
+    body: body,
+    authenticated: authenticated,
+    replayOnUnauthorized: replayOnUnauthorized,
+  );
 
   Future<dynamic> patch(String path, {Object? body, bool authenticated = false}) =>
       _request('PATCH', path, body: body, authenticated: authenticated);
 
   /// DELETE may carry a JSON body (IAM `DELETE /api/accounts/me/mfa/totp` requires one).
-  Future<dynamic> delete(String path, {Object? body, bool authenticated = false}) =>
-      _request('DELETE', path, body: body, authenticated: authenticated);
+  Future<dynamic> delete(
+    String path, {
+    Object? body,
+    bool authenticated = false,
+    bool replayOnUnauthorized = true,
+  }) => _request(
+    'DELETE',
+    path,
+    body: body,
+    authenticated: authenticated,
+    replayOnUnauthorized: replayOnUnauthorized,
+  );
 
   /// Only a bearer challenge means the session itself failed. IAM also answers 401 for business
   /// outcomes (`CURRENT_PASSWORD_INVALID`, `MFA_INVALID_CODE`, `MFA_REAUTHENTICATION_REQUIRED`…);
   /// refreshing and replaying those would sign the user out and could replay a one-time code.
   static bool _isSessionRejection(AppFailure failure) =>
-      failure.statusCode == 401 && (failure.code == null || failure.code == 'UNAUTHORIZED');
+      failure.statusCode == 401 &&
+      (failure.code == null || failure.code == 'UNAUTHORIZED' || failure.code == 'UNAUTHENTICATED');
 
   Future<dynamic> _request(
     String method,
@@ -69,6 +105,7 @@ class ApiClient {
     Object? body,
     Map<String, Object?>? query,
     required bool authenticated,
+    bool replayOnUnauthorized = true,
   }) async {
     if (!authenticated) return _send(method, path, body, query, null);
 
@@ -88,6 +125,7 @@ class ApiClient {
         await tokens.onAuthenticationLost();
         rethrow;
       }
+      if (!replayOnUnauthorized) rethrow;
       try {
         return await _send(method, path, body, query, rotated);
       } on AppFailure catch (retryFailure) {

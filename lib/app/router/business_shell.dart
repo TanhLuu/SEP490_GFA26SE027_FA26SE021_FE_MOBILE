@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/auth/access_context.dart';
 import '../../core/widgets/brand_mark.dart';
-import '../../core/widgets/inline_alert.dart';
+import '../../features/company/presentation/company_routes.dart';
+import '../../features/membership/presentation/membership_routes.dart';
+import '../../features/payment/presentation/payment_routes.dart';
 import '../../features/account/presentation/account_route_paths.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../theme/app_colors.dart';
@@ -30,6 +32,9 @@ class BusinessShell extends StatelessWidget {
 
   static const _destinations = [
     (path: BusinessRoutePaths.home, label: 'Trang chủ', icon: Icons.home_outlined),
+    (path: companyPath, label: 'Công ty', icon: Icons.business_outlined),
+    (path: membershipsPath, label: 'Hội viên', icon: Icons.groups_outlined),
+    (path: paymentsPath, label: 'Thanh toán', icon: Icons.payments_outlined),
     (path: BusinessRoutePaths.account, label: 'Tài khoản', icon: Icons.person_outline),
   ];
 
@@ -42,7 +47,9 @@ class BusinessShell extends StatelessWidget {
           (bloc.state.access! as ResolvedAccess).role == SystemRole.businessOwner,
     );
     if (!isBusinessOwner) return child;
-    final index = _destinations.indexWhere((d) => d.path == location);
+    final index = _destinations.indexWhere(
+      (d) => d.path == location || location.startsWith('${d.path}/'),
+    );
     return Scaffold(
       body: child,
       bottomNavigationBar: NavigationBar(
@@ -94,10 +101,23 @@ class BusinessHomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.s4),
-            const InlineAlert(
-              message:
-                  'Các chức năng dành cho Chủ doanh nghiệp sẽ được bổ sung trong các bản cập nhật '
-                  'tiếp theo.',
+            ListTile(
+              leading: const Icon(Icons.business_outlined),
+              title: const Text('Hồ sơ doanh nghiệp'),
+              subtitle: const Text('Liên hệ, sản phẩm, năng lực và hiển thị'),
+              onTap: () => context.go(companyPath),
+            ),
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: const Text('Hội viên hiệp hội'),
+              subtitle: const Text('Hồ sơ, lời mời, quyền lợi và ưu đãi'),
+              onTap: () => context.go(membershipsPath),
+            ),
+            ListTile(
+              leading: const Icon(Icons.payments_outlined),
+              title: const Text('Thanh toán hội viên'),
+              subtitle: const Text('Khoản phí, giao dịch, biên nhận và hoàn tiền'),
+              onTap: () => context.go(paymentsPath),
             ),
           ],
         ),

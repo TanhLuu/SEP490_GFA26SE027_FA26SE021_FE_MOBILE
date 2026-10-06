@@ -9,6 +9,9 @@ import 'core/network/api_client.dart';
 import 'core/storage/session_storage.dart';
 import 'features/account/data/iam_account_repository.dart';
 import 'features/auth/data/iam_auth_repository.dart';
+import 'features/company/data/company_repository.dart';
+import 'features/membership/data/membership_repository.dart';
+import 'features/payment/data/payment_repository.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +34,9 @@ void main() {
     BizConnectApp(
       authRepository: IamAuthRepository(api),
       accountRepository: IamAccountRepository(api),
+      companyRepository: CompanyRepository(api),
+      membershipRepository: MembershipRepository(api),
+      paymentRepository: PaymentRepository(api, const SecurePaymentAttemptStore()),
       session: IamSessionGateway(api: api, tokens: tokens, access: IamPlatformAccessResolver(api)),
     ),
   );

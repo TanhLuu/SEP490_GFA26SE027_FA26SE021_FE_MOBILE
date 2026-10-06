@@ -6,6 +6,9 @@ import '../core/auth/session_gateway.dart';
 import '../core/widgets/form_screen.dart';
 import '../core/widgets/inline_alert.dart';
 import '../features/account/domain/account_repository.dart';
+import '../features/company/data/company_repository.dart';
+import '../features/membership/data/membership_repository.dart';
+import '../features/payment/data/payment_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import 'router/app_router.dart';
@@ -18,11 +21,17 @@ class BizConnectApp extends StatefulWidget {
     required this.authRepository,
     required this.accountRepository,
     required this.session,
+    this.companyRepository,
+    this.membershipRepository,
+    this.paymentRepository,
   });
 
   final AuthRepository authRepository;
   final AccountRepository accountRepository;
   final SessionGateway session;
+  final CompanyRepository? companyRepository;
+  final MembershipRepository? membershipRepository;
+  final PaymentRepository? paymentRepository;
 
   @override
   State<BizConnectApp> createState() => _BizConnectAppState();
@@ -46,6 +55,12 @@ class _BizConnectAppState extends State<BizConnectApp> {
         RepositoryProvider<AuthRepository>.value(value: widget.authRepository),
         RepositoryProvider<AccountRepository>.value(value: widget.accountRepository),
         RepositoryProvider<SessionGateway>.value(value: widget.session),
+        if (widget.companyRepository != null)
+          RepositoryProvider<CompanyRepository>.value(value: widget.companyRepository!),
+        if (widget.membershipRepository != null)
+          RepositoryProvider<MembershipRepository>.value(value: widget.membershipRepository!),
+        if (widget.paymentRepository != null)
+          RepositoryProvider<PaymentRepository>.value(value: widget.paymentRepository!),
       ],
       child: BlocProvider<AuthBloc>.value(
         value: _authBloc,

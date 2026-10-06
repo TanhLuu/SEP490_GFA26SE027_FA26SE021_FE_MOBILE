@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../../core/widgets/status_message_view.dart';
 import '../../../account/presentation/account_route_paths.dart';
+import '../../../company/presentation/company_routes.dart';
 import '../bloc/auth_bloc.dart';
 
 /// Account self-service stays available whatever the access context (it is account-level).
@@ -80,7 +81,14 @@ class AccessContextUnavailablePage extends StatelessWidget {
               'Vui lòng thử lại sau.',
           if (email != null) 'Đang đăng nhập: $email',
         ].join('\n\n'),
-        actions: const [_AccountButton(), _SignOutButton()],
+        actions: [
+          LoadingButton(
+            label: 'Kiểm tra quyền doanh nghiệp',
+            onPressed: () => context.push(companyAccessPath),
+          ),
+          const _AccountButton(),
+          const _SignOutButton(),
+        ],
       ),
     );
   }
