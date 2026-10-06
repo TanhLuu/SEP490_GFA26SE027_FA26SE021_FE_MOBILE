@@ -1,5 +1,6 @@
 import 'package:bizconnect_mobile/app/app.dart';
 import 'package:bizconnect_mobile/core/auth/access_context.dart';
+import 'package:bizconnect_mobile/core/auth/session_gateway.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/auth/domain/auth_repository.dart';
 import 'package:flutter/material.dart';
@@ -12,14 +13,20 @@ const _password = 'Sample#Pass2026';
 Future<void> _pumpApp(
   WidgetTester tester,
   FakeAuthRepository repository,
-  FakeSessionGateway session,
-) async {
+  FakeSessionGateway session, {
+  bool openLogin = true,
+}) async {
   // A small phone viewport: any layout overflow fails the test.
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(BizConnectApp(authRepository: repository, session: session));
   await tester.pumpAndSettle();
+  // Signed-out start is the Welcome screen; most flows continue from its login action.
+  if (openLogin) {
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    await tester.pumpAndSettle();
+  }
 }
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
@@ -38,6 +45,39 @@ void main() {
   setUp(() {
     repository = FakeAuthRepository();
     session = FakeSessionGateway();
+  });
+
+  testWidgets('starts signed-out visitors on Welcome and opens login from it', (tester) async {
+    await _pumpApp(tester, repository, session, openLogin: false);
+
+    expect(find.text('Kết nối doanh nghiệp.\nMở rộng cơ hội.'), findsOneWidget);
+    expect(_field('Email *'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    await tester.pumpAndSettle();
+
+    expect(_field('Email *'), findsOneWidget);
+    expect(_field('Mật khẩu *'), findsOneWidget);
+  });
+
+  testWidgets('opens registration from Welcome', (tester) async {
+    await _pumpApp(tester, repository, session, openLogin: false);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Tạo tài khoản'));
+    await tester.pumpAndSettle();
+
+    expect(_field('Họ và tên *'), findsOneWidget);
+  });
+
+  testWidgets('skips Welcome when a Business Owner session is restored', (tester) async {
+    session.restored = SessionContext(
+      account: testAccount,
+      access: resolvedAccess(SystemRole.businessOwner),
+    );
+    await _pumpApp(tester, repository, session, openLogin: false);
+
+    expect(find.text('Xin chào, ${testAccount.displayName}'), findsOneWidget);
+    expect(find.text('Kết nối doanh nghiệp.\nMở rộng cơ hội.'), findsNothing);
   });
 
   testWidgets('shows field validation without calling IAM', (tester) async {

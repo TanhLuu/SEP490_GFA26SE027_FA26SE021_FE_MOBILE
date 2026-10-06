@@ -13,12 +13,21 @@ void main() {
 
     // Not yet known / signed out / challenged.
     expect(resolveRedirect(const AuthState.unknown(), '/home'), '/');
-    expect(resolveRedirect(const AuthState.unauthenticated(), '/home'), '/login');
+    // Fresh start lands on Welcome; signed-out notices and a left MFA step return to login.
+    expect(resolveRedirect(const AuthState.unauthenticated(), '/'), '/welcome');
+    expect(resolveRedirect(const AuthState.unauthenticated(), '/home'), '/welcome');
+    expect(resolveRedirect(const AuthState.unauthenticated(), '/welcome'), isNull);
     expect(resolveRedirect(const AuthState.unauthenticated(), '/register'), isNull);
+    expect(
+      resolveRedirect(const AuthState.unauthenticated(SignedOutNotice.signedOut), '/home'),
+      '/login',
+    );
+    expect(resolveRedirect(const AuthState.unauthenticated(), '/login/mfa'), '/login');
     expect(resolveRedirect(AuthState.mfaChallenge(testChallenge()), '/home'), '/login/mfa');
 
     // Authenticated: the business area only for a resolved BUSINESS_OWNER.
     final owner = signedIn(resolvedAccess(SystemRole.businessOwner));
+    expect(resolveRedirect(owner, '/welcome'), '/home');
     expect(resolveRedirect(owner, '/login'), '/home');
     expect(resolveRedirect(owner, '/account'), isNull);
     expect(resolveRedirect(owner, '/web-only'), '/home');

@@ -150,7 +150,9 @@ clears storage and signals AuthBloc (`sessionExpired`). No HTTP logging intercep
   mfaChallenge | authenticated`. It is provided at the app root because routing depends on it.
 - Form screens use small feature-local cubits (`flutter_bloc` `Cubit`) for submission state.
 - `lib/app/router/app_router.dart` (GoRouter) redirects: `unknown` → splash; `unauthenticated` →
-  login/registration/verification/password screens only; `mfaChallenge` → MFA screen;
+  Welcome and the login/registration/verification/password screens only (a fresh start lands on
+  `/welcome` from `lib/features/welcome`; a sign-out / expired-session notice or leaving the MFA
+  step goes to `/login`); a restored session never passes through Welcome; `mfaChallenge` → MFA screen;
   `authenticated` → decided by the access context (6.4).
 
 ### 6.4 Business Owner gate and access context

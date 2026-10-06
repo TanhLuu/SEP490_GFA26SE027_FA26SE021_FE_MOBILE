@@ -89,6 +89,7 @@ SEP490_GFA26SE027_FA26SE021_FE_MOBILE/
 │   │
 │   └── features/              ← Business features for BUSINESS_OWNER
 │       ├── auth/              ← Business Owner login, session, profile
+│       ├── welcome/           ← Signed-out welcome screen (single page, no carousel)
 │       ├── account/           ← Personal account settings & security
 │       ├── company/           ← Company profile & business details
 │       ├── membership/        ← Association membership status & dues
