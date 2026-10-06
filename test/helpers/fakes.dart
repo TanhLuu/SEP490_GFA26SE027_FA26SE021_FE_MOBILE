@@ -4,6 +4,8 @@ import 'package:bizconnect_mobile/core/auth/access_context.dart';
 import 'package:bizconnect_mobile/core/auth/auth_models.dart';
 import 'package:bizconnect_mobile/core/auth/session_gateway.dart';
 import 'package:bizconnect_mobile/core/storage/session_storage.dart';
+import 'package:bizconnect_mobile/features/account/domain/account_models.dart';
+import 'package:bizconnect_mobile/features/account/domain/account_repository.dart';
 import 'package:bizconnect_mobile/features/auth/domain/auth_repository.dart';
 
 // Synthetic test data only; never real credentials or tokens.
@@ -82,8 +84,13 @@ class FakeSessionGateway implements SessionGateway {
     return SessionContext(account: testAccount, access: access);
   }
 
+  int discardCalls = 0;
+
   @override
   Future<void> logout({bool allDevices = false}) async => logoutCalls++;
+
+  @override
+  Future<void> discardLocalSession() async => discardCalls++;
 }
 
 class FakeAuthRepository implements AuthRepository {
@@ -122,4 +129,115 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> resetPassword({required String token, required String newPassword}) =>
       throw UnimplementedError();
+}
+
+/// Records self-service calls; behaviour per test via the `on*` hooks.
+class FakeAccountRepository implements AccountRepository {
+  final calls = <String>[];
+  Future<AuthAccount> Function(String displayName, String? phone)? onUpdateProfile;
+  Future<void> Function(String current, String next)? onChangePassword;
+  List<AccountSession> sessionList = [];
+  MfaStatus status = const MfaStatus(
+    enabled: false,
+    factorType: null,
+    verifiedAt: null,
+    recoveryCodesRemaining: 0,
+    requiredByPolicy: false,
+  );
+  Future<void> Function(String password)? onDisable;
+  Future<void> Function(String code)? onReverify;
+
+  @override
+  Future<AuthAccount> updateProfile({required String displayName, String? phone}) {
+    calls.add('updateProfile');
+    return onUpdateProfile!(displayName, phone);
+  }
+
+  @override
+  Future<void> changePassword({required String currentPassword, required String newPassword}) {
+    calls.add('changePassword');
+    return onChangePassword!(currentPassword, newPassword);
+  }
+
+  @override
+  Future<List<AccountSession>> sessions() async {
+    calls.add('sessions');
+    return sessionList;
+  }
+
+  @override
+  Future<void> revokeSession(String sessionId) async {
+    calls.add('revokeSession:$sessionId');
+    sessionList = sessionList.where((s) => s.id != sessionId).toList();
+  }
+
+  @override
+  Future<List<AccountDevice>> devices() async => const [];
+
+  @override
+  Future<void> revokeDevice(String deviceId) async => calls.add('revokeDevice:$deviceId');
+
+  @override
+  Future<MfaStatus> mfaStatus() async {
+    calls.add('mfaStatus');
+    return status;
+  }
+
+  @override
+  Future<TotpSetup> setupTotp({required String currentPassword}) async {
+    calls.add('setupTotp');
+    return const TotpSetup(
+      factorId: 'factor-1',
+      manualKey: 'JBSWY3DPEHPK3PXP',
+      accountName: 'owner@example.com',
+      issuer: 'BizConnect',
+      digits: 6,
+      period: 30,
+    );
+  }
+
+  @override
+  Future<RecoveryCodes> confirmTotp({required String factorId, required String code}) async {
+    calls.add('confirmTotp:$factorId:$code');
+    return const RecoveryCodes(
+      codes: ['AAAA-BBBB-CCCC-DDDD', 'EEEE-FFFF-0000-1111'],
+      requiresReauthentication: true,
+    );
+  }
+
+  @override
+  Future<void> disableTotp({required String currentPassword}) {
+    calls.add('disableTotp');
+    return onDisable!(currentPassword);
+  }
+
+  @override
+  Future<RecoveryCodes> regenerateRecoveryCodes({required String currentPassword}) async {
+    calls.add('regenerate');
+    return const RecoveryCodes(codes: ['1111-2222-3333-4444'], requiresReauthentication: false);
+  }
+
+  @override
+  Future<void> reverifyMfa({required String code}) {
+    calls.add('reverify:$code');
+    return onReverify!(code);
+  }
+}
+
+AccountSession testSession({required String id, bool current = false, String? deviceName}) {
+  final now = DateTime.now();
+  return AccountSession(
+    id: id,
+    deviceName: deviceName,
+    platform: null,
+    browser: null,
+    ipAddress: '203.0.113.7',
+    createdAt: now.subtract(const Duration(hours: 1)),
+    lastSeenAt: now,
+    idleExpiresAt: now.add(const Duration(hours: 1)),
+    absoluteExpiresAt: now.add(const Duration(days: 1)),
+    mfaVerified: false,
+    revokedAt: null,
+    isCurrent: current,
+  );
 }

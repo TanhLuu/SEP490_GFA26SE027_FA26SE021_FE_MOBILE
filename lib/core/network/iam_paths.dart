@@ -15,4 +15,18 @@ abstract final class IamPaths {
   static const mfaRecovery = '$_prefix/auth/mfa/recovery';
   static const myAccount = '$_prefix/accounts/me';
   static const myPermissions = '$_prefix/accounts/me/permissions';
+
+  // Account self-service (IAM MeController / MyMfaController).
+  static const changePassword = '$_prefix/accounts/me/change-password';
+  static const mySessions = '$_prefix/accounts/me/sessions';
+  static const myDevices = '$_prefix/accounts/me/devices';
+  static const myMfa = '$_prefix/accounts/me/mfa';
+  static const myTotpSetup = '$_prefix/accounts/me/mfa/totp/setup';
+  static const myTotpConfirm = '$_prefix/accounts/me/mfa/totp/confirm';
+  static const myTotp = '$_prefix/accounts/me/mfa/totp';
+  static const myRecoveryCodesRegenerate = '$_prefix/accounts/me/mfa/recovery-codes/regenerate';
+  static const myMfaReverify = '$_prefix/accounts/me/mfa/reverify';
+
+  static String mySession(String id) => '$mySessions/$id';
+  static String myDevice(String id) => '$myDevices/$id';
 }

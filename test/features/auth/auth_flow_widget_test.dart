@@ -20,7 +20,13 @@ Future<void> _pumpApp(
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(BizConnectApp(authRepository: repository, session: session));
+  await tester.pumpWidget(
+    BizConnectApp(
+      authRepository: repository,
+      accountRepository: FakeAccountRepository(),
+      session: session,
+    ),
+  );
   await tester.pumpAndSettle();
   // Signed-out start is the Welcome screen; most flows continue from its login action.
   if (openLogin) {
@@ -107,7 +113,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('owner@example.com'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Đăng xuất'));
+    final logout = find.widgetWithText(FilledButton, 'Đăng xuất');
+    await tester.scrollUntilVisible(logout, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(logout);
     await tester.pumpAndSettle();
 
     expect(session.logoutCalls, 1);

@@ -197,3 +197,31 @@ The Gateway origin is a build-time value: `--dart-define=API_GATEWAY_URL=<origin
 `http://10.0.2.2:5000` for the Android emulator against a local Gateway). Without it, or with
 `http` in a release build, the app shows a configuration error. Plain HTTP is permitted only in
 the Android debug manifest.
+
+### 6.8 Account self-service
+
+Account-level: reachable from every authenticated state, including the Web-only and
+access-unavailable screens ("Tài khoản của tôi"). Business navigation is shown only to a resolved
+BUSINESS_OWNER. Code: `lib/features/account/{domain,data,presentation}`.
+
+| Screen | IAM endpoint (via Gateway `/iam`) | Body | Notes |
+|--------|-----------------------------------|------|-------|
+| Hồ sơ cá nhân | `PATCH /api/accounts/me` | `{displayName, phone}` | Returns AccountProfile; phone `null` clears it |
+| Đổi mật khẩu | `POST /api/accounts/me/change-password` | `{currentPassword, newPassword}` | IAM revokes **all** sessions → local session discarded, back to login |
+| Phiên đăng nhập | `GET /api/accounts/me/sessions?page=1&pageSize=100`, `DELETE …/sessions/{id}` | — | IAM also returns ended sessions; only active ones are listed. The current session is ended via "Đăng xuất" |
+| Thiết bị | `GET /api/accounts/me/devices?page=1&pageSize=100`, `DELETE …/devices/{id}` | — | Devices exist only when a client sends a device identifier at login (the app does not yet) |
+| Xác thực hai lớp | `GET /api/accounts/me/mfa` | — | `{enabled, factorType, verifiedAt, recoveryCodesRemaining, requiredByPolicy}` |
+| | `POST …/mfa/totp/setup` | `{currentPassword}` | Manual key shown in memory only (no QR on the same phone) |
+| | `POST …/mfa/totp/confirm` | `{factorId, code}` | Recovery codes shown once; IAM revokes all sessions → sign in again |
+| | `POST …/mfa/recovery-codes/regenerate` | `{currentPassword}` | Needs recent MFA |
+| | `DELETE …/mfa/totp` | `{currentPassword}` | Needs recent MFA; refused when `requiredByPolicy`; revokes all sessions |
+| | `POST …/mfa/reverify` | `{code}` | Answers `MFA_REAUTHENTICATION_REQUIRED` |
+| Đăng xuất / mọi thiết bị | `POST /api/auth/logout`, `/api/auth/logout-all` | — | |
+
+401 handling: only a bearer challenge (`code: UNAUTHORIZED` or none) triggers refresh/sign-out.
+IAM also answers 401 for business outcomes (`CURRENT_PASSWORD_INVALID`, `MFA_INVALID_CODE`,
+`MFA_REAUTHENTICATION_REQUIRED`…); those are shown as form errors and never replayed. All MFA
+endpoints share IAM's MFA rate limit (5 requests/minute per IP), so status is fetched once per visit.
+
+Not implemented (available in IAM, deferred): replacing the authenticator (`…/mfa/totp/reset`,
+`…/reset/confirm`).

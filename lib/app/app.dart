@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/auth/session_gateway.dart';
 import '../core/widgets/form_screen.dart';
 import '../core/widgets/inline_alert.dart';
+import '../features/account/domain/account_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import 'router/app_router.dart';
@@ -12,9 +13,15 @@ import 'theme/app_theme.dart';
 
 /// Root widget. Dependencies are injected so tests can substitute fakes for IAM.
 class BizConnectApp extends StatefulWidget {
-  const BizConnectApp({super.key, required this.authRepository, required this.session});
+  const BizConnectApp({
+    super.key,
+    required this.authRepository,
+    required this.accountRepository,
+    required this.session,
+  });
 
   final AuthRepository authRepository;
+  final AccountRepository accountRepository;
   final SessionGateway session;
 
   @override
@@ -37,6 +44,7 @@ class _BizConnectAppState extends State<BizConnectApp> {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<AuthRepository>.value(value: widget.authRepository),
+        RepositoryProvider<AccountRepository>.value(value: widget.accountRepository),
         RepositoryProvider<SessionGateway>.value(value: widget.session),
       ],
       child: BlocProvider<AuthBloc>.value(

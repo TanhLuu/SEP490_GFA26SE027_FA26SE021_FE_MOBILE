@@ -4,7 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/access_context.dart';
+import '../../features/account/presentation/account_route_paths.dart';
 import '../../features/account/presentation/pages/account_page.dart';
+import '../../features/account/presentation/pages/change_password_page.dart';
+import '../../features/account/presentation/pages/devices_page.dart';
+import '../../features/account/presentation/pages/edit_profile_page.dart';
+import '../../features/account/presentation/pages/sessions_page.dart';
+import '../../features/account/presentation/pages/two_factor_page.dart';
 import '../../features/auth/presentation/auth_route_paths.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/pages/access_state_pages.dart';
@@ -44,6 +50,8 @@ String? resolveRedirect(AuthState state, String location) {
     case AuthStatus.mfaChallenge:
       return location == AuthRoutePaths.mfa ? null : AuthRoutePaths.mfa;
     case AuthStatus.authenticated:
+      // Account self-service is account-level: reachable whatever the access context.
+      if (AccountRoutePaths.contains(location)) return null;
       final allowed = _authenticatedLocations(state.access);
       return allowed.contains(location) ? null : allowed.first;
   }
@@ -76,6 +84,11 @@ GoRouter createAppRouter(AuthBloc authBloc) {
         path: AuthRoutePaths.accessUnavailable,
         builder: (_, _) => const AccessContextUnavailablePage(),
       ),
+      GoRoute(path: AccountRoutePaths.profile, builder: (_, _) => const EditProfilePage()),
+      GoRoute(path: AccountRoutePaths.password, builder: (_, _) => const ChangePasswordPage()),
+      GoRoute(path: AccountRoutePaths.sessions, builder: (_, _) => const SessionsPage()),
+      GoRoute(path: AccountRoutePaths.devices, builder: (_, _) => const DevicesPage()),
+      GoRoute(path: AccountRoutePaths.twoFactor, builder: (_, _) => const TwoFactorPage()),
       ShellRoute(
         builder: (_, state, child) => BusinessShell(location: state.matchedLocation, child: child),
         routes: [

@@ -33,3 +33,14 @@ final class AuthLogoutRequested extends AuthEvent {
 final class AuthSessionExpired extends AuthEvent {
   const AuthSessionExpired();
 }
+
+/// The signed-in account's profile changed (IAM returned the updated AccountProfile).
+final class AuthAccountUpdated extends AuthEvent {
+  const AuthAccountUpdated(this.account);
+  final AuthAccount account;
+}
+
+/// IAM revoked every session after a security change (password, TOTP); end the local session.
+final class AuthSecurityChangeSignedOut extends AuthEvent {
+  const AuthSecurityChangeSignedOut();
+}

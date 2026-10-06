@@ -50,6 +50,19 @@ class ApiClient {
   Future<dynamic> post(String path, {Object? body, bool authenticated = false}) =>
       _request('POST', path, body: body, authenticated: authenticated);
 
+  Future<dynamic> patch(String path, {Object? body, bool authenticated = false}) =>
+      _request('PATCH', path, body: body, authenticated: authenticated);
+
+  /// DELETE may carry a JSON body (IAM `DELETE /api/accounts/me/mfa/totp` requires one).
+  Future<dynamic> delete(String path, {Object? body, bool authenticated = false}) =>
+      _request('DELETE', path, body: body, authenticated: authenticated);
+
+  /// Only a bearer challenge means the session itself failed. IAM also answers 401 for business
+  /// outcomes (`CURRENT_PASSWORD_INVALID`, `MFA_INVALID_CODE`, `MFA_REAUTHENTICATION_REQUIRED`…);
+  /// refreshing and replaying those would sign the user out and could replay a one-time code.
+  static bool _isSessionRejection(AppFailure failure) =>
+      failure.statusCode == 401 && (failure.code == null || failure.code == 'UNAUTHORIZED');
+
   Future<dynamic> _request(
     String method,
     String path, {
@@ -68,7 +81,7 @@ class ApiClient {
     try {
       return await _send(method, path, body, query, token);
     } on AppFailure catch (failure) {
-      if (failure.statusCode != 401) rethrow;
+      if (!_isSessionRejection(failure)) rethrow;
       // Retry exactly once with a rotated token; never loop on repeated 401 or on 403.
       final rotated = await tokens.refreshAccessToken();
       if (rotated == null) {
@@ -78,7 +91,7 @@ class ApiClient {
       try {
         return await _send(method, path, body, query, rotated);
       } on AppFailure catch (retryFailure) {
-        if (retryFailure.statusCode == 401) await tokens.onAuthenticationLost();
+        if (_isSessionRejection(retryFailure)) await tokens.onAuthenticationLost();
         rethrow;
       }
     }

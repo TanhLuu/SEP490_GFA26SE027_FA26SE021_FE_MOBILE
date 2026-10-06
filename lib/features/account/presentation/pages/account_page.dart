@@ -1,22 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../account_route_paths.dart';
 import '../widgets/account_summary_card.dart';
+import '../widgets/settings_widgets.dart';
 
-String? _formatDate(DateTime? value) {
-  if (value == null) return null;
-  final local = value.toLocal();
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(local.day)}/${two(local.month)}/${local.year} ${two(local.hour)}:${two(local.minute)}';
-}
-
-/// Personal account details and sign-out. Neutral self-service: not a business dashboard. Profile
-/// editing, password and session management arrive with the Account self-service phase.
+/// Account self-service hub. Account-level only: works for every authenticated user, including
+/// accounts whose application context is unresolved or Web-only.
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
 
@@ -39,33 +33,57 @@ class _AccountPageState extends State<AccountPage> {
     if (account == null) return const Scaffold();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tài khoản của tôi')),
+      appBar: AppBar(
+        title: const Text('Tài khoản của tôi'),
+        // Reached by push from the Web-only / access-unavailable screens: offer the way back.
+        leading: context.canPop() ? BackButton(onPressed: () => context.pop()) : null,
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             AccountSummaryCard(account: account),
             const SizedBox(height: AppSpacing.s6),
-            const _SectionLabel('Thông tin cá nhân'),
-            const SizedBox(height: AppSpacing.s2),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
-                child: Column(
-                  children: [
-                    _DetailRow(label: 'Số điện thoại', value: account.phone),
-                    const Divider(),
-                    _DetailRow(
-                      label: 'Xác thực email',
-                      value: _formatDate(account.emailVerifiedAt),
-                    ),
-                  ],
+            const SettingsSectionLabel('Tài khoản'),
+            SettingsGroup(
+              children: [
+                SettingsTile(
+                  icon: Icons.person_outline,
+                  title: 'Hồ sơ cá nhân',
+                  subtitle: 'Họ và tên, số điện thoại',
+                  onTap: () => context.push(AccountRoutePaths.profile),
                 ),
-              ),
+              ],
             ),
             const SizedBox(height: AppSpacing.s6),
-            const _SectionLabel('Phiên đăng nhập'),
-            const SizedBox(height: AppSpacing.s2),
+            const SettingsSectionLabel('Bảo mật'),
+            SettingsGroup(
+              children: [
+                SettingsTile(
+                  icon: Icons.lock_outline,
+                  title: 'Đổi mật khẩu',
+                  onTap: () => context.push(AccountRoutePaths.password),
+                ),
+                SettingsTile(
+                  icon: Icons.verified_user_outlined,
+                  title: 'Xác thực hai lớp',
+                  subtitle: 'Ứng dụng xác thực và mã khôi phục',
+                  onTap: () => context.push(AccountRoutePaths.twoFactor),
+                ),
+                SettingsTile(
+                  icon: Icons.devices_outlined,
+                  title: 'Phiên đăng nhập',
+                  subtitle: 'Các phiên đang hoạt động',
+                  onTap: () => context.push(AccountRoutePaths.sessions),
+                ),
+                SettingsTile(
+                  icon: Icons.phone_iphone_outlined,
+                  title: 'Thiết bị',
+                  onTap: () => context.push(AccountRoutePaths.devices),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s8),
             LoadingButton(label: 'Đăng xuất', loading: _signingOut, onPressed: () => _logout()),
             const SizedBox(height: AppSpacing.s3),
             LoadingButton(
@@ -74,48 +92,6 @@ class _AccountPageState extends State<AccountPage> {
               onPressed: _signingOut ? null : () => _logout(allDevices: true),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-
-  final String label;
-  final String? value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppTypography.caption),
-          const SizedBox(height: AppSpacing.s1),
-          Text(value ?? 'Chưa cập nhật', style: AppTypography.bodyLarge),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        text,
-        style: AppTypography.caption.copyWith(
-          fontWeight: FontWeight.w600,
-          color: AppColors.textSecondary,
         ),
       ),
     );

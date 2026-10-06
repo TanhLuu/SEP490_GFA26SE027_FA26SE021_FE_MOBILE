@@ -106,6 +106,8 @@ class _LoginViewState extends State<_LoginView> {
     final notice = switch (auth.notice) {
       SignedOutNotice.sessionExpired => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
       SignedOutNotice.signedOut => 'Bạn đã đăng xuất.',
+      SignedOutNotice.securityChanged =>
+        'Thông tin bảo mật đã thay đổi và mọi phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.',
       null => _noticeMessages[widget.notice],
     };
     return notice == null ? null : InlineAlert(message: notice);

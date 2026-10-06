@@ -23,6 +23,10 @@ abstract interface class SessionGateway {
   Future<SessionContext> establish(TokenPair pair);
 
   Future<void> logout({bool allDevices = false});
+
+  /// Drops local tokens without calling IAM: used after IAM already revoked every session of the
+  /// account (password change, TOTP enabled or disabled).
+  Future<void> discardLocalSession();
 }
 
 /// IAM-backed implementation (`/api/auth/refresh|logout`, `/api/accounts/me`) plus the injected
@@ -71,6 +75,9 @@ class IamSessionGateway implements SessionGateway {
     final account = AuthAccount.fromJson(await _api.get(IamPaths.myAccount, authenticated: true));
     return SessionContext(account: account, access: await _access.resolve());
   }
+
+  @override
+  Future<void> discardLocalSession() => _tokens.clear();
 
   @override
   Future<void> logout({bool allDevices = false}) async {

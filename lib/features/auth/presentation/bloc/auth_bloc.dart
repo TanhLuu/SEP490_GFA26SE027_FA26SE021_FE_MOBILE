@@ -19,6 +19,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthMfaChallengeCancelled>((_, emit) => emit(const AuthState.unauthenticated()));
     on<AuthLogoutRequested>(_onLogoutRequested);
     on<AuthSessionExpired>(_onSessionExpired);
+    on<AuthAccountUpdated>((event, emit) {
+      if (state.status == AuthStatus.authenticated) emit(state.withAccount(event.account));
+    });
+    on<AuthSecurityChangeSignedOut>(_onSecurityChangeSignedOut);
     _lostSubscription = _session.authenticationLost.listen((_) => add(const AuthSessionExpired()));
   }
 
@@ -41,6 +45,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onLogoutRequested(AuthLogoutRequested event, Emitter<AuthState> emit) async {
     await _session.logout(allDevices: event.allDevices);
     emit(const AuthState.unauthenticated(SignedOutNotice.signedOut));
+  }
+
+  Future<void> _onSecurityChangeSignedOut(
+    AuthSecurityChangeSignedOut event,
+    Emitter<AuthState> emit,
+  ) async {
+    await _session.discardLocalSession();
+    emit(const AuthState.unauthenticated(SignedOutNotice.securityChanged));
   }
 
   void _onSessionExpired(AuthSessionExpired event, Emitter<AuthState> emit) {

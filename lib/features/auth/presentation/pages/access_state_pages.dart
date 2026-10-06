@@ -1,9 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/loading_button.dart';
 import '../../../../core/widgets/status_message_view.dart';
+import '../../../account/presentation/account_route_paths.dart';
 import '../bloc/auth_bloc.dart';
+
+/// Account self-service stays available whatever the access context (it is account-level).
+class _AccountButton extends StatelessWidget {
+  const _AccountButton();
+
+  @override
+  Widget build(BuildContext context) => LoadingButton(
+    label: 'Tài khoản của tôi',
+    onPressed: () => context.push(AccountRoutePaths.account),
+  );
+}
 
 /// Signs out once; shared by the two access-state screens.
 class _SignOutButton extends StatefulWidget {
@@ -44,7 +57,7 @@ class WebOnlyAccessPage extends StatelessWidget {
         message:
             'Ứng dụng di động BizConnect dành cho Chủ doanh nghiệp. Tài khoản của bạn được hỗ trợ '
             'đầy đủ trên BizConnect Web.',
-        actions: [_SignOutButton()],
+        actions: [_AccountButton(), _SignOutButton()],
       ),
     );
   }
@@ -67,7 +80,7 @@ class AccessContextUnavailablePage extends StatelessWidget {
               'Vui lòng thử lại sau.',
           if (email != null) 'Đang đăng nhập: $email',
         ].join('\n\n'),
-        actions: const [_SignOutButton()],
+        actions: const [_AccountButton(), _SignOutButton()],
       ),
     );
   }

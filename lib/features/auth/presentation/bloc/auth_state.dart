@@ -3,7 +3,7 @@ part of 'auth_bloc.dart';
 enum AuthStatus { unknown, unauthenticated, mfaChallenge, authenticated }
 
 /// Why the user is signed out; drives an informational notice on the login screen.
-enum SignedOutNotice { signedOut, sessionExpired }
+enum SignedOutNotice { signedOut, sessionExpired, securityChanged }
 
 final class AuthState {
   const AuthState._(this.status, {this.account, this.access, this.challenge, this.notice});
@@ -26,4 +26,8 @@ final class AuthState {
   final AccessContext? access;
   final MfaChallenge? challenge;
   final SignedOutNotice? notice;
+
+  /// Same authenticated state with a refreshed profile.
+  AuthState withAccount(AuthAccount updated) =>
+      AuthState._(status, account: updated, access: access, challenge: challenge, notice: notice);
 }

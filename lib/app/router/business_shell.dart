@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth/access_context.dart';
 import '../../core/widgets/brand_mark.dart';
 import '../../core/widgets/inline_alert.dart';
 import '../../features/account/presentation/account_route_paths.dart';
@@ -34,6 +35,13 @@ class BusinessShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // `/account` is also opened by Web-only / unresolved accounts: they get no business navigation.
+    final isBusinessOwner = context.select(
+      (AuthBloc bloc) =>
+          bloc.state.access is ResolvedAccess &&
+          (bloc.state.access! as ResolvedAccess).role == SystemRole.businessOwner,
+    );
+    if (!isBusinessOwner) return child;
     final index = _destinations.indexWhere((d) => d.path == location);
     return Scaffold(
       body: child,

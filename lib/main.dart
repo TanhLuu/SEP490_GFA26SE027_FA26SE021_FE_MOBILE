@@ -7,6 +7,7 @@ import 'core/auth/session_gateway.dart';
 import 'core/auth/session_token_manager.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/session_storage.dart';
+import 'features/account/data/iam_account_repository.dart';
 import 'features/auth/data/iam_auth_repository.dart';
 
 void main() {
@@ -29,6 +30,7 @@ void main() {
   runApp(
     BizConnectApp(
       authRepository: IamAuthRepository(api),
+      accountRepository: IamAccountRepository(api),
       session: IamSessionGateway(api: api, tokens: tokens, access: IamPlatformAccessResolver(api)),
     ),
   );
