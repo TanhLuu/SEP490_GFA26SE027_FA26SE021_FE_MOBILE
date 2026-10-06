@@ -1,4 +1,5 @@
 import 'package:bizconnect_mobile/app/app.dart';
+import 'package:bizconnect_mobile/core/auth/access_context.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/auth/domain/auth_repository.dart';
 import 'package:flutter/material.dart';
@@ -50,15 +51,20 @@ void main() {
     expect(repository.loginCalls, isEmpty);
   });
 
-  testWidgets('signs in to the account home and signs out back to login', (tester) async {
+  testWidgets('signs a resolved BUSINESS_OWNER into the business home and out again', (
+    tester,
+  ) async {
+    session.access = resolvedAccess(SystemRole.businessOwner);
     repository.onLogin = (_, _) async => LoginSucceeded(testTokenPair());
     await _pumpApp(tester, repository, session);
 
     await _submitLogin(tester);
 
     expect(repository.loginCalls, ['owner@example.com']);
-    expect(session.established, hasLength(1));
-    expect(find.text('Tài khoản của tôi'), findsOneWidget);
+    expect(find.text('Xin chào, ${testAccount.displayName}'), findsOneWidget);
+
+    await tester.tap(find.text('Tài khoản'));
+    await tester.pumpAndSettle();
     expect(find.text('owner@example.com'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Đăng xuất'));
@@ -66,6 +72,32 @@ void main() {
 
     expect(session.logoutCalls, 1);
     expect(find.text('Bạn đã đăng xuất.'), findsOneWidget);
+  });
+
+  for (final role in [SystemRole.superAdmin, SystemRole.associationAdmin]) {
+    testWidgets('shows the Web-only notice for a resolved ${role.code}', (tester) async {
+      session.access = resolvedAccess(role);
+      repository.onLogin = (_, _) async => LoginSucceeded(testTokenPair());
+      await _pumpApp(tester, repository, session);
+
+      await _submitLogin(tester);
+
+      expect(find.text('Loại tài khoản này dùng trên BizConnect Web'), findsOneWidget);
+      expect(find.text('Trang chủ'), findsNothing);
+    });
+  }
+
+  testWidgets('shows the neutral access-unavailable state for an unresolved context', (
+    tester,
+  ) async {
+    repository.onLogin = (_, _) async => LoginSucceeded(testTokenPair());
+    await _pumpApp(tester, repository, session);
+
+    await _submitLogin(tester);
+
+    expect(find.text('Ngữ cảnh truy cập ứng dụng chưa khả dụng'), findsOneWidget);
+    expect(find.text('Loại tài khoản này dùng trên BizConnect Web'), findsNothing);
+    expect(find.text('Trang chủ'), findsNothing);
   });
 
   testWidgets('presents an IAM credential error and clears the password', (tester) async {
@@ -84,7 +116,8 @@ void main() {
     expect(session.established, isEmpty);
   });
 
-  testWidgets('completes the MFA challenge before reaching the account home', (tester) async {
+  testWidgets('completes the MFA challenge before entering the business home', (tester) async {
+    session.access = resolvedAccess(SystemRole.businessOwner);
     repository.onLogin = (_, _) async => LoginNeedsMfa(testChallenge());
     repository.onVerifyMfaCode = (code) async => testTokenPair(access: 'mfa-$code');
     await _pumpApp(tester, repository, session);
@@ -98,17 +131,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(session.established.single.accessToken, 'mfa-123456');
-    expect(find.text('Tài khoản của tôi'), findsOneWidget);
+    expect(find.text('Xin chào, ${testAccount.displayName}'), findsOneWidget);
   });
 
-  testWidgets('keeps admin accounts out of the Business Owner app', (tester) async {
+  testWidgets('asks for MFA enrollment on Web without assuming a role', (tester) async {
     repository.onLogin = (_, _) async => const LoginNeedsMfaEnrollment();
     await _pumpApp(tester, repository, session);
 
-    await _submitLogin(tester, email: 'admin@example.com');
+    await _submitLogin(tester, email: 'someone@example.com');
 
-    expect(find.textContaining('chỉ dành cho Chủ doanh nghiệp'), findsOneWidget);
-    expect(find.text('Đăng nhập'), findsWidgets);
+    expect(find.textContaining('thiết lập xác thực hai lớp trên BizConnect Web'), findsOneWidget);
+    expect(find.text('Loại tài khoản này dùng trên BizConnect Web'), findsNothing);
     expect(session.established, isEmpty);
   });
 }

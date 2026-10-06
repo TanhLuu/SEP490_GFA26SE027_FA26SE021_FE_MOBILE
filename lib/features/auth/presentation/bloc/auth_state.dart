@@ -6,7 +6,7 @@ enum AuthStatus { unknown, unauthenticated, mfaChallenge, authenticated }
 enum SignedOutNotice { signedOut, sessionExpired }
 
 final class AuthState {
-  const AuthState._(this.status, {this.account, this.challenge, this.notice});
+  const AuthState._(this.status, {this.account, this.access, this.challenge, this.notice});
 
   const AuthState.unknown() : this._(AuthStatus.unknown);
 
@@ -16,11 +16,14 @@ final class AuthState {
   const AuthState.mfaChallenge(MfaChallenge challenge)
     : this._(AuthStatus.mfaChallenge, challenge: challenge);
 
-  const AuthState.authenticated(AuthAccount account)
-    : this._(AuthStatus.authenticated, account: account);
+  AuthState.authenticated(SessionContext session)
+    : this._(AuthStatus.authenticated, account: session.account, access: session.access);
 
   final AuthStatus status;
   final AuthAccount? account;
+
+  /// IAM-resolved application context; null unless authenticated.
+  final AccessContext? access;
   final MfaChallenge? challenge;
   final SignedOutNotice? notice;
 }

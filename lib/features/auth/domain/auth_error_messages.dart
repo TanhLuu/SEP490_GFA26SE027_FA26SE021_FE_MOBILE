@@ -31,10 +31,11 @@ const _codeMessages = <String, String>{
   'VALIDATION_ERROR': 'Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.',
 };
 
-/// Shown when an admin account tries to use the Business Owner app (docs/AUTH-FLOW.md §4).
-const webOnlyAccountMessage =
-    'Ứng dụng di động chỉ dành cho Chủ doanh nghiệp (Business Owner). '
-    'Vui lòng sử dụng cổng thông tin Web để truy cập quyền quản trị.';
+/// Shown when IAM requires MFA enrollment at login. Mobile does not enroll factors; this states the
+/// required action without inferring the account's role.
+const mfaEnrollmentOnWebMessage =
+    'Tài khoản của bạn cần thiết lập xác thực hai lớp trên BizConnect Web trước khi đăng nhập '
+    'ứng dụng di động.';
 
 const terminalChallengeCodes = {'MFA_CHALLENGE_INVALID', 'MFA_CHALLENGE_ALREADY_COMPLETED'};
 

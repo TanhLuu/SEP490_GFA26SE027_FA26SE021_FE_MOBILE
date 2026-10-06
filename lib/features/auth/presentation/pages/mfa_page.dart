@@ -70,8 +70,8 @@ class _MfaViewState extends State<_MfaView> {
 
   void _onSubmission(BuildContext context, SubmissionState<SignInOutcome> state) {
     if (state.status == SubmissionStatus.failure) _code.clear();
-    if (state.result case SignedIn(:final account)) {
-      context.read<AuthBloc>().add(AuthSessionEstablished(account));
+    if (state.result case SignedIn(:final session)) {
+      context.read<AuthBloc>().add(AuthSessionEstablished(session));
     }
   }
 
@@ -102,10 +102,7 @@ class _MfaViewState extends State<_MfaView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (state.result is WebOnlyAccount) ...[
-                    const InlineAlert(tone: AlertTone.warning, message: webOnlyAccountMessage),
-                    const SizedBox(height: AppSpacing.s4),
-                  ] else if (failure != null) ...[
+                  if (failure != null) ...[
                     InlineAlert(tone: AlertTone.danger, message: authFailureMessage(failure)),
                     const SizedBox(height: AppSpacing.s4),
                   ],

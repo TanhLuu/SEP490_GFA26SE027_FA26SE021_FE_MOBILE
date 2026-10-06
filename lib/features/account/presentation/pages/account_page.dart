@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/auth/auth_models.dart';
-import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 
@@ -24,16 +23,16 @@ String? _formatDate(DateTime? value) {
   return '${two(local.day)}/${two(local.month)}/${local.year} ${two(local.hour)}:${two(local.minute)}';
 }
 
-/// Minimal authenticated landing: proves session + routing and offers sign-out. Business Owner
-/// features (company, events, networking…) arrive in later capabilities.
-class AccountHomePage extends StatefulWidget {
-  const AccountHomePage({super.key});
+/// Personal account details and sign-out. Neutral self-service: not a business dashboard. Profile
+/// editing, password and session management arrive with the Account self-service phase.
+class AccountPage extends StatefulWidget {
+  const AccountPage({super.key});
 
   @override
-  State<AccountHomePage> createState() => _AccountHomePageState();
+  State<AccountPage> createState() => _AccountPageState();
 }
 
-class _AccountHomePageState extends State<AccountHomePage> {
+class _AccountPageState extends State<AccountPage> {
   bool _signingOut = false;
 
   void _logout({bool allDevices = false}) {
@@ -53,12 +52,7 @@ class _AccountHomePageState extends State<AccountHomePage> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
-            Text('Xin chào, ${account.displayName}', style: AppTypography.titleMedium),
-            const SizedBox(height: AppSpacing.s4),
-            const InlineAlert(
-              message:
-                  'Các chức năng dành cho Chủ doanh nghiệp sẽ được bổ sung trong các bản cập nhật tiếp theo.',
-            ),
+            Text(account.displayName, style: AppTypography.titleMedium),
             const SizedBox(height: AppSpacing.s4),
             Card(
               child: Padding(

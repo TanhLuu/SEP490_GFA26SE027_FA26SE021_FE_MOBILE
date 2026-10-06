@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app/app.dart';
 import 'app/config/app_config.dart';
+import 'core/auth/access_context.dart';
 import 'core/auth/session_gateway.dart';
 import 'core/auth/session_token_manager.dart';
 import 'core/network/api_client.dart';
@@ -28,7 +29,7 @@ void main() {
   runApp(
     BizConnectApp(
       authRepository: IamAuthRepository(api),
-      session: IamSessionGateway(api: api, tokens: tokens),
+      session: IamSessionGateway(api: api, tokens: tokens, access: IamPlatformAccessResolver(api)),
     ),
   );
 }

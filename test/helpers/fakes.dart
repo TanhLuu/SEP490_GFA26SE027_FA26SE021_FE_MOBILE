@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bizconnect_mobile/core/auth/access_context.dart';
 import 'package:bizconnect_mobile/core/auth/auth_models.dart';
 import 'package:bizconnect_mobile/core/auth/session_gateway.dart';
 import 'package:bizconnect_mobile/core/storage/session_storage.dart';
@@ -32,6 +33,13 @@ const testAccount = AuthAccount(
   createdAt: null,
 );
 
+/// An authoritative access context, as IAM would report it for [role].
+ResolvedAccess resolvedAccess(SystemRole role) => ResolvedAccess(
+  role: role,
+  scopeType: role.scopeType,
+  scopeId: role == SystemRole.superAdmin ? null : '9a8b7c6d-0000-4000-8000-000000000003',
+);
+
 MfaChallenge testChallenge() => MfaChallenge(
   challengeToken: 'test-challenge',
   expiresAt: DateTime.now().add(const Duration(minutes: 5)),
@@ -53,8 +61,10 @@ class InMemorySessionStorage implements SessionStorage {
 
 class FakeSessionGateway implements SessionGateway {
   final _lost = StreamController<void>.broadcast();
-  SessionOutcome? restored;
-  SessionOutcome establishResult = const SessionReady(testAccount);
+  SessionContext? restored;
+
+  /// Access context reported for established sessions; injected per test (never from production).
+  AccessContext access = const UnresolvedAccess();
   final established = <TokenPair>[];
   int logoutCalls = 0;
 
@@ -64,12 +74,12 @@ class FakeSessionGateway implements SessionGateway {
   Stream<void> get authenticationLost => _lost.stream;
 
   @override
-  Future<SessionOutcome?> restore() async => restored;
+  Future<SessionContext?> restore() async => restored;
 
   @override
-  Future<SessionOutcome> establish(TokenPair pair) async {
+  Future<SessionContext> establish(TokenPair pair) async {
     established.add(pair);
-    return establishResult;
+    return SessionContext(account: testAccount, access: access);
   }
 
   @override

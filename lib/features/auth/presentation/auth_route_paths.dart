@@ -8,6 +8,12 @@ abstract final class AuthRoutePaths {
   static const forgotPassword = '/forgot-password';
   static const resetPassword = '/reset-password';
 
+  /// Authenticated, but the account's role is served on BizConnect Web only.
+  static const webOnly = '/web-only';
+
+  /// Authenticated, but IAM cannot resolve the application context yet.
+  static const accessUnavailable = '/access-unavailable';
+
   /// Reachable without a session.
   static const signedOut = {login, register, verifyEmail, forgotPassword, resetPassword};
 }

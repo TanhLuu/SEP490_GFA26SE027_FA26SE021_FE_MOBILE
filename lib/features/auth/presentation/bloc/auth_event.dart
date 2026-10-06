@@ -11,8 +11,8 @@ final class AuthStarted extends AuthEvent {
 
 /// A login or MFA flow produced a ready mobile session.
 final class AuthSessionEstablished extends AuthEvent {
-  const AuthSessionEstablished(this.account);
-  final AuthAccount account;
+  const AuthSessionEstablished(this.session);
+  final SessionContext session;
 }
 
 final class AuthMfaChallengeStarted extends AuthEvent {

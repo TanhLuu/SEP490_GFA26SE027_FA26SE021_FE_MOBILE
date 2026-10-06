@@ -151,28 +151,42 @@ clears storage and signals AuthBloc (`sessionExpired`). No HTTP logging intercep
 - Form screens use small feature-local cubits (`flutter_bloc` `Cubit`) for submission state.
 - `lib/app/router/app_router.dart` (GoRouter) redirects: `unknown` → splash; `unauthenticated` →
   login/registration/verification/password screens only; `mfaChallenge` → MFA screen;
-  `authenticated` → `/home` (minimal account landing with sign-out).
+  `authenticated` → decided by the access context (6.4).
 
-### 6.4 Business Owner gate
+### 6.4 Business Owner gate and access context
 
-IAM forces SUPER_ADMIN and ASSOCIATION_ADMIN through mandatory TOTP enrollment at login
-(`MFA_ENROLLMENT_REQUIRED`). Mobile does not perform enrollment: it shows the Web-only message from
-§4 and keeps no session. After any successful login, the PLATFORM-scope role check also rejects
-SUPER_ADMIN (the session is revoked immediately).
+Model (`lib/core/auth/access_context.dart`): `SystemRole` = `superAdmin` | `associationAdmin` |
+`businessOwner` (IAM scope types PLATFORM / TENANT / COMPANY) and `AccessContext` =
+`ResolvedAccess(role, scopeType, scopeId?)` | `UnresolvedAccess`. A context is resolved only from
+IAM data; `AccessContextResolver` is the single seam for a future IAM discovery contract.
+
+| Authenticated access context | Destination |
+|------------------------------|-------------|
+| Resolved `BUSINESS_OWNER` | Business shell: `/home` (placeholder home), `/account` (account + sign-out) |
+| Resolved `SUPER_ADMIN` / `ASSOCIATION_ADMIN` | `/web-only`: "this account type is used on BizConnect Web" (informational, sign-out) |
+| Unresolved | `/access-unavailable`: neutral "access context not available yet" (not an authorization error) |
+
+With today's IAM only SUPER_ADMIN resolves (PLATFORM scope); every other account sees the
+access-unavailable state until Backend provides discovery. No role is inferred from email, MFA
+policy or user choice. When login answers `MFA_ENROLLMENT_REQUIRED`, mobile (which does not enroll
+factors) asks the user to set up two-step verification on BizConnect Web and keeps no session.
 
 ### 6.5 Implemented and deferred
 
 Implemented: login, MFA verification (TOTP / recovery code), registration, email verification by
 pasted token + resend, forgot/reset password by pasted token, logout / logout-all, session
-restoration on launch, account landing.
+restoration on launch, Business shell (placeholder home + account), Web-only and
+access-unavailable states.
 
 Deferred: email deep links (Android App Links / iOS Universal Links), profile editing, password
 change, session/device management, self-service MFA management, the optional login `device` member.
 
 ### 6.6 Backend contract gaps
 
-- No current-account role/scope lookup: IAM cannot confirm `BUSINESS_OWNER` without a company ID
-  owned by another service, so a role-less account reaches the landing screen.
+- No access-context self-discovery: Backend lacks a simple authoritative contract returning all
+  current role/scope contexts of the authenticated account. IAM cannot confirm `BUSINESS_OWNER`
+  (or `ASSOCIATION_ADMIN`) without a company / tenant ID owned by another service, so those accounts
+  get the access-unavailable state. To be fixed in Backend; the app uses no heuristics.
 - IAM email delivery is not configured and no mobile link format is defined.
 
 ### 6.7 Configuration

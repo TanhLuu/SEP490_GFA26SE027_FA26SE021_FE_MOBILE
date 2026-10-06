@@ -1,5 +1,5 @@
 /// Route locations owned by the account feature (registered in lib/app/router).
 abstract final class AccountRoutePaths {
-  /// Authenticated landing for Business Owners.
-  static const home = '/home';
+  /// Personal account details and sign-out inside the Business Owner shell.
+  static const account = '/account';
 }

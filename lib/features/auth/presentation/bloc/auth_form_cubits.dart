@@ -10,8 +10,8 @@ sealed class SignInOutcome {
 }
 
 final class SignedIn extends SignInOutcome {
-  const SignedIn(this.account);
-  final AuthAccount account;
+  const SignedIn(this.session);
+  final SessionContext session;
 }
 
 final class MfaRequired extends SignInOutcome {
@@ -19,15 +19,11 @@ final class MfaRequired extends SignInOutcome {
   final MfaChallenge challenge;
 }
 
-/// Admin account (Web-only product surface); no mobile session was kept.
-final class WebOnlyAccount extends SignInOutcome {
-  const WebOnlyAccount();
+/// IAM requires TOTP enrollment first. Mobile does not enroll factors, so the user completes it on
+/// BizConnect Web. No session exists and no role is inferred from this answer.
+final class MfaEnrollmentOnWeb extends SignInOutcome {
+  const MfaEnrollmentOnWeb();
 }
-
-SignInOutcome _fromSession(SessionOutcome outcome) => switch (outcome) {
-  SessionReady(:final account) => SignedIn(account),
-  SessionWebOnly() => const WebOnlyAccount(),
-};
 
 class LoginCubit extends SubmissionCubit<SignInOutcome> {
   LoginCubit({required this._repository, required this._session});
@@ -41,9 +37,9 @@ class LoginCubit extends SubmissionCubit<SignInOutcome> {
       password: password,
     );
     return switch (result) {
-      LoginSucceeded(:final tokens) => _fromSession(await _session.establish(tokens)),
+      LoginSucceeded(:final tokens) => SignedIn(await _session.establish(tokens)),
       LoginNeedsMfa(:final challenge) => MfaRequired(challenge),
-      LoginNeedsMfaEnrollment() => const WebOnlyAccount(),
+      LoginNeedsMfaEnrollment() => const MfaEnrollmentOnWeb(),
     };
   });
 }
@@ -55,7 +51,7 @@ class MfaCubit extends SubmissionCubit<SignInOutcome> {
   final SessionGateway _session;
 
   Future<void> verifyCode(MfaChallenge challenge, String code) => run(
-    () async => _fromSession(
+    () async => SignedIn(
       await _session.establish(
         await _repository.verifyMfaCode(challengeToken: challenge.challengeToken, code: code),
       ),
@@ -63,7 +59,7 @@ class MfaCubit extends SubmissionCubit<SignInOutcome> {
   );
 
   Future<void> verifyRecoveryCode(MfaChallenge challenge, String recoveryCode) => run(
-    () async => _fromSession(
+    () async => SignedIn(
       await _session.establish(
         await _repository.verifyRecoveryCode(
           challengeToken: challenge.challengeToken,

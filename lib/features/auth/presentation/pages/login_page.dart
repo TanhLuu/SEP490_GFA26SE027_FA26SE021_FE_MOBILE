@@ -74,11 +74,11 @@ class _LoginViewState extends State<_LoginView> {
     if (state.status != SubmissionStatus.success || outcome == null) return;
     final authBloc = context.read<AuthBloc>();
     switch (outcome) {
-      case SignedIn(:final account):
-        authBloc.add(AuthSessionEstablished(account));
+      case SignedIn(:final session):
+        authBloc.add(AuthSessionEstablished(session));
       case MfaRequired(:final challenge):
         authBloc.add(AuthMfaChallengeStarted(challenge));
-      case WebOnlyAccount():
+      case MfaEnrollmentOnWeb():
         _password.clear();
     }
   }
@@ -100,8 +100,8 @@ class _LoginViewState extends State<_LoginView> {
             : null,
       );
     }
-    if (state.result is WebOnlyAccount) {
-      return const InlineAlert(tone: AlertTone.warning, message: webOnlyAccountMessage);
+    if (state.result is MfaEnrollmentOnWeb) {
+      return const InlineAlert(tone: AlertTone.warning, message: mfaEnrollmentOnWebMessage);
     }
     final notice = switch (auth.notice) {
       SignedOutNotice.sessionExpired => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',

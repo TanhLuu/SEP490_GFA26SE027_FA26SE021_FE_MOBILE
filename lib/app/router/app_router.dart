@@ -3,21 +3,32 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/account/presentation/account_route_paths.dart';
-import '../../features/account/presentation/pages/account_home_page.dart';
+import '../../core/auth/access_context.dart';
+import '../../features/account/presentation/pages/account_page.dart';
 import '../../features/auth/presentation/auth_route_paths.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/pages/access_state_pages.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/mfa_page.dart';
 import '../../features/auth/presentation/pages/password_recovery_pages.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/verify_email_page.dart';
+import 'business_shell.dart';
 
-/// Pure navigation guard for the three foundational states. Route guards shape UX only; IAM and
-/// backend services enforce authorization on every request.
-String? resolveRedirect(AuthStatus status, String location) {
-  switch (status) {
+/// Where an authenticated account may be, decided only from the IAM-resolved access context.
+/// BUSINESS_OWNER → Business shell; SUPER_ADMIN / ASSOCIATION_ADMIN → Web-only notice;
+/// unresolved (current Backend discovery gap) → neutral access-unavailable screen. Never guessed.
+Set<String> _authenticatedLocations(AccessContext? access) => switch (access) {
+  ResolvedAccess(role: SystemRole.businessOwner) => BusinessRoutePaths.all,
+  ResolvedAccess() => const {AuthRoutePaths.webOnly},
+  UnresolvedAccess() || null => const {AuthRoutePaths.accessUnavailable},
+};
+
+/// Pure navigation policy for every auth state. Route guards shape UX only; IAM and backend
+/// services enforce authorization on every request.
+String? resolveRedirect(AuthState state, String location) {
+  switch (state.status) {
     case AuthStatus.unknown:
       return location == AuthRoutePaths.splash ? null : AuthRoutePaths.splash;
     case AuthStatus.unauthenticated:
@@ -25,7 +36,8 @@ String? resolveRedirect(AuthStatus status, String location) {
     case AuthStatus.mfaChallenge:
       return location == AuthRoutePaths.mfa ? null : AuthRoutePaths.mfa;
     case AuthStatus.authenticated:
-      return location == AccountRoutePaths.home ? null : AccountRoutePaths.home;
+      final allowed = _authenticatedLocations(state.access);
+      return allowed.contains(location) ? null : allowed.first;
   }
 }
 
@@ -33,7 +45,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
   return GoRouter(
     initialLocation: AuthRoutePaths.splash,
     refreshListenable: _StreamListenable(authBloc.stream),
-    redirect: (context, state) => resolveRedirect(authBloc.state.status, state.matchedLocation),
+    redirect: (context, state) => resolveRedirect(authBloc.state, state.matchedLocation),
     routes: [
       GoRoute(path: AuthRoutePaths.splash, builder: (_, _) => const SplashPage()),
       GoRoute(
@@ -50,7 +62,18 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       ),
       GoRoute(path: AuthRoutePaths.forgotPassword, builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(path: AuthRoutePaths.resetPassword, builder: (_, _) => const ResetPasswordPage()),
-      GoRoute(path: AccountRoutePaths.home, builder: (_, _) => const AccountHomePage()),
+      GoRoute(path: AuthRoutePaths.webOnly, builder: (_, _) => const WebOnlyAccessPage()),
+      GoRoute(
+        path: AuthRoutePaths.accessUnavailable,
+        builder: (_, _) => const AccessContextUnavailablePage(),
+      ),
+      ShellRoute(
+        builder: (_, state, child) => BusinessShell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: BusinessRoutePaths.home, builder: (_, _) => const BusinessHomePage()),
+          GoRoute(path: BusinessRoutePaths.account, builder: (_, _) => const AccountPage()),
+        ],
+      ),
     ],
   );
 }

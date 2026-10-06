@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/widgets/inline_alert.dart';
+import '../../features/account/presentation/account_route_paths.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_typography.dart';
+
+/// Routes of the BUSINESS_OWNER application (the only role the mobile app serves).
+abstract final class BusinessRoutePaths {
+  static const home = '/home';
+  static const account = AccountRoutePaths.account;
+
+  static const all = {home, account};
+}
+
+/// Authenticated Business Owner shell: top-level destinations in a bottom navigation bar. Business
+/// destinations (company, events, networking, …) are added here with their features.
+class BusinessShell extends StatelessWidget {
+  const BusinessShell({super.key, required this.location, required this.child});
+
+  final String location;
+  final Widget child;
+
+  static const _destinations = [
+    (path: BusinessRoutePaths.home, label: 'Trang chủ', icon: Icons.home_outlined),
+    (path: BusinessRoutePaths.account, label: 'Tài khoản', icon: Icons.person_outline),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final index = _destinations.indexWhere((d) => d.path == location);
+    return Scaffold(
+      body: child,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index < 0 ? 0 : index,
+        onDestinationSelected: (i) => context.go(_destinations[i].path),
+        destinations: [
+          for (final d in _destinations) NavigationDestination(icon: Icon(d.icon), label: d.label),
+        ],
+      ),
+    );
+  }
+}
+
+/// Business Owner home placeholder. Data-free on purpose: no fake metrics or company names.
+class BusinessHomePage extends StatelessWidget {
+  const BusinessHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = context.select((AuthBloc bloc) => bloc.state.account?.displayName);
+    return Scaffold(
+      appBar: AppBar(title: const Text('BizConnect')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.screen),
+          children: [
+            Text(
+              name == null || name.isEmpty ? 'Xin chào' : 'Xin chào, $name',
+              style: AppTypography.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            const InlineAlert(
+              message:
+                  'Các chức năng dành cho Chủ doanh nghiệp sẽ được bổ sung trong các bản cập nhật '
+                  'tiếp theo.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
