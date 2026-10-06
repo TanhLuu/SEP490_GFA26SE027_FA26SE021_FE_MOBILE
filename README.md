@@ -31,10 +31,18 @@ are hosted exclusively on the Web platform.
 
 ## Current State
 
-**Structure and governance baseline only.**
+**Initialized (Flutter + Dart + BLoC; Android and iOS). Identity & Access phase 1 implemented.**
 
-The Flutter application has **NOT** yet been initialized or implemented from this baseline.
-No Flutter, Dart, or BLoC source exists in this repository at this time.
+Only authentication/account foundations exist; no other business feature is implemented yet.
+See [docs/AUTH-FLOW.md §6](docs/AUTH-FLOW.md) for the IAM integration and configuration.
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+# The API Gateway origin is required at build time (no host is hard-coded):
+flutter run --dart-define=API_GATEWAY_URL=http://10.0.2.2:5000   # Android emulator → local Gateway
+```
 
 ---
 

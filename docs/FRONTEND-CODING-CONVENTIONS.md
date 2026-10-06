@@ -3,7 +3,7 @@
 | Attribute | Value |
 |-----------|-------|
 | **Coding standard** | FROZEN BASELINE |
-| **Application source** | NOT YET INITIALIZED |
+| **Application source** | INITIALIZED |
 
 > This document is the canonical owner of: Dart and Flutter coding standards,
 > BLoC state-management rules, widget architecture, dependency governance,
@@ -95,12 +95,14 @@ Before proposing any new dependency in `pubspec.yaml` (when initialized), verify
 
 | Technology | Status |
 |------------|--------|
-| Flutter & Dart | PLANNED (Not yet initialized) |
-| `flutter_bloc` | PLANNED (Not yet installed) |
-| Network client (`Dio`) | PLANNED (Not yet installed) |
-| Secure storage (`flutter_secure_storage`) | PLANNED (Not yet installed) |
+| Flutter & Dart | INITIALIZED (Identity & Access phase 1) |
+| `flutter_bloc` | INSTALLED |
+| Network client (`Dio`) | INSTALLED |
+| Secure storage (`flutter_secure_storage`) | INSTALLED |
+| Routing (`go_router`) | INSTALLED |
+| `bloc_test` (dev) | INSTALLED |
 
-Do NOT claim packages are currently installed. `pubspec.yaml` has not yet been initialized.
+Check `pubspec.yaml` for the authoritative dependency list and versions.
 
 ---
 

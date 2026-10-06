@@ -3,6 +3,9 @@
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
+*.iml
+.pub-cache/
+.pub/
 
 # Environment
 .env

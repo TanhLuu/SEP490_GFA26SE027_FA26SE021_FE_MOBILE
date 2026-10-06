@@ -1,0 +1,185 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/auth/session_gateway.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/form_screen.dart';
+import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/loading_button.dart';
+import '../../domain/auth_error_messages.dart';
+import '../../domain/auth_repository.dart';
+import '../../domain/auth_validators.dart';
+import '../auth_route_paths.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_form_cubits.dart';
+import '../bloc/submission_cubit.dart';
+
+const _noticeMessages = {
+  LoginNotice.registered: 'Đăng ký thành công. Vui lòng xác thực email trước khi đăng nhập.',
+  LoginNotice.emailVerified: 'Email đã được xác thực. Bạn có thể đăng nhập.',
+  LoginNotice.passwordReset: 'Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.',
+};
+
+class LoginPage extends StatelessWidget {
+  const LoginPage({super.key, this.notice});
+
+  final LoginNotice? notice;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => LoginCubit(
+        repository: context.read<AuthRepository>(),
+        session: context.read<SessionGateway>(),
+      ),
+      child: _LoginView(notice: notice),
+    );
+  }
+}
+
+class _LoginView extends StatefulWidget {
+  const _LoginView({this.notice});
+
+  final LoginNotice? notice;
+
+  @override
+  State<_LoginView> createState() => _LoginViewState();
+}
+
+class _LoginViewState extends State<_LoginView> {
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    _passwordFocus.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    FocusScope.of(context).unfocus();
+    if (!_formKey.currentState!.validate()) return;
+    context.read<LoginCubit>().submit(email: _email.text, password: _password.text);
+  }
+
+  void _onSubmission(BuildContext context, SubmissionState<SignInOutcome> state) {
+    if (state.status == SubmissionStatus.failure) _password.clear();
+    final outcome = state.result;
+    if (state.status != SubmissionStatus.success || outcome == null) return;
+    final authBloc = context.read<AuthBloc>();
+    switch (outcome) {
+      case SignedIn(:final account):
+        authBloc.add(AuthSessionEstablished(account));
+      case MfaRequired(:final challenge):
+        authBloc.add(AuthMfaChallengeStarted(challenge));
+      case WebOnlyAccount():
+        _password.clear();
+    }
+  }
+
+  Widget? _feedback(SubmissionState<SignInOutcome> state, AuthState auth) {
+    final failure = state.failure;
+    if (state.status == SubmissionStatus.failure && failure != null) {
+      return InlineAlert(
+        tone: AlertTone.danger,
+        message: authFailureMessage(failure),
+        action: failure.code == 'EMAIL_VERIFICATION_REQUIRED'
+            ? TextButton(
+                onPressed: () => context.push(
+                  AuthRoutePaths.verifyEmail,
+                  extra: AuthValidators.normalizeEmail(_email.text),
+                ),
+                child: const Text('Xác thực email'),
+              )
+            : null,
+      );
+    }
+    if (state.result is WebOnlyAccount) {
+      return const InlineAlert(tone: AlertTone.warning, message: webOnlyAccountMessage);
+    }
+    final notice = switch (auth.notice) {
+      SignedOutNotice.sessionExpired => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      SignedOutNotice.signedOut => 'Bạn đã đăng xuất.',
+      null => _noticeMessages[widget.notice],
+    };
+    return notice == null ? null : InlineAlert(message: notice);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthBloc>().state;
+    return BlocConsumer<LoginCubit, SubmissionState<SignInOutcome>>(
+      listener: _onSubmission,
+      builder: (context, state) {
+        final feedback = _feedback(state, auth);
+        return FormScreen(
+          title: 'Đăng nhập',
+          subtitle: 'Dành cho Chủ doanh nghiệp trên BizConnect.',
+          footer: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Flexible(child: Text('Chưa có tài khoản?')),
+              TextButton(
+                onPressed: state.isSubmitting ? null : () => context.push(AuthRoutePaths.register),
+                child: const Text('Đăng ký'),
+              ),
+            ],
+          ),
+          child: AutofillGroup(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (feedback != null) ...[feedback, const SizedBox(height: AppSpacing.s4)],
+                  AppTextField(
+                    label: 'Email',
+                    controller: _email,
+                    isRequired: true,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email, AutofillHints.username],
+                    validator: AuthValidators.email,
+                    enabled: !state.isSubmitting,
+                    onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                  ),
+                  const SizedBox(height: AppSpacing.s4),
+                  PasswordTextField(
+                    label: 'Mật khẩu',
+                    controller: _password,
+                    focusNode: _passwordFocus,
+                    validator: AuthValidators.loginPassword,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    enabled: !state.isSubmitting,
+                    onFieldSubmitted: (_) => _submit(),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: state.isSubmitting
+                          ? null
+                          : () => context.push(AuthRoutePaths.forgotPassword),
+                      child: const Text('Quên mật khẩu?'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s2),
+                  LoadingButton(
+                    label: state.isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập',
+                    loading: state.isSubmitting,
+                    onPressed: _submit,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

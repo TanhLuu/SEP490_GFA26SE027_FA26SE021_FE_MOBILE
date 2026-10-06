@@ -3,7 +3,7 @@
 | Attribute | Value |
 |-----------|-------|
 | **Auth product flow** | DEFINED |
-| **Frontend IAM integration** | NOT YET IMPLEMENTED |
+| **Frontend IAM integration** | PHASE 1 IMPLEMENTED (Identity & Access) — see §6 |
 
 > This document is the canonical owner of: Mobile authentication and session
 > workflow, secure token storage, token refresh lifecycle, and Business Owner
@@ -21,7 +21,7 @@ Business Owner submits credentials (Login Screen)
          ↓
   IAM service validates via API Gateway
          ↓
- MFA required? ──Yes──→ Mobile MFA challenge (SMS/OTP/Email)
+ MFA required? ──Yes──→ Mobile MFA challenge (TOTP or recovery code, per IAM)
          │                       ↓
          No              MFA verified?
          │                  │
@@ -113,3 +113,71 @@ Router redirects to Login screen
 ```
 
 Logout must ensure no sensitive tokens or business data remain in plaintext or storage.
+
+---
+
+## 6. Implementation — Identity & Access Phase 1
+
+Contract source: IAM controller/DTO source (`services/iam-service`) in the Backend repository,
+because `contracts/openapi/` does not yet contain an IAM specification. Mobile uses exactly the
+same IAM endpoints and DTOs as the Web client (see the Web repository `docs/AUTH-FLOW.md` §9),
+always through the API Gateway route `/iam/{everything}` (`lib/core/network/iam_paths.dart`).
+
+### 6.1 Endpoints used
+
+`POST /iam/api/auth/login`, `…/auth/mfa/verify`, `…/auth/mfa/recovery`, `…/auth/register`,
+`…/auth/verify-email`, `…/auth/resend-verification`, `…/auth/forgot-password`,
+`…/auth/reset-password`, `…/auth/refresh`, `…/auth/logout`, `…/auth/logout-all`,
+`GET /iam/api/accounts/me`, `GET /iam/api/accounts/me/permissions?scopeType=PLATFORM`.
+IAM rejects unknown JSON members; the registration password confirmation is client-only.
+
+### 6.2 Token storage and session
+
+| Material | Storage |
+|----------|---------|
+| Access + refresh token, expiries, session ID | `flutter_secure_storage` (Keystore-backed ciphers on Android; Keychain `first_unlock_this_device` on iOS) via `lib/core/storage/session_storage.dart`; Android auto-backup disabled |
+| MFA challenge token | AuthBloc memory only |
+| Password, TOTP codes, recovery codes | Never stored or logged |
+
+`SessionTokenManager` (`lib/core/auth`) serves a cached access token until 30 s before expiry, then
+rotates it with a single-flight refresh (IAM revokes a session when a refresh token is reused).
+`ApiClient` attaches the Bearer token, retries a 401 exactly once after refreshing, and on failure
+clears storage and signals AuthBloc (`sessionExpired`). No HTTP logging interceptor is installed.
+
+### 6.3 State and navigation
+
+- `AuthBloc` (`lib/features/auth/presentation/bloc`) holds `unknown → unauthenticated |
+  mfaChallenge | authenticated`. It is provided at the app root because routing depends on it.
+- Form screens use small feature-local cubits (`flutter_bloc` `Cubit`) for submission state.
+- `lib/app/router/app_router.dart` (GoRouter) redirects: `unknown` → splash; `unauthenticated` →
+  login/registration/verification/password screens only; `mfaChallenge` → MFA screen;
+  `authenticated` → `/home` (minimal account landing with sign-out).
+
+### 6.4 Business Owner gate
+
+IAM forces SUPER_ADMIN and ASSOCIATION_ADMIN through mandatory TOTP enrollment at login
+(`MFA_ENROLLMENT_REQUIRED`). Mobile does not perform enrollment: it shows the Web-only message from
+§4 and keeps no session. After any successful login, the PLATFORM-scope role check also rejects
+SUPER_ADMIN (the session is revoked immediately).
+
+### 6.5 Implemented and deferred
+
+Implemented: login, MFA verification (TOTP / recovery code), registration, email verification by
+pasted token + resend, forgot/reset password by pasted token, logout / logout-all, session
+restoration on launch, account landing.
+
+Deferred: email deep links (Android App Links / iOS Universal Links), profile editing, password
+change, session/device management, self-service MFA management, the optional login `device` member.
+
+### 6.6 Backend contract gaps
+
+- No current-account role/scope lookup: IAM cannot confirm `BUSINESS_OWNER` without a company ID
+  owned by another service, so a role-less account reaches the landing screen.
+- IAM email delivery is not configured and no mobile link format is defined.
+
+### 6.7 Configuration
+
+The Gateway origin is a build-time value: `--dart-define=API_GATEWAY_URL=<origin>` (for example
+`http://10.0.2.2:5000` for the Android emulator against a local Gateway). Without it, or with
+`http` in a release build, the app shows a configuration error. Plain HTTP is permitted only in
+the Android debug manifest.

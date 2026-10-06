@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+
+import 'app/app.dart';
+import 'app/config/app_config.dart';
+import 'core/auth/session_gateway.dart';
+import 'core/auth/session_token_manager.dart';
+import 'core/network/api_client.dart';
+import 'core/storage/session_storage.dart';
+import 'features/auth/data/iam_auth_repository.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final config = AppConfig.fromEnvironment();
+  if (config == null) {
+    runApp(const ConfigurationErrorApp());
+    return;
+  }
+
+  // Composition root. The token manager refreshes through the same Gateway client it authorizes.
+  final api = ApiClient(baseUrl: config.apiGatewayUrl);
+  final tokens = SessionTokenManager(
+    storage: SecureSessionStorage(),
+    refresher: (refreshToken) => IamSessionGateway.refresh(api, refreshToken),
+  );
+  api.tokens = tokens;
+
+  runApp(
+    BizConnectApp(
+      authRepository: IamAuthRepository(api),
+      session: IamSessionGateway(api: api, tokens: tokens),
+    ),
+  );
+}

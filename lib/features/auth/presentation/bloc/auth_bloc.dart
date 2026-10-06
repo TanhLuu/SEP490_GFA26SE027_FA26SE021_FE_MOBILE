@@ -1,0 +1,58 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/auth/auth_models.dart';
+import '../../../../core/auth/session_gateway.dart';
+
+part 'auth_event.dart';
+part 'auth_state.dart';
+
+/// App-wide session state (unknown → unauthenticated / MFA challenge / authenticated). Provided at
+/// the app root because routing depends on it; token custody stays in core/auth.
+class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  AuthBloc({required this._session}) : super(const AuthState.unknown()) {
+    on<AuthStarted>(_onStarted);
+    on<AuthSessionEstablished>((event, emit) => emit(AuthState.authenticated(event.account)));
+    on<AuthMfaChallengeStarted>((event, emit) => emit(AuthState.mfaChallenge(event.challenge)));
+    on<AuthMfaChallengeCancelled>((_, emit) => emit(const AuthState.unauthenticated()));
+    on<AuthLogoutRequested>(_onLogoutRequested);
+    on<AuthSessionExpired>(_onSessionExpired);
+    _lostSubscription = _session.authenticationLost.listen((_) => add(const AuthSessionExpired()));
+  }
+
+  final SessionGateway _session;
+  late final StreamSubscription<void> _lostSubscription;
+
+  Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
+    try {
+      final outcome = await _session.restore();
+      emit(
+        outcome is SessionReady
+            ? AuthState.authenticated(outcome.account)
+            : const AuthState.unauthenticated(),
+      );
+    } catch (_) {
+      // Offline or server failure: keep stored tokens (a later start can retry) but do not
+      // present a half-restored session.
+      emit(const AuthState.unauthenticated());
+    }
+  }
+
+  Future<void> _onLogoutRequested(AuthLogoutRequested event, Emitter<AuthState> emit) async {
+    await _session.logout(allDevices: event.allDevices);
+    emit(const AuthState.unauthenticated(SignedOutNotice.signedOut));
+  }
+
+  void _onSessionExpired(AuthSessionExpired event, Emitter<AuthState> emit) {
+    if (state.status == AuthStatus.authenticated) {
+      emit(const AuthState.unauthenticated(SignedOutNotice.sessionExpired));
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _lostSubscription.cancel();
+    return super.close();
+  }
+}

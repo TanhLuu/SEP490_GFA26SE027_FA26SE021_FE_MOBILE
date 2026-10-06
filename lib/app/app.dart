@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/auth/session_gateway.dart';
+import '../core/widgets/form_screen.dart';
+import '../core/widgets/inline_alert.dart';
+import '../features/auth/domain/auth_repository.dart';
+import '../features/auth/presentation/bloc/auth_bloc.dart';
+import 'router/app_router.dart';
+import 'theme/app_theme.dart';
+
+/// Root widget. Dependencies are injected so tests can substitute fakes for IAM.
+class BizConnectApp extends StatefulWidget {
+  const BizConnectApp({super.key, required this.authRepository, required this.session});
+
+  final AuthRepository authRepository;
+  final SessionGateway session;
+
+  @override
+  State<BizConnectApp> createState() => _BizConnectAppState();
+}
+
+class _BizConnectAppState extends State<BizConnectApp> {
+  late final AuthBloc _authBloc = AuthBloc(session: widget.session)..add(const AuthStarted());
+  late final GoRouter _router = createAppRouter(_authBloc);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    _authBloc.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<AuthRepository>.value(value: widget.authRepository),
+        RepositoryProvider<SessionGateway>.value(value: widget.session),
+      ],
+      child: BlocProvider<AuthBloc>.value(
+        value: _authBloc,
+        child: MaterialApp.router(
+          title: 'BizConnect',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          routerConfig: _router,
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown instead of the app when the API Gateway origin is missing or unsafe for this build.
+class ConfigurationErrorApp extends StatelessWidget {
+  const ConfigurationErrorApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'BizConnect',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      home: const FormScreen(
+        title: 'Thiếu cấu hình ứng dụng',
+        child: InlineAlert(
+          tone: AlertTone.danger,
+          message: 'Ứng dụng chưa được cấu hình địa chỉ máy chủ. Vui lòng liên hệ nhóm phát triển.',
+        ),
+      ),
+    );
+  }
+}

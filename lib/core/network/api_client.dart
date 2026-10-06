@@ -1,0 +1,139 @@
+import 'dart:math';
+
+import 'package:dio/dio.dart';
+
+import '../error/app_failure.dart';
+
+/// Implemented by core/auth. Keeps the HTTP layer free of storage/session details while letting it
+/// attach the Bearer token and coordinate one refresh on 401.
+abstract interface class AccessTokenSource {
+  /// A non-expired access token, refreshing first if needed; null when no session exists.
+  Future<String?> validAccessToken();
+
+  /// Single-flight token rotation; null when IAM rejected the refresh token.
+  Future<String?> refreshAccessToken();
+
+  /// Called when an authenticated request cannot be authorized any more.
+  Future<void> onAuthenticationLost();
+}
+
+/// Single entry point for API Gateway calls. Every error surfaces as [AppFailure].
+/// No request/response logging is installed: bodies contain passwords and tokens.
+class ApiClient {
+  ApiClient({required String baseUrl, Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 20),
+              sendTimeout: const Duration(seconds: 20),
+            ),
+          ) {
+    _dio.options
+      ..baseUrl = baseUrl
+      ..contentType = Headers.jsonContentType
+      ..responseType = ResponseType.json
+      ..headers['Accept'] = 'application/json';
+  }
+
+  final Dio _dio;
+  AccessTokenSource? _tokens;
+  final Random _random = Random.secure();
+
+  /// Wires the session after construction (the session itself calls IAM through this client).
+  set tokens(AccessTokenSource source) => _tokens = source;
+
+  Future<dynamic> get(String path, {Map<String, Object?>? query, bool authenticated = false}) =>
+      _request('GET', path, query: query, authenticated: authenticated);
+
+  Future<dynamic> post(String path, {Object? body, bool authenticated = false}) =>
+      _request('POST', path, body: body, authenticated: authenticated);
+
+  Future<dynamic> _request(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, Object?>? query,
+    required bool authenticated,
+  }) async {
+    if (!authenticated) return _send(method, path, body, query, null);
+
+    final tokens = _tokens;
+    final token = await tokens?.validAccessToken();
+    if (tokens == null || token == null) {
+      await tokens?.onAuthenticationLost();
+      throw const AppFailure(FailureCategory.unauthorized, statusCode: 401);
+    }
+    try {
+      return await _send(method, path, body, query, token);
+    } on AppFailure catch (failure) {
+      if (failure.statusCode != 401) rethrow;
+      // Retry exactly once with a rotated token; never loop on repeated 401 or on 403.
+      final rotated = await tokens.refreshAccessToken();
+      if (rotated == null) {
+        await tokens.onAuthenticationLost();
+        rethrow;
+      }
+      try {
+        return await _send(method, path, body, query, rotated);
+      } on AppFailure catch (retryFailure) {
+        if (retryFailure.statusCode == 401) await tokens.onAuthenticationLost();
+        rethrow;
+      }
+    }
+  }
+
+  Future<dynamic> _send(
+    String method,
+    String path,
+    Object? body,
+    Map<String, Object?>? query,
+    String? accessToken,
+  ) async {
+    try {
+      final response = await _dio.request<dynamic>(
+        path,
+        data: body,
+        queryParameters: query == null
+            ? null
+            : {
+                for (final entry in query.entries)
+                  if (entry.value != null) entry.key: entry.value,
+              },
+        options: Options(
+          method: method,
+          headers: {
+            'X-Correlation-ID': _correlationId(),
+            if (accessToken != null) 'Authorization': 'Bearer $accessToken',
+          },
+        ),
+      );
+      return response.data;
+    } on DioException catch (error) {
+      throw _toFailure(error);
+    }
+  }
+
+  String _correlationId() {
+    final bytes = List<int>.generate(12, (_) => _random.nextInt(256));
+    return 'mobile-${bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
+  }
+
+  static AppFailure _toFailure(DioException error) {
+    final response = error.response;
+    if (response == null) {
+      return switch (error.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.connectionError => const AppFailure(FailureCategory.network),
+        _ => const AppFailure(FailureCategory.unexpected),
+      };
+    }
+    final status = response.statusCode ?? 0;
+    final data = response.data;
+    final code = data is Map && data['code'] is String ? data['code'] as String : null;
+    return AppFailure(AppFailure.categoryForStatus(status), code: code, statusCode: status);
+  }
+}
