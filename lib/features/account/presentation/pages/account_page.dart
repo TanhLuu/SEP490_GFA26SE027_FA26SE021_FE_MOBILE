@@ -1,20 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/auth/auth_models.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
-
-const _statusLabels = {
-  AccountStatus.pendingVerification: 'Chờ xác thực email',
-  AccountStatus.active: 'Đang hoạt động',
-  AccountStatus.locked: 'Đang bị khóa',
-  AccountStatus.suspended: 'Tạm ngưng',
-  AccountStatus.deactivated: 'Ngừng hoạt động',
-  AccountStatus.unknown: 'Không xác định',
-};
+import '../widgets/account_summary_card.dart';
 
 String? _formatDate(DateTime? value) {
   if (value == null) return null;
@@ -52,18 +44,16 @@ class _AccountPageState extends State<AccountPage> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
-            Text(account.displayName, style: AppTypography.titleMedium),
-            const SizedBox(height: AppSpacing.s4),
+            AccountSummaryCard(account: account),
+            const SizedBox(height: AppSpacing.s6),
+            const _SectionLabel('Thông tin cá nhân'),
+            const SizedBox(height: AppSpacing.s2),
             Card(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                 child: Column(
                   children: [
-                    _DetailRow(label: 'Email', value: account.email),
-                    const Divider(),
                     _DetailRow(label: 'Số điện thoại', value: account.phone),
-                    const Divider(),
-                    _DetailRow(label: 'Trạng thái', value: _statusLabels[account.status]),
                     const Divider(),
                     _DetailRow(
                       label: 'Xác thực email',
@@ -74,6 +64,8 @@ class _AccountPageState extends State<AccountPage> {
               ),
             ),
             const SizedBox(height: AppSpacing.s6),
+            const _SectionLabel('Phiên đăng nhập'),
+            const SizedBox(height: AppSpacing.s2),
             LoadingButton(label: 'Đăng xuất', loading: _signingOut, onPressed: () => _logout()),
             const SizedBox(height: AppSpacing.s3),
             LoadingButton(
@@ -105,6 +97,26 @@ class _DetailRow extends StatelessWidget {
           const SizedBox(height: AppSpacing.s1),
           Text(value ?? 'Chưa cập nhật', style: AppTypography.bodyLarge),
         ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: AppTypography.caption.copyWith(
+          fontWeight: FontWeight.w600,
+          color: AppColors.textSecondary,
+        ),
       ),
     );
   }

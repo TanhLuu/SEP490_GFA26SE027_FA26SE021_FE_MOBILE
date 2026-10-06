@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/brand_mark.dart';
 import '../../core/widgets/inline_alert.dart';
 import '../../features/account/presentation/account_route_paths.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
@@ -53,14 +56,34 @@ class BusinessHomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = context.select((AuthBloc bloc) => bloc.state.account?.displayName);
     return Scaffold(
-      appBar: AppBar(title: const Text('BizConnect')),
+      appBar: AppBar(title: const BrandMark()),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
-            Text(
-              name == null || name.isEmpty ? 'Xin chào' : 'Xin chào, $name',
-              style: AppTypography.titleMedium,
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                color: AppColors.primarySubtle,
+                borderRadius: AppRadius.lg,
+                border: Border.fromBorderSide(BorderSide(color: AppColors.primaryContainer)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.s5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name == null || name.isEmpty ? 'Xin chào' : 'Xin chào, $name',
+                      style: AppTypography.titleMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.s1),
+                    const Text(
+                      'Khu vực dành cho doanh nghiệp hội viên trên BizConnect.',
+                      style: AppTypography.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.s4),
             const InlineAlert(

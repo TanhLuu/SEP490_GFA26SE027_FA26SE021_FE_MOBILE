@@ -45,4 +45,11 @@ abstract final class AppColors {
   static const warning = _Palette.amber600;
   static const danger = _Palette.red600;
   static const info = _Palette.sky600;
+
+  /// Restrained card elevation (DESIGN-SYSTEM §8: 0 1px 3px rgba(0,0,0,0.05)).
+  static const cardShadow = BoxShadow(
+    color: Color(0x0D000000),
+    blurRadius: 3,
+    offset: Offset(0, 1),
+  );
 }

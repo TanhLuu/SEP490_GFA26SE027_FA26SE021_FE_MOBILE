@@ -4,8 +4,10 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_radius.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import 'brand_mark.dart';
 
-/// Keyboard-safe, safe-area-aware single-column form screen. Content scrolls above the keyboard,
+/// Keyboard-safe, safe-area-aware single-column form screen. The heading sits on the page
+/// background and the form in a bordered surface card; content scrolls above the keyboard,
 /// tapping outside a field dismisses it, and width is capped on tablets / landscape.
 class FormScreen extends StatelessWidget {
   const FormScreen({
@@ -46,8 +48,8 @@ class FormScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (appBarTitle == null) ...[
-                      const BrandMark(),
-                      const SizedBox(height: AppSpacing.s6),
+                      const Align(alignment: Alignment.centerLeft, child: BrandMark()),
+                      const SizedBox(height: AppSpacing.s8),
                     ],
                     Semantics(header: true, child: Text(title, style: AppTypography.titleLarge)),
                     if (subtitle != null) ...[
@@ -55,44 +57,22 @@ class FormScreen extends StatelessWidget {
                       Text(subtitle!, style: AppTypography.bodyMedium),
                     ],
                     const SizedBox(height: AppSpacing.s6),
-                    child,
-                    if (footer != null) ...[
-                      const SizedBox(height: AppSpacing.s6),
-                      const Divider(),
-                      const SizedBox(height: AppSpacing.s2),
-                      footer!,
-                    ],
+                    DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: AppRadius.lg,
+                        border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
+                        boxShadow: [AppColors.cardShadow],
+                      ),
+                      child: Padding(padding: const EdgeInsets.all(AppSpacing.s5), child: child),
+                    ),
+                    if (footer != null) ...[const SizedBox(height: AppSpacing.s4), footer!],
                   ],
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class BrandMark extends StatelessWidget {
-  const BrandMark({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'BizConnect',
-      excludeSemantics: true,
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.primary, borderRadius: AppRadius.md),
-            child: Text('BC', style: AppTypography.button.copyWith(color: AppColors.onPrimary)),
-          ),
-          const SizedBox(width: AppSpacing.s2),
-          const Text('BizConnect', style: AppTypography.titleSmall),
-        ],
       ),
     );
   }

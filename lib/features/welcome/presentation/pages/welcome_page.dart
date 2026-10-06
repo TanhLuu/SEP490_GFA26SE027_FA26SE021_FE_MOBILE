@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/widgets/form_screen.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../auth/presentation/auth_route_paths.dart';
 
@@ -53,22 +54,16 @@ class WelcomePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const BrandMark(),
-                        const SizedBox(height: AppSpacing.s8),
-                        Semantics(
-                          header: true,
-                          child: const Text(
-                            'Kết nối doanh nghiệp.\nMở rộng cơ hội.',
-                            style: AppTypography.display,
+                        const _WelcomeHero(),
+                        const SizedBox(height: AppSpacing.s6),
+                        Text(
+                          'Dành cho doanh nghiệp hội viên',
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.s3),
-                        const Text(
-                          'BizConnect giúp doanh nghiệp hội viên đồng hành cùng hiệp hội, '
-                          'tham gia sự kiện và tìm kiếm cơ hội giao thương B2B.',
-                          style: AppTypography.bodyLarge,
-                        ),
-                        const SizedBox(height: AppSpacing.s6),
                         for (final item in _highlights)
                           _Highlight(icon: item.icon, title: item.title, text: item.text),
                       ],
@@ -145,7 +140,7 @@ class _Highlight extends StatelessWidget {
             DecoratedBox(
               decoration: const BoxDecoration(
                 color: AppColors.primarySubtle,
-                shape: BoxShape.circle,
+                borderRadius: AppRadius.md,
               ),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.s2),
@@ -162,6 +157,41 @@ class _Highlight extends StatelessWidget {
                   Text(text, style: AppTypography.bodyMedium),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Brand panel at the top of Welcome (solid primary surface; white text meets AA contrast).
+class _WelcomeHero extends StatelessWidget {
+  const _WelcomeHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(color: AppColors.primary, borderRadius: AppRadius.xl),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const BrandMark(inverse: true),
+            const SizedBox(height: AppSpacing.s8),
+            Semantics(
+              header: true,
+              child: Text(
+                'Kết nối doanh nghiệp.\nMở rộng cơ hội.',
+                style: AppTypography.display.copyWith(color: AppColors.onPrimary),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s3),
+            Text(
+              'BizConnect giúp doanh nghiệp hội viên đồng hành cùng hiệp hội, '
+              'tham gia sự kiện và tìm kiếm cơ hội giao thương B2B.',
+              style: AppTypography.bodyLarge.copyWith(color: AppColors.onPrimary),
             ),
           ],
         ),
