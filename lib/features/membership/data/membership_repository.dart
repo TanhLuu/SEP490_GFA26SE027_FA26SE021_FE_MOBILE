@@ -2,6 +2,8 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
 import '../../company/data/company_repository.dart';
 
+const associationDirectoryApi = '/platform-tenant/api/associations';
+
 class MembershipRepository {
   const MembershipRepository(this.api);
   final ApiClient api;
@@ -35,6 +37,20 @@ class MembershipRepository {
       replayOnUnauthorized: false,
     ),
   );
+
+  /// ACTIVE associations open to membership discovery (Platform directory; public display data only).
+  Future<ResultPage> associations(String search, {int page = 1}) async {
+    final row = jsonObject(
+      await api.get(
+        associationDirectoryApi,
+        query: {'search': search.isEmpty ? null : search, 'page': page, 'pageSize': 20},
+        authenticated: true,
+      ),
+    );
+    // Platform uses totalCount; Company membership lists use total.
+    return ResultPage(jsonRows(row['items']), row['page'] as int, row['totalCount'] as int);
+  }
+
   Future<Json> options(String companyId, String tenantId) async => jsonObject(
     await api.get(
       '${company(companyId)}/associations/$tenantId/membership-options',
