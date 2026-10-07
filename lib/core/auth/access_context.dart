@@ -30,12 +30,12 @@ final class ResolvedAccess extends AccessContext {
   final String? scopeId;
 }
 
-/// IAM cannot currently tell which application the account belongs to (Backend discovery gap).
+/// IAM reported no application context for the account (no PLATFORM role, no Company access).
 final class UnresolvedAccess extends AccessContext {
   const UnresolvedAccess();
 }
 
-/// The single seam where a future IAM access-context discovery contract plugs in.
+/// The single seam where IAM access-context discovery runs.
 abstract interface class AccessContextResolver {
   Future<AccessContext> resolve();
 }
@@ -62,27 +62,54 @@ AccessContext accessContextFromEffectivePermissions(Object? body) {
   return const UnresolvedAccess();
 }
 
-/// Today IAM answers only for scopes the caller already knows. PLATFORM needs no scope ID, so
-/// SUPER_ADMIN is discoverable; TENANT / COMPANY IDs belong to other services and IAM has no
-/// "my access contexts" endpoint. Everything else stays [UnresolvedAccess].
-class IamPlatformAccessResolver implements AccessContextResolver {
-  const IamPlatformAccessResolver(this._api);
+/// Maps one `GET /api/accounts/me/company-access` answer. IAM derives the Company from the caller's
+/// own live SYSTEM BUSINESS_OWNER assignment (at most one active assignment per account); a 204 /
+/// empty body, another role or a missing Company ID is never promoted.
+AccessContext accessContextFromCompanyAccess(Object? body) {
+  if (body is! Map || body['scopeType'] != 'COMPANY') return const UnresolvedAccess();
+  final scopeId = body['scopeId'];
+  if (scopeId is! String || scopeId.isEmpty) return const UnresolvedAccess();
+  final access = accessContextFromEffectivePermissions(body);
+  return access is ResolvedAccess && access.role == SystemRole.businessOwner
+      ? access
+      : const UnresolvedAccess();
+}
+
+/// PLATFORM first (SUPER_ADMIN needs no scope ID), then IAM's self-only Company discovery for
+/// BUSINESS_OWNER. Nothing is inferred from email, registrations, stored IDs or user input;
+/// everything else stays [UnresolvedAccess].
+class IamAccessResolver implements AccessContextResolver {
+  const IamAccessResolver(this._api);
 
   final ApiClient _api;
 
   @override
   Future<AccessContext> resolve() async {
     try {
-      return accessContextFromEffectivePermissions(
+      final platform = accessContextFromEffectivePermissions(
         await _api.get(
           IamPaths.myPermissions,
           query: {'scopeType': 'PLATFORM'},
           authenticated: true,
         ),
       );
+      if (platform is ResolvedAccess) return platform;
     } on AppFailure catch (failure) {
       if (failure.category == FailureCategory.unauthorized) rethrow;
       return const UnresolvedAccess();
     }
+    return discoverCompanyAccess(_api);
+  }
+}
+
+/// IAM Company discovery; a transient failure leaves the account unresolved (never assumed).
+Future<AccessContext> discoverCompanyAccess(ApiClient api) async {
+  try {
+    return accessContextFromCompanyAccess(
+      await api.get(IamPaths.myCompanyAccess, authenticated: true),
+    );
+  } on AppFailure catch (failure) {
+    if (failure.category == FailureCategory.unauthorized) rethrow;
+    return const UnresolvedAccess();
   }
 }

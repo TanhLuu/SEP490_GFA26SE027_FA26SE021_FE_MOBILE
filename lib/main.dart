@@ -37,7 +37,7 @@ void main() {
       companyRepository: CompanyRepository(api),
       membershipRepository: MembershipRepository(api),
       paymentRepository: PaymentRepository(api, const SecurePaymentAttemptStore()),
-      session: IamSessionGateway(api: api, tokens: tokens, access: IamPlatformAccessResolver(api)),
+      session: IamSessionGateway(api: api, tokens: tokens, access: IamAccessResolver(api)),
     ),
   );
 }

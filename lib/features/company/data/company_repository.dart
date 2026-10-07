@@ -1,5 +1,4 @@
 import '../../../core/auth/access_context.dart';
-import '../../../core/error/app_failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/iam_paths.dart';
 import '../../../core/network/json_readers.dart';
@@ -10,22 +9,13 @@ class CompanyRepository {
   const CompanyRepository(this.api);
   final ApiClient api;
 
-  Future<ResolvedAccess?> verifyOwner(String companyId) async {
-    if (!isReference(companyId)) throw const AppFailure(FailureCategory.validation);
-    final body = jsonObject(
-      await api.get(
-        IamPaths.myPermissions,
-        query: {'scopeType': 'COMPANY', 'scopeId': companyId},
-        authenticated: true,
-      ),
+  /// Asks IAM which Company the signed-in account owns (`GET /api/accounts/me/company-access`).
+  /// Null when IAM reports no live SYSTEM BUSINESS_OWNER @ COMPANY authority.
+  Future<ResolvedAccess?> discoverOwner() async {
+    final access = accessContextFromCompanyAccess(
+      await api.get(IamPaths.myCompanyAccess, authenticated: true),
     );
-    final access = accessContextFromEffectivePermissions(body);
-    return access is ResolvedAccess &&
-            access.role == SystemRole.businessOwner &&
-            access.scopeType == 'COMPANY' &&
-            access.scopeId?.toLowerCase() == companyId.toLowerCase()
-        ? access
-        : null;
+    return access is ResolvedAccess ? access : null;
   }
 
   Future<Json> profile(String id) async =>

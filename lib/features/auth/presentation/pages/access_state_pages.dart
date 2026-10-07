@@ -64,7 +64,7 @@ class WebOnlyAccessPage extends StatelessWidget {
   }
 }
 
-/// IAM cannot yet tell which application the account belongs to (Backend discovery gap). Neutral:
+/// IAM reported no application context (no PLATFORM role, no Company owner access). Neutral:
 /// not an authorization failure, and no role is assumed.
 class AccessContextUnavailablePage extends StatelessWidget {
   const AccessContextUnavailablePage({super.key});

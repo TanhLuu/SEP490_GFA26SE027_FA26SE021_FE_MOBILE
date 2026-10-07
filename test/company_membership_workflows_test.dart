@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bizconnect_mobile/core/auth/access_context.dart';
 import 'package:bizconnect_mobile/core/network/api_client.dart';
 import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
@@ -118,37 +119,42 @@ void main() {
     companyId,
     'member',
   );
-  test('unresolved owner authority remains pending', () async {
+  const companyAccess = 'GET /iam/api/accounts/me/company-access';
+  Json owner({String type = 'SYSTEM', Object? scopeId = companyId}) => {
+    'scopeType': 'COMPANY',
+    'scopeId': scopeId,
+    'roles': [
+      {'type': type, 'code': 'BUSINESS_OWNER'},
+    ],
+    'permissions': <String>[],
+    'mfaVerified': false,
+  };
+  test('no IAM company access (204) keeps owner authority pending', () async {
+    adapter.routes[companyAccess] = (_) => (204, null);
+    expect(await CompanyRepository(api).discoverOwner(), isNull);
+  });
+  test('company access without a SYSTEM owner role or Company ID is not promoted', () async {
+    adapter.routes[companyAccess] = (_) => (200, owner(type: 'CUSTOM'));
+    expect(await CompanyRepository(api).discoverOwner(), isNull);
+    adapter.routes[companyAccess] = (_) => (200, owner(scopeId: null));
+    expect(await CompanyRepository(api).discoverOwner(), isNull);
+  });
+  test('IAM company access resolves the owner Company without a supplied reference', () async {
+    adapter.routes[companyAccess] = (_) => (200, owner());
+    final access = await CompanyRepository(api).discoverOwner();
+    expect(access?.role, SystemRole.businessOwner);
+    expect(access?.scopeId, companyId);
+    expect(adapter.options.last.queryParameters, isEmpty);
+  });
+  test('session resolver checks PLATFORM first, then IAM company access', () async {
     adapter.routes['GET /iam/api/accounts/me/permissions'] = (_) =>
-        (200, {'scopeType': 'COMPANY', 'scopeId': companyId, 'roles': []});
-    expect(await CompanyRepository(api).verifyOwner(companyId), isNull);
-  });
-  test('IAM grant at another company does not resolve owner access', () async {
-    adapter.routes['GET /iam/api/accounts/me/permissions'] = (_) => (
-      200,
-      {
-        'scopeType': 'COMPANY',
-        'scopeId': 'other',
-        'roles': [
-          {'type': 'SYSTEM', 'code': 'BUSINESS_OWNER'},
-        ],
-      },
-    );
-    expect(await CompanyRepository(api).verifyOwner(companyId), isNull);
-  });
-  test('matching live IAM owner grant resolves access', () async {
-    adapter.routes['GET /iam/api/accounts/me/permissions'] = (_) => (
-      200,
-      {
-        'scopeType': 'COMPANY',
-        'scopeId': companyId,
-        'roles': [
-          {'type': 'SYSTEM', 'code': 'BUSINESS_OWNER'},
-        ],
-      },
-    );
-    expect((await CompanyRepository(api).verifyOwner(companyId))?.scopeId, companyId);
-    expect(adapter.options.last.queryParameters, {'scopeType': 'COMPANY', 'scopeId': companyId});
+        (200, {'scopeType': 'PLATFORM', 'scopeId': null, 'roles': []});
+    adapter.routes[companyAccess] = (_) => (204, null);
+    expect(await IamAccessResolver(api).resolve(), isA<UnresolvedAccess>());
+    adapter.routes[companyAccess] = (_) => (200, owner());
+    final access = await IamAccessResolver(api).resolve();
+    expect(access, isA<ResolvedAccess>());
+    expect((access as ResolvedAccess).scopeId, companyId);
   });
   test('company child write reloads parent version before next write', () async {
     var version = 2;
