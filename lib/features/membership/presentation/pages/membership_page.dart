@@ -1,4 +1,5 @@
 import '../bloc/intake_cubit.dart';
+import '../bloc/association_directory_cubit.dart';
 import '../workflow_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -168,8 +169,15 @@ class _MemberRow extends StatelessWidget {
 class MembershipIntakePage extends StatelessWidget {
   const MembershipIntakePage({super.key});
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => IntakeCubit(context.read<MembershipRepository>(), ownerCompanyId(context)),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (_) => IntakeCubit(context.read<MembershipRepository>(), ownerCompanyId(context)),
+      ),
+      BlocProvider(
+        create: (_) => AssociationDirectoryCubit(context.read<MembershipRepository>())..load(),
+      ),
+    ],
     child: const _MembershipIntakeForm(),
   );
 }
@@ -181,11 +189,14 @@ class _MembershipIntakeForm extends StatefulWidget {
 }
 
 class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
-  final _tenant = TextEditingController();
+  final _search = TextEditingController();
   String? _tier;
+
+  String? _selectedName;
+
   @override
   void dispose() {
-    _tenant.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -195,6 +206,7 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
       if (state.createdId != null) context.go('/memberships/applications/${state.createdId}');
     },
     builder: (context, state) {
+      final directory = context.watch<AssociationDirectoryCubit>().state;
       final options = state.options;
       final busy = state.busy;
       final uncertain = state.uncertain;
@@ -205,20 +217,64 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             TextField(
-              controller: _tenant,
-              enabled: !busy && !uncertain,
-              decoration: const InputDecoration(labelText: 'Mã hiệp hội'),
-              onChanged: (_) => setState(() {
-                context.read<IntakeCubit>().clear();
-                _tier = null;
-              }),
+              controller: _search,
+              enabled: !busy && !uncertain && !directory.loading,
+              decoration: const InputDecoration(
+                labelText: 'Tìm hiệp hội',
+                helperText: 'Chỉ hiển thị hiệp hội đang hoạt động.',
+              ),
+              maxLength: 200,
+              onSubmitted: (_) =>
+                  context.read<AssociationDirectoryCubit>().load(search: _search.text),
             ),
-            FilledButton(
-              onPressed: busy || uncertain
+            OutlinedButton(
+              onPressed: busy || uncertain || directory.loading
                   ? null
-                  : () => context.read<IntakeCubit>().lookup(_tenant.text.trim()),
-              child: const Text('Xem lựa chọn hội viên'),
+                  : () => context.read<AssociationDirectoryCubit>().load(search: _search.text),
+              child: const Text('Tìm hiệp hội'),
             ),
+            if (directory.loading) const LinearProgressIndicator(),
+            if (directory.failure != null)
+              RecordError(
+                failure: directory.failure!,
+                message: workflowFailure(directory.failure!),
+                reload: () =>
+                    context.read<AssociationDirectoryCubit>().load(more: directory.page > 0),
+              ),
+            if (directory.loaded &&
+                !directory.loading &&
+                directory.failure == null &&
+                directory.items.isEmpty)
+              const InlineAlert(message: 'Không tìm thấy hiệp hội đang hoạt động phù hợp.'),
+            for (final association in directory.items)
+              ListTile(
+                title: Text(textOf(association, 'displayName')),
+                subtitle: textOf(association, 'shortName').isEmpty
+                    ? null
+                    : Text(textOf(association, 'shortName')),
+                selected: state.tenant == textOf(association, 'tenantId'),
+                enabled: !busy && !uncertain && !directory.loading,
+                onTap: () {
+                  setState(() {
+                    _tier = null;
+                    _selectedName = textOf(association, 'displayName');
+                  });
+                  context.read<IntakeCubit>().clear();
+                  context.read<IntakeCubit>().lookup(textOf(association, 'tenantId'));
+                },
+              ),
+            if (directory.hasMore)
+              TextButton(
+                onPressed: directory.loading || busy || uncertain
+                    ? null
+                    : () => context.read<AssociationDirectoryCubit>().load(more: true),
+                child: const Text('Tải thêm hiệp hội'),
+              ),
+            if (_selectedName != null && options != null)
+              Text(
+                'Hiệp hội đã chọn: $_selectedName',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             if (busy) const LinearProgressIndicator(),
             if (error != null) InlineAlert(tone: AlertTone.danger, message: error),
             if (options != null) ...[

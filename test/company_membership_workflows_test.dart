@@ -10,6 +10,7 @@ import 'package:bizconnect_mobile/features/company/presentation/bloc/company_cub
 import 'package:bizconnect_mobile/features/membership/data/membership_repository.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/membership_cubits.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/intake_cubit.dart';
+import 'package:bizconnect_mobile/features/membership/presentation/bloc/association_directory_cubit.dart';
 import 'package:bizconnect_mobile/features/payment/data/payment_repository.dart';
 import 'package:bizconnect_mobile/features/payment/presentation/bloc/payment_cubit.dart';
 import 'helpers/fake_http_adapter.dart';
@@ -318,6 +319,38 @@ void main() {
     expect(member['status'], 'PENDING_FEE');
     await cubit.close();
   });
+  test(
+    'owner picks an ACTIVE association from the directory; its ID drives options and draft',
+    () async {
+      const tenant = '22222222-2222-4222-8222-222222222222';
+      adapter.routes['GET /platform-tenant/api/associations'] = (_) => (
+        200,
+        {
+          'items': [
+            {'tenantId': tenant, 'displayName': 'Hiệp hội A', 'shortName': 'HHA'},
+          ],
+          'page': 1,
+          'pageSize': 20,
+          'totalCount': 1,
+          'totalPages': 1,
+        },
+      );
+      adapter.routes['GET /company-membership/api/companies/$companyId/associations/$tenant/membership-options'] =
+          (_) => (200, {'tiers': []});
+      adapter.routes['POST /company-membership/api/companies/$companyId/membership-applications'] =
+          (r) => (200, view);
+      final repository = MembershipRepository(api);
+      final directory = await repository.associations('Hiệp');
+      expect(adapter.options.last.queryParameters['search'], 'Hiệp');
+      final chosen = textOf(directory.items.single, 'tenantId');
+      final cubit = IntakeCubit(repository, companyId);
+      await cubit.lookup(chosen);
+      await cubit.create(null);
+      expect(cubit.state.createdId, 'app');
+      expect(jsonObject(adapter.requests.last.body)['tenantId'], tenant);
+      await cubit.close();
+    },
+  );
   test('deferred paid change locks mutation and preserves backend status', () async {
     adapter.routes['POST $memberPath/change-requests'] = (_) =>
         (409, {'code': 'FINANCIAL_RECALCULATION_CONTRACT_DEFERRED'});
@@ -440,5 +473,36 @@ void main() {
     expect(cubit.state.canLaunch, isFalse);
     expect(adapter.requests.any((r) => r.path.startsWith(bill)), isFalse);
     await cubit.close();
+  });
+
+  test('association directory loads subsequent pages and resets server search', () async {
+    adapter.routes['GET $associationDirectoryApi'] = (_) {
+      final request = adapter.options.last;
+      final page = request.queryParameters['page'] as int;
+      final term = request.queryParameters['search'];
+      return (
+        200,
+        {
+          'items': [
+            {'tenantId': term == null ? 'tenant-$page' : 'searched', 'displayName': 'Association'},
+          ],
+          'page': page,
+          'pageSize': 20,
+          'totalCount': term == null ? 21 : 1,
+          'totalPages': term == null ? 2 : 1,
+        },
+      );
+    };
+    final directory = AssociationDirectoryCubit(MembershipRepository(api));
+    await directory.load();
+    expect(directory.state.hasMore, isTrue);
+    await directory.load(more: true);
+    expect(directory.state.items.map((r) => r['tenantId']), ['tenant-1', 'tenant-2']);
+    expect(directory.state.hasMore, isFalse);
+    await directory.load(search: '  name  ');
+    expect(directory.state.page, 1);
+    expect(directory.state.items.single['tenantId'], 'searched');
+    expect(adapter.options.last.queryParameters, {'search': 'name', 'page': 1, 'pageSize': 20});
+    await directory.close();
   });
 }
