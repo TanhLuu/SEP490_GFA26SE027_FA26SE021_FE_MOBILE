@@ -16,6 +16,9 @@ abstract final class IamPaths {
   static const myAccount = '$_prefix/accounts/me';
   static const myPermissions = '$_prefix/accounts/me/permissions';
 
+  /// Self-only Company discovery: 200 with the owner's COMPANY effective permissions, 204 if none.
+  static const myCompanyAccess = '$_prefix/accounts/me/company-access';
+
   // Account self-service (IAM MeController / MyMfaController).
   static const changePassword = '$_prefix/accounts/me/change-password';
   static const mySessions = '$_prefix/accounts/me/sessions';
