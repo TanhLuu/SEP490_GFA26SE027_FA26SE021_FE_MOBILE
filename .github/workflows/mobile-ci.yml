@@ -1,0 +1,44 @@
+name: Mobile CI
+
+on:
+  push:
+    branches: [main, develop, "feature/implementation_BusinessMembershipExperience"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Format, analyze, test and debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          # Matches the tracked .metadata revision and Dart ^3.12.0.
+          flutter-version: "3.44.0"
+          channel: stable
+          cache: true
+      - name: Fetch locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Check source and test formatting
+        # Limit to authored Dart, excluding generated build/.dart_tool files.
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze --no-pub
+      - name: Test
+        run: flutter test --no-pub
+      - name: Build debug APK
+        # Development-signed artifact; no release signing credentials or deployment.
+        run: flutter build apk --debug --no-pub
