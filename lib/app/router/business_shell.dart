@@ -7,6 +7,7 @@ import '../../core/widgets/brand_mark.dart';
 import '../../features/community/presentation/community_routes.dart';
 import '../../features/company/presentation/company_routes.dart';
 import '../../features/membership/presentation/membership_routes.dart';
+import '../../features/networking/presentation/networking_routes.dart';
 import '../../features/payment/presentation/payment_routes.dart';
 import '../../features/account/presentation/account_route_paths.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
@@ -120,6 +121,12 @@ class BusinessHomePage extends StatelessWidget {
               title: const Text('Cộng đồng hiệp hội'),
               subtitle: const Text('Tin tức, khảo sát, biểu quyết và sự kiện'),
               onTap: () => context.go(communityPath),
+            ),
+            ListTile(
+              leading: const Icon(Icons.handshake_outlined),
+              title: const Text('Giao thương B2B'),
+              subtitle: const Text('Danh bạ, nhu cầu, kết nối, lịch hẹn và danh thiếp số'),
+              onTap: () => context.go(networkingPath),
             ),
             ListTile(
               leading: const Icon(Icons.payments_outlined),

@@ -13,6 +13,7 @@ import 'features/community/data/community_repository.dart';
 import 'features/company/data/company_repository.dart';
 import 'features/membership/data/membership_repository.dart';
 import 'features/event/data/event_repository.dart';
+import 'features/networking/data/networking_repository.dart';
 import 'features/payment/data/payment_repository.dart';
 
 void main() {
@@ -41,6 +42,7 @@ void main() {
       paymentRepository: PaymentRepository(api, const SecurePaymentAttemptStore()),
       communityRepository: CommunityRepository(api),
       eventRepository: EventRepository(api),
+      networkingRepository: NetworkingRepository(api),
       session: IamSessionGateway(api: api, tokens: tokens, access: IamAccessResolver(api)),
     ),
   );
