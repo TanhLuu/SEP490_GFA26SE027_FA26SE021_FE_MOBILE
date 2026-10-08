@@ -33,6 +33,9 @@ class EventDetailCubit extends Cubit<EventDetailState> {
   final String _tenantId;
   final String _eventId;
 
+  /// The selected association scope this screen operates in (from the Community scope, not input).
+  String get tenantId => _tenantId;
+
   Future<void> load({AppFailure? actionFailure}) async {
     emit(
       EventDetailState(
