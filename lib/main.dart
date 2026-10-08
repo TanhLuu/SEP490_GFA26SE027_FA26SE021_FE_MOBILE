@@ -9,8 +9,10 @@ import 'core/network/api_client.dart';
 import 'core/storage/session_storage.dart';
 import 'features/account/data/iam_account_repository.dart';
 import 'features/auth/data/iam_auth_repository.dart';
+import 'features/community/data/community_repository.dart';
 import 'features/company/data/company_repository.dart';
 import 'features/membership/data/membership_repository.dart';
+import 'features/event/data/event_repository.dart';
 import 'features/payment/data/payment_repository.dart';
 
 void main() {
@@ -37,6 +39,8 @@ void main() {
       companyRepository: CompanyRepository(api),
       membershipRepository: MembershipRepository(api),
       paymentRepository: PaymentRepository(api, const SecurePaymentAttemptStore()),
+      communityRepository: CommunityRepository(api),
+      eventRepository: EventRepository(api),
       session: IamSessionGateway(api: api, tokens: tokens, access: IamAccessResolver(api)),
     ),
   );

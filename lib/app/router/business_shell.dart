@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/auth/access_context.dart';
 import '../../core/widgets/brand_mark.dart';
+import '../../features/community/presentation/community_routes.dart';
 import '../../features/company/presentation/company_routes.dart';
 import '../../features/membership/presentation/membership_routes.dart';
 import '../../features/payment/presentation/payment_routes.dart';
@@ -34,6 +35,7 @@ class BusinessShell extends StatelessWidget {
     (path: BusinessRoutePaths.home, label: 'Trang chủ', icon: Icons.home_outlined),
     (path: companyPath, label: 'Công ty', icon: Icons.business_outlined),
     (path: membershipsPath, label: 'Hội viên', icon: Icons.groups_outlined),
+    (path: communityPath, label: 'Cộng đồng', icon: Icons.forum_outlined),
     (path: paymentsPath, label: 'Thanh toán', icon: Icons.payments_outlined),
     (path: BusinessRoutePaths.account, label: 'Tài khoản', icon: Icons.person_outline),
   ];
@@ -112,6 +114,12 @@ class BusinessHomePage extends StatelessWidget {
               title: const Text('Hội viên hiệp hội'),
               subtitle: const Text('Hồ sơ, lời mời, quyền lợi và ưu đãi'),
               onTap: () => context.go(membershipsPath),
+            ),
+            ListTile(
+              leading: const Icon(Icons.forum_outlined),
+              title: const Text('Cộng đồng hiệp hội'),
+              subtitle: const Text('Tin tức, khảo sát, biểu quyết và sự kiện'),
+              onTap: () => context.go(communityPath),
             ),
             ListTile(
               leading: const Icon(Icons.payments_outlined),
