@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_spacing.dart';
@@ -14,6 +15,7 @@ import '../../../community/presentation/community_routes.dart';
 import '../../../community/presentation/widgets/community_widgets.dart';
 import '../../data/event_repository.dart';
 import '../../domain/event_models.dart';
+import '../bloc/check_in_qr_cubit.dart';
 import '../bloc/event_cubits.dart';
 
 const _registrationLabels = {
@@ -189,6 +191,27 @@ class _RegistrationCard extends StatelessWidget {
             ),
           ),
         );
+        // No QR once attendance is recorded; only an eligible, unchecked registration gets one.
+        if (state.attendance == null && registration.checkInEligibleFor(event, now)) {
+          children.add(
+            BlocProvider(
+              key: ValueKey(registration.registrationId),
+              create: (_) => CheckInQrCubit(
+                context.read<EventRepository>(),
+                context.read<EventDetailCubit>().tenantId,
+                event.eventId,
+              ),
+              child: const _CheckInQrSection(),
+            ),
+          );
+        } else if (state.attendance == null) {
+          children.add(
+            const Text(
+              'Mã QR điểm danh không còn khả dụng cho sự kiện này.',
+              style: AppTypography.caption,
+            ),
+          );
+        }
       }
       if (registration.cancellableFor(event, now)) {
         children.add(
@@ -221,6 +244,90 @@ class _RegistrationCard extends StatelessWidget {
       ),
     );
   }
+}
+
+const _checkInCopy = CommunityCopy(
+  forbidden: 'Tài khoản không có quyền nhận mã điểm danh cho đăng ký này.',
+  notFound: 'Không tìm thấy đăng ký của doanh nghiệp cho sự kiện này.',
+  conflict: 'Đăng ký chưa đủ điều kiện điểm danh hoặc sự kiện đã kết thúc. Kéo xuống để tải lại.',
+  unavailable:
+      'Không thể tạo mã điểm danh lúc này vì dịch vụ đang gián đoạn. Vui lòng thử lại sau.',
+);
+
+/// The participant's own event QR (a one-time secret). Issued only on request because issuing a
+/// new code revokes the previous one; the secret is rendered as a QR image, never as text.
+class _CheckInQrSection extends StatelessWidget {
+  const _CheckInQrSection();
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<CheckInQrCubit, CheckInQrState>(
+    builder: (context, state) {
+      final cubit = context.read<CheckInQrCubit>();
+      final token = state.token;
+      return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Mã QR điểm danh', style: AppTypography.bodySemiBold),
+            const Text(
+              'Xuất trình mã cho ban tổ chức khi đến sự kiện. Tạo mã mới sẽ vô hiệu hóa mã cũ.',
+              style: AppTypography.caption,
+            ),
+            if (token != null) ...[
+              const SizedBox(height: AppSpacing.s3),
+              Center(
+                child: Semantics(
+                  label: 'Mã QR điểm danh sự kiện',
+                  image: true,
+                  excludeSemantics: true,
+                  child: ColoredBox(
+                    color: Colors.white,
+                    child: QrImageView(
+                      key: const ValueKey('check-in-qr'),
+                      data: token.value,
+                      size: 220,
+                      padding: const EdgeInsets.all(AppSpacing.s3),
+                      backgroundColor: Colors.white,
+                      errorStateBuilder: (context, _) =>
+                          const Text('Không hiển thị được mã QR. Vui lòng tạo mã mới.'),
+                    ),
+                  ),
+                ),
+              ),
+              if (token.expiresAt != null)
+                Text(
+                  'Mã có hiệu lực đến ${when(token.expiresAt)}.',
+                  style: AppTypography.caption,
+                  textAlign: TextAlign.center,
+                ),
+            ],
+            if (state.unusable)
+              const InlineAlert(
+                tone: AlertTone.warning,
+                message: 'Chưa nhận được mã điểm danh hợp lệ. Vui lòng tạo lại mã.',
+              ),
+            if (state.failure != null)
+              InlineAlert(
+                tone: AlertTone.danger,
+                message: communityMessage(state.failure!, _checkInCopy),
+              ),
+            const SizedBox(height: AppSpacing.s2),
+            LoadingButton(
+              label: token == null ? 'Hiển thị mã QR điểm danh' : 'Tạo mã mới',
+              loading: state.loading,
+              variant: token == null ? LoadingButtonVariant.primary : LoadingButtonVariant.outline,
+              onPressed: cubit.issue,
+            ),
+            TextButton(
+              onPressed: () => context.read<EventDetailCubit>().load(),
+              child: const Text('Kiểm tra trạng thái điểm danh'),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class _EventFacts extends StatelessWidget {

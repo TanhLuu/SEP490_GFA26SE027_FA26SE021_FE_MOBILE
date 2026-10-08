@@ -7,6 +7,7 @@ import 'package:bizconnect_mobile/features/community/data/community_repository.d
 import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
 import 'package:bizconnect_mobile/features/community/presentation/pages/community_pages.dart';
 import 'package:bizconnect_mobile/features/event/data/event_repository.dart';
+import 'package:bizconnect_mobile/features/event/domain/event_models.dart';
 import 'package:bizconnect_mobile/features/event/presentation/pages/event_pages.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -124,6 +125,8 @@ Future<FakeHttpAdapter> pumpCommunity(
   final api = ApiClient(baseUrl: 'https://gateway.invalid', dio: Dio()..httpClientAdapter = adapter)
     ..tokens = tokens ?? CountingTokens();
   final repository = CommunityRepository(api);
+  // A fresh tree per pump, so looped cases never reuse providers bound to an earlier fake.
+  await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
     MultiRepositoryProvider(
       providers: [
@@ -331,6 +334,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chờ thanh toán'), findsOneWidget);
     expect(find.text('Đã xác nhận'), findsNothing);
+    // Pending payment is not check-in eligible: no QR entry point.
+    expect(find.text('Hiển thị mã QR điểm danh'), findsNothing);
     expect(adapter.callsTo('POST ${ce('/events/$id/registrations')}'), hasLength(1));
   });
 
@@ -381,5 +386,129 @@ void main() {
     expect(find.text('Chưa có sự kiện'), findsOneWidget);
     expect(tokens.refreshes, 1);
     expect(adapter.callsTo('GET ${ce('/events/available')}').last.authorization, 'Bearer rotated');
+  });
+
+  group('event check-in QR', () {
+    final validToken = 'ceci1.${'AB' * 32}';
+    String tokenPath() => 'POST ${ce('/events/$id/registrations/me/checkin-token')}';
+
+    Map<String, FakeHandler> confirmedRoutes({
+      (int, Object?) attendance = (204, null),
+      (int, Object?) Function(RecordedRequest)? issue,
+    }) => {
+      'GET ${ce('/events/$id')}': (_) => (200, eventJson()),
+      'GET ${ce('/events/$id/registrations/me')}': (_) => (200, registrationJson('CONFIRMED')),
+      'GET ${ce('/events/$id/registrations/me/attendance')}': (_) => attendance,
+      'POST ${ce('/events/$id/registrations/me/checkin-token')}':
+          issue ?? (_) => (200, {'token': validToken, 'expiresAt': future(4)}),
+    };
+
+    testWidgets('renders the QR for a valid token of a confirmed registration', (tester) async {
+      final adapter = await pumpCommunity(
+        tester,
+        const EventDetailPage(eventId: id),
+        confirmedRoutes(),
+      );
+      // Not issued automatically: issuing rotates (revokes) any previous code.
+      expect(adapter.callsTo(tokenPath()), isEmpty);
+      expect(find.byKey(const ValueKey('check-in-qr')), findsNothing);
+      await tester.tap(find.text('Hiển thị mã QR điểm danh'));
+      await tester.pumpAndSettle();
+      expect(adapter.callsTo(tokenPath()), hasLength(1));
+      expect(find.byKey(const ValueKey('check-in-qr')), findsOneWidget);
+      expect(find.textContaining('Mã có hiệu lực đến'), findsOneWidget);
+      // The secret is only encoded in the QR, never shown as text.
+      expect(find.textContaining('ceci1.'), findsNothing);
+      expect(find.text('Tạo mã mới'), findsOneWidget);
+      expect(find.text('Đã xác nhận'), findsOneWidget);
+    });
+
+    testWidgets('hides the QR when the Backend returns no usable token', (tester) async {
+      for (final body in [
+        {'token': 'not-a-check-in-code', 'expiresAt': future(4)},
+        {'token': validToken, 'expiresAt': future(-1)},
+      ]) {
+        await pumpCommunity(
+          tester,
+          const EventDetailPage(eventId: id),
+          confirmedRoutes(issue: (_) => (200, body)),
+        );
+        await tester.tap(find.text('Hiển thị mã QR điểm danh'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('check-in-qr')), findsNothing);
+        expect(find.textContaining('Chưa nhận được mã điểm danh hợp lệ'), findsOneWidget);
+      }
+    });
+
+    testWidgets('shows the checked-in state without a QR', (tester) async {
+      final adapter = await pumpCommunity(
+        tester,
+        const EventDetailPage(eventId: id),
+        confirmedRoutes(attendance: (200, {'checkedInAt': future(0), 'method': 'QR'})),
+      );
+      expect(find.textContaining('đã điểm danh lúc'), findsOneWidget);
+      expect(find.text('Hiển thị mã QR điểm danh'), findsNothing);
+      expect(find.byKey(const ValueKey('check-in-qr')), findsNothing);
+      expect(adapter.callsTo(tokenPath()), isEmpty);
+    });
+
+    testWidgets('no QR entry for a cancelled registration', (tester) async {
+      await pumpCommunity(tester, const EventDetailPage(eventId: id), {
+        'GET ${ce('/events/$id')}': (_) => (200, eventJson()),
+        'GET ${ce('/events/$id/registrations/me')}': (_) => (200, registrationJson('CANCELLED')),
+      });
+      expect(find.textContaining('Đăng ký đã hủy'), findsOneWidget);
+      expect(find.text('Hiển thị mã QR điểm danh'), findsNothing);
+    });
+
+    testWidgets('explains 403/404/409/503 and never shows a stale QR', (tester) async {
+      final cases = {
+        403: 'không có quyền nhận mã điểm danh',
+        404: 'Không tìm thấy đăng ký của doanh nghiệp',
+        409: 'chưa đủ điều kiện điểm danh',
+        503: 'dịch vụ đang gián đoạn',
+      };
+      for (final MapEntry(key: status, value: message) in cases.entries) {
+        var calls = 0;
+        await pumpCommunity(
+          tester,
+          const EventDetailPage(eventId: id),
+          confirmedRoutes(
+            issue: (_) => ++calls == 1
+                ? (200, {'token': validToken, 'expiresAt': future(4)})
+                : (status, {'status': status}),
+          ),
+        );
+        await tester.tap(find.text('Hiển thị mã QR điểm danh'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('check-in-qr')), findsOneWidget);
+        await tester.tap(find.text('Tạo mã mới'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(message), findsOneWidget, reason: 'HTTP $status');
+        expect(find.byKey(const ValueKey('check-in-qr')), findsNothing, reason: 'HTTP $status');
+      }
+    });
+
+    testWidgets('a 401 on issuance refreshes the session once and retries', (tester) async {
+      var calls = 0;
+      final tokens = CountingTokens();
+      await pumpCommunity(
+        tester,
+        const EventDetailPage(eventId: id),
+        confirmedRoutes(
+          issue: (_) =>
+              ++calls == 1 ? (401, null) : (200, {'token': validToken, 'expiresAt': future(4)}),
+        ),
+        tokens: tokens,
+      );
+      await tester.tap(find.text('Hiển thị mã QR điểm danh'));
+      await tester.pumpAndSettle();
+      expect(tokens.refreshes, 1);
+      expect(find.byKey(const ValueKey('check-in-qr')), findsOneWidget);
+    });
+
+    test('the check-in token is redacted from string output', () {
+      expect(CheckInToken(validToken, null).toString(), isNot(contains('ceci1.')));
+    });
   });
 }
