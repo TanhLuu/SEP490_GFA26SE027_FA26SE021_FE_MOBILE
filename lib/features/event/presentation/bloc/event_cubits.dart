@@ -1,0 +1,115 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/error/app_failure.dart';
+import '../../../community/presentation/bloc/community_cubits.dart';
+import '../../data/event_repository.dart';
+import '../../domain/event_models.dart';
+
+final class EventDetailState {
+  const EventDetailState({
+    this.event,
+    this.registration,
+    this.attendance,
+    this.loading = true,
+    this.busy = false,
+    this.failure,
+    this.actionFailure,
+  });
+  final EventDetail? event;
+  final EventRegistration? registration;
+  final AttendanceRecord? attendance;
+  final bool loading;
+  final bool busy;
+
+  /// Load failure (replaces the screen); [actionFailure] keeps the screen and explains the outcome.
+  final AppFailure? failure;
+  final AppFailure? actionFailure;
+}
+
+class EventDetailCubit extends Cubit<EventDetailState> {
+  EventDetailCubit(this._repository, this._tenantId, this._eventId)
+    : super(const EventDetailState());
+  final EventRepository _repository;
+  final String _tenantId;
+  final String _eventId;
+
+  Future<void> load({AppFailure? actionFailure}) async {
+    emit(
+      EventDetailState(
+        event: state.event,
+        registration: state.registration,
+        attendance: state.attendance,
+        actionFailure: actionFailure,
+      ),
+    );
+    try {
+      final event = await _repository.event(_tenantId, _eventId);
+      final registration = await _repository.myRegistration(_tenantId, _eventId);
+      AttendanceRecord? attendance;
+      if (registration?.status == RegistrationStatus.confirmed) {
+        attendance = await _repository.myAttendance(_tenantId, _eventId);
+      }
+      if (!isClosed) {
+        emit(
+          EventDetailState(
+            event: event,
+            registration: registration,
+            attendance: attendance,
+            loading: false,
+            actionFailure: actionFailure,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!isClosed) {
+        emit(
+          EventDetailState(event: state.event, loading: false, failure: communityFailure(error)),
+        );
+      }
+    }
+  }
+
+  Future<void> _mutate(Future<EventRegistration> Function() action) async {
+    if (state.busy || state.event == null) return;
+    emit(
+      EventDetailState(
+        event: state.event,
+        registration: state.registration,
+        attendance: state.attendance,
+        loading: false,
+        busy: true,
+      ),
+    );
+    try {
+      final registration = await action();
+      if (!isClosed) {
+        emit(EventDetailState(event: state.event, registration: registration, loading: false));
+      }
+    } catch (error) {
+      final failure = communityFailure(error);
+      if (isClosed) return;
+      // Conflicts mean server state moved (already registered, window closed): reload it.
+      if (failure.category == FailureCategory.conflict) {
+        await load(actionFailure: failure);
+      } else {
+        emit(
+          EventDetailState(
+            event: state.event,
+            registration: state.registration,
+            attendance: state.attendance,
+            loading: false,
+            actionFailure: failure,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> register() => _mutate(() => _repository.register(_tenantId, _eventId));
+
+  Future<void> cancel() {
+    final registration = state.registration;
+    if (registration == null) return Future.value();
+    return _mutate(() => _repository.cancelRegistration(_tenantId, _eventId, registration.version));
+  }
+}

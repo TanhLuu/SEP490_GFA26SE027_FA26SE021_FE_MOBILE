@@ -1,0 +1,288 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/confirm_sheet.dart';
+import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/loading_button.dart';
+import '../../../community/domain/community_messages.dart';
+import '../../../community/presentation/bloc/community_cubits.dart';
+import '../../../community/presentation/community_routes.dart';
+import '../../../community/presentation/widgets/community_widgets.dart';
+import '../../data/event_repository.dart';
+import '../../domain/event_models.dart';
+import '../bloc/event_cubits.dart';
+
+const _registrationLabels = {
+  RegistrationStatus.confirmed: 'Đã xác nhận',
+  RegistrationStatus.pendingPayment: 'Chờ thanh toán',
+  RegistrationStatus.waitlisted: 'Danh sách chờ',
+  RegistrationStatus.cancelled: 'Đã hủy',
+};
+
+const _methodLabels = {'QR': 'quét QR', 'MANUAL': 'thủ công', 'OFFLINE': 'đồng bộ ngoại tuyến'};
+
+class EventListPage extends StatelessWidget {
+  const EventListPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => CommunityScopeGate(
+    title: 'Sự kiện',
+    child: (context, association) => BlocProvider(
+      key: ValueKey(association.tenantId),
+      create: (_) => PagedCubit<EventSummary>(
+        (page) => context.read<EventRepository>().events(association.tenantId, page),
+      )..refresh(),
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Sự kiện')),
+        body: PagedListView<EventSummary>(
+          copy: eventCopy,
+          emptyTitle: 'Chưa có sự kiện',
+          emptyMessage: 'Sự kiện hiệp hội công bố cho doanh nghiệp sẽ xuất hiện tại đây.',
+          itemBuilder: (context, event) => Card(
+            child: ListTile(
+              title: Text(event.title),
+              subtitle: Text(
+                '${when(event.startsAt)} · ${eventStatusLabels[event.status] ?? event.status}'
+                '${event.paymentRequired ? ' · Có thu phí' : ''}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(communityEventPath(event.eventId)),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class EventDetailPage extends StatelessWidget {
+  const EventDetailPage({super.key, required this.eventId});
+  final String eventId;
+
+  @override
+  Widget build(BuildContext context) => CommunityScopeGate(
+    title: 'Sự kiện',
+    child: (context, association) => BlocProvider(
+      create: (_) =>
+          EventDetailCubit(context.read<EventRepository>(), association.tenantId, eventId)..load(),
+      child: const _EventDetail(),
+    ),
+  );
+}
+
+class _EventDetail extends StatelessWidget {
+  const _EventDetail();
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<EventDetailCubit, EventDetailState>(
+    builder: (context, state) {
+      final cubit = context.read<EventDetailCubit>();
+      final event = state.event;
+      return Scaffold(
+        appBar: AppBar(title: Text(event?.title ?? 'Sự kiện')),
+        body: RefreshIndicator(
+          onRefresh: cubit.load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(AppSpacing.screen),
+            children: [
+              if (state.loading || state.busy) const LinearProgressIndicator(),
+              if (state.failure != null)
+                FailureNotice(
+                  failure: state.failure!,
+                  message: communityMessage(state.failure!, eventCopy),
+                  onRetry: cubit.load,
+                ),
+              if (event != null) ...[
+                StatusChip(eventStatusLabels[event.status] ?? event.status),
+                _RegistrationCard(state: state, event: event),
+                _EventFacts(event: event),
+              ],
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _RegistrationCard extends StatelessWidget {
+  const _RegistrationCard({required this.state, required this.event});
+  final EventDetailState state;
+  final EventDetail event;
+
+  Future<void> _cancel(BuildContext context) async {
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'Hủy đăng ký sự kiện?',
+      message: state.registration?.status == RegistrationStatus.pendingPayment
+          ? 'Chỗ đang giữ sẽ được trả lại. Khoản phí (nếu có) xử lý theo quy định thanh toán của hiệp hội.'
+          : 'Doanh nghiệp sẽ không còn trong danh sách tham dự.',
+      confirmLabel: 'Hủy đăng ký',
+    );
+    if (confirmed && context.mounted) await context.read<EventDetailCubit>().cancel();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<EventDetailCubit>();
+    final registration = state.registration;
+    final now = DateTime.now();
+    final children = <Widget>[
+      const Text('Đăng ký của doanh nghiệp', style: AppTypography.titleSmall),
+      const SizedBox(height: AppSpacing.s2),
+    ];
+    if (registration == null || !registration.active) {
+      final open = event.registrationOpenAt(now);
+      children.add(
+        Text(
+          registration == null
+              ? 'Doanh nghiệp chưa đăng ký sự kiện này.'
+              : 'Đăng ký đã hủy lúc ${when(registration.cancelledAt)}. Mỗi tài khoản chỉ đăng ký một lần cho mỗi sự kiện.',
+        ),
+      );
+      if (open && registration == null) {
+        if (event.paymentRequired) {
+          children.add(
+            const InlineAlert(
+              message:
+                  'Sự kiện có thu phí: sau khi đăng ký, trạng thái là “Chờ thanh toán” cho đến khi hệ thống thanh toán xác nhận.',
+            ),
+          );
+        }
+        children.add(
+          LoadingButton(label: 'Đăng ký tham gia', loading: state.busy, onPressed: cubit.register),
+        );
+      } else if (!open) {
+        children.add(const Text('Sự kiện hiện không nhận đăng ký.', style: AppTypography.caption));
+      }
+    } else {
+      children
+        ..add(StatusChip(_registrationLabels[registration.status]!))
+        ..add(Text('Đăng ký lúc ${when(registration.registeredAt)}', style: AppTypography.caption));
+      if (registration.status == RegistrationStatus.pendingPayment) {
+        children.add(
+          const InlineAlert(
+            tone: AlertTone.warning,
+            message:
+                'Chờ thanh toán: chỗ của doanh nghiệp đang được giữ. Đăng ký chỉ được xác nhận khi hệ thống thanh toán ghi nhận khoản phí.',
+          ),
+        );
+      }
+      if (registration.status == RegistrationStatus.waitlisted) {
+        children.add(
+          const InlineAlert(message: 'Sự kiện đã đủ chỗ. Doanh nghiệp đang trong danh sách chờ.'),
+        );
+      }
+      if (registration.status == RegistrationStatus.confirmed) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s2),
+            child: Text(
+              state.attendance == null
+                  ? 'Điểm danh: chưa điểm danh. Ban tổ chức xác nhận khi doanh nghiệp đến sự kiện.'
+                  : 'Điểm danh: đã điểm danh lúc ${when(state.attendance!.checkedInAt)} (${_methodLabels[state.attendance!.method] ?? state.attendance!.method}).',
+            ),
+          ),
+        );
+      }
+      if (registration.cancellableFor(event, now)) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s3),
+            child: OutlinedButton(
+              onPressed: state.busy ? null : () => _cancel(context),
+              child: const Text('Hủy đăng ký'),
+            ),
+          ),
+        );
+      }
+    }
+    if (state.actionFailure != null) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.s2),
+          child: InlineAlert(
+            tone: AlertTone.danger,
+            message: communityMessage(state.actionFailure!, eventCopy),
+          ),
+        ),
+      );
+    }
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      ),
+    );
+  }
+}
+
+class _EventFacts extends StatelessWidget {
+  const _EventFacts({required this.event});
+  final EventDetail event;
+
+  @override
+  Widget build(BuildContext context) {
+    String time(DateTime value) {
+      final local = value.toLocal();
+      return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (event.description != null) Text(event.description!, style: AppTypography.bodyMedium),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.schedule),
+          title: Text('${when(event.startsAt)} – ${when(event.endsAt)}'),
+          subtitle: event.registrationClosesAt == null
+              ? null
+              : Text('Hạn đăng ký: ${when(event.registrationClosesAt)}'),
+        ),
+        if (event.venueName != null || event.addressText != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.place_outlined),
+            title: Text(event.venueName ?? event.addressText!),
+            subtitle: event.venueName != null && event.addressText != null
+                ? Text(event.addressText!)
+                : null,
+          ),
+        if (event.onlineUrl != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.videocam_outlined),
+            title: const Text('Tham gia trực tuyến'),
+            subtitle: Text(event.onlineUrl!, overflow: TextOverflow.ellipsis),
+            onTap: () =>
+                launchUrl(Uri.parse(event.onlineUrl!), mode: LaunchMode.externalApplication),
+          ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.payments_outlined),
+          title: Text(event.paymentRequired ? 'Có thu phí' : 'Miễn phí'),
+          subtitle: Text(event.capacity == null ? 'Không giới hạn chỗ' : '${event.capacity} chỗ'),
+        ),
+        const SizedBox(height: AppSpacing.s2),
+        const Text('Chương trình', style: AppTypography.titleSmall),
+        if (event.schedule.isEmpty)
+          const Text('Chưa có chương trình chi tiết.', style: AppTypography.caption),
+        for (final item in event.schedule)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(item.title),
+            subtitle: Text(
+              '${when(item.startsAt)} – ${time(item.endsAt)}${item.description == null ? '' : '\n${item.description}'}',
+            ),
+          ),
+      ],
+    );
+  }
+}

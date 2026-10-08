@@ -22,6 +22,7 @@ import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/verify_email_page.dart';
 import '../../features/welcome/presentation/pages/welcome_page.dart';
 import '../../features/welcome/presentation/welcome_route_paths.dart';
+import '../../features/community/presentation/community_routes.dart';
 import '../../features/company/presentation/company_routes.dart';
 import '../../features/company/presentation/pages/company_access_page.dart';
 import '../../features/membership/presentation/membership_routes.dart';
@@ -67,7 +68,8 @@ String? resolveRedirect(AuthState state, String location) {
                 location == membershipsPath ||
                 location.startsWith('$membershipsPath/') ||
                 location == paymentsPath ||
-                location.startsWith('$paymentsPath/'))) {
+                location.startsWith('$paymentsPath/') ||
+                isCommunityLocation(location))) {
           return null;
         }
       }
@@ -117,6 +119,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
           ...companyRoutes(),
           ...membershipRoutes(),
           ...paymentRoutes(),
+          ...communityRoutes(),
         ],
       ),
     ],

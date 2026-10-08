@@ -1,0 +1,207 @@
+// Participant view of Community events (community-event-service). Registration and payment truth
+// stay in the Backend: the app only reports the state Community recorded.
+import '../../../core/error/app_failure.dart';
+
+Map<String, dynamic> _map(Object? value) {
+  if (value is! Map) throw const AppFailure(FailureCategory.unexpected);
+  return Map<String, dynamic>.from(value);
+}
+
+String _string(Map<String, dynamic> row, String key) {
+  final value = row[key];
+  if (value is! String) throw const AppFailure(FailureCategory.unexpected);
+  return value;
+}
+
+String? _optional(Map<String, dynamic> row, String key) {
+  final value = row[key];
+  return value is String && value.isNotEmpty ? value : null;
+}
+
+DateTime? _date(Map<String, dynamic> row, String key) {
+  final value = row[key];
+  return value is String ? DateTime.tryParse(value) : null;
+}
+
+DateTime _requiredDate(Map<String, dynamic> row, String key) =>
+    _date(row, key) ?? (throw const AppFailure(FailureCategory.unexpected));
+
+int _int(Map<String, dynamic> row, String key) {
+  final value = row[key];
+  if (value is! num) throw const AppFailure(FailureCategory.unexpected);
+  return value.toInt();
+}
+
+final class EventSummary {
+  const EventSummary({
+    required this.eventId,
+    required this.title,
+    required this.status,
+    required this.visibility,
+    required this.startsAt,
+    required this.paymentRequired,
+  });
+
+  factory EventSummary.fromJson(Map<String, dynamic> row) => EventSummary(
+    eventId: _string(row, 'eventId'),
+    title: _string(row, 'title'),
+    status: _string(row, 'status'),
+    visibility: _string(row, 'visibility'),
+    startsAt: _requiredDate(row, 'startsAt'),
+    paymentRequired: row['paymentRequired'] == true,
+  );
+
+  final String eventId;
+  final String title;
+  final String status;
+  final String visibility;
+  final DateTime startsAt;
+  final bool paymentRequired;
+}
+
+final class EventScheduleItem {
+  const EventScheduleItem(this.title, this.startsAt, this.endsAt, this.description);
+  final String title;
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final String? description;
+}
+
+final class EventDetail {
+  const EventDetail({
+    required this.eventId,
+    required this.title,
+    required this.status,
+    required this.visibility,
+    required this.startsAt,
+    required this.endsAt,
+    required this.paymentRequired,
+    this.description,
+    this.venueName,
+    this.addressText,
+    this.onlineUrl,
+    this.capacity,
+    this.registrationOpensAt,
+    this.registrationClosesAt,
+    this.schedule = const [],
+  });
+
+  factory EventDetail.fromJson(Object? value) {
+    final row = _map(value);
+    final schedule = (row['schedule'] is List ? row['schedule'] as List : const [])
+        .map(_map)
+        .map(
+          (item) => EventScheduleItem(
+            _string(item, 'title'),
+            _requiredDate(item, 'startsAt'),
+            _requiredDate(item, 'endsAt'),
+            _optional(item, 'description'),
+          ),
+        )
+        .toList();
+    return EventDetail(
+      eventId: _string(row, 'eventId'),
+      title: _string(row, 'title'),
+      status: _string(row, 'status'),
+      visibility: _string(row, 'visibility'),
+      startsAt: _requiredDate(row, 'startsAt'),
+      endsAt: _requiredDate(row, 'endsAt'),
+      paymentRequired: row['paymentRequired'] == true,
+      description: _optional(row, 'description'),
+      venueName: _optional(row, 'venueName'),
+      addressText: _optional(row, 'addressText'),
+      onlineUrl: _optional(row, 'onlineUrl'),
+      capacity: row['capacity'] is num ? (row['capacity'] as num).toInt() : null,
+      registrationOpensAt: _date(row, 'registrationOpensAt'),
+      registrationClosesAt: _date(row, 'registrationClosesAt'),
+      schedule: schedule,
+    );
+  }
+
+  final String eventId;
+  final String title;
+  final String status;
+  final String visibility;
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final bool paymentRequired;
+  final String? description;
+  final String? venueName;
+  final String? addressText;
+  final String? onlineUrl;
+  final int? capacity;
+  final DateTime? registrationOpensAt;
+  final DateTime? registrationClosesAt;
+  final List<EventScheduleItem> schedule;
+
+  /// Mirrors Backend `EnsureRegistrationOpen`; the Backend still decides.
+  bool registrationOpenAt(DateTime now) =>
+      status == 'OPEN' &&
+      visibility != 'TARGETED' &&
+      now.isBefore(startsAt) &&
+      (registrationOpensAt == null || !now.isBefore(registrationOpensAt!)) &&
+      (registrationClosesAt == null || now.isBefore(registrationClosesAt!));
+}
+
+enum RegistrationStatus {
+  confirmed('CONFIRMED'),
+  pendingPayment('PENDING_PAYMENT'),
+  waitlisted('WAITLISTED'),
+  cancelled('CANCELLED');
+
+  const RegistrationStatus(this.code);
+  final String code;
+
+  static RegistrationStatus parse(String code) => values.firstWhere(
+    (status) => status.code == code,
+    orElse: () => throw const AppFailure(FailureCategory.unexpected),
+  );
+}
+
+final class EventRegistration {
+  const EventRegistration({
+    required this.registrationId,
+    required this.status,
+    required this.registeredAt,
+    required this.version,
+    this.cancelledAt,
+  });
+
+  factory EventRegistration.fromJson(Object? value) {
+    final row = _map(value);
+    return EventRegistration(
+      registrationId: _string(row, 'registrationId'),
+      status: RegistrationStatus.parse(_string(row, 'status')),
+      registeredAt: _requiredDate(row, 'registeredAt'),
+      cancelledAt: _date(row, 'cancelledAt'),
+      version: _int(row, 'version'),
+    );
+  }
+
+  final String registrationId;
+  final RegistrationStatus status;
+  final DateTime registeredAt;
+  final DateTime? cancelledAt;
+  final int version;
+
+  bool get active => status != RegistrationStatus.cancelled;
+
+  /// Mirrors Backend `EnsureCanCancelRegistration` plus the cancellable registration states.
+  bool cancellableFor(EventDetail event, DateTime now) =>
+      active &&
+      event.status != 'COMPLETED' &&
+      (event.status == 'CANCELLED' || now.isBefore(event.startsAt));
+}
+
+/// The caller's own attendance record (null until checked in).
+final class AttendanceRecord {
+  const AttendanceRecord(this.checkedInAt, this.method);
+
+  factory AttendanceRecord.fromJson(Object? value) {
+    final row = _map(value);
+    return AttendanceRecord(_requiredDate(row, 'checkedInAt'), _string(row, 'method'));
+  }
+
+  final DateTime checkedInAt;
+  final String method;
+}
