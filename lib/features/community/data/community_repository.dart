@@ -1,0 +1,152 @@
+import '../../../core/error/app_failure.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/json_readers.dart';
+import '../../company/data/company_repository.dart';
+import '../../membership/data/membership_repository.dart';
+import '../domain/community_models.dart';
+
+/// Tenant-scoped Community & Event route through the API Gateway.
+String communityPath(String tenantId, String path) =>
+    '/community-event/api/tenants/${Uri.encodeComponent(tenantId)}$path';
+
+const _statusRank = {'ACTIVE': 0, 'PENDING_FEE': 1, 'SUSPENDED': 2, 'EXPIRED': 3, 'CANCELLED': 4};
+
+/// BUSINESS_OWNER participant reads/commands. The Company comes from IAM company-access; the
+/// tenant is only a selector among the Company's own memberships and the Backend re-verifies it.
+class CommunityRepository {
+  const CommunityRepository(this.api);
+  final ApiClient api;
+
+  Future<CommunityPage<T>> _page<T>(
+    String tenantId,
+    String path,
+    int page,
+    T Function(Map<String, dynamic>) item, {
+    int pageSize = 20,
+  }) async => CommunityPage.fromJson(
+    await api.get(
+      communityPath(tenantId, path),
+      query: {'page': page, 'pageSize': pageSize},
+      authenticated: true,
+    ),
+    item,
+  );
+
+  /// Associations from the Company's own memberships, named from the Platform directory.
+  Future<List<CommunityAssociation>> associations(String companyId) async {
+    final statuses = <String, String>{};
+    for (var page = 1; page <= 5; page++) {
+      final result = ResultPage.fromJson(
+        await api.get(
+          '$companyApi/companies/${Uri.encodeComponent(companyId)}/memberships',
+          query: {'page': page, 'pageSize': 100},
+          authenticated: true,
+        ),
+      );
+      for (final row in result.items) {
+        final tenant = textOf(row, 'tenantId').toLowerCase();
+        final status = textOf(row, 'status');
+        final current = statuses[tenant];
+        if (current == null || (_statusRank[status] ?? 9) < (_statusRank[current] ?? 9)) {
+          statuses[tenant] = status;
+        }
+      }
+      if (page * 100 >= result.total || result.items.isEmpty) break;
+    }
+    final names = <String, String>{};
+    if (statuses.isNotEmpty) {
+      try {
+        for (var page = 1; page <= 10; page++) {
+          final row = jsonObject(
+            await api.get(
+              associationDirectoryApi,
+              query: {'page': page, 'pageSize': 100},
+              authenticated: true,
+            ),
+          );
+          for (final item in jsonRows(row['items'])) {
+            final short = textOf(item, 'shortName');
+            names[textOf(item, 'tenantId').toLowerCase()] = short.isEmpty
+                ? textOf(item, 'displayName')
+                : '${textOf(item, 'displayName')} ($short)';
+          }
+          final totalPages = row['totalPages'] is int ? row['totalPages'] as int : 1;
+          if (statuses.keys.every(names.containsKey) || page >= totalPages) break;
+        }
+      } on AppFailure catch (failure) {
+        // Names are presentation only; sign-in problems still propagate.
+        if (failure.category == FailureCategory.unauthorized) rethrow;
+      }
+    }
+    final list = [
+      for (final entry in statuses.entries)
+        CommunityAssociation(
+          tenantId: entry.key,
+          name: names[entry.key] ?? 'Hiệp hội (chưa có trong danh bạ)',
+          membershipStatus: entry.value,
+        ),
+    ];
+    list.sort((a, b) {
+      final rank = (_statusRank[a.membershipStatus] ?? 9) - (_statusRank[b.membershipStatus] ?? 9);
+      return rank != 0 ? rank : a.name.compareTo(b.name);
+    });
+    return list;
+  }
+
+  // ── Content (reader surface: only PUBLISHED articles this Company may read)
+  Future<CommunityPage<ArticleSummary>> feed(String tenantId, int page) =>
+      _page(tenantId, '/content/feed', page, ArticleSummary.fromJson, pageSize: 10);
+  Future<Article> article(String tenantId, String articleId) async => Article.fromJson(
+    await api.get(communityPath(tenantId, '/content/feed/$articleId'), authenticated: true),
+  );
+
+  // ── Surveys
+  Future<CommunityPage<SurveySummary>> surveys(String tenantId, int page) =>
+      _page(tenantId, '/surveys/available', page, SurveySummary.fromJson);
+  Future<SurveyParticipation> survey(String tenantId, String surveyId) async =>
+      SurveyParticipation.fromJson(
+        await api.get(
+          communityPath(tenantId, '/surveys/$surveyId/participation'),
+          authenticated: true,
+        ),
+      );
+  Future<DateTime> submitSurvey(
+    String tenantId,
+    String surveyId,
+    List<SurveyAnswer> answers,
+  ) async {
+    final receipt = jsonObject(
+      await api.post(
+        communityPath(tenantId, '/surveys/$surveyId/responses'),
+        body: {'answers': answers.map((answer) => answer.toJson()).toList()},
+        authenticated: true,
+        replayOnUnauthorized: false,
+      ),
+    );
+    return DateTime.tryParse(textOf(receipt, 'submittedAt')) ?? DateTime.now();
+  }
+
+  // ── Voting (Platform VOTING capability gates every call with 403 when disabled)
+  Future<CommunityPage<VotingSummary>> votingSessions(String tenantId, int page) =>
+      _page(tenantId, '/voting-sessions/available', page, VotingSummary.fromJson);
+  Future<VotingParticipation> ballot(String tenantId, String sessionId) async =>
+      VotingParticipation.fromJson(
+        await api.get(
+          communityPath(tenantId, '/voting-sessions/$sessionId/participation'),
+          authenticated: true,
+        ),
+      );
+  Future<void> castVote(String tenantId, String sessionId, String votingOptionId) => api.post(
+    communityPath(tenantId, '/voting-sessions/$sessionId/votes'),
+    body: {'votingOptionId': votingOptionId},
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
+  Future<VotingResults> publishedResults(String tenantId, String sessionId) async =>
+      VotingResults.fromJson(
+        await api.get(
+          communityPath(tenantId, '/voting-sessions/$sessionId/published-results'),
+          authenticated: true,
+        ),
+      );
+}
