@@ -10,6 +10,7 @@ import '../features/community/data/community_repository.dart';
 import '../features/company/data/company_repository.dart';
 import '../features/membership/data/membership_repository.dart';
 import '../features/event/data/event_repository.dart';
+import '../features/networking/data/networking_repository.dart';
 import '../features/payment/data/payment_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
@@ -28,6 +29,7 @@ class BizConnectApp extends StatefulWidget {
     this.paymentRepository,
     this.communityRepository,
     this.eventRepository,
+    this.networkingRepository,
   });
 
   final AuthRepository authRepository;
@@ -38,6 +40,7 @@ class BizConnectApp extends StatefulWidget {
   final PaymentRepository? paymentRepository;
   final CommunityRepository? communityRepository;
   final EventRepository? eventRepository;
+  final NetworkingRepository? networkingRepository;
 
   @override
   State<BizConnectApp> createState() => _BizConnectAppState();
@@ -71,6 +74,8 @@ class _BizConnectAppState extends State<BizConnectApp> {
           RepositoryProvider<CommunityRepository>.value(value: widget.communityRepository!),
         if (widget.eventRepository != null)
           RepositoryProvider<EventRepository>.value(value: widget.eventRepository!),
+        if (widget.networkingRepository != null)
+          RepositoryProvider<NetworkingRepository>.value(value: widget.networkingRepository!),
       ],
       child: BlocProvider<AuthBloc>.value(
         value: _authBloc,

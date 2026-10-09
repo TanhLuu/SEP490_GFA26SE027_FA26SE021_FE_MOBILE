@@ -97,6 +97,7 @@ class PagedListView<T> extends StatelessWidget {
     required this.itemBuilder,
     this.header,
     this.forbiddenView,
+    this.describe,
   });
   final CommunityCopy copy;
   final String emptyTitle;
@@ -106,6 +107,9 @@ class PagedListView<T> extends StatelessWidget {
 
   /// Replaces the list for a 403 (for example Voting disabled by the Platform).
   final Widget? forbiddenView;
+
+  /// Feature-specific failure copy (for example B2B ProblemDetails codes); overrides [copy].
+  final String Function(AppFailure failure)? describe;
 
   @override
   Widget build(BuildContext context) => BlocBuilder<PagedCubit<T>, PagedState<T>>(
@@ -127,7 +131,7 @@ class PagedListView<T> extends StatelessWidget {
             if (state.failure != null && !forbidden)
               FailureNotice(
                 failure: state.failure!,
-                message: communityMessage(state.failure!, copy),
+                message: describe?.call(state.failure!) ?? communityMessage(state.failure!, copy),
                 onRetry: cubit.refresh,
               ),
             if (state.isEmpty) EmptyNotice(title: emptyTitle, message: emptyMessage),
