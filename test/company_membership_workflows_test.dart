@@ -74,6 +74,7 @@ Json application({
   'informationRequests': requests,
 };
 void main() {
+  binaryDocumentTests();
   late Adapter adapter;
   late ApiClient api;
   late Tokens tokens;
@@ -505,4 +506,54 @@ void main() {
     expect(adapter.options.last.queryParameters, {'search': 'name', 'page': 1, 'pageSize': 20});
     await directory.close();
   });
+}
+
+void binaryDocumentTests() {
+  test(
+    'owner evidence uses authenticated multipart upload and replacement without replay on 401',
+    () async {
+      final adapter = Adapter({});
+      final dio = Dio()..httpClientAdapter = adapter;
+      final api = ApiClient(baseUrl: 'http://test', dio: dio);
+      final tokens = Tokens();
+      api.tokens = tokens;
+      final repository = MembershipRepository(api);
+      const route = 'POST $appPath/documents/upload';
+      adapter.routes[route] = (r) {
+        expect(r.authorization, 'Bearer synthetic');
+        final form = r.body as FormData;
+        expect(Map.fromEntries(form.fields)['version'], '7');
+        expect(Map.fromEntries(form.fields)['applicationRequirementId'], 'requirement');
+        expect(form.files.single.value.filename, 'evidence.pdf');
+        expect(form.files.single.value.length, 8);
+        return (201, {});
+      };
+      await repository.saveDocument(
+        'app',
+        null,
+        {'documentType': 'EVIDENCE', 'applicationRequirementId': 'requirement'},
+        7,
+        Uint8List.fromList('%PDF-1.7'.codeUnits),
+        'evidence.pdf',
+        'application/pdf',
+      );
+      const replacement = 'PUT $appPath/documents/doc/upload';
+      adapter.routes[replacement] = (_) => (401, {'code': 'UNAUTHORIZED'});
+      await expectLater(
+        repository.saveDocument(
+          'app',
+          'doc',
+          {'documentType': 'EVIDENCE'},
+          8,
+          Uint8List.fromList('%PDF-1.7'.codeUnits),
+          'evidence.pdf',
+          'application/pdf',
+        ),
+        throwsA(isA<AppFailure>()),
+      );
+      expect(adapter.callsTo(replacement).length, 1);
+      expect(tokens.refreshed, 1);
+      expect(adapter.options.first.contentType, contains('multipart/form-data'));
+    },
+  );
 }

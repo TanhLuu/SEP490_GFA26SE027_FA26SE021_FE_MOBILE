@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import '../workflow_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,13 +10,6 @@ import '../../../../core/widgets/record_widgets.dart';
 import '../../data/membership_repository.dart';
 import '../bloc/membership_cubits.dart';
 import 'membership_page.dart';
-
-const documentFields = [
-  RecordField('documentType', 'Loại tài liệu', required: true, maxLength: 80),
-  RecordField('fileName', 'Tên tệp', required: true, maxLength: 255),
-  RecordField('objectKey', 'Tham chiếu đối tượng đã lưu', required: true, maxLength: 500),
-  RecordField('checksumSha256', 'SHA-256', required: true, kind: FieldKind.checksum),
-];
 
 class ApplicationPage extends StatelessWidget {
   const ApplicationPage({super.key, required this.id});
@@ -98,32 +93,27 @@ class _ApplicationView extends StatelessWidget {
               ),
               for (final requirement in jsonRows(state.view!['requirements']))
                 _RequirementCard(row: requirement, state: state),
-              const Text(
-                'Tài liệu chỉ được ghi nhận bằng metadata và tham chiếu lưu trữ. Không có tải tệp trong bước này.',
-              ),
+              const Text('Tải tài liệu PDF, PNG hoặc JPEG; tối đa 10 MB.'),
               for (final document in jsonRows(state.view!['documents']))
                 RecordCard(
                   title: textOf(document, 'fileName'),
                   children: [
-                    RecordFacts(
-                      row: document,
-                      fields: const {
-                        'documentType': 'Loại',
-                        'objectKey': 'Tham chiếu',
-                        'checksumSha256': 'SHA-256',
-                      },
+                    TextButton(
+                      onPressed: state.busy ? null : () => _download(context, document),
+                      child: const Text('Tải xuống'),
                     ),
+                    RecordFacts(row: document, fields: const {'documentType': 'Loại'}),
                     if (state.editable)
                       TextButton(
                         onPressed: () => _document(context, state, document),
-                        child: const Text('Sửa metadata'),
+                        child: const Text('Thay thế tài liệu'),
                       ),
                   ],
                 ),
               if (state.editable)
                 TextButton(
                   onPressed: () => _document(context, state, null),
-                  child: const Text('Thêm metadata tài liệu'),
+                  child: const Text('Tải tài liệu lên'),
                 ),
               for (final request in jsonRows(state.view!['informationRequests']))
                 _InformationCard(row: request, state: state),
@@ -158,15 +148,70 @@ Future<void> _document(BuildContext context, ApplicationState state, Json? docum
   };
   final fields = await showRecordForm(
     context,
-    title: 'Metadata tài liệu',
+    title: 'Tài liệu hồ sơ',
     fields: [
       RecordField('applicationRequirementId', 'Yêu cầu tài liệu', options: choices),
-      ...documentFields,
+      const RecordField('documentType', 'Loại tài liệu', required: true, maxLength: 80),
     ],
-    initial: document ?? {},
+    initial: document ?? {'documentType': 'EVIDENCE'},
   );
-  if (fields != null) {
-    await cubit.document(document == null ? null : textOf(document, 'documentId'), fields);
+  if (fields == null || !context.mounted) return;
+  try {
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+    );
+    if (file == null) return;
+    final length = await file.length();
+    if (length == null || length <= 0 || length > 10 * 1024 * 1024) {
+      throw StateError('size');
+    }
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in file.readAsByteStream()) {
+      if (builder.length + chunk.length > 10 * 1024 * 1024) throw StateError('size');
+      builder.add(chunk);
+    }
+    final extension = file.name.split('.').last.toLowerCase();
+    final mime = switch (extension) {
+      'pdf' => 'application/pdf',
+      'png' => 'image/png',
+      'jpg' || 'jpeg' => 'image/jpeg',
+      _ => throw StateError('type'),
+    };
+    await cubit.document(
+      document == null ? null : textOf(document, 'documentId'),
+      fields,
+      builder.takeBytes(),
+      file.name,
+      mime,
+    );
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không đọc được tệp. Chọn PDF, PNG hoặc JPEG từ 1 byte đến 10 MB.'),
+        ),
+      );
+    }
+  }
+}
+
+Future<void> _download(BuildContext context, Json document) async {
+  final cubit = context.read<ApplicationCubit>();
+  try {
+    final bytes = await cubit.repository.downloadDocument(cubit.id, textOf(document, 'documentId'));
+    await FilePicker.saveFile(
+      fileName: textOf(document, 'fileName').split(RegExp(r'[/\\]')).last,
+      bytes: bytes,
+    );
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không tải được tài liệu. Kiểm tra quyền truy cập hoặc thử lại.'),
+        ),
+      );
+    }
   }
 }
 
@@ -213,8 +258,8 @@ class _RequirementCard extends StatelessWidget {
             jsonRows(
                   state.view!['documents'],
                 ).any((d) => d['applicationRequirementId'] == row['applicationRequirementId'])
-                ? 'Đã có metadata tài liệu'
-                : 'Cần metadata tài liệu',
+                ? 'Đã tải tài liệu'
+                : 'Cần tải tài liệu',
           ),
       ],
     );
