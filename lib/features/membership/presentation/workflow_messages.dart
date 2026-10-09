@@ -7,7 +7,7 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
   'FINANCIAL_RECALCULATION_CONTRACT_DEFERRED' =>
     'Đổi hạng có phí chưa khả dụng. Hệ thống chưa hỗ trợ tính lại phí hoặc phân bổ theo thời gian.',
   'REQUIRED_INFORMATION_MISSING' => 'Vui lòng trả lời đầy đủ các yêu cầu bắt buộc.',
-  'REQUIRED_DOCUMENT_MISSING' => 'Vui lòng cung cấp metadata tài liệu cho các yêu cầu bắt buộc.',
+  'REQUIRED_DOCUMENT_MISSING' => 'Vui lòng tải tệp tài liệu cho các yêu cầu bắt buộc.',
   'OPEN_INFORMATION_REQUESTS' => 'Vui lòng phản hồi mọi yêu cầu bổ sung trước khi gửi lại.',
   'INVITATION_EXPIRED' => 'Lời mời đã hết hạn. Tải lại để xem trạng thái mới nhất.',
   'TENANT_PAYMENT_CONFIGURATION_NOT_AVAILABLE' =>

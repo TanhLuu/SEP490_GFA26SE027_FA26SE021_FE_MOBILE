@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
 import '../../company/data/company_repository.dart';
@@ -83,19 +85,41 @@ class MembershipRepository {
     body: {'responseText': response, 'version': version},
     authenticated: true,
   );
-  Future<void> saveDocument(String id, String? documentId, Json fields, int version) async {
-    final path = '${applicationPath(id)}/documents${documentId == null ? '' : '/$documentId'}';
-    if (documentId == null) {
-      await api.post(
-        path,
-        body: {...fields, 'version': version},
-        authenticated: true,
-        replayOnUnauthorized: false,
-      );
-    } else {
-      await api.put(path, body: {...fields, 'version': version}, authenticated: true);
+  Future<void> saveDocument(
+    String id,
+    String? documentId,
+    Json fields,
+    int version,
+    Uint8List bytes,
+    String fileName,
+    String contentType,
+  ) async {
+    if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+      throw ArgumentError('Document size must be 1 byte to 10 MB');
     }
+    if (!const ['application/pdf', 'image/png', 'image/jpeg'].contains(contentType)) {
+      throw ArgumentError('Unsupported document type');
+    }
+    final form = FormData.fromMap({
+      'version': version.toString(),
+      'documentType': fields['documentType'],
+      if (fields['applicationRequirementId'] != null && fields['applicationRequirementId'] != '')
+        'applicationRequirementId': fields['applicationRequirementId'],
+      'file': MultipartFile.fromBytes(
+        bytes,
+        filename: fileName,
+        contentType: DioMediaType.parse(contentType),
+      ),
+    });
+    await api.upload(
+      '${applicationPath(id)}/documents${documentId == null ? '' : '/$documentId'}/upload',
+      form,
+      replace: documentId != null,
+    );
   }
+
+  Future<Uint8List> downloadDocument(String id, String documentId) =>
+      api.download('${applicationPath(id)}/documents/$documentId/download');
 
   Future<void> respondInformation(
     String id,

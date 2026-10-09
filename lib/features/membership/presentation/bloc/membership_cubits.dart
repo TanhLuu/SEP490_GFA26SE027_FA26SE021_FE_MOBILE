@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
@@ -201,8 +202,15 @@ class ApplicationCubit extends Cubit<ApplicationState> {
 
   Future<void> answer(String requirementId, String? response) =>
       _write((v) => repository.respondRequirement(id, requirementId, response, v));
-  Future<void> document(String? documentId, Json fields) =>
-      _write((v) => repository.saveDocument(id, documentId, fields, v));
+  Future<void> document(
+    String? documentId,
+    Json fields,
+    Uint8List bytes,
+    String fileName,
+    String contentType,
+  ) => _write(
+    (v) => repository.saveDocument(id, documentId, fields, v, bytes, fileName, contentType),
+  );
   Future<void> respond(String requestId, String response) =>
       _write((v) => repository.respondInformation(id, requestId, response, v));
   Future<void> tier(String? tierId) => _write((v) => repository.updateApplication(id, tierId, v));

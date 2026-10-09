@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -92,6 +94,19 @@ class ApiClient {
     replayOnUnauthorized: replayOnUnauthorized,
   );
 
+  Future<dynamic> upload(String path, FormData body, {bool replace = false}) => _request(
+    replace ? 'PUT' : 'POST',
+    path,
+    body: body,
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
+
+  Future<Uint8List> download(String path) async => Uint8List.fromList(
+    (await _request('GET', path, authenticated: true, responseType: ResponseType.bytes))
+        as List<int>,
+  );
+
   /// Only a bearer challenge means the session itself failed. IAM also answers 401 for business
   /// outcomes (`CURRENT_PASSWORD_INVALID`, `MFA_INVALID_CODE`, `MFA_REAUTHENTICATION_REQUIRED`…);
   /// refreshing and replaying those would sign the user out and could replay a one-time code.
@@ -106,8 +121,9 @@ class ApiClient {
     Map<String, Object?>? query,
     required bool authenticated,
     bool replayOnUnauthorized = true,
+    ResponseType responseType = ResponseType.json,
   }) async {
-    if (!authenticated) return _send(method, path, body, query, null);
+    if (!authenticated) return _send(method, path, body, query, null, responseType);
 
     final tokens = _tokens;
     final token = await tokens?.validAccessToken();
@@ -116,7 +132,7 @@ class ApiClient {
       throw const AppFailure(FailureCategory.unauthorized, statusCode: 401);
     }
     try {
-      return await _send(method, path, body, query, token);
+      return await _send(method, path, body, query, token, responseType);
     } on AppFailure catch (failure) {
       if (!_isSessionRejection(failure)) rethrow;
       // Retry exactly once with a rotated token; never loop on repeated 401 or on 403.
@@ -127,7 +143,7 @@ class ApiClient {
       }
       if (!replayOnUnauthorized) rethrow;
       try {
-        return await _send(method, path, body, query, rotated);
+        return await _send(method, path, body, query, rotated, responseType);
       } on AppFailure catch (retryFailure) {
         if (_isSessionRejection(retryFailure)) await tokens.onAuthenticationLost();
         rethrow;
@@ -141,6 +157,7 @@ class ApiClient {
     Object? body,
     Map<String, Object?>? query,
     String? accessToken,
+    ResponseType responseType,
   ) async {
     try {
       final response = await _dio.request<dynamic>(
@@ -154,6 +171,10 @@ class ApiClient {
               },
         options: Options(
           method: method,
+          responseType: responseType,
+          contentType: body is FormData
+              ? Headers.multipartFormDataContentType
+              : Headers.jsonContentType,
           headers: {
             'X-Correlation-ID': _correlationId(),
             if (accessToken != null) 'Authorization': 'Bearer $accessToken',
@@ -183,7 +204,14 @@ class ApiClient {
       };
     }
     final status = response.statusCode ?? 0;
-    final data = response.data;
+    dynamic data = response.data;
+    if (data is List<int>) {
+      try {
+        data = jsonDecode(utf8.decode(data));
+      } catch (_) {
+        data = null;
+      }
+    }
     final code = data is Map && data['code'] is String ? data['code'] as String : null;
     return AppFailure(AppFailure.categoryForStatus(status), code: code, statusCode: status);
   }
