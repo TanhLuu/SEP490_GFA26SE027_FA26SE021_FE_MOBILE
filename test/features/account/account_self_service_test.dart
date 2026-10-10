@@ -8,6 +8,7 @@ import 'package:bizconnect_mobile/core/network/api_client.dart';
 import 'package:bizconnect_mobile/features/account/data/iam_account_repository.dart';
 import 'package:bizconnect_mobile/features/account/domain/account_models.dart';
 import 'package:dio/dio.dart';
+import 'package:bizconnect_mobile/features/account/presentation/bloc/account_cubits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -130,6 +131,125 @@ void main() {
     expect(adapter.callsTo('DELETE /iam/api/accounts/me/mfa/totp').single.body, {
       'currentPassword': 'Old#Pass2026',
     });
+  });
+
+  test('replacement TOTP uses the exact authenticated reset contracts', () async {
+    final adapter = FakeHttpAdapter({
+      'POST /iam/api/accounts/me/mfa/totp/reset': (_) => (
+        200,
+        {
+          'factorId': 'new-factor',
+          'manualKey': 'JBSWY3DPEHPK3PXP',
+          'accountName': 'owner@example.com',
+          'issuer': 'BizConnect',
+          'digits': 6,
+          'period': 30,
+        },
+      ),
+      'POST /iam/api/accounts/me/mfa/totp/reset/confirm': (_) => (
+        200,
+        {
+          'recoveryCodes': ['AAAA-BBBB-CCCC-DDDD'],
+          'requiresReauthentication': true,
+        },
+      ),
+    });
+    final api = ApiClient(baseUrl: 'http://gateway.test', dio: Dio()..httpClientAdapter = adapter);
+    api.tokens = SessionTokenManager(
+      storage: InMemorySessionStorage()..value = testTokenPair().toJson(),
+      refresher: (_) async => testTokenPair(),
+    );
+    final repository = IamAccountRepository(api);
+    final setup = await repository.resetTotp(currentPassword: 'Old#Pass2026');
+    final codes = await repository.confirmTotpReset(factorId: setup.factorId, code: '123456');
+    expect(codes.requiresReauthentication, isTrue);
+    expect(adapter.requests[0].body, {'currentPassword': 'Old#Pass2026'});
+    expect(adapter.requests[1].body, {'factorId': 'new-factor', 'code': '123456'});
+    expect(adapter.requests.every((r) => r.authorization == 'Bearer test-access'), isTrue);
+  });
+
+  testWidgets('replaces TOTP on the security screen and preserves the pending factor on failure', (
+    tester,
+  ) async {
+    account.status = MfaStatus(
+      enabled: true,
+      factorType: 'TOTP',
+      verifiedAt: DateTime(2026, 10, 1),
+      recoveryCodesRemaining: 8,
+      requiredByPolicy: false,
+    );
+    var attempts = 0;
+    account.onConfirmReset = (_, _) async {
+      if (++attempts == 1) {
+        throw const AppFailure(
+          FailureCategory.unauthorized,
+          code: 'MFA_INVALID_CODE',
+          statusCode: 401,
+        );
+      }
+      return const RecoveryCodes(codes: ['AAAA-BBBB-CCCC-DDDD'], requiresReauthentication: true);
+    };
+    await _openAccount(tester, account, session);
+    await _openTile(tester, 'Xác thực hai lớp');
+    await tester.enterText(_field('Mật khẩu hiện tại *'), 'Old#Pass2026');
+    final start = find.widgetWithText(OutlinedButton, 'Thay ứng dụng xác thực');
+    await tester.scrollUntilVisible(start, 120, scrollable: find.byType(Scrollable).first);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('Mã xác thực 6 số *'), '123456');
+    final confirm = find.widgetWithText(FilledButton, 'Xác nhận thay ứng dụng');
+    await tester.scrollUntilVisible(confirm, 120, scrollable: find.byType(Scrollable).first);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.text('JBSW Y3DP EHPK 3PXP'), findsOneWidget);
+    expect(session.discardCalls, 0);
+    await tester.enterText(_field('Mã xác thực 6 số *'), '654321');
+    await tester.scrollUntilVisible(confirm, 120, scrollable: find.byType(Scrollable).first);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(
+      account.calls,
+      containsAllInOrder([
+        'resetTotp',
+        'confirmTotpReset:replacement-1:123456',
+        'confirmTotpReset:replacement-1:654321',
+      ]),
+    );
+    expect(account.calls.where((c) => c.startsWith('confirmTotp:')), isEmpty);
+    expect(find.text('AAAA-BBBB-CCCC-DDDD'), findsOneWidget);
+    final saved = find.text('Tôi đã lưu các mã khôi phục');
+    await tester.scrollUntilVisible(saved, 120, scrollable: find.byType(Scrollable).first);
+    await tester.tap(saved);
+    await tester.pumpAndSettle();
+    final login = find.widgetWithText(FilledButton, 'Đăng nhập lại');
+    await tester.scrollUntilVisible(login, 120, scrollable: find.byType(Scrollable).first);
+    await tester.tap(login);
+    await tester.pumpAndSettle();
+    expect(session.discardCalls, 1);
+  });
+
+  test('recent MFA can be renewed while keeping the same pending replacement', () async {
+    final cubit = TwoFactorCubit(account);
+    addTearDown(cubit.close);
+    account.onConfirmReset = (_, _) async => throw const AppFailure(
+      FailureCategory.unauthorized,
+      code: 'MFA_REAUTHENTICATION_REQUIRED',
+      statusCode: 401,
+    );
+    account.onReverify = (_) async {};
+    await cubit.startReset('Old#Pass2026');
+    await cubit.confirm('123456');
+    expect(cubit.state.needsReverify, isTrue);
+    expect(cubit.state.setup?.factorId, 'replacement-1');
+    await cubit.reverify('654321');
+    expect(cubit.state.needsReverify, isFalse);
+    expect(cubit.state.setup?.factorId, 'replacement-1');
+    expect(cubit.state.replacingAuthenticator, isTrue);
+    cubit.cancelSetup();
+    expect(cubit.state.setup, isNull);
+    expect(cubit.state.replacingAuthenticator, isFalse);
+    await cubit.confirm('123456');
+    expect(account.calls.where((c) => c.startsWith('confirmTotpReset:')).length, 1);
   });
 
   test('a business 401 from IAM neither refreshes nor ends the session', () async {

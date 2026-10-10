@@ -97,6 +97,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<LoginResult> Function(String email, String password)? onLogin;
   Future<TokenPair> Function(String code)? onVerifyMfaCode;
   final loginCalls = <String>[];
+  Future<void> Function(String token, String password)? onResetPassword;
 
   @override
   Future<LoginResult> login({required String email, required String password}) {
@@ -128,7 +129,7 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> resetPassword({required String token, required String newPassword}) =>
-      throw UnimplementedError();
+      onResetPassword!(token, newPassword);
 }
 
 /// Records self-service calls; behaviour per test via the `on*` hooks.
@@ -146,6 +147,7 @@ class FakeAccountRepository implements AccountRepository {
   );
   Future<void> Function(String password)? onDisable;
   Future<void> Function(String code)? onReverify;
+  Future<RecoveryCodes> Function(String factorId, String code)? onConfirmReset;
 
   @override
   Future<AuthAccount> updateProfile({required String displayName, String? phone}) {
@@ -203,6 +205,26 @@ class FakeAccountRepository implements AccountRepository {
       codes: ['AAAA-BBBB-CCCC-DDDD', 'EEEE-FFFF-0000-1111'],
       requiresReauthentication: true,
     );
+  }
+
+  @override
+  Future<TotpSetup> resetTotp({required String currentPassword}) async {
+    calls.add('resetTotp');
+    return const TotpSetup(
+      factorId: 'replacement-1',
+      manualKey: 'JBSWY3DPEHPK3PXP',
+      accountName: 'owner@example.com',
+      issuer: 'BizConnect',
+      digits: 6,
+      period: 30,
+    );
+  }
+
+  @override
+  Future<RecoveryCodes> confirmTotpReset({required String factorId, required String code}) async {
+    calls.add('confirmTotpReset:$factorId:$code');
+    if (onConfirmReset != null) return onConfirmReset!(factorId, code);
+    return const RecoveryCodes(codes: ['AAAA-BBBB-CCCC-DDDD'], requiresReauthentication: true);
   }
 
   @override

@@ -61,13 +61,16 @@ class IamAccountRepository implements AccountRepository {
   }
 
   @override
-  Future<TotpSetup> setupTotp({required String currentPassword}) async {
+  Future<TotpSetup> setupTotp({required String currentPassword}) =>
+      _setupTotp(IamPaths.myTotpSetup, currentPassword);
+
+  @override
+  Future<TotpSetup> resetTotp({required String currentPassword}) =>
+      _setupTotp(IamPaths.myTotpReset, currentPassword);
+
+  Future<TotpSetup> _setupTotp(String path, String currentPassword) async {
     final json = _map(
-      await _api.post(
-        IamPaths.myTotpSetup,
-        body: {'currentPassword': currentPassword},
-        authenticated: true,
-      ),
+      await _api.post(path, body: {'currentPassword': currentPassword}, authenticated: true),
     );
     return TotpSetup(
       factorId: _string(json['factorId']),
@@ -84,6 +87,16 @@ class IamAccountRepository implements AccountRepository {
       _recovery(
         await _api.post(
           IamPaths.myTotpConfirm,
+          body: {'factorId': factorId, 'code': code},
+          authenticated: true,
+        ),
+      );
+
+  @override
+  Future<RecoveryCodes> confirmTotpReset({required String factorId, required String code}) async =>
+      _recovery(
+        await _api.post(
+          IamPaths.myTotpResetConfirm,
           body: {'factorId': factorId, 'code': code},
           authenticated: true,
         ),

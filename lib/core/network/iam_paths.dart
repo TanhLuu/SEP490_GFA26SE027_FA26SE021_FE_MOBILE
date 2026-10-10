@@ -26,6 +26,8 @@ abstract final class IamPaths {
   static const myMfa = '$_prefix/accounts/me/mfa';
   static const myTotpSetup = '$_prefix/accounts/me/mfa/totp/setup';
   static const myTotpConfirm = '$_prefix/accounts/me/mfa/totp/confirm';
+  static const myTotpReset = '$_prefix/accounts/me/mfa/totp/reset';
+  static const myTotpResetConfirm = '$_prefix/accounts/me/mfa/totp/reset/confirm';
   static const myTotp = '$_prefix/accounts/me/mfa/totp';
   static const myRecoveryCodesRegenerate = '$_prefix/accounts/me/mfa/recovery-codes/regenerate';
   static const myMfaReverify = '$_prefix/accounts/me/mfa/reverify';

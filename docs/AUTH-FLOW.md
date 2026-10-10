@@ -223,5 +223,13 @@ IAM also answers 401 for business outcomes (`CURRENT_PASSWORD_INVALID`, `MFA_INV
 `MFA_REAUTHENTICATION_REQUIRED`…); those are shown as form errors and never replayed. All MFA
 endpoints share IAM's MFA rate limit (5 requests/minute per IP), so status is fetched once per visit.
 
-Not implemented (available in IAM, deferred): replacing the authenticator (`…/mfa/totp/reset`,
-`…/reset/confirm`).
+Authenticator replacement is available on the two-factor screen: `POST …/mfa/totp/reset` sends
+`{currentPassword}`; `POST …/mfa/totp/reset/confirm` sends `{factorId, code}`. Recent MFA can be
+renewed without losing the pending replacement. Recovery codes are shown once before signing in again.
+
+Reset Password consumes `?token=` from the existing `/reset-password` link. Without an incoming
+token, paste the full email link; the app extracts its token locally and sends only `{token, newPassword}`
+to IAM. The token is not displayed or persisted. Failed submissions preserve the pending token.
+Public reset links survive session restoration. Android App Links / iOS Universal Links still require
+deployment-domain association and are not configured by this change. Mandatory login enrollment for
+Web administration accounts remains on Web; Mobile business surfaces remain BUSINESS_OWNER only.

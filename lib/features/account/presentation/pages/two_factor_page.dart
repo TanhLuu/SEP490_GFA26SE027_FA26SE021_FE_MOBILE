@@ -138,7 +138,10 @@ class _TwoFactorViewState extends State<_TwoFactorView> {
       ];
     }
     final setup = state.setup;
-    if (setup != null) return _setupStep(setup, state, cubit);
+    if (setup != null) {
+      if (state.needsReverify) return _reverifyStep(state, cubit);
+      return _setupStep(setup, state, cubit);
+    }
     if (state.loading && state.status == null) return const [ListStateView.loading()];
     final status = state.status;
     if (status == null) {
@@ -238,7 +241,7 @@ class _TwoFactorViewState extends State<_TwoFactorView> {
     _codeField(state.busy),
     const SizedBox(height: AppSpacing.s4),
     LoadingButton(
-      label: 'Xác nhận và bật',
+      label: state.replacingAuthenticator ? 'Xác nhận thay ứng dụng' : 'Xác nhận và bật',
       loading: state.busy,
       onPressed: () => _withCode(cubit.confirm),
     ),
@@ -273,6 +276,18 @@ class _TwoFactorViewState extends State<_TwoFactorView> {
   List<Widget> _manageStep(MfaStatus status, TwoFactorState state, TwoFactorCubit cubit) => [
     const SettingsSectionLabel('Quản lý'),
     _passwordField(state.busy),
+    const SizedBox(height: AppSpacing.s4),
+    LoadingButton(
+      label: 'Thay ứng dụng xác thực',
+      variant: LoadingButtonVariant.outline,
+      loading: state.busy,
+      onPressed: () => _withPassword(cubit.startReset),
+    ),
+    const SizedBox(height: AppSpacing.s3),
+    const Text(
+      'Ứng dụng cũ vẫn có hiệu lực đến khi xác nhận ứng dụng mới. Sau đó bạn cần đăng nhập lại.',
+      style: AppTypography.caption,
+    ),
     const SizedBox(height: AppSpacing.s4),
     LoadingButton(
       label: 'Tạo lại mã khôi phục',

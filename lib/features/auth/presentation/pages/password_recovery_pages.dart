@@ -10,6 +10,8 @@ import '../../../../core/widgets/loading_button.dart';
 import '../../domain/auth_error_messages.dart';
 import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
+import '../../domain/password_reset_link.dart';
+import '../bloc/auth_bloc.dart';
 import '../auth_route_paths.dart';
 import '../bloc/auth_form_cubits.dart';
 import '../bloc/submission_cubit.dart';
@@ -61,7 +63,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   ),
                   const SizedBox(height: AppSpacing.s6),
                   LoadingButton(
-                    label: 'Tôi đã có mã đặt lại',
+                    label: 'Tôi đã có liên kết đặt lại',
                     onPressed: () => context.pushReplacement(AuthRoutePaths.resetPassword),
                   ),
                 ],
@@ -112,9 +114,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   }
 }
 
-/// Manual entry of the IAM reset token (mobile email deep links are not configured yet).
+/// Uses an incoming token or a pasted email link; raw action tokens are never displayed.
 class ResetPasswordPage extends StatefulWidget {
-  const ResetPasswordPage({super.key});
+  const ResetPasswordPage({super.key, this.token});
+
+  final String? token;
 
   @override
   State<ResetPasswordPage> createState() => _ResetPasswordPageState();
@@ -122,13 +126,22 @@ class ResetPasswordPage extends StatefulWidget {
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final _formKey = GlobalKey<FormState>();
-  final _token = TextEditingController();
+  final _link = TextEditingController();
+  String? _token;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AuthValidators.actionToken(widget.token) == null) _token = widget.token;
+  }
+
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
 
   @override
   void dispose() {
-    _token.dispose();
+    _token = null;
+    _link.dispose();
     _password.dispose();
     _confirmation.dispose();
     super.dispose();
@@ -141,6 +154,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       child: BlocConsumer<AccountActionCubit, SubmissionState<void>>(
         listener: (context, state) {
           if (state.status == SubmissionStatus.success) {
+            _token = null;
+            _link.clear();
+            _password.clear();
+            _confirmation.clear();
+            final auth = context.read<AuthBloc>();
+            if (auth.state.status != AuthStatus.unauthenticated) {
+              auth.add(const AuthSecurityChangeSignedOut());
+            }
             context.go(AuthRoutePaths.login, extra: LoginNotice.passwordReset);
           }
         },
@@ -149,7 +170,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             FocusScope.of(context).unfocus();
             if (_formKey.currentState!.validate()) {
               context.read<AccountActionCubit>().resetPassword(
-                token: _token.text,
+                token: _token ?? passwordResetTokenFromLink(_link.text)!,
                 newPassword: _password.text,
               );
             }
@@ -174,15 +195,20 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       InlineAlert(tone: AlertTone.danger, message: authFailureMessage(failure)),
                       const SizedBox(height: AppSpacing.s4),
                     ],
-                    AppTextField(
-                      label: 'Mã đặt lại mật khẩu',
-                      controller: _token,
-                      isRequired: true,
-                      validator: AuthValidators.actionToken,
-                      helper: const Text('Mã có trong email đặt lại mật khẩu.'),
-                      enabled: !state.isSubmitting,
-                    ),
-                    const SizedBox(height: AppSpacing.s4),
+                    if (_token == null) ...[
+                      AppTextField(
+                        label: 'Liên kết đặt lại mật khẩu',
+                        controller: _link,
+                        obscureText: true,
+                        isRequired: true,
+                        validator: (value) => passwordResetTokenFromLink(value ?? '') == null
+                            ? 'Dán đầy đủ liên kết đặt lại mật khẩu trong email.'
+                            : null,
+                        helper: const Text('Sao chép liên kết trong email và dán vào đây.'),
+                        enabled: !state.isSubmitting,
+                      ),
+                      const SizedBox(height: AppSpacing.s4),
+                    ],
                     PasswordTextField(
                       label: 'Mật khẩu mới',
                       controller: _password,

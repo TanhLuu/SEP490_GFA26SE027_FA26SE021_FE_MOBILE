@@ -97,6 +97,7 @@ final class TwoFactorState {
     this.loading = true,
     this.loadFailure,
     this.setup,
+    this.replacingAuthenticator = false,
     this.codes,
     this.busy = false,
     this.failure,
@@ -110,6 +111,7 @@ final class TwoFactorState {
 
   /// Pending enrollment (between setup and confirm).
   final TotpSetup? setup;
+  final bool replacingAuthenticator;
 
   /// Recovery codes just returned by IAM; shown once.
   final RecoveryCodes? codes;
@@ -129,6 +131,7 @@ final class TwoFactorState {
     AppFailure? loadFailure,
     TotpSetup? setup,
     bool clearSetup = false,
+    bool? replacingAuthenticator,
     RecoveryCodes? codes,
     bool clearCodes = false,
     bool? busy,
@@ -141,6 +144,9 @@ final class TwoFactorState {
     loading: loading ?? this.loading,
     loadFailure: loadFailure,
     setup: clearSetup ? null : setup ?? this.setup,
+    replacingAuthenticator: clearSetup
+        ? false
+        : replacingAuthenticator ?? this.replacingAuthenticator,
     codes: clearCodes ? null : codes ?? this.codes,
     busy: busy ?? this.busy,
     failure: clearFailure ? null : failure ?? this.failure,
@@ -187,13 +193,24 @@ class TwoFactorCubit extends Cubit<TwoFactorState> {
 
   Future<void> startSetup(String currentPassword) => _act(() async {
     final setup = await _repository.setupTotp(currentPassword: currentPassword);
-    return state.copyWith(setup: setup);
+    return state.copyWith(setup: setup, replacingAuthenticator: false);
   });
 
-  Future<void> confirm(String code) => _act(() async {
-    final codes = await _repository.confirmTotp(factorId: state.setup!.factorId, code: code);
-    return state.copyWith(clearSetup: true, codes: codes);
+  Future<void> startReset(String currentPassword) => _act(() async {
+    final setup = await _repository.resetTotp(currentPassword: currentPassword);
+    return state.copyWith(setup: setup, replacingAuthenticator: true, needsReverify: false);
   });
+
+  Future<void> confirm(String code) async {
+    final setup = state.setup;
+    if (setup == null) return;
+    await _act(() async {
+      final codes = state.replacingAuthenticator
+          ? await _repository.confirmTotpReset(factorId: setup.factorId, code: code)
+          : await _repository.confirmTotp(factorId: setup.factorId, code: code);
+      return state.copyWith(clearSetup: true, codes: codes, needsReverify: false);
+    });
+  }
 
   void cancelSetup() => emit(state.copyWith(clearSetup: true, clearFailure: true));
 

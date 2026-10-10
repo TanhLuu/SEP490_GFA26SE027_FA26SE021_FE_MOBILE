@@ -21,6 +21,12 @@ abstract interface class AccountRepository {
   /// IAM revokes every session of the account when TOTP is enabled.
   Future<RecoveryCodes> confirmTotp({required String factorId, required String code});
 
+  /// Replace an enabled authenticator; IAM requires password and recent MFA.
+  Future<TotpSetup> resetTotp({required String currentPassword});
+
+  /// Old factor remains active until confirmation; success revokes every session.
+  Future<RecoveryCodes> confirmTotpReset({required String factorId, required String code});
+
   /// Requires a recent MFA verification ([reverifyMfa]); IAM revokes every session on success.
   Future<void> disableTotp({required String currentPassword});
 

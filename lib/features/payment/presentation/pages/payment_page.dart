@@ -171,7 +171,6 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                     row: jsonObject(state.status!['invoice']),
                     fields: const {
                       'status': 'Trạng thái hóa đơn',
-                      'currency': 'Tiền tệ',
                       'totalAmount': 'Tổng phí',
                       'paidAmount': 'Đã trả',
                       'remainingAmount': 'Còn lại',
@@ -224,7 +223,6 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                       'paymentTransactionId': 'Mã giao dịch',
                       'transactionType': 'Loại',
                       'amount': 'Số tiền',
-                      'currency': 'Tiền tệ',
                       'status': 'Trạng thái',
                       'occurredAt': 'Thời điểm',
                     },

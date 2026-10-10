@@ -42,6 +42,8 @@ Set<String> _authenticatedLocations(AccessContext? access) => switch (access) {
 /// Pure navigation policy for every auth state. Route guards shape UX only; IAM and backend
 /// services enforce authorization on every request.
 String? resolveRedirect(AuthState state, String location) {
+  // Public reset links must survive session restoration and never grant application access.
+  if (location == AuthRoutePaths.resetPassword) return null;
   switch (state.status) {
     case AuthStatus.unknown:
       return location == AuthRoutePaths.splash ? null : AuthRoutePaths.splash;
@@ -101,7 +103,16 @@ GoRouter createAppRouter(AuthBloc authBloc) {
             VerifyEmailPage(email: state.extra is String ? state.extra as String : null),
       ),
       GoRoute(path: AuthRoutePaths.forgotPassword, builder: (_, _) => const ForgotPasswordPage()),
-      GoRoute(path: AuthRoutePaths.resetPassword, builder: (_, _) => const ResetPasswordPage()),
+      GoRoute(
+        path: AuthRoutePaths.resetPassword,
+        builder: (_, state) {
+          final tokens = state.uri.queryParametersAll['token'];
+          return ResetPasswordPage(
+            key: ValueKey(state.uri),
+            token: tokens != null && tokens.length == 1 ? tokens.single : null,
+          );
+        },
+      ),
       GoRoute(path: AuthRoutePaths.webOnly, builder: (_, _) => const WebOnlyAccessPage()),
       GoRoute(
         path: AuthRoutePaths.accessUnavailable,
