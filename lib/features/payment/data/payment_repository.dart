@@ -83,4 +83,30 @@ class PaymentRepository {
       authenticated: true,
     ),
   );
+  Future<Json> issueReceipt(
+    String companyId,
+    String invoiceId,
+    String transactionId,
+  ) async => jsonObject(
+    await api.post(
+      '$prefix/invoices/${Uri.encodeComponent(invoiceId)}/transactions/${Uri.encodeComponent(transactionId)}/receipt',
+      query: scope(companyId),
+      authenticated: true,
+      replayOnUnauthorized: false,
+    ),
+  );
+  Future<Json> receipt(String companyId, String id) async => jsonObject(
+    await api.get(
+      '$prefix/receipts/${Uri.encodeComponent(id)}',
+      query: scope(companyId),
+      authenticated: true,
+    ),
+  );
+  Future<Json> refund(String companyId, String id) async => jsonObject(
+    await api.get(
+      '$prefix/refunds/${Uri.encodeComponent(id)}',
+      query: scope(companyId),
+      authenticated: true,
+    ),
+  );
 }

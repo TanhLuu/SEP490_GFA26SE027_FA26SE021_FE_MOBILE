@@ -18,8 +18,11 @@ final class PaymentState {
     this.loading = false,
     this.busy = false,
     this.failure,
+    this.selectedRecord,
+    this.recordKind,
   });
-  final Json? member, attempt, status;
+  final Json? member, attempt, status, selectedRecord;
+  final String? recordKind;
   final String? payUrl;
   final List<Json> transactions, receipts, refunds;
   final int page, total;
@@ -80,7 +83,12 @@ class PaymentCubit extends Cubit<PaymentState> {
     bool loading = false,
     AppFailure? failure,
     Json? attempt,
+    Json? selectedRecord,
+    String? recordKind,
+    bool clearRecord = false,
   }) => PaymentState(
+    selectedRecord: clearRecord ? null : selectedRecord ?? state.selectedRecord,
+    recordKind: clearRecord ? null : recordKind ?? state.recordKind,
     member: state.member,
     attempt: attempt ?? state.attempt,
     status: state.status,
@@ -138,6 +146,55 @@ class PaymentCubit extends Cubit<PaymentState> {
     } catch (error) {
       if (!isClosed) emit(_copy(failure: _asFailure(error)));
     }
+  }
+
+  bool canIssueReceipt(Json transaction) =>
+      transaction['transactionType'] == 'PAYMENT' &&
+      transaction['status'] == 'SUCCEEDED' &&
+      transaction['verifiedAt'] != null &&
+      (transaction['amount'] as num? ?? 0) > 0 &&
+      !state.receipts.any((r) => r['paymentTransactionId'] == transaction['paymentTransactionId']);
+
+  Future<void> issueReceipt(Json transaction) async {
+    if (state.busy || state.loading || state.failure != null || !canIssueReceipt(transaction)) {
+      return;
+    }
+    final invoiceId = state.member?['billingInvoiceId'] as String?;
+    final transactionId = transaction['paymentTransactionId'] as String?;
+    if (invoiceId == null || transactionId == null) return;
+    emit(_copy(busy: true, clearRecord: true));
+    try {
+      final receipt = await repository.issueReceipt(companyId, invoiceId, transactionId);
+      // Preserve the server confirmation even if the subsequent list refresh fails.
+      if (isClosed) return;
+      emit(_copy(busy: true, selectedRecord: receipt, recordKind: 'receipt'));
+      final next = await _snapshot(payUrl: state.payUrl);
+      if (!isClosed) {
+        emit(next);
+        emit(_copy(selectedRecord: receipt, recordKind: 'receipt'));
+      }
+    } catch (error) {
+      if (!isClosed) emit(_copy(failure: _asFailure(error)));
+    }
+  }
+
+  Future<void> inspectRecord(String id, {required bool receipt}) async {
+    if (state.busy || state.loading) return;
+    emit(_copy(busy: true, clearRecord: true));
+    try {
+      final record = receipt
+          ? await repository.receipt(companyId, id)
+          : await repository.refund(companyId, id);
+      if (!isClosed) {
+        emit(_copy(selectedRecord: record, recordKind: receipt ? 'receipt' : 'refund'));
+      }
+    } catch (error) {
+      if (!isClosed) emit(_copy(failure: _asFailure(error)));
+    }
+  }
+
+  void closeRecord() {
+    if (!state.busy && !state.loading) emit(_copy(clearRecord: true, failure: state.failure));
   }
 
   Future<void> more() async {
