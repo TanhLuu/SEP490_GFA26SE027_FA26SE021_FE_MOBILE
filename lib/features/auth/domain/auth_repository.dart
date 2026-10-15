@@ -10,6 +10,15 @@ class LoginSucceeded extends LoginResult {
   final TokenPair tokens;
 }
 
+/// Purpose-bound pending challenge; never an access token or authenticated session.
+class LoginNeedsInitialPassword extends LoginResult {
+  const LoginNeedsInitialPassword(this.challengeToken, this.expiresAt);
+  final String challengeToken;
+  final DateTime expiresAt;
+  @override
+  String toString() => 'LoginNeedsInitialPassword';
+}
+
 class LoginNeedsMfa extends LoginResult {
   const LoginNeedsMfa(this.challenge);
   final MfaChallenge challenge;
@@ -46,6 +55,10 @@ abstract interface class AuthRepository {
   Future<TokenPair> verifyRecoveryCode({
     required String challengeToken,
     required String recoveryCode,
+  });
+  Future<void> completeInitialPassword({
+    required String challengeToken,
+    required String newPassword,
   });
   Future<void> register(RegistrationRequest request);
   Future<void> verifyEmail(String token);

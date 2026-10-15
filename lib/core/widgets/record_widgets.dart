@@ -100,7 +100,6 @@ String statusLabel(String value) =>
       'PARTIALLY_PAID': 'Thanh toán một phần',
       'ISSUED': 'Đã phát hành',
       'OVERDUE': 'Quá hạn',
-      'REFUNDED': 'Đã hoàn tiền',
       'VOID': 'Vô hiệu',
       'INACTIVE': 'Không hoạt động',
       'REQUESTED': 'Đã yêu cầu',

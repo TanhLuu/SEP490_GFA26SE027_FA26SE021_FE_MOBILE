@@ -12,25 +12,22 @@ final class PaymentState {
     this.payUrl,
     this.transactions = const [],
     this.receipts = const [],
-    this.refunds = const [],
     this.page = 1,
     this.total = 0,
     this.loading = false,
     this.busy = false,
     this.failure,
     this.selectedRecord,
-    this.recordKind,
   });
   final Json? member, attempt, status, selectedRecord;
-  final String? recordKind;
   final String? payUrl;
-  final List<Json> transactions, receipts, refunds;
+  final List<Json> transactions, receipts;
   final int page, total;
   final bool loading, busy;
   final AppFailure? failure;
   bool get canLaunch =>
-      member?['billingInvoiceId'] != null &&
-      member?['status'] == 'PENDING_FEE' &&
+      member?['paymentInvoiceId'] != null &&
+      member?['paymentPending'] == true &&
       attempt == null &&
       !busy &&
       !loading &&
@@ -45,14 +42,21 @@ class PaymentCubit extends Cubit<PaymentState> {
   final String accountId, companyId, membershipId;
   Future<PaymentState> _snapshot({String? payUrl}) async {
     final member = await memberships.membership(companyId, membershipId);
-    final invoiceId = member['billingInvoiceId'] as String?;
+    final terms = await memberships.packageSubscriptions(companyId, membershipId);
+    final pending = terms
+        .map((r) => jsonObject(r['subscription']))
+        .where((r) => r['status'] == 'PENDING')
+        .firstOrNull;
+    final invoiceId = (pending?['billingInvoiceId'] ?? member['billingInvoiceId']) as String?;
+    member['paymentInvoiceId'] = invoiceId;
+    member['paymentPending'] =
+        pending?['billingInvoiceId'] != null || member['status'] == 'PENDING_FEE';
     if (invoiceId == null) return PaymentState(member: member);
     final attempt = await repository.attempts.read(accountId, invoiceId);
     final intentId = attempt?['paymentIntentId'] as String?;
     final status = intentId == null ? null : await repository.status(companyId, intentId);
     final transactions = await repository.transactions(companyId, invoiceId, 1);
     final receipts = await repository.receipts(companyId, invoiceId);
-    final refunds = await repository.refunds(companyId, invoiceId);
     return PaymentState(
       member: member,
       attempt: attempt,
@@ -61,7 +65,6 @@ class PaymentCubit extends Cubit<PaymentState> {
       transactions: transactions.items,
       total: transactions.total,
       receipts: receipts,
-      refunds: refunds,
     );
   }
 
@@ -84,18 +87,15 @@ class PaymentCubit extends Cubit<PaymentState> {
     AppFailure? failure,
     Json? attempt,
     Json? selectedRecord,
-    String? recordKind,
     bool clearRecord = false,
   }) => PaymentState(
     selectedRecord: clearRecord ? null : selectedRecord ?? state.selectedRecord,
-    recordKind: clearRecord ? null : recordKind ?? state.recordKind,
     member: state.member,
     attempt: attempt ?? state.attempt,
     status: state.status,
     payUrl: state.payUrl,
     transactions: state.transactions,
     receipts: state.receipts,
-    refunds: state.refunds,
     page: state.page,
     total: state.total,
     busy: busy,
@@ -105,11 +105,11 @@ class PaymentCubit extends Cubit<PaymentState> {
   Future<void> launch({bool recover = false}) async {
     if (state.busy ||
         state.loading ||
-        state.member?['billingInvoiceId'] == null ||
+        state.member?['paymentInvoiceId'] == null ||
         (!recover && !state.canLaunch)) {
       return;
     }
-    final invoiceId = state.member!['billingInvoiceId'] as String;
+    final invoiceId = state.member!['paymentInvoiceId'] as String;
     emit(_copy(busy: true));
     try {
       final known = await repository.attempts.read(accountId, invoiceId);
@@ -159,7 +159,7 @@ class PaymentCubit extends Cubit<PaymentState> {
     if (state.busy || state.loading || state.failure != null || !canIssueReceipt(transaction)) {
       return;
     }
-    final invoiceId = state.member?['billingInvoiceId'] as String?;
+    final invoiceId = state.member?['paymentInvoiceId'] as String?;
     final transactionId = transaction['paymentTransactionId'] as String?;
     if (invoiceId == null || transactionId == null) return;
     emit(_copy(busy: true, clearRecord: true));
@@ -167,27 +167,23 @@ class PaymentCubit extends Cubit<PaymentState> {
       final receipt = await repository.issueReceipt(companyId, invoiceId, transactionId);
       // Preserve the server confirmation even if the subsequent list refresh fails.
       if (isClosed) return;
-      emit(_copy(busy: true, selectedRecord: receipt, recordKind: 'receipt'));
+      emit(_copy(busy: true, selectedRecord: receipt));
       final next = await _snapshot(payUrl: state.payUrl);
       if (!isClosed) {
         emit(next);
-        emit(_copy(selectedRecord: receipt, recordKind: 'receipt'));
+        emit(_copy(selectedRecord: receipt));
       }
     } catch (error) {
       if (!isClosed) emit(_copy(failure: _asFailure(error)));
     }
   }
 
-  Future<void> inspectRecord(String id, {required bool receipt}) async {
+  Future<void> inspectReceipt(String id) async {
     if (state.busy || state.loading) return;
     emit(_copy(busy: true, clearRecord: true));
     try {
-      final record = receipt
-          ? await repository.receipt(companyId, id)
-          : await repository.refund(companyId, id);
-      if (!isClosed) {
-        emit(_copy(selectedRecord: record, recordKind: receipt ? 'receipt' : 'refund'));
-      }
+      final record = await repository.receipt(companyId, id);
+      if (!isClosed) emit(_copy(selectedRecord: record));
     } catch (error) {
       if (!isClosed) emit(_copy(failure: _asFailure(error)));
     }
@@ -218,7 +214,6 @@ class PaymentCubit extends Cubit<PaymentState> {
             page: result.page,
             total: result.total,
             receipts: old.receipts,
-            refunds: old.refunds,
           ),
         );
       }

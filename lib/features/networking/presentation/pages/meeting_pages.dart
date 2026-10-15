@@ -104,8 +104,8 @@ class MeetingDetailPage extends StatelessWidget {
                         participant.companyId.toLowerCase() == own
                             ? (participant == mine
                                   ? 'Bạn'
-                                  : 'Doanh nghiệp của bạn · ${shortId(participant.accountId)}')
-                            : 'Đối tác · ${shortId(participant.accountId)}',
+                                  : 'Doanh nghiệp của bạn · ${participant.accountName ?? 'Người đại diện chưa có tên'}')
+                            : '${participant.companyName ?? 'Đối tác'} · ${participant.accountName ?? 'Người đại diện chưa có tên'}',
                       ),
                       trailing: Text(
                         participantResponseLabels[participant.responseStatus] ??

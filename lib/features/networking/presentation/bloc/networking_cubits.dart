@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/network/realtime_hub.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
 import '../../data/networking_repository.dart';
 import '../../domain/networking_messages.dart';
@@ -74,7 +75,7 @@ class ConnectionDetailCubit extends Cubit<ConnectionDetailState> {
   }
 }
 
-// ── Private conversation (HTTP polling; the realtime hub is not routed through the Gateway) ──
+// ── Private conversation (realtime hub; HTTP polling only while the hub is unavailable) ──
 
 final class ConversationState {
   const ConversationState({
@@ -124,6 +125,8 @@ class ConversationCubit extends Cubit<ConversationState> {
   final Duration pollInterval;
   final _acknowledged = <String>{};
   Timer? _timer;
+  RealtimeSubscription? _realtime;
+  StreamSubscription<bool>? _connection;
 
   Future<void> load() async {
     emit(state.copy(loading: true));
@@ -196,14 +199,41 @@ class ConversationCubit extends Cubit<ConversationState> {
     }
   }
 
+  /// Prefers the realtime hub; polls over HTTP only when it is unavailable or disconnected.
   void _startPolling() {
+    final conversation = state.conversation;
+    if (conversation == null) return;
+    _poll(true);
+    if (_realtime != null) return;
+    _repository.watchConversation(conversation.conversationId, refreshMessages).then((
+      subscription,
+    ) {
+      if (subscription == null) return;
+      if (isClosed) {
+        subscription.cancel();
+        return;
+      }
+      _realtime = subscription;
+      _poll(false);
+      _connection = _repository.hub?.connection.listen((connected) {
+        if (isClosed) return;
+        _poll(!connected);
+        // Catch up on anything sent while the hub was reconnecting.
+        if (connected) refreshMessages();
+      });
+    });
+  }
+
+  void _poll(bool enabled) {
     _timer?.cancel();
-    _timer = Timer.periodic(pollInterval, (_) => refreshMessages());
+    _timer = enabled ? Timer.periodic(pollInterval, (_) => refreshMessages()) : null;
   }
 
   @override
   Future<void> close() {
     _timer?.cancel();
+    _connection?.cancel();
+    _realtime?.cancel();
     return super.close();
   }
 }
@@ -213,12 +243,14 @@ class ConversationCubit extends Cubit<ConversationState> {
 final class MeetingProposalState {
   const MeetingProposalState({
     this.candidates = const [],
+    this.candidateNames = const {},
     this.loading = true,
     this.submitting = false,
     this.failure,
     this.createdMeetingId,
   });
   final List<String> candidates;
+  final Map<String, String> candidateNames;
   final bool loading;
   final bool submitting;
   final AppFailure? failure;
@@ -251,6 +283,14 @@ class MeetingProposalCubit extends Cubit<MeetingProposalState> {
     emit(
       MeetingProposalState(
         candidates: counterpartAccounts(_detail.connection, _companyId, _detail.history, messages),
+        candidateNames: {
+          for (final entry in _detail.history)
+            if (entry.changedByAccountId != null && entry.changedByAccountName != null)
+              entry.changedByAccountId!.toLowerCase(): entry.changedByAccountName!,
+          for (final message in messages)
+            if (!message.sentBy(_companyId) && message.senderName != null)
+              message.senderAccountId.toLowerCase(): message.senderName!,
+        },
         loading: false,
       ),
     );
@@ -262,12 +302,20 @@ class MeetingProposalCubit extends Cubit<MeetingProposalState> {
     required DateTime startsAt,
     required DateTime endsAt,
     required List<String> invited,
+    String? tenantId,
     String? description,
     String? meetingUrl,
     String? locationText,
   }) async {
     if (state.submitting) return;
-    emit(MeetingProposalState(candidates: state.candidates, loading: false, submitting: true));
+    emit(
+      MeetingProposalState(
+        candidates: state.candidates,
+        candidateNames: state.candidateNames,
+        loading: false,
+        submitting: true,
+      ),
+    );
     final counterpart = _detail.connection.counterpartOf(_companyId);
     try {
       final id = await _repository.createMeeting(
@@ -280,11 +328,17 @@ class MeetingProposalCubit extends Cubit<MeetingProposalState> {
         description: description,
         meetingUrl: meetingUrl,
         locationText: locationText,
+        tenantId: tenantId,
         invited: [for (final accountId in invited) (companyId: counterpart, accountId: accountId)],
       );
       if (!isClosed) {
         emit(
-          MeetingProposalState(candidates: state.candidates, loading: false, createdMeetingId: id),
+          MeetingProposalState(
+            candidates: state.candidates,
+            candidateNames: state.candidateNames,
+            loading: false,
+            createdMeetingId: id,
+          ),
         );
       }
     } catch (error) {
@@ -292,6 +346,7 @@ class MeetingProposalCubit extends Cubit<MeetingProposalState> {
         emit(
           MeetingProposalState(
             candidates: state.candidates,
+            candidateNames: state.candidateNames,
             loading: false,
             failure: communityFailure(error),
           ),
@@ -565,5 +620,160 @@ class CommandCubit<T> extends Cubit<CommandState<T>> {
       if (!isClosed) emit(CommandState<T>(failure: communityFailure(error)));
       return false;
     }
+  }
+}
+
+// ── AI partner suggestions ──────────────────────────────────────────────────────────────
+
+final class NeedRecommendationsState {
+  const NeedRecommendationsState({
+    this.data,
+    this.loading = false,
+    this.busy = false,
+    this.failure,
+    this.hidden,
+  });
+  final StoredRecommendations? data;
+  final bool loading;
+
+  /// A recompute or dismissal is in flight.
+  final bool busy;
+  final AppFailure? failure;
+
+  /// Partner just hidden by the owner, offered for undo.
+  final RecommendedCompany? hidden;
+
+  NeedRecommendationsState copy({
+    StoredRecommendations? data,
+    bool? loading,
+    bool? busy,
+    AppFailure? failure,
+    bool clearFailure = false,
+    RecommendedCompany? hidden,
+    bool clearHidden = false,
+  }) => NeedRecommendationsState(
+    data: data ?? this.data,
+    loading: loading ?? this.loading,
+    busy: busy ?? this.busy,
+    failure: clearFailure ? null : failure ?? this.failure,
+    hidden: clearHidden ? null : hidden ?? this.hidden,
+  );
+}
+
+/// Stored suggestions of one own need in one association: re-reads while the Backend prepares or
+/// refreshes the list (bounded), reports new partners as seen once, and supports hide/undo.
+class NeedRecommendationsCubit extends Cubit<NeedRecommendationsState> {
+  NeedRecommendationsCubit(
+    this._repository,
+    this._companyId,
+    this._needId,
+    this._tenantId, {
+    this.pollInterval = const Duration(seconds: 15),
+  }) : super(const NeedRecommendationsState());
+
+  static const maxPolls = 20;
+  final NetworkingRepository _repository;
+  final String _companyId;
+  final String _needId;
+  final String _tenantId;
+  final Duration pollInterval;
+  Timer? _timer;
+  int _polls = 0;
+  final _seenReported = <String>{};
+
+  RealtimeSubscription? _realtime;
+  bool _watching = false;
+
+  Future<void> load() async {
+    _timer?.cancel();
+    emit(state.copy(loading: true, clearFailure: true));
+    if (!_watching) {
+      _watching = true;
+      // The hub announces a newly stored list; re-read it immediately instead of waiting a poll.
+      _repository
+          .watchRecommendations(_companyId, () {
+            if (!isClosed) {
+              _polls = 0;
+              load();
+            }
+          })
+          .then((subscription) {
+            if (isClosed) {
+              subscription?.cancel();
+            } else {
+              _realtime = subscription;
+            }
+          });
+    }
+    try {
+      final data = await _repository.needRecommendations(_companyId, _needId, tenantId: _tenantId);
+      if (isClosed) return;
+      emit(state.copy(data: data, loading: false));
+      _reportSeen(data);
+      if (data.waiting && _polls < maxPolls) {
+        _timer = Timer(pollInterval, () {
+          _polls++;
+          if (!isClosed) load();
+        });
+      }
+    } catch (error) {
+      if (!isClosed) emit(state.copy(loading: false, failure: communityFailure(error)));
+    }
+  }
+
+  void _reportSeen(StoredRecommendations data) {
+    final ids = data.items
+        .where((item) => item.isNew && !_seenReported.contains(item.company.companyId))
+        .map((item) => item.company.companyId)
+        .toList();
+    if (ids.isEmpty) return;
+    _seenReported.addAll(ids);
+    // Badges stay on this screen; only the displayed partners are marked seen.
+    _repository.markRecommendationsSeen(_companyId, _needId, _tenantId, ids).catchError((Object _) {
+      _seenReported.removeAll(ids);
+    });
+  }
+
+  Future<void> recompute() => _command(() async {
+    await _repository.recommendForNeed(_companyId, _needId, tenantId: _tenantId);
+    _polls = 0;
+    await load();
+  });
+
+  Future<void> dismiss(RecommendedCompany item) => _command(() async {
+    await _repository.dismissRecommendation(_companyId, _needId, item.company.companyId);
+    if (isClosed) return;
+    final data = state.data;
+    emit(state.copy(data: data?.without(item.company.companyId), hidden: item));
+    _polls = 0;
+    await load();
+  });
+
+  Future<void> restore() => _command(() async {
+    final hidden = state.hidden;
+    if (hidden == null) return;
+    await _repository.restoreRecommendation(_companyId, _needId, hidden.company.companyId);
+    if (isClosed) return;
+    emit(state.copy(clearHidden: true));
+    _polls = 0;
+    await load();
+  });
+
+  Future<void> _command(Future<void> Function() action) async {
+    if (state.busy) return;
+    emit(state.copy(busy: true, clearFailure: true));
+    try {
+      await action();
+      if (!isClosed) emit(state.copy(busy: false));
+    } catch (error) {
+      if (!isClosed) emit(state.copy(busy: false, failure: communityFailure(error)));
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _timer?.cancel();
+    _realtime?.cancel();
+    return super.close();
   }
 }

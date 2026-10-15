@@ -8,9 +8,11 @@ import '../core/widgets/inline_alert.dart';
 import '../features/account/domain/account_repository.dart';
 import '../features/community/data/community_repository.dart';
 import '../features/company/data/company_repository.dart';
+import '../features/company/data/business_registration_repository.dart';
 import '../features/membership/data/membership_repository.dart';
 import '../features/event/data/event_repository.dart';
 import '../features/networking/data/networking_repository.dart';
+import '../features/notification/data/notification_repository.dart';
 import '../features/payment/data/payment_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
@@ -30,6 +32,7 @@ class BizConnectApp extends StatefulWidget {
     this.communityRepository,
     this.eventRepository,
     this.networkingRepository,
+    this.notificationRepository,
   });
 
   final AuthRepository authRepository;
@@ -41,6 +44,7 @@ class BizConnectApp extends StatefulWidget {
   final CommunityRepository? communityRepository;
   final EventRepository? eventRepository;
   final NetworkingRepository? networkingRepository;
+  final NotificationRepository? notificationRepository;
 
   @override
   State<BizConnectApp> createState() => _BizConnectAppState();
@@ -66,6 +70,10 @@ class _BizConnectAppState extends State<BizConnectApp> {
         RepositoryProvider<SessionGateway>.value(value: widget.session),
         if (widget.companyRepository != null)
           RepositoryProvider<CompanyRepository>.value(value: widget.companyRepository!),
+        if (widget.companyRepository != null)
+          RepositoryProvider<BusinessRegistrationRepository>(
+            create: (_) => BusinessRegistrationRepository(widget.companyRepository!.api),
+          ),
         if (widget.membershipRepository != null)
           RepositoryProvider<MembershipRepository>.value(value: widget.membershipRepository!),
         if (widget.paymentRepository != null)
@@ -76,6 +84,8 @@ class _BizConnectAppState extends State<BizConnectApp> {
           RepositoryProvider<EventRepository>.value(value: widget.eventRepository!),
         if (widget.networkingRepository != null)
           RepositoryProvider<NetworkingRepository>.value(value: widget.networkingRepository!),
+        if (widget.notificationRepository != null)
+          RepositoryProvider<NotificationRepository>.value(value: widget.notificationRepository!),
       ],
       child: BlocProvider<AuthBloc>.value(
         value: _authBloc,

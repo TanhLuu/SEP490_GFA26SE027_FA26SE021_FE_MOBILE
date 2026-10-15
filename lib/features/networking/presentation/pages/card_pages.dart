@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
+import '../../../../core/widgets/qr_scanner.dart';
 import '../../../community/domain/community_messages.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
 import '../../../community/presentation/widgets/community_widgets.dart';
@@ -207,8 +208,8 @@ class _IssueCardFormState extends State<_IssueCardForm> {
   );
 }
 
-/// A card code from another company. Camera scanning needs a scanner package the app does not
-/// ship yet (dependency requirement), so the code is entered or pasted here.
+/// A card code from another company: scanned with the camera, or pasted when scanning is not
+/// possible. The scanned code fills the field only in memory and is resolved right away.
 class _ResolveCardPanel extends StatefulWidget {
   const _ResolveCardPanel();
 
@@ -245,8 +246,26 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
             children: [
               const Text('Mở danh thiếp của doanh nghiệp khác', style: AppTypography.titleSmall),
               const Text(
-                'Nhập hoặc dán mã danh thiếp nhận được. Quét bằng camera chưa được hỗ trợ trong ứng dụng.',
+                'Quét mã QR trên danh thiếp số của doanh nghiệp khác, hoặc dán mã nhận được.',
                 style: AppTypography.caption,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+                child: FilledButton.icon(
+                  onPressed: state.busy
+                      ? null
+                      : () async {
+                          final scanned = await QrScanner.scan(
+                            context,
+                            title: 'Quét danh thiếp',
+                            hint: 'Hướng camera vào mã QR danh thiếp số của đối tác.',
+                          );
+                          if (scanned == null) return;
+                          await cubit.resolve(scanned);
+                        },
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Quét QR danh thiếp'),
+                ),
               ),
               TextField(
                 controller: _token,

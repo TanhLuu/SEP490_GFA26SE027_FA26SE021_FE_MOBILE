@@ -98,6 +98,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<TokenPair> Function(String code)? onVerifyMfaCode;
   final loginCalls = <String>[];
   Future<void> Function(String token, String password)? onResetPassword;
+  Future<void> Function(String token, String password)? onInitialPassword;
 
   @override
   Future<LoginResult> login({required String email, required String password}) {
@@ -114,6 +115,12 @@ class FakeAuthRepository implements AuthRepository {
     required String challengeToken,
     required String recoveryCode,
   }) => throw UnimplementedError();
+
+  @override
+  Future<void> completeInitialPassword({
+    required String challengeToken,
+    required String newPassword,
+  }) => onInitialPassword!(challengeToken, newPassword);
 
   @override
   Future<void> register(RegistrationRequest request) => throw UnimplementedError();

@@ -49,12 +49,12 @@ class IntakeCubit extends Cubit<IntakeState> {
     }
   }
 
-  Future<void> create(String? tier) async {
+  Future<void> create() async {
     if (state.busy || state.uncertain || state.options == null) return;
     final old = state;
     emit(IntakeState(options: old.options, tenant: old.tenant, busy: true));
     try {
-      final view = await repository.createApplication(companyId, old.tenant, tier);
+      final view = await repository.createApplication(companyId, old.tenant);
       if (!isClosed) {
         emit(
           IntakeState(

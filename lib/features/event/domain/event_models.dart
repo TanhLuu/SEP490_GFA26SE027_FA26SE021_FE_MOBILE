@@ -165,6 +165,7 @@ final class EventRegistration {
     required this.registeredAt,
     required this.version,
     this.cancelledAt,
+    this.billingInvoiceId,
   });
 
   factory EventRegistration.fromJson(Object? value) {
@@ -175,6 +176,7 @@ final class EventRegistration {
       registeredAt: _requiredDate(row, 'registeredAt'),
       cancelledAt: _date(row, 'cancelledAt'),
       version: _int(row, 'version'),
+      billingInvoiceId: row['billingInvoiceId']?.toString(),
     );
   }
 
@@ -183,6 +185,9 @@ final class EventRegistration {
   final DateTime registeredAt;
   final DateTime? cancelledAt;
   final int version;
+
+  /// Billing invoice of a paid-event registration (set once Billing issues it).
+  final String? billingInvoiceId;
 
   bool get active => status != RegistrationStatus.cancelled;
 
@@ -233,4 +238,31 @@ final class CheckInToken {
 
   @override
   String toString() => 'CheckInToken([REDACTED], expiresAt: $expiresAt)';
+}
+
+/// Venue QR shown by the organizer at the event: `cevq1.{tenant}.{event}.{window}.{signature}`
+/// (ids without dashes). Only the Backend can verify it; the app checks it names this event.
+final class VenueCode {
+  const VenueCode._(this.value, this.tenantId, this.eventId);
+
+  /// Null when [raw] is not a BizConnect venue code.
+  static VenueCode? parse(String raw) {
+    final value = raw.trim();
+    if (value.length > 160 || !value.startsWith('cevq1.')) return null;
+    final parts = value.substring(6).split('.');
+    final id = RegExp(r'^[0-9a-fA-F]{32}$');
+    if (parts.length != 4 || !id.hasMatch(parts[0]) || !id.hasMatch(parts[1])) return null;
+    return VenueCode._(value, parts[0].toLowerCase(), parts[1].toLowerCase());
+  }
+
+  final String value;
+  final String tenantId;
+  final String eventId;
+
+  bool names(String tenant, String event) =>
+      tenantId == tenant.replaceAll('-', '').toLowerCase() &&
+      eventId == event.replaceAll('-', '').toLowerCase();
+
+  @override
+  String toString() => 'VenueCode(<redacted>)';
 }

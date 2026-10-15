@@ -11,6 +11,8 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../data/company_repository.dart';
 import '../bloc/company_cubit.dart';
 import '../company_fields.dart';
+import '../company_routes.dart';
+import 'package:go_router/go_router.dart';
 
 class CompanyPage extends StatelessWidget {
   const CompanyPage({super.key});
@@ -58,6 +60,10 @@ class _CompanyViewState extends State<_CompanyView> {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
+              TextButton(
+                onPressed: () => context.push(businessRegistrationsPath),
+                child: const Text('Hồ sơ đăng ký và giấy tờ'),
+              ),
               if (state.loading || state.busy) const LinearProgressIndicator(),
               if (state.failure != null) RecordError(failure: state.failure!, reload: cubit.load),
               if (state.profile != null) ...[
@@ -97,6 +103,18 @@ class _ProfileCard extends StatelessWidget {
       title: textOf(company, 'displayName'),
       status: textOf(company, 'status'),
       children: [
+        OutlinedButton(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (_) => FractionallySizedBox(
+              heightFactor: 0.9,
+              child: PublicCompanyPreview(repository: cubit.repository, companyId: cubit.companyId),
+            ),
+          ),
+          child: const Text('Xem hồ sơ công khai'),
+        ),
         RecordFacts(
           row: company,
           fields: const {
@@ -286,6 +304,80 @@ class _IndustryCatalogState extends State<_IndustryCatalog> {
                 child: const Text('Tải thêm'),
               ),
           ],
+        );
+      },
+    ),
+  );
+}
+
+class PublicCompanyPreview extends StatelessWidget {
+  const PublicCompanyPreview({super.key, required this.repository, required this.companyId});
+  final CompanyRepository repository;
+  final String companyId;
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => PublicCompanyCubit(repository, companyId)..load(),
+    child: BlocBuilder<PublicCompanyCubit, CompanyState>(
+      builder: (context, state) {
+        final profile = state.profile;
+        final company = jsonObject(profile?['company'] ?? const <String, dynamic>{});
+        return Scaffold(
+          appBar: AppBar(title: const Text('Hồ sơ công khai')),
+          body: ListView(
+            padding: const EdgeInsets.all(AppSpacing.screen),
+            children: [
+              if (state.loading) const LinearProgressIndicator(),
+              if (state.failure != null)
+                RecordError(
+                  failure: state.failure!,
+                  reload: context.read<PublicCompanyCubit>().load,
+                  message: state.failure!.statusCode == 404
+                      ? 'Hồ sơ chưa được công khai hoặc doanh nghiệp chưa hoạt động.'
+                      : null,
+                ),
+              if (profile != null) ...[
+                RecordCard(
+                  title: textOf(company, 'displayName'),
+                  children: [
+                    RecordFacts(
+                      row: company,
+                      fields: const {
+                        'foundedDate': 'Ngày thành lập',
+                        'websiteUrl': 'Website',
+                        'description': 'Giới thiệu',
+                        'companySize': 'Quy mô',
+                      },
+                    ),
+                  ],
+                ),
+                for (final section in <String, String>{
+                  'contacts': 'Liên hệ',
+                  'industries': 'Ngành nghề',
+                  'productsServices': 'Sản phẩm / dịch vụ',
+                  'capabilities': 'Năng lực',
+                  'markets': 'Thị trường',
+                }.entries)
+                  RecordCard(
+                    title: section.value,
+                    children: [
+                      if (jsonRows(profile[section.key]).isEmpty)
+                        const Text('Chưa có thông tin công khai.'),
+                      for (final item in jsonRows(profile[section.key]))
+                        RecordFacts(
+                          row: item,
+                          fields: const {
+                            'name': 'Tên',
+                            'label': 'Nhãn',
+                            'value': 'Thông tin',
+                            'description': 'Mô tả',
+                            'marketName': 'Thị trường',
+                          },
+                        ),
+                    ],
+                  ),
+              ],
+            ],
+          ),
         );
       },
     ),

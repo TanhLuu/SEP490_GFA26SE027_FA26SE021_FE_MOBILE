@@ -192,4 +192,37 @@ void main() {
     expect(find.text('Loại tài khoản này dùng trên BizConnect Web'), findsNothing);
     expect(session.established, isEmpty);
   });
+  testWidgets(
+    'changes the initial password without establishing a session and preserves a failed draft',
+    (tester) async {
+      repository.onLogin = (_, _) async =>
+          LoginNeedsInitialPassword('challenge', DateTime.utc(2030));
+      var fail = true;
+      repository.onInitialPassword = (token, password) async {
+        expect(token, 'challenge');
+        expect(password, 'New#Pass2026');
+        if (fail) throw const AppFailure(FailureCategory.validation, code: 'PASSWORD_UNCHANGED');
+      };
+      await _pumpApp(tester, repository, session);
+      await _submitLogin(tester);
+      expect(find.text('Đổi mật khẩu lần đầu'), findsOneWidget);
+      expect(session.established, isEmpty);
+      await tester.enterText(_field('Mật khẩu mới *'), 'New#Pass2026');
+      await tester.enterText(_field('Nhập lại mật khẩu mới *'), 'New#Pass2026');
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Lưu mật khẩu mới'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Lưu mật khẩu mới'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mật khẩu mới phải khác mật khẩu tạm.'), findsOneWidget);
+      expect(
+        tester.widget<TextFormField>(_field('Mật khẩu mới *')).controller!.text,
+        'New#Pass2026',
+      );
+      fail = false;
+      await tester.tap(find.widgetWithText(FilledButton, 'Lưu mật khẩu mới'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đổi mật khẩu lần đầu'), findsNothing);
+      expect(tester.widget<TextFormField>(_field('Mật khẩu *')).controller!.text, isEmpty);
+      expect(session.established, isEmpty);
+    },
+  );
 }

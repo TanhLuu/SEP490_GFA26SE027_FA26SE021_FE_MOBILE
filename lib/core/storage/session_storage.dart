@@ -10,15 +10,11 @@ abstract interface class SessionStorage {
   Future<void> clear();
 }
 
-/// Stores tokens in the platform keystore (Android Keystore-backed ciphers / iOS Keychain,
-/// this-device-only). Never SharedPreferences, and never the password or MFA codes.
+/// Stores tokens with Android Keystore-backed ciphers.
+/// Never SharedPreferences, and never the password or MFA codes.
 class SecureSessionStorage implements SessionStorage {
   SecureSessionStorage([FlutterSecureStorage? storage])
-    : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
-          );
+    : _storage = storage ?? const FlutterSecureStorage();
 
   static const _key = 'bizconnect.iam.session';
   final FlutterSecureStorage _storage;

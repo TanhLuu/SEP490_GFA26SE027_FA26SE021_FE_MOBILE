@@ -56,22 +56,15 @@ class Attempts implements PaymentAttemptStore {
   }
 }
 
-Json application({
-  String status = 'DRAFT',
-  int version = 4,
-  List<Json> requirements = const [],
-  List<Json> documents = const [],
-  List<Json> requests = const [],
-}) => {
+Json application({String status = 'DRAFT', int version = 4}) => {
   'application': {
     'applicationId': 'app',
     'companyId': companyId,
     'status': status,
     'version': version,
   },
-  'requirements': requirements,
-  'documents': documents,
-  'informationRequests': requests,
+  'company': {'status': 'ACTIVE'},
+  'approvedBusinessRegistration': {'status': 'APPROVED', 'documents': []},
 };
 void main() {
   binaryDocumentTests();
@@ -92,6 +85,7 @@ void main() {
     view = application();
     adapter = Adapter({
       'GET $memberPath': (_) => (200, member),
+      'GET $memberPath/package-subscriptions': (_) => (200, []),
       'GET $memberPath/contacts': (_) => (200, []),
       'GET $memberPath/change-requests': (_) => (200, {'items': [], 'total': 0, 'page': 1}),
       'GET $memberPath/offers': (_) => (200, {'items': [], 'total': 0, 'page': 1}),
@@ -99,7 +93,6 @@ void main() {
       'GET $bill/invoices/invoice/transactions': (_) =>
           (200, {'items': [], 'total': 0, 'pageNumber': 1}),
       'GET $bill/invoices/invoice/receipts': (_) => (200, []),
-      'GET $bill/invoices/invoice/refunds': (_) => (200, []),
       'GET $bill/payment-intents/intent': (_) => (
         200,
         {
@@ -214,17 +207,9 @@ void main() {
     expect(adapter.callsTo(route).length, 1);
     expect(tokens.refreshed, 1);
   });
-  test('required historical information snapshot blocks submit', () async {
-    view = application(
-      requirements: [
-        {
-          'applicationRequirementId': 'r',
-          'isRequiredSnapshot': true,
-          'requirementTypeSnapshot': 'INFORMATION',
-          'responseText': ' ',
-        },
-      ],
-    );
+  test('business without SA-approved registration cannot submit', () async {
+    view = application();
+    view['approvedBusinessRegistration'] = null;
     final cubit = ApplicationCubit(MembershipRepository(api), companyId, 'app');
     await cubit.load();
     await cubit.submit();
@@ -232,62 +217,23 @@ void main() {
     expect(adapter.callsTo('POST $appPath/submit'), isEmpty);
     await cubit.close();
   });
-  test('document metadata must link the required snapshot', () {
-    final s = ApplicationState(
-      view: application(
-        requirements: [
-          {
-            'applicationRequirementId': 'r',
-            'isRequiredSnapshot': true,
-            'requirementTypeSnapshot': 'DOCUMENT',
-          },
-        ],
-        documents: [
-          {'applicationRequirementId': 'other'},
-        ],
-      ),
-    );
-    expect(s.complete, isFalse);
+  test('only DRAFT with an SA-approved registration can submit', () {
+    expect(ApplicationState(view: application()).canSubmit, isTrue);
+    expect(ApplicationState(view: application(status: 'SUBMITTED')).canSubmit, isFalse);
+    expect(ApplicationState(view: application(status: 'REJECTED')).canSubmit, isFalse);
   });
-  test('resubmit waits for every open information request', () {
-    final s = ApplicationState(
-      view: application(
-        status: 'NEED_MORE_INFO',
-        requests: [
-          {'status': 'OPEN'},
-        ],
-      ),
-    );
-    expect(s.canSubmit, isFalse);
-  });
-  test('information response uses application version and reloads state', () async {
-    view = application(
-      status: 'NEED_MORE_INFO',
-      requests: [
-        {'status': 'OPEN'},
-      ],
-    );
-    adapter.routes['POST $appPath/information-requests/info/respond'] = (r) {
-      expect(r.body, {'responseMessage': 'answer', 'version': 4});
-      view = application(
-        status: 'NEED_MORE_INFO',
-        version: 5,
-        requests: [
-          {'status': 'RESPONDED'},
-        ],
-      );
-      return (200, {});
-    };
-    adapter.routes['POST $appPath/resubmit'] = (r) {
-      expect(r.body, {'version': 5});
-      view = application(status: 'SUBMITTED', version: 6);
+  test('submit uses join request version without another dossier', () async {
+    view = application();
+    adapter.routes['POST $appPath/submit'] = (r) {
+      expect(r.body, {'version': 4});
+      view = application(status: 'SUBMITTED', version: 5);
       return (200, {});
     };
     final cubit = ApplicationCubit(MembershipRepository(api), companyId, 'app');
     await cubit.load();
-    await cubit.respond('info', 'answer');
     await cubit.submit();
     expect(cubit.state.application['status'], 'SUBMITTED');
+    expect(adapter.callsTo('POST $appPath/information-requests/info/respond'), isEmpty);
     await cubit.close();
   });
   test('application from another company is forbidden', () async {
@@ -310,12 +256,12 @@ void main() {
   });
   test('options hints do not activate membership during draft creation', () async {
     adapter.routes['GET /company-membership/api/companies/$companyId/associations/$companyId/membership-options'] =
-        (_) => (200, {'tiers': [], 'authoritativeFeeStatus': 'NOT_VERIFIED'});
+        (_) => (200, {'packages': [], 'authoritativeFeeStatus': 'NOT_VERIFIED'});
     adapter.routes['POST /company-membership/api/companies/$companyId/membership-applications'] =
         (_) => (200, view);
     final cubit = IntakeCubit(MembershipRepository(api), companyId);
     await cubit.lookup(companyId);
-    await cubit.create(null);
+    await cubit.create();
     expect(cubit.state.createdId, 'app');
     expect(member['status'], 'PENDING_FEE');
     await cubit.close();
@@ -337,7 +283,7 @@ void main() {
         },
       );
       adapter.routes['GET /company-membership/api/companies/$companyId/associations/$tenant/membership-options'] =
-          (_) => (200, {'tiers': []});
+          (_) => (200, {'packages': []});
       adapter.routes['POST /company-membership/api/companies/$companyId/membership-applications'] =
           (r) => (200, view);
       final repository = MembershipRepository(api);
@@ -346,7 +292,7 @@ void main() {
       final chosen = textOf(directory.items.single, 'tenantId');
       final cubit = IntakeCubit(repository, companyId);
       await cubit.lookup(chosen);
-      await cubit.create(null);
+      await cubit.create();
       expect(cubit.state.createdId, 'app');
       expect(jsonObject(adapter.requests.last.body)['tenantId'], tenant);
       await cubit.close();
@@ -357,7 +303,7 @@ void main() {
         (409, {'code': 'FINANCIAL_RECALCULATION_CONTRACT_DEFERRED'});
     final cubit = MemberDetailCubit(MembershipRepository(api), companyId, 'member');
     await cubit.load();
-    await cubit.createChange({'requestType': 'UPGRADE_TIER'});
+    await cubit.createChange({'requestType': 'UPGRADE_PACKAGE'});
     expect(cubit.state.failure?.code, 'FINANCIAL_RECALCULATION_CONTRACT_DEFERRED');
     expect(cubit.state.member?['status'], 'PENDING_FEE');
     expect(cubit.state.writable, isFalse);
@@ -446,13 +392,7 @@ void main() {
     expect(cubit.state.member?['status'], 'ACTIVE');
     await cubit.close();
   });
-  test('refund and receipt metadata never infer membership cancellation or file', () async {
-    adapter.routes['GET $bill/invoices/invoice/refunds'] = (_) => (
-      200,
-      [
-        {'status': 'SUCCEEDED'},
-      ],
-    );
+  test('receipt metadata never infer membership cancellation or file', () async {
     adapter.routes['GET $bill/invoices/invoice/receipts'] = (_) => (
       200,
       [
@@ -461,7 +401,6 @@ void main() {
     );
     final cubit = payment();
     await cubit.load();
-    expect(cubit.state.refunds.single['status'], 'SUCCEEDED');
     expect(cubit.state.receipts.single['objectKey'], isNull);
     expect(cubit.state.member?['status'], 'PENDING_FEE');
     await cubit.close();
@@ -510,50 +449,18 @@ void main() {
 
 void binaryDocumentTests() {
   test(
-    'owner evidence uses authenticated multipart upload and replacement without replay on 401',
+    'downloads the existing SA-approved business document through the authenticated join scope',
     () async {
       final adapter = Adapter({});
       final dio = Dio()..httpClientAdapter = adapter;
-      final api = ApiClient(baseUrl: 'http://test', dio: dio);
-      final tokens = Tokens();
-      api.tokens = tokens;
-      final repository = MembershipRepository(api);
-      const route = 'POST $appPath/documents/upload';
-      adapter.routes[route] = (r) {
-        expect(r.authorization, 'Bearer synthetic');
-        final form = r.body as FormData;
-        expect(Map.fromEntries(form.fields)['version'], '7');
-        expect(Map.fromEntries(form.fields)['applicationRequirementId'], 'requirement');
-        expect(form.files.single.value.filename, 'evidence.pdf');
-        expect(form.files.single.value.length, 8);
-        return (201, {});
+      final api = ApiClient(baseUrl: 'http://test', dio: dio)..tokens = Tokens();
+      const route = 'GET $appPath/approved-business-documents/doc/download';
+      adapter.routes[route] = (request) {
+        expect(request.authorization, 'Bearer synthetic');
+        return (200, {});
       };
-      await repository.saveDocument(
-        'app',
-        null,
-        {'documentType': 'EVIDENCE', 'applicationRequirementId': 'requirement'},
-        7,
-        Uint8List.fromList('%PDF-1.7'.codeUnits),
-        'evidence.pdf',
-        'application/pdf',
-      );
-      const replacement = 'PUT $appPath/documents/doc/upload';
-      adapter.routes[replacement] = (_) => (401, {'code': 'UNAUTHORIZED'});
-      await expectLater(
-        repository.saveDocument(
-          'app',
-          'doc',
-          {'documentType': 'EVIDENCE'},
-          8,
-          Uint8List.fromList('%PDF-1.7'.codeUnits),
-          'evidence.pdf',
-          'application/pdf',
-        ),
-        throwsA(isA<AppFailure>()),
-      );
-      expect(adapter.callsTo(replacement).length, 1);
-      expect(tokens.refreshed, 1);
-      expect(adapter.options.first.contentType, contains('multipart/form-data'));
+      await MembershipRepository(api).downloadDocument('app', 'doc');
+      expect(adapter.callsTo(route), hasLength(1));
     },
   );
 }

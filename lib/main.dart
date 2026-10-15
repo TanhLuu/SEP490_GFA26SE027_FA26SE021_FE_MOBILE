@@ -6,6 +6,7 @@ import 'core/auth/access_context.dart';
 import 'core/auth/session_gateway.dart';
 import 'core/auth/session_token_manager.dart';
 import 'core/network/api_client.dart';
+import 'core/network/realtime_hub.dart';
 import 'core/storage/session_storage.dart';
 import 'features/account/data/iam_account_repository.dart';
 import 'features/auth/data/iam_auth_repository.dart';
@@ -14,6 +15,7 @@ import 'features/company/data/company_repository.dart';
 import 'features/membership/data/membership_repository.dart';
 import 'features/event/data/event_repository.dart';
 import 'features/networking/data/networking_repository.dart';
+import 'features/notification/data/notification_repository.dart';
 import 'features/payment/data/payment_repository.dart';
 
 void main() {
@@ -32,6 +34,21 @@ void main() {
     refresher: (refreshToken) => IamSessionGateway.refresh(api, refreshToken),
   );
   api.tokens = tokens;
+  // Realtime hubs authenticate with the same session and close when it ends.
+  final b2bHub = SignalRRealtimeHub(
+    gatewayUrl: config.apiGatewayUrl,
+    path: HubPaths.b2bMessages,
+    tokens: tokens,
+  );
+  final notificationHub = SignalRRealtimeHub(
+    gatewayUrl: config.apiGatewayUrl,
+    path: HubPaths.notifications,
+    tokens: tokens,
+  );
+  tokens.cleared.listen((_) {
+    b2bHub.stop();
+    notificationHub.stop();
+  });
 
   runApp(
     BizConnectApp(
@@ -42,7 +59,8 @@ void main() {
       paymentRepository: PaymentRepository(api, const SecurePaymentAttemptStore()),
       communityRepository: CommunityRepository(api),
       eventRepository: EventRepository(api),
-      networkingRepository: NetworkingRepository(api),
+      networkingRepository: NetworkingRepository(api, hub: b2bHub),
+      notificationRepository: NotificationRepository(api, hub: notificationHub),
       session: IamSessionGateway(api: api, tokens: tokens, access: IamAccessResolver(api)),
     ),
   );

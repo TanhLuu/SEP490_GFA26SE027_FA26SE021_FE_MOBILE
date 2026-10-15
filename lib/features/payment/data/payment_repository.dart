@@ -76,13 +76,6 @@ class PaymentRepository {
       authenticated: true,
     ),
   );
-  Future<List<Json>> refunds(String companyId, String invoiceId) async => jsonRows(
-    await api.get(
-      '$prefix/invoices/$invoiceId/refunds',
-      query: scope(companyId),
-      authenticated: true,
-    ),
-  );
   Future<Json> issueReceipt(
     String companyId,
     String invoiceId,
@@ -98,13 +91,6 @@ class PaymentRepository {
   Future<Json> receipt(String companyId, String id) async => jsonObject(
     await api.get(
       '$prefix/receipts/${Uri.encodeComponent(id)}',
-      query: scope(companyId),
-      authenticated: true,
-    ),
-  );
-  Future<Json> refund(String companyId, String id) async => jsonObject(
-    await api.get(
-      '$prefix/refunds/${Uri.encodeComponent(id)}',
       query: scope(companyId),
       authenticated: true,
     ),

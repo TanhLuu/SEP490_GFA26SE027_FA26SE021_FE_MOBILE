@@ -20,6 +20,12 @@ class IamAuthRepository implements AuthRepository {
       }
       final token = body['mfaChallengeToken'];
       final expiresAt = DateTime.tryParse('${body['challengeExpiresAt']}');
+      if (body['authenticationStatus'] == 'PASSWORD_CHANGE_REQUIRED' &&
+          token is String &&
+          token.isNotEmpty &&
+          expiresAt != null) {
+        return LoginNeedsInitialPassword(token, expiresAt);
+      }
       if (body['authenticationStatus'] != 'MFA_REQUIRED' || token is! String || expiresAt == null) {
         throw const AppFailure(FailureCategory.unexpected);
       }
@@ -33,6 +39,17 @@ class IamAuthRepository implements AuthRepository {
       );
     }
     return LoginSucceeded(TokenPair.fromJson(body));
+  }
+
+  @override
+  Future<void> completeInitialPassword({
+    required String challengeToken,
+    required String newPassword,
+  }) async {
+    await _api.post(
+      IamPaths.initialPassword,
+      body: {'challengeToken': challengeToken, 'newPassword': newPassword},
+    );
   }
 
   @override

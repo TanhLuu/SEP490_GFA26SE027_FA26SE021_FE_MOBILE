@@ -77,6 +77,7 @@ class AuthAccount {
     required this.status,
     required this.emailVerifiedAt,
     required this.createdAt,
+    this.onboardingRole,
   });
 
   final String id;
@@ -86,6 +87,9 @@ class AuthAccount {
   final AccountStatus status;
   final DateTime? emailVerifiedAt;
   final DateTime? createdAt;
+
+  /// IAM identity for onboarding only; never grants a COMPANY scope.
+  final String? onboardingRole;
 
   static AuthAccount fromJson(Object? json) {
     if (json is! Map || json['accountId'] is! String || json['email'] is! String) {
@@ -99,6 +103,7 @@ class AuthAccount {
       status: AccountStatus.parse(json['status']),
       emailVerifiedAt: DateTime.tryParse('${json['emailVerifiedAt']}'),
       createdAt: DateTime.tryParse('${json['createdAt']}'),
+      onboardingRole: json['onboardingRole'] is String ? json['onboardingRole'] as String : null,
     );
   }
 }

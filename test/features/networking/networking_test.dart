@@ -13,6 +13,7 @@ import 'package:bizconnect_mobile/features/networking/presentation/pages/card_pa
 import 'package:bizconnect_mobile/features/networking/presentation/pages/connection_pages.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/discovery_pages.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/meeting_pages.dart';
+import 'package:bizconnect_mobile/features/networking/presentation/pages/post_pages.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -60,7 +61,7 @@ Map<String, FakeHandler> scopeRoutes() => {
           'membershipId': id,
           'tenantId': tenant,
           'companyId': company,
-          'tierId': id,
+          'packageId': id,
           'status': 'ACTIVE',
         },
       ],
@@ -510,5 +511,300 @@ void main() {
       find.textContaining('Doanh nghiệp cần là hội viên đang hoạt động của hiệp hội này'),
       findsOneWidget,
     );
+  });
+
+  Map<String, Object?> needJson() => {
+    'businessNeedId': id,
+    'companyId': company,
+    'title': 'Cần đối tác phần mềm ERP',
+    'description': 'Triển khai phần mềm kế toán',
+    'needType': 'BUY',
+    'visibility': 'ASSOCIATION_SCOPED',
+    'associationScopeTenantIds': [tenant],
+    'status': 'ACTIVE',
+    'validUntil': null,
+  };
+
+  Map<String, Object?> suggestion(
+    String companyId,
+    String name,
+    double score, {
+    bool isNew = false,
+  }) => {
+    'companyId': companyId,
+    'displayName': name,
+    'description': 'Triển khai ERP',
+    'industries': [
+      {'industryId': id, 'industryName': 'Phần mềm', 'isPrimary': true},
+    ],
+    'capabilities': [],
+    'rank': 1,
+    'lexicalScore': score,
+    'firstRecommendedAt': hours(-1),
+    'isNew': isNew,
+  };
+
+  Map<String, Object?> stored({
+    String status = 'READY',
+    bool refreshing = false,
+    String? lastErrorCode,
+    List<Map<String, Object?>>? items,
+  }) => {
+    'tenantId': tenant,
+    'subjectType': 'NEED',
+    'subjectId': id,
+    'rankingMethod': 'DETERMINISTIC_LEXICAL',
+    'explanationStatus': 'DEFERRED',
+    'status': status,
+    'generatedAt': status == 'READY' ? hours(-1) : null,
+    'refreshing': refreshing,
+    'lastErrorCode': lastErrorCode,
+    'items':
+        items ??
+        [
+          suggestion(partner, 'Công ty Đối Tác', 0.4, isNew: true),
+          {...suggestion(conversationId, 'Công ty Vận Tải', 0.2), 'rank': 2},
+        ],
+  };
+
+  String recommendations([String suffix = '']) => b2bCompany('/needs/$id/recommendations$suffix');
+
+  testWidgets('the hub shows a badge for unseen suggestions', (tester) async {
+    await pumpNetworking(tester, const NetworkingHomePage(), {
+      'GET ${b2bCompany('/recommendations/new-count')}': (_) =>
+          (200, {'tenantId': tenant, 'newCount': 2, 'needCount': 1}),
+    });
+    expect(find.text('Gợi ý đối tác (AI)'), findsOneWidget);
+    expect(find.text('2 mới'), findsOneWidget);
+  });
+
+  testWidgets('the overview lists each active need with its top suggestions', (tester) async {
+    await pumpNetworking(tester, const RecommendationsOverviewPage(), {
+      'GET ${b2bCompany('/recommendations')}': (_) => (
+        200,
+        page([
+          {
+            'businessNeedId': id,
+            'title': 'Cần đối tác phần mềm ERP',
+            'needType': 'BUY',
+            'newCount': 1,
+            'recommendations': stored(),
+          },
+        ]),
+      ),
+    });
+    expect(find.text('Cần đối tác phần mềm ERP'), findsOneWidget);
+    expect(find.text('1 đối tác mới'), findsOneWidget);
+    expect(find.text('1. Công ty Đối Tác'), findsOneWidget);
+    expect(find.text('Phù hợp 100%'), findsOneWidget);
+    expect(find.text('Phù hợp 50%'), findsOneWidget);
+    await tester.tap(find.text('Xem tất cả gợi ý'));
+    await tester.pumpAndSettle();
+    expect(find.text('opened ${networkingNeedPath(id)}'), findsOneWidget);
+  });
+
+  testWidgets('an own need shows stored suggestions, marks new ones seen and refreshes on demand', (
+    tester,
+  ) async {
+    var view = stored();
+    final adapter = await pumpNetworking(tester, const NeedDetailPage(needId: id), {
+      'GET ${b2bTenant('/needs/$id')}': (_) => (200, needJson()),
+      'GET ${recommendations()}': (_) => (200, view),
+      'POST ${recommendations('/seen')}': (_) => (204, null),
+      'POST ${recommendations()}': (_) => (200, view),
+    });
+    expect(find.text('Gợi ý đối tác bằng AI'), findsOneWidget);
+    expect(find.text('1. Công ty Đối Tác'), findsOneWidget);
+    expect(find.textContaining('Mới ·'), findsOneWidget);
+    expect(adapter.callsTo('POST ${recommendations('/seen')}'), hasLength(1));
+    expect(adapter.callsTo('POST ${recommendations('/seen')}').single.body, {
+      'tenantId': tenant,
+      'companyIds': [partner],
+    });
+    expect(adapter.callsTo('POST ${recommendations()}'), isEmpty);
+
+    view = stored(items: [suggestion(partner, 'Công ty Đối Tác', 0.4)]);
+    await tester.tap(find.text('Làm mới gợi ý'));
+    await tester.pumpAndSettle();
+    expect(adapter.callsTo('POST ${recommendations()}').single.body, {'tenantId': tenant});
+    expect(find.text('2. Công ty Vận Tải'), findsNothing);
+    await tester.tap(find.text('1. Công ty Đối Tác'));
+    await tester.pumpAndSettle();
+    expect(find.text('opened ${networkingCompanyPath(partner)}'), findsOneWidget);
+  });
+
+  testWidgets('a suggested partner can be hidden and the hide undone', (tester) async {
+    final dismissal = recommendations('/$conversationId/dismissal');
+    var hidden = false;
+    final adapter = await pumpNetworking(tester, const NeedDetailPage(needId: id), {
+      'GET ${b2bTenant('/needs/$id')}': (_) => (200, needJson()),
+      'GET ${recommendations()}': (_) =>
+          (200, hidden ? stored(items: [suggestion(partner, 'Công ty Đối Tác', 0.4)]) : stored()),
+      'POST ${recommendations('/seen')}': (_) => (204, null),
+      'PUT $dismissal': (_) {
+        hidden = true;
+        return (204, null);
+      },
+      'DELETE $dismissal': (_) {
+        hidden = false;
+        return (204, null);
+      },
+    });
+    await tester.tap(find.byTooltip('Ẩn Công ty Vận Tải'));
+    await tester.pumpAndSettle();
+    expect(find.text('2. Công ty Vận Tải'), findsNothing);
+    expect(find.text('Đã ẩn Công ty Vận Tải khỏi gợi ý.'), findsOneWidget);
+    expect(adapter.callsTo('PUT $dismissal'), hasLength(1));
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pumpAndSettle();
+    expect(adapter.callsTo('DELETE $dismissal'), hasLength(1));
+    expect(find.text('2. Công ty Vận Tải'), findsOneWidget);
+  });
+
+  testWidgets('hiding a partner polls and displays its replacement without manual refresh', (
+    tester,
+  ) async {
+    var hidden = false;
+    var ready = false;
+    final adapter = await pumpNetworking(tester, const NeedDetailPage(needId: id), {
+      'GET ${b2bTenant('/needs/$id')}': (_) => (200, needJson()),
+      'GET ${recommendations()}': (_) => (
+        200,
+        !hidden
+            ? stored()
+            : stored(
+                refreshing: !ready,
+                items: [
+                  suggestion(partner, 'Công ty Đối Tác', 0.4),
+                  if (ready) {...suggestion(id, 'Đối tác thay thế', 0.3, isNew: true), 'rank': 2},
+                ],
+              ),
+      ),
+      'POST ${recommendations('/seen')}': (_) => (204, null),
+      'PUT ${recommendations('/$conversationId/dismissal')}': (_) {
+        hidden = true;
+        return (204, null);
+      },
+    });
+    await tester.tap(find.byTooltip('Ẩn Công ty Vận Tải'));
+    await tester.pumpAndSettle();
+    expect(adapter.callsTo('GET ${recommendations()}'), hasLength(2));
+    expect(find.text('2. Công ty Vận Tải'), findsNothing);
+    ready = true;
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+    expect(find.text('2. Đối tác thay thế'), findsOneWidget);
+    expect(adapter.callsTo('POST ${recommendations('/seen')}').last.body, {
+      'tenantId': tenant,
+      'companyIds': [id],
+    });
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a failed refresh keeps the previous list and says why', (tester) async {
+    await pumpNetworking(tester, const NeedDetailPage(needId: id), {
+      'GET ${b2bTenant('/needs/$id')}': (_) => (200, needJson()),
+      'GET ${recommendations()}': (_) =>
+          (200, stored(refreshing: true, lastErrorCode: 'AI_MATCHING_UNAVAILABLE')),
+      'POST ${recommendations('/seen')}': (_) => (204, null),
+    });
+    expect(
+      find.text(
+        'Không kết nối được dịch vụ AI. Vui lòng thử lại sau. Đang hiển thị gợi ý gần nhất.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('1. Công ty Đối Tác'), findsOneWidget);
+    // Leave no polling timer behind.
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('new SELL post retains user input when saving fails', (tester) async {
+    final adapter = await pumpNetworking(tester, const PostEditorPage(), {
+      'POST ${b2bCompany('/needs')}': (_) => (422, {'code': 'INVALID_NEED_VALIDITY_WINDOW'}),
+    });
+    await tester.enterText(find.widgetWithText(TextFormField, 'Tiêu đề'), 'Cung cấp ERP');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nội dung'),
+      'Giải pháp ERP cho nhà máy',
+    );
+    await tester.tap(find.text('Muốn mua'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Muốn bán').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Lưu bản nháp'));
+    await tester.tap(find.text('Lưu bản nháp'));
+    await tester.pumpAndSettle();
+    expect(
+      adapter.callsTo('POST ${b2bCompany('/needs')}').single.body,
+      containsPair('needType', 'SELL'),
+    );
+    expect(find.text('Cung cấp ERP'), findsOneWidget);
+    expect(find.text('Muốn bán'), findsOneWidget);
+  });
+
+  testWidgets('editing sends the loaded version and preserves text on conflict', (tester) async {
+    final adapter = await pumpNetworking(tester, const PostEditorPage(postId: id), {
+      'GET ${b2bCompany('/needs/$id')}': (_) =>
+          (200, {...needJson(), 'status': 'DRAFT', 'version': 7}),
+      'PUT ${b2bCompany('/needs/$id')}': (_) => (409, {'code': 'NEED_VERSION_CONFLICT'}),
+    });
+    await tester.enterText(find.widgetWithText(TextFormField, 'Tiêu đề'), 'Nội dung đang sửa');
+    await tester.ensureVisible(find.text('Lưu thay đổi'));
+    await tester.tap(find.text('Lưu thay đổi'));
+    await tester.pumpAndSettle();
+    expect(
+      adapter.callsTo('PUT ${b2bCompany('/needs/$id')}').single.body,
+      containsPair('expectedVersion', 7),
+    );
+    expect(find.text('Nội dung đang sửa'), findsOneWidget);
+    expect(find.text('Tải phiên bản mới nhất'), findsOneWidget);
+  });
+
+  test('saved post repository uses only the business-post endpoint', () async {
+    final adapter = FakeHttpAdapter({
+      'POST ${b2bCompany('/saved-posts')}': (request) => (
+        201,
+        {
+          'savedPostId': connectionId,
+          'businessNeedId': id,
+          'title': 'Cung cấp ERP',
+          'savedAt': hours(0),
+        },
+      ),
+    });
+    final api = ApiClient(
+      baseUrl: 'https://gateway.invalid',
+      dio: Dio()..httpClientAdapter = adapter,
+    )..tokens = TestTokens();
+    await NetworkingRepository(api).save(company, id);
+    expect(adapter.callsTo('POST ${b2bCompany('/saved-posts')}').single.body, {
+      'businessNeedId': id,
+    });
+  });
+
+  testWidgets('suggested business sees the matched post without an automatic connection', (
+    tester,
+  ) async {
+    final adapter = await pumpNetworking(tester, const RecommendedPostsPage(), {
+      'GET ${b2bCompany('/recommended-posts')}': (_) => (
+        200,
+        page([
+          {
+            'businessNeedId': id,
+            'companyName': 'Công ty Đối Tác',
+            'title': 'Cung cấp ERP',
+            'description': 'Quản lý nhà máy',
+            'needType': 'SELL',
+          },
+        ]),
+      ),
+    });
+    expect(find.text('Cung cấp ERP'), findsOneWidget);
+    expect(find.textContaining('Công ty Đối Tác · Muốn bán'), findsOneWidget);
+    expect(adapter.callsTo('POST ${b2bCompany('/connections')}'), isEmpty);
+    await tester.tap(find.text('Cung cấp ERP'));
+    await tester.pumpAndSettle();
+    expect(find.text('opened /networking/needs/$id'), findsOneWidget);
   });
 }

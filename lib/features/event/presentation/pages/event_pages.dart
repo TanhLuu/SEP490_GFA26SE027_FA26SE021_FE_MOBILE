@@ -9,14 +9,20 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
+import '../../../../core/widgets/qr_scanner.dart';
 import '../../../community/domain/community_messages.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
 import '../../../community/presentation/community_routes.dart';
 import '../../../community/presentation/widgets/community_widgets.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../membership/presentation/pages/membership_page.dart';
+import '../../../payment/data/payment_repository.dart';
 import '../../data/event_repository.dart';
 import '../../domain/event_models.dart';
 import '../bloc/check_in_qr_cubit.dart';
 import '../bloc/event_cubits.dart';
+import '../bloc/event_fee_payment_cubit.dart';
+import '../bloc/venue_check_in_cubit.dart';
 
 const _registrationLabels = {
   RegistrationStatus.confirmed: 'Đã xác nhận',
@@ -174,6 +180,30 @@ class _RegistrationCard extends StatelessWidget {
                 'Chờ thanh toán: chỗ của doanh nghiệp đang được giữ. Đăng ký chỉ được xác nhận khi hệ thống thanh toán ghi nhận khoản phí.',
           ),
         );
+        final payments = _paymentRepository(context);
+        final invoiceId = registration.billingInvoiceId;
+        if (invoiceId == null) {
+          children.add(
+            const Text(
+              'Hệ thống đang tạo hóa đơn phí tham dự. Kéo xuống để tải lại sau ít phút.',
+              style: AppTypography.caption,
+            ),
+          );
+        } else if (payments != null) {
+          children.add(
+            BlocProvider(
+              key: ValueKey('fee-$invoiceId'),
+              create: (_) => EventFeePaymentCubit(
+                payments,
+                context.read<AuthBloc>().state.account!.id,
+                ownerCompanyId(context),
+                invoiceId,
+                onPaid: cubit.load,
+              )..start(),
+              child: const _EventFeePaymentSection(),
+            ),
+          );
+        }
       }
       if (registration.status == RegistrationStatus.waitlisted) {
         children.add(
@@ -186,13 +216,25 @@ class _RegistrationCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.s2),
             child: Text(
               state.attendance == null
-                  ? 'Điểm danh: chưa điểm danh. Ban tổ chức xác nhận khi doanh nghiệp đến sự kiện.'
+                  ? 'Điểm danh: chưa điểm danh. Tại sự kiện, quét mã QR ban tổ chức chiếu hoặc đưa mã QR của bạn để ban tổ chức quét.'
                   : 'Điểm danh: đã điểm danh lúc ${when(state.attendance!.checkedInAt)} (${_methodLabels[state.attendance!.method] ?? state.attendance!.method}).',
             ),
           ),
         );
         // No QR once attendance is recorded; only an eligible, unchecked registration gets one.
         if (state.attendance == null && registration.checkInEligibleFor(event, now)) {
+          children.add(
+            BlocProvider(
+              key: ValueKey('venue-${registration.registrationId}'),
+              create: (_) => VenueCheckInCubit(
+                context.read<EventRepository>(),
+                cubit.tenantId,
+                event.eventId,
+                onCheckedIn: cubit.load,
+              ),
+              child: const _VenueScanSection(),
+            ),
+          );
           children.add(
             BlocProvider(
               key: ValueKey(registration.registrationId),
@@ -244,6 +286,136 @@ class _RegistrationCard extends StatelessWidget {
       ),
     );
   }
+}
+
+PaymentRepository? _paymentRepository(BuildContext context) {
+  try {
+    return context.read<PaymentRepository>();
+  } on ProviderNotFoundException {
+    return null;
+  }
+}
+
+const _feeCopy = CommunityCopy(
+  forbidden: 'Tài khoản không có quyền thanh toán hóa đơn này.',
+  notFound: 'Không tìm thấy hóa đơn phí tham dự.',
+  conflict: 'Hóa đơn không còn ở trạng thái có thể thanh toán. Kéo xuống để tải lại.',
+  unavailable: 'Cổng thanh toán đang gián đoạn. Vui lòng thử lại sau.',
+);
+
+/// Paid event: pay the registration's Billing invoice through the configured gateway (PayOS).
+class _EventFeePaymentSection extends StatelessWidget {
+  const _EventFeePaymentSection();
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<EventFeePaymentCubit, EventFeePaymentState>(
+    builder: (context, state) {
+      final cubit = context.read<EventFeePaymentCubit>();
+      final payUrl = state.payUrl;
+      final status = switch (state.intentStatus) {
+        'SUCCEEDED' => 'Đã thanh toán. Đăng ký sẽ được xác nhận trong giây lát.',
+        'PENDING' || 'CREATED' => 'Đang chờ cổng thanh toán xác nhận.',
+        'FAILED' || 'CANCELLED' || 'EXPIRED' => 'Lần thanh toán trước không thành công.',
+        _ => null,
+      };
+      return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (status != null) Text(status, style: AppTypography.caption),
+            if (!state.paid && payUrl == null)
+              LoadingButton(
+                label: 'Thanh toán phí tham dự',
+                loading: state.busy,
+                onPressed: cubit.pay,
+              ),
+            if (payUrl != null && !state.paid)
+              FilledButton(
+                onPressed: () => launchUrl(Uri.parse(payUrl), mode: LaunchMode.externalApplication),
+                child: const Text('Mở trang thanh toán'),
+              ),
+            if (state.started && !state.paid)
+              TextButton(
+                onPressed: state.busy ? null : cubit.check,
+                child: const Text('Tôi đã thanh toán — kiểm tra lại'),
+              ),
+            if (state.failure != null)
+              InlineAlert(
+                tone: AlertTone.danger,
+                message: communityMessage(state.failure!, _feeCopy),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+const _venueCopy = CommunityCopy(
+  validation: 'Mã QR không đúng định dạng. Hãy quét mã ban tổ chức đang chiếu.',
+  forbidden:
+      'Mã QR không hợp lệ hoặc đã hết hạn (mã đổi sau mỗi 30 giây). Hãy quét lại mã đang chiếu.',
+  notFound: 'Không tìm thấy đăng ký của doanh nghiệp cho sự kiện này.',
+  conflict: 'Chưa đến giờ sự kiện, sự kiện đã kết thúc hoặc đăng ký chưa đủ điều kiện điểm danh.',
+  unavailable: 'Không thể điểm danh lúc này vì dịch vụ đang gián đoạn. Vui lòng thử lại sau.',
+);
+
+/// Self check-in: the member scans the rotating venue QR the organizer shows at the event.
+class _VenueScanSection extends StatelessWidget {
+  const _VenueScanSection();
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<VenueCheckInCubit, VenueCheckInState>(
+    builder: (context, state) {
+      final cubit = context.read<VenueCheckInCubit>();
+      final message = switch (state.outcome) {
+        VenueCheckInOutcome.checkedIn => (AlertTone.success, 'Điểm danh thành công.'),
+        VenueCheckInOutcome.alreadyCheckedIn => (
+          AlertTone.info,
+          'Doanh nghiệp đã được điểm danh trước đó.',
+        ),
+        VenueCheckInOutcome.notVenueCode => (
+          AlertTone.warning,
+          'Đây không phải mã QR điểm danh sự kiện của BizConnect.',
+        ),
+        VenueCheckInOutcome.otherEvent => (
+          AlertTone.warning,
+          'Mã QR này thuộc sự kiện khác. Hãy quét mã tại sự kiện bạn đang xem.',
+        ),
+        null when state.failure != null => (
+          AlertTone.danger,
+          communityMessage(state.failure!, _venueCopy),
+        ),
+        null => null,
+      };
+      return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LoadingButton(
+              label: 'Quét QR tại sự kiện',
+              loading: state.busy,
+              onPressed: () async {
+                final scanned = await QrScanner.scan(
+                  context,
+                  title: 'Quét QR điểm danh',
+                  hint: 'Hướng camera vào mã QR ban tổ chức đang chiếu tại sự kiện.',
+                );
+                await cubit.submit(scanned);
+              },
+            ),
+            if (message != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
+                child: InlineAlert(tone: message.$1, message: message.$2),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 const _checkInCopy = CommunityCopy(

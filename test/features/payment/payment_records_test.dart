@@ -54,6 +54,8 @@ void main() {
   late PaymentCubit cubit;
   setUp(() {
     adapter = _Adapter({
+      'GET /company-membership/api/companies/company/memberships/member/package-subscriptions':
+          (_) => (200, []),
       'GET /company-membership/api/companies/company/memberships/member': (_) =>
           (200, {'membershipId': 'member', 'billingInvoiceId': 'invoice', 'status': 'ACTIVE'}),
       'GET $bill/invoices/invoice/transactions': (_) => (
@@ -65,11 +67,8 @@ void main() {
         },
       ),
       'GET $bill/invoices/invoice/receipts': (_) => (200, []),
-      'GET $bill/invoices/invoice/refunds': (_) => (200, []),
       'POST $bill/invoices/invoice/transactions/tx/receipt': (_) => (200, receipt),
       'GET $bill/receipts/receipt': (_) => (200, receipt),
-      'GET $bill/refunds/refund': (_) =>
-          (200, {'refundId': 'refund', 'amount': 10000, 'status': 'SUCCEEDED'}),
     });
     final api = ApiClient(
       baseUrl: 'https://gateway.invalid',
@@ -130,18 +129,12 @@ void main() {
     expect(cubit.state.selectedRecord, receipt);
     expect(cubit.state.failure, isNotNull);
   });
-  test(
-    'loads receipt and refund details and clears stale detail on authorization failure',
-    () async {
-      await cubit.inspectRecord('receipt', receipt: true);
-      expect(cubit.state.recordKind, 'receipt');
-      await cubit.inspectRecord('refund', receipt: false);
-      expect(cubit.state.selectedRecord?['amount'], 10000);
-      expect(adapter.options.last.queryParameters['iamScopeType'], 'COMPANY');
-      adapter.routes['GET $bill/receipts/receipt'] = (_) => (403, {'code': 'FORBIDDEN'});
-      await cubit.inspectRecord('receipt', receipt: true);
-      expect(cubit.state.selectedRecord, isNull);
-      expect(cubit.state.failure, isNotNull);
-    },
-  );
+  test('loads receipt details and clears stale detail on authorization failure', () async {
+    await cubit.inspectReceipt('receipt');
+    expect(adapter.options.last.queryParameters['iamScopeType'], 'COMPANY');
+    adapter.routes['GET $bill/receipts/receipt'] = (_) => (403, {'code': 'FORBIDDEN'});
+    await cubit.inspectReceipt('receipt');
+    expect(cubit.state.selectedRecord, isNull);
+    expect(cubit.state.failure, isNotNull);
+  });
 }

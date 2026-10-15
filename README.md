@@ -31,7 +31,7 @@ are hosted exclusively on the Web platform.
 
 ## Current State
 
-**Initialized (Flutter + Dart + BLoC; Android and iOS). Identity & Access phase 1 implemented.**
+**Initialized (Flutter + Dart + BLoC; Android). Identity & Access phase 1 implemented.**
 
 Only authentication/account foundations exist; no other business feature is implemented yet.
 See [docs/AUTH-FLOW.md §6](docs/AUTH-FLOW.md) for the IAM integration and configuration.

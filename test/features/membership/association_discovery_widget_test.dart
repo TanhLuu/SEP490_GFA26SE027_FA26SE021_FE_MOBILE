@@ -46,7 +46,7 @@ void main() {
         );
       },
       'GET /company-membership/api/companies/$company/associations/$tenant/membership-options':
-          (_) => (200, {'tiers': [], 'benefits': [], 'requirements': []}),
+          (_) => (200, {'packages': [], 'benefits': [], 'requirements': []}),
     });
     final api = ApiClient(
       baseUrl: 'https://gateway.invalid',
@@ -85,7 +85,7 @@ void main() {
     await tester.tap(find.text('Later association'));
     await tester.pumpAndSettle();
     expect(find.text('Hiệp hội đã chọn: Later association'), findsOneWidget);
-    expect(find.text('Tạo hồ sơ nháp'), findsOneWidget);
+    expect(find.text('Tạo yêu cầu gia nhập nháp'), findsOneWidget);
     expect(
       adapter.callsTo(
         'GET /company-membership/api/companies/$company/associations/$tenant/membership-options',

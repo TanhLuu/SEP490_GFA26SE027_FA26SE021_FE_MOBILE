@@ -14,6 +14,11 @@ final class SignedIn extends SignInOutcome {
   final SessionContext session;
 }
 
+final class InitialPasswordRequired extends SignInOutcome {
+  const InitialPasswordRequired(this.challenge);
+  final LoginNeedsInitialPassword challenge;
+}
+
 final class MfaRequired extends SignInOutcome {
   const MfaRequired(this.challenge);
   final MfaChallenge challenge;
@@ -38,6 +43,7 @@ class LoginCubit extends SubmissionCubit<SignInOutcome> {
     );
     return switch (result) {
       LoginSucceeded(:final tokens) => SignedIn(await _session.establish(tokens)),
+      LoginNeedsInitialPassword() => InitialPasswordRequired(result),
       LoginNeedsMfa(:final challenge) => MfaRequired(challenge),
       LoginNeedsMfaEnrollment() => const MfaEnrollmentOnWeb(),
     };
@@ -99,6 +105,16 @@ class RegistrationCubit extends SubmissionCubit<String> {
 class AccountActionCubit extends SubmissionCubit<void> {
   AccountActionCubit(this._repository);
   final AuthRepository _repository;
+
+  Future<void> completeInitialPassword({
+    required String challengeToken,
+    required String newPassword,
+  }) => run(
+    () => _repository.completeInitialPassword(
+      challengeToken: challengeToken,
+      newPassword: newPassword,
+    ),
+  );
 
   Future<void> verifyEmail(String token) => run(() => _repository.verifyEmail(token.trim()));
 

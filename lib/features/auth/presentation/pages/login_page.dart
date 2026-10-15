@@ -12,6 +12,7 @@ import '../../domain/auth_error_messages.dart';
 import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
 import '../auth_route_paths.dart';
+import 'initial_password_form.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_form_cubits.dart';
 import '../bloc/submission_cubit.dart';
@@ -78,6 +79,8 @@ class _LoginViewState extends State<_LoginView> {
         authBloc.add(AuthSessionEstablished(session));
       case MfaRequired(:final challenge):
         authBloc.add(AuthMfaChallengeStarted(challenge));
+      case InitialPasswordRequired():
+        _password.clear();
       case MfaEnrollmentOnWeb():
         _password.clear();
     }
@@ -119,6 +122,17 @@ class _LoginViewState extends State<_LoginView> {
     return BlocConsumer<LoginCubit, SubmissionState<SignInOutcome>>(
       listener: _onSubmission,
       builder: (context, state) {
+        if (state.result case InitialPasswordRequired(:final challenge)) {
+          return InitialPasswordForm(
+            challenge: challenge,
+            onCancel: () => context.read<LoginCubit>().reset(),
+            onSuccess: () {
+              _password.clear();
+              context.go(AuthRoutePaths.login, extra: LoginNotice.passwordReset);
+              context.read<LoginCubit>().reset();
+            },
+          );
+        }
         final feedback = _feedback(state, auth);
         return FormScreen(
           title: 'Đăng nhập',

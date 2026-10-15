@@ -214,27 +214,16 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
             ),
             if (state.selectedRecord != null)
               RecordCard(
-                title: state.recordKind == 'receipt' ? 'Chi tiết biên nhận' : 'Chi tiết hoàn tiền',
+                title: 'Chi tiết biên nhận',
                 children: [
                   RecordFacts(
                     row: state.selectedRecord!,
-                    fields: state.recordKind == 'receipt'
-                        ? const {
-                            'receiptNumber': 'Số biên nhận',
-                            'invoiceId': 'Hóa đơn',
-                            'paymentTransactionId': 'Giao dịch',
-                            'issuedAt': 'Phát hành',
-                          }
-                        : const {
-                            'refundId': 'Mã hoàn tiền',
-                            'invoiceId': 'Hóa đơn',
-                            'originalTransactionId': 'Giao dịch gốc',
-                            'amount': 'Số tiền',
-                            'reason': 'Lý do',
-                            'status': 'Trạng thái',
-                            'requestedAt': 'Ngày yêu cầu',
-                            'completedAt': 'Hoàn tất',
-                          },
+                    fields: const {
+                      'receiptNumber': 'Số biên nhận',
+                      'invoiceId': 'Mã hóa đơn',
+                      'paymentTransactionId': 'Mã giao dịch',
+                      'issuedAt': 'Ngày phát hành',
+                    },
                   ),
                   TextButton(
                     onPressed: state.busy || state.loading ? null : cubit.closeRecord,
@@ -288,38 +277,11 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                   TextButton(
                     onPressed: state.busy || state.loading
                         ? null
-                        : () => cubit.inspectRecord(textOf(row, 'receiptId'), receipt: true),
+                        : () => cubit.inspectReceipt(textOf(row, 'receiptId')),
                     child: const Text('Xem biên nhận'),
                   ),
                 ],
                 const Text('Biên nhận hiện có thông tin xác nhận thanh toán; chưa hỗ trợ tải tệp.'),
-              ],
-            ),
-            RecordCard(
-              title: 'Hoàn tiền',
-              children: [
-                if (state.refunds.isEmpty) const Text('Chưa có hoàn tiền.'),
-                for (final row in state.refunds) ...[
-                  RecordFacts(
-                    row: row,
-                    fields: const {
-                      'amount': 'Số tiền',
-                      'reason': 'Lý do',
-                      'status': 'Trạng thái',
-                      'requestedAt': 'Ngày yêu cầu',
-                      'completedAt': 'Hoàn tất',
-                    },
-                  ),
-                  TextButton(
-                    onPressed: state.busy || state.loading
-                        ? null
-                        : () => cubit.inspectRecord(textOf(row, 'refundId'), receipt: false),
-                    child: const Text('Xem chi tiết hoàn tiền'),
-                  ),
-                ],
-                const Text(
-                  'Trạng thái hoàn tiền và trạng thái hội viên được hiển thị độc lập theo hệ thống.',
-                ),
               ],
             ),
           ],

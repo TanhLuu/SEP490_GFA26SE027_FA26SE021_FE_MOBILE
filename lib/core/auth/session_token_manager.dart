@@ -23,6 +23,7 @@ class SessionTokenManager implements AccessTokenSource {
   final TokenRefresher _refresher;
   final DateTime Function() _clock;
   final _lost = StreamController<void>.broadcast();
+  final _cleared = StreamController<void>.broadcast();
 
   TokenPair? _pair;
   bool _loaded = false;
@@ -30,6 +31,9 @@ class SessionTokenManager implements AccessTokenSource {
 
   /// Emits when an authenticated request could not be authorized (session expired or revoked).
   Stream<void> get authenticationLost => _lost.stream;
+
+  /// Emits after the local session was removed (logout or revoked session); realtime hubs close.
+  Stream<void> get cleared => _cleared.stream;
 
   Future<void> _load() async {
     if (_loaded) return;
@@ -60,6 +64,7 @@ class SessionTokenManager implements AccessTokenSource {
     _pair = null;
     _loaded = true;
     await _storage.clear();
+    _cleared.add(null);
   }
 
   @override

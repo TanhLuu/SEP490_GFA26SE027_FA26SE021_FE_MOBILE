@@ -2,6 +2,7 @@ import 'package:bizconnect_mobile/app/router/app_router.dart';
 import 'package:bizconnect_mobile/core/auth/access_context.dart';
 import 'package:bizconnect_mobile/core/auth/session_gateway.dart';
 import 'package:bizconnect_mobile/core/network/api_client.dart';
+import 'package:bizconnect_mobile/core/widgets/qr_scanner.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bizconnect_mobile/features/community/data/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
@@ -9,6 +10,8 @@ import 'package:bizconnect_mobile/features/community/presentation/pages/communit
 import 'package:bizconnect_mobile/features/event/data/event_repository.dart';
 import 'package:bizconnect_mobile/features/event/domain/event_models.dart';
 import 'package:bizconnect_mobile/features/event/presentation/pages/event_pages.dart';
+import 'package:bizconnect_mobile/features/payment/data/payment_repository.dart';
+import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -24,6 +27,15 @@ const option1 = '66666666-6666-4666-8666-666666666661';
 const option2 = '66666666-6666-4666-8666-666666666662';
 String ce(String path) => '/community-event/api/tenants/$tenant$path';
 String future(int days) => DateTime.now().toUtc().add(Duration(days: days)).toIso8601String();
+
+class MemoryFeeAttempts implements PaymentAttemptStore {
+  final values = <String, Json>{};
+  @override
+  Future<Json?> read(String accountId, String invoiceId) async => values['$accountId/$invoiceId'];
+  @override
+  Future<void> write(String accountId, String invoiceId, Json attempt) async =>
+      values['$accountId/$invoiceId'] = attempt;
+}
 
 class CountingTokens implements AccessTokenSource {
   int refreshes = 0;
@@ -49,7 +61,7 @@ Map<String, FakeHandler> scopeRoutes() => {
           'membershipId': id,
           'tenantId': tenant,
           'companyId': company,
-          'tierId': id,
+          'packageId': id,
           'status': 'ACTIVE',
         },
       ],
@@ -117,6 +129,7 @@ Future<FakeHttpAdapter> pumpCommunity(
   Widget page,
   Map<String, FakeHandler> routes, {
   AccessTokenSource? tokens,
+  bool withPayments = false,
 }) async {
   tester.view.physicalSize = const Size(1200, 3200);
   tester.view.devicePixelRatio = 1;
@@ -125,6 +138,20 @@ Future<FakeHttpAdapter> pumpCommunity(
   final api = ApiClient(baseUrl: 'https://gateway.invalid', dio: Dio()..httpClientAdapter = adapter)
     ..tokens = tokens ?? CountingTokens();
   final repository = CommunityRepository(api);
+  final auth = AuthBloc(session: FakeSessionGateway());
+  auth.add(
+    const AuthSessionEstablished(
+      SessionContext(
+        account: testAccount,
+        access: ResolvedAccess(
+          role: SystemRole.businessOwner,
+          scopeType: 'COMPANY',
+          scopeId: company,
+        ),
+      ),
+    ),
+  );
+  addTearDown(auth.close);
   // A fresh tree per pump, so looped cases never reuse providers bound to an earlier fake.
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpWidget(
@@ -132,10 +159,15 @@ Future<FakeHttpAdapter> pumpCommunity(
       providers: [
         RepositoryProvider.value(value: repository),
         RepositoryProvider.value(value: EventRepository(api)),
+        if (withPayments)
+          RepositoryProvider.value(value: PaymentRepository(api, MemoryFeeAttempts())),
       ],
       child: BlocProvider(
         create: (_) => CommunityScopeCubit(repository, company)..load(),
-        child: MaterialApp(home: page),
+        child: BlocProvider.value(
+          value: auth,
+          child: MaterialApp(home: page),
+        ),
       ),
     ),
   );
@@ -158,6 +190,52 @@ void main() {
       resolveRedirect(signedIn(const UnresolvedAccess()), '/community/news'),
       '/access-unavailable',
     );
+  });
+
+  testWidgets('paid event shows invoice payment and checks the server before confirming', (
+    tester,
+  ) async {
+    const invoice = '44444444-4444-4444-8444-444444444444';
+    const intent = '55555555-5555-4555-8555-555555555555';
+    final adapter = await pumpCommunity(tester, const EventDetailPage(eventId: id), {
+      'GET ${ce('/events/$id')}': (_) => (200, eventJson(paid: true)),
+      'GET ${ce('/events/$id/registrations/me')}': (_) =>
+          (200, {...registrationJson('PENDING_PAYMENT'), 'billingInvoiceId': invoice}),
+      'GET ${ce('/events/$id/check-in/me')}': (_) => (204, null),
+      'POST /billing-payment/api/billing/invoices/$invoice/payment-intents': (_) => (
+        200,
+        {
+          'intent': {'paymentIntentId': intent, 'status': 'PENDING'},
+          'payUrl': 'https://pay.payos.vn/web/example',
+        },
+      ),
+      'POST /billing-payment/api/billing/payment-intents/$intent/refresh': (_) => (200, {}),
+      'GET /billing-payment/api/billing/payment-intents/$intent': (_) => (
+        200,
+        {
+          'intent': {'paymentIntentId': intent, 'status': 'SUCCEEDED'},
+        },
+      ),
+    }, withPayments: true);
+    expect(find.text('Thanh toán phí tham dự'), findsOneWidget);
+    await tester.tap(find.text('Thanh toán phí tham dự'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mở trang thanh toán'), findsOneWidget);
+    expect(find.textContaining('Đã thanh toán. Đăng ký'), findsNothing);
+    expect(
+      adapter
+          .callsTo('POST /billing-payment/api/billing/invoices/$invoice/payment-intents')
+          .single
+          .body,
+      containsPair('clientRequestId', isA<String>()),
+    );
+    await tester.tap(find.text('Tôi đã thanh toán — kiểm tra lại'));
+    await tester.pumpAndSettle();
+    expect(
+      adapter.callsTo('POST /billing-payment/api/billing/payment-intents/$intent/refresh'),
+      hasLength(1),
+    );
+    expect(find.textContaining('Đã thanh toán. Đăng ký'), findsOneWidget);
   });
 
   testWidgets('home shows the Company’s own association by name with participation sections', (
@@ -509,6 +587,82 @@ void main() {
 
     test('the check-in token is redacted from string output', () {
       expect(CheckInToken(validToken, null).toString(), isNot(contains('ceci1.')));
+    });
+  });
+
+  group('venue QR self check-in', () {
+    String hex(String id) => id.replaceAll('-', '');
+    final venueCode = 'cevq1.${hex(tenant)}.${hex(id)}.59000000.${'ab' * 32}';
+    String venuePath() => 'POST ${ce('/events/$id/check-in/venue')}';
+    tearDown(() => QrScanner.scan = QrScanner.camera);
+
+    void scanReturns(String? value) =>
+        QrScanner.scan = (context, {required title, required hint}) async => value;
+
+    Map<String, FakeHandler> routes({(int, Object?) Function(RecordedRequest)? venue}) {
+      var checkedIn = false;
+      return {
+        'GET ${ce('/events/$id')}': (_) => (200, eventJson()),
+        'GET ${ce('/events/$id/registrations/me')}': (_) => (200, registrationJson('CONFIRMED')),
+        'GET ${ce('/events/$id/registrations/me/attendance')}': (_) =>
+            checkedIn ? (200, {'checkedInAt': future(0), 'method': 'QR'}) : (204, null),
+        'POST ${ce('/events/$id/check-in/venue')}':
+            venue ??
+            (_) {
+              checkedIn = true;
+              return (200, {'accepted': true, 'checkedInAt': future(0), 'duplicate': false});
+            },
+      };
+    }
+
+    testWidgets('scanning this event\'s venue QR checks in and shows the attendance', (
+      tester,
+    ) async {
+      scanReturns(venueCode);
+      final adapter = await pumpCommunity(tester, const EventDetailPage(eventId: id), routes());
+      await tester.tap(find.text('Quét QR tại sự kiện'));
+      await tester.pumpAndSettle();
+      expect(adapter.callsTo(venuePath()).single.body, {'code': venueCode});
+      expect(find.textContaining('đã điểm danh lúc'), findsOneWidget);
+      expect(find.text('Quét QR tại sự kiện'), findsNothing);
+      expect(find.textContaining('cevq1.'), findsNothing);
+    });
+
+    testWidgets('a foreign or unrelated QR is rejected locally', (tester) async {
+      final other = 'cevq1.${hex(tenant)}.${hex(option1)}.59000000.${'ab' * 32}';
+      for (final (scanned, message) in [
+        (other, 'thuộc sự kiện khác'),
+        ('https://example.com', 'không phải mã QR điểm danh'),
+      ]) {
+        scanReturns(scanned);
+        final adapter = await pumpCommunity(tester, const EventDetailPage(eventId: id), routes());
+        await tester.tap(find.text('Quét QR tại sự kiện'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(message), findsOneWidget);
+        expect(adapter.callsTo(venuePath()), isEmpty);
+      }
+    });
+
+    testWidgets('an expired code explains how to retry; backing out sends nothing', (tester) async {
+      scanReturns(null);
+      final adapter = await pumpCommunity(
+        tester,
+        const EventDetailPage(eventId: id),
+        routes(venue: (_) => (403, {'status': 403})),
+      );
+      await tester.tap(find.text('Quét QR tại sự kiện'));
+      await tester.pumpAndSettle();
+      expect(adapter.callsTo(venuePath()), isEmpty);
+      scanReturns(venueCode);
+      await tester.tap(find.text('Quét QR tại sự kiện'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('đã hết hạn (mã đổi sau mỗi 30 giây)'), findsOneWidget);
+    });
+
+    test('venue codes are parsed strictly and redacted', () {
+      expect(VenueCode.parse(venueCode)!.names(tenant, id), isTrue);
+      expect(VenueCode.parse('cevq1.x.y.1.z'), isNull);
+      expect(VenueCode.parse(venueCode).toString(), isNot(contains('cevq1.')));
     });
   });
 }

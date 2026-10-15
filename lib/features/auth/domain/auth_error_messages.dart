@@ -16,6 +16,7 @@ const _codeMessages = <String, String>{
   'INVALID_EMAIL': 'Email không hợp lệ.',
   'INVALID_DISPLAY_NAME': 'Họ và tên không hợp lệ.',
   'INVALID_PHONE': 'Số điện thoại không hợp lệ.',
+  'PASSWORD_UNCHANGED': 'Mật khẩu mới phải khác mật khẩu tạm.',
   'PASSWORD_TOO_SHORT': 'Mật khẩu quá ngắn.',
   'PASSWORD_TOO_LONG': 'Mật khẩu quá dài.',
   'PASSWORD_REQUIRES_UPPERCASE': 'Mật khẩu cần có chữ in hoa.',

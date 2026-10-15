@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Required to reach the API Gateway. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- QR scanning (event venue check-in, business cards); requested at runtime when the scanner opens. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- Auth tokens live in Keystore-backed secure storage; keep app data out of backups. -->
     <application
         android:label="BizConnect"

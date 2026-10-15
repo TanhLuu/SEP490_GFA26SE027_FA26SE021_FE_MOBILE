@@ -52,6 +52,7 @@ class ApiClient {
   Future<dynamic> post(
     String path, {
     Object? body,
+    Duration? receiveTimeout,
     Map<String, Object?>? query,
     bool authenticated = false,
     bool replayOnUnauthorized = true,
@@ -59,6 +60,7 @@ class ApiClient {
     'POST',
     path,
     body: body,
+    receiveTimeout: receiveTimeout,
     query: query,
     authenticated: authenticated,
     replayOnUnauthorized: replayOnUnauthorized,
@@ -122,8 +124,9 @@ class ApiClient {
     required bool authenticated,
     bool replayOnUnauthorized = true,
     ResponseType responseType = ResponseType.json,
+    Duration? receiveTimeout,
   }) async {
-    if (!authenticated) return _send(method, path, body, query, null, responseType);
+    if (!authenticated) return _send(method, path, body, query, null, responseType, receiveTimeout);
 
     final tokens = _tokens;
     final token = await tokens?.validAccessToken();
@@ -132,7 +135,7 @@ class ApiClient {
       throw const AppFailure(FailureCategory.unauthorized, statusCode: 401);
     }
     try {
-      return await _send(method, path, body, query, token, responseType);
+      return await _send(method, path, body, query, token, responseType, receiveTimeout);
     } on AppFailure catch (failure) {
       if (!_isSessionRejection(failure)) rethrow;
       // Retry exactly once with a rotated token; never loop on repeated 401 or on 403.
@@ -143,7 +146,7 @@ class ApiClient {
       }
       if (!replayOnUnauthorized) rethrow;
       try {
-        return await _send(method, path, body, query, rotated, responseType);
+        return await _send(method, path, body, query, rotated, responseType, receiveTimeout);
       } on AppFailure catch (retryFailure) {
         if (_isSessionRejection(retryFailure)) await tokens.onAuthenticationLost();
         rethrow;
@@ -158,6 +161,7 @@ class ApiClient {
     Map<String, Object?>? query,
     String? accessToken,
     ResponseType responseType,
+    Duration? receiveTimeout,
   ) async {
     try {
       final response = await _dio.request<dynamic>(
@@ -172,6 +176,7 @@ class ApiClient {
         options: Options(
           method: method,
           responseType: responseType,
+          receiveTimeout: receiveTimeout,
           contentType: body is FormData
               ? Headers.multipartFormDataContentType
               : Headers.jsonContentType,

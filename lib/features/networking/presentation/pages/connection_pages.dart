@@ -36,7 +36,7 @@ class ConnectionListPage extends StatelessWidget {
             describe: networkingMessage,
             emptyTitle: 'Chưa có kết nối',
             emptyMessage:
-                'Tìm doanh nghiệp trong danh bạ hoặc phản hồi nhu cầu để bắt đầu kết nối.',
+                'Tìm doanh nghiệp trong danh bạ hoặc phản hồi bài đăng B2B để bắt đầu kết nối.',
             itemBuilder: (context, connection) => Card(
               child: ListTile(
                 title: CompanyName(
@@ -483,6 +483,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
     setState(() => _error = error);
     if (error != null) return;
     context.read<MeetingProposalCubit>().submit(
+      tenantId: context.read<CommunityScopeCubit>().state.current?.tenantId,
       title: _title.text.trim(),
       meetingType: _type,
       startsAt: start!,
@@ -556,7 +557,9 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
           for (final accountId in state.candidates)
             CheckboxListTile(
               value: invited.contains(accountId),
-              title: Text('Đại diện ${shortId(accountId)}'),
+              title: Text(
+                state.candidateNames[accountId.toLowerCase()] ?? 'Người đại diện chưa có tên',
+              ),
               subtitle: const Text('Đã phản hồi kết nối hoặc nhắn tin với doanh nghiệp bạn'),
               onChanged: (checked) => setState(() {
                 final next = {...invited};

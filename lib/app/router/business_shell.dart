@@ -8,6 +8,8 @@ import '../../features/community/presentation/community_routes.dart';
 import '../../features/company/presentation/company_routes.dart';
 import '../../features/membership/presentation/membership_routes.dart';
 import '../../features/networking/presentation/networking_routes.dart';
+import '../../features/notification/presentation/notification_pages.dart';
+import '../../features/notification/presentation/notification_routes.dart';
 import '../../features/payment/presentation/payment_routes.dart';
 import '../../features/account/presentation/account_route_paths.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
@@ -20,8 +22,9 @@ import '../theme/app_typography.dart';
 abstract final class BusinessRoutePaths {
   static const home = '/home';
   static const account = AccountRoutePaths.account;
+  static const notifications = notificationsPath;
 
-  static const all = {home, account};
+  static const all = {home, account, notifications};
 }
 
 /// Authenticated Business Owner shell: top-level destinations in a bottom navigation bar. Business
@@ -74,7 +77,7 @@ class BusinessHomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = context.select((AuthBloc bloc) => bloc.state.account?.displayName);
     return Scaffold(
-      appBar: AppBar(title: const BrandMark()),
+      appBar: AppBar(title: const BrandMark(), actions: const [NotificationBellButton()]),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
@@ -131,7 +134,7 @@ class BusinessHomePage extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.payments_outlined),
               title: const Text('Thanh toán hội viên'),
-              subtitle: const Text('Khoản phí, giao dịch, biên nhận và hoàn tiền'),
+              subtitle: const Text('Khoản phí, giao dịch, biên nhận'),
               onTap: () => context.go(paymentsPath),
             ),
           ],

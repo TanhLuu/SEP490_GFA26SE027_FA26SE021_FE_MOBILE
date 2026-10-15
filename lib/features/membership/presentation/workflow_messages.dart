@@ -2,13 +2,33 @@ import '../../../core/error/app_failure.dart';
 import '../../../core/error/failure_messages.dart';
 
 String workflowFailure(AppFailure failure) => switch (failure.code) {
+  'MEMBERSHIP_BENEFIT_LIMIT_REACHED' =>
+    'Đã hết hạn mức của gói trong hiệp hội này. Kiểm tra quyền lợi hoặc nâng gói để tiếp tục.',
+  'MEMBERSHIP_BENEFIT_NOT_INCLUDED' =>
+    'Gói hội viên chưa có quyền lợi này. Chọn gói phù hợp để tiếp tục.',
+  'MEMBERSHIP_NOT_ACTIVE' =>
+    'Cần gói hội viên đã thanh toán và còn hiệu lực. Vui lòng đăng ký hoặc gia hạn.',
+  'MEMBERSHIP_BENEFIT_UNAVAILABLE' => 'Chưa xác minh được hạn mức. Vui lòng thử lại sau.',
+  'MEMBERSHIP_BENEFIT_TENANT_REQUIRED' => 'Chọn hiệp hội để kiểm tra quyền lợi của gói.',
+  'BUSINESS_REGISTRATION_NOT_APPROVED' =>
+    'Doanh nghiệp cần được Super Admin duyệt hồ sơ trước khi gia nhập hiệp hội.',
+  'PACKAGE_CYCLE_IMMUTABLE' =>
+    'Chu kỳ của gói đã được cố định. Hãy tạo gói mới nếu cần chu kỳ khác.',
+  'PACKAGE_OFFER_NOT_AVAILABLE' =>
+    'Gói đã ngừng bán hoặc có phiên bản mới. Tải lại danh sách trước khi chọn.',
+  'PENDING_PACKAGE_PURCHASE_EXISTS' =>
+    'Đã có yêu cầu mua gói chờ thanh toán. Hoàn tất yêu cầu đó trước.',
+  'EXISTING_MEMBERSHIP_INVOICE_REQUIRES_PAYMENT' =>
+    'Hội viên còn hóa đơn cũ chưa thanh toán. Hoàn tất hóa đơn hiện có trước.',
+  'INVALID_PACKAGE_PRICE' => 'Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.',
+  'INVALID_PACKAGE_CYCLE' => 'Chọn chu kỳ theo tháng hoặc theo năm.',
+  'PAID_MEMBERSHIP_TERM_REQUIRED' =>
+    'Kỳ đã thanh toán đã hết hạn. Hãy mua gói để hoạt động trở lại.',
+
   'CONCURRENCY_CONFLICT' =>
     'Dữ liệu đã được cập nhật. Tải lại, kiểm tra và thực hiện lại thao tác.',
-  'FINANCIAL_RECALCULATION_CONTRACT_DEFERRED' =>
-    'Đổi hạng có phí chưa khả dụng. Hệ thống chưa hỗ trợ tính lại phí hoặc phân bổ theo thời gian.',
-  'REQUIRED_INFORMATION_MISSING' => 'Vui lòng trả lời đầy đủ các yêu cầu bắt buộc.',
-  'REQUIRED_DOCUMENT_MISSING' => 'Vui lòng tải tệp tài liệu cho các yêu cầu bắt buộc.',
-  'OPEN_INFORMATION_REQUESTS' => 'Vui lòng phản hồi mọi yêu cầu bổ sung trước khi gửi lại.',
+  'PACKAGE_CHANGE_REQUIRES_TERM_END' =>
+    'Chỉ đổi sang gói khác khi kỳ hội viên hiện tại đã kết thúc.',
   'INVITATION_EXPIRED' => 'Lời mời đã hết hạn. Tải lại để xem trạng thái mới nhất.',
   'TENANT_PAYMENT_CONFIGURATION_NOT_AVAILABLE' =>
     'Hiệp hội chưa có cấu hình nhận thanh toán khả dụng.',

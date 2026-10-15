@@ -121,18 +121,18 @@ class _MemberRow extends StatelessWidget {
     final writable = !state.busy && !state.loading && !state.reloadRequired && status == 'PENDING';
     final cubit = context.read<MembershipListCubit>();
     return RecordCard(
-      title: 'Hiệp hội ${textOf(row, 'tenantId')}',
+      title: textOf(row, 'tenantName'),
       status: status,
       children: [
         RecordFacts(
           row: row,
           fields: invitation
               ? const {
-                  'proposedTierId': 'Hạng đề xuất',
+                  'proposedPackageName': 'Gói đề xuất',
                   'expiresAt': 'Hết hạn',
                   'createdAt': 'Ngày mời',
                 }
-              : const {'tierId': 'Hạng hội viên', 'startsAt': 'Bắt đầu', 'endsAt': 'Kết thúc'},
+              : const {'packageName': 'Gói hội viên', 'startsAt': 'Bắt đầu', 'endsAt': 'Kết thúc'},
         ),
         if (!invitation)
           FilledButton(
@@ -140,7 +140,9 @@ class _MemberRow extends StatelessWidget {
             child: const Text('Chi tiết'),
           )
         else ...[
-          const Text('Chấp nhận lời mời tạo hồ sơ nháp để hoàn thiện và gửi xét duyệt.'),
+          const Text(
+            'Chấp nhận lời mời để tạo yêu cầu gia nhập bằng hồ sơ doanh nghiệp đã được Super Admin duyệt.',
+          ),
           FilledButton(
             onPressed: writable ? () => cubit.respond(id, true) : null,
             child: const Text('Chấp nhận'),
@@ -152,7 +154,7 @@ class _MemberRow extends StatelessWidget {
                     if (await showConfirmSheet(
                       context,
                       title: 'Từ chối lời mời?',
-                      message: 'Lời mời từ hiệp hội ${textOf(row, 'tenantId')}.',
+                      message: 'Lời mời từ ${textOf(row, 'tenantName')}.',
                       confirmLabel: 'Từ chối',
                     )) {
                       await cubit.respond(id, false);
@@ -190,7 +192,6 @@ class _MembershipIntakeForm extends StatefulWidget {
 
 class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
   final _search = TextEditingController();
-  String? _tier;
 
   String? _selectedName;
 
@@ -256,7 +257,6 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
                 enabled: !busy && !uncertain && !directory.loading,
                 onTap: () {
                   setState(() {
-                    _tier = null;
                     _selectedName = textOf(association, 'displayName');
                   });
                   context.read<IntakeCubit>().clear();
@@ -280,46 +280,26 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
             if (options != null) ...[
               const InlineAlert(
                 message:
-                    'Phí sẽ được hiệp hội và hệ thống thanh toán xác định khi xét duyệt. Thông tin tại đây không xác nhận miễn phí hoặc hiệp hội đang hoạt động.',
+                    'Hiệp hội xem hồ sơ Super Admin đã duyệt để chấp nhận gia nhập. Sau đó bạn chọn gói hội viên và thanh toán.',
               ),
-              DropdownButtonFormField<String>(
-                decoration: const InputDecoration(labelText: 'Hạng mong muốn'),
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('Để hiệp hội xét duyệt')),
-                  for (final tier in jsonRows(options['tiers']))
-                    DropdownMenuItem(
-                      value: textOf(tier, 'tierId'),
-                      child: Text(textOf(tier, 'name')),
-                    ),
-                ],
-                onChanged: busy
-                    ? null
-                    : (value) => setState(() => _tier = value == '' ? null : value),
-              ),
-              for (final tier in jsonRows(options['tiers']))
+              for (final package in jsonRows(options['packages']))
                 RecordCard(
-                  title: textOf(tier, 'name'),
-                  subtitle: textOf(tier, 'description'),
+                  title: textOf(package, 'name'),
+                  subtitle: textOf(package, 'description'),
                   children: [
-                    for (final benefit in jsonRows(
-                      options['benefits'],
-                    ).where((b) => b['tierId'] == tier['tierId']))
-                      Text(
-                        '• ${textOf(benefit, 'benefitName')}: ${textOf(benefit, 'description')}',
-                      ),
+                    RecordFacts(
+                      row: package,
+                      fields: const {
+                        'price': 'Giá mỗi kỳ',
+                        'billingCycle': 'Chu kỳ',
+                        'benefits': 'Quyền lợi',
+                      },
+                    ),
                   ],
                 ),
-              for (final requirement in jsonRows(options['requirements']))
-                RecordCard(
-                  title: textOf(requirement, 'name'),
-                  subtitle:
-                      '${requirement['isRequired'] == true ? 'Bắt buộc' : 'Tùy chọn'} · ${textOf(requirement, 'description')}',
-                ),
               FilledButton(
-                onPressed: busy || uncertain
-                    ? null
-                    : () => context.read<IntakeCubit>().create(_tier),
-                child: const Text('Tạo hồ sơ nháp'),
+                onPressed: busy || uncertain ? null : () => context.read<IntakeCubit>().create(),
+                child: const Text('Tạo yêu cầu gia nhập nháp'),
               ),
             ],
           ],

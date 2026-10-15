@@ -13,6 +13,7 @@ import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
 import '../auth_route_paths.dart';
 import '../bloc/auth_form_cubits.dart';
+import '../bloc/auth_bloc.dart';
 import '../bloc/submission_cubit.dart';
 
 /// Manual entry of the IAM verification token (mobile email deep links are not configured yet),
@@ -95,8 +96,16 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
             ),
             const SizedBox(height: AppSpacing.s6),
             LoadingButton(
-              label: 'Đăng nhập ngay',
-              onPressed: () => context.go(AuthRoutePaths.login, extra: LoginNotice.emailVerified),
+              label: context.read<AuthBloc>().state.status == AuthStatus.authenticated
+                  ? 'Tiếp tục'
+                  : 'Đăng nhập ngay',
+              onPressed: () {
+                if (context.read<AuthBloc>().state.status == AuthStatus.authenticated) {
+                  context.read<AuthBloc>().add(const AuthStarted());
+                } else {
+                  context.go(AuthRoutePaths.login, extra: LoginNotice.emailVerified);
+                }
+              },
             ),
           ],
         ),

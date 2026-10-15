@@ -4,6 +4,16 @@ import '../../community/domain/community_messages.dart';
 /// B2B ProblemDetails carry a stable `code`; the known ones get specific copy and everything else
 /// falls back to the HTTP status. 401 is handled by the API client (one refresh, then sign-out).
 const _codeMessages = {
+  'MEMBERSHIP_BENEFIT_LIMIT_REACHED':
+      'Đã hết hạn mức của gói hội viên. Liên hệ hiệp hội để nâng cấp hoặc gia hạn.',
+  'MEMBERSHIP_BENEFIT_NOT_INCLUDED': 'Gói hội viên chưa bao gồm quyền lợi này.',
+  'MEMBERSHIP_NOT_ACTIVE': 'Kỳ hội viên chưa có hiệu lực. Vui lòng mua hoặc gia hạn gói.',
+  'MEMBERSHIP_BENEFIT_UNAVAILABLE': 'Chưa kiểm tra được hạn mức. Vui lòng thử lại sau.',
+  'MEMBERSHIP_BENEFIT_TENANT_REQUIRED': 'Chọn hiệp hội để áp dụng hạn mức.',
+  'B2B_PACKAGE_DISABLED': 'Gói dịch vụ của hiệp hội chưa bật giao thương B2B.',
+  'RECOMMENDATION_REFRESH_FAILED': 'Chưa cập nhật được gợi ý. Hệ thống sẽ tự thử lại.',
+  'RECOMMENDED_COMPANY_NOT_FOUND': 'Không tìm thấy doanh nghiệp được gợi ý.',
+  'INVALID_RECOMMENDED_COMPANY': 'Doanh nghiệp được chọn không hợp lệ.',
   'ELIGIBLE_TENANT_MEMBERSHIP_REQUIRED':
       'Doanh nghiệp cần là hội viên đang hoạt động của hiệp hội này để dùng mạng lưới giao thương.',
   'ACTIVE_COMPANY_PROJECTION_REQUIRED':
@@ -38,15 +48,27 @@ const _codeMessages = {
   'OUTCOME_DISPUTE_COMMENT_REQUIRED': 'Vui lòng ghi rõ lý do khi không đồng ý với kết quả.',
   'OUTCOME_CONNECTION_STATE_NOT_ALLOWED': 'Kết nối hiện không cho phép ghi nhận kết quả.',
   'OUTCOME_CONFIRMATION_CONFLICT': 'Doanh nghiệp đã phản hồi kết quả này.',
-  'DUPLICATE_SAVED_OPPORTUNITY': 'Mục này đã có trong danh sách đã lưu.',
+  'DUPLICATE_SAVED_POST': 'Mục này đã có trong danh sách đã lưu.',
   'BUSINESS_CARD_NOT_FOUND': 'Mã danh thiếp không hợp lệ, đã bị thu hồi hoặc đã hết hạn.',
   'INVALID_BUSINESS_CARD_EXPIRY': 'Thời hạn danh thiếp phải ở tương lai.',
   'EVENT_CONTEXT_PROOF_REQUIRED':
       'Không xác minh được bối cảnh sự kiện chung của hai doanh nghiệp.',
+  'AI_MATCHING_NOT_CONFIGURED': 'Gợi ý đối tác bằng AI chưa được cấu hình trên hệ thống.',
+  'AI_MATCHING_UNAVAILABLE': 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
+  'AI_MATCHING_TIMEOUT': 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',
+  'AI_MATCHING_INVALID_RESPONSE': 'Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại.',
+  'PRIVATE_NEED_AI_MATCHING_DENIED': 'Bài đăng riêng tư không dùng được gợi ý đối tác.',
+  'MATCHING_NEED_NOT_EFFECTIVE': 'Chỉ gợi ý cho bài đăng đang hiển thị và còn hiệu lực.',
+  'MATCHING_NEED_TENANT_SCOPE_REQUIRED':
+      'Bài đăng chưa được hiển thị trong hiệp hội này hoặc doanh nghiệp không còn là hội viên.',
 };
 
 String networkingMessage(AppFailure failure, [CommunityCopy copy = const CommunityCopy()]) =>
     _codeMessages[failure.code] ?? communityMessage(failure, copy);
+
+/// Message for a code stored by the Backend (e.g. the last failed recommendation refresh).
+String networkingCodeMessage(String code) =>
+    _codeMessages[code] ?? 'Chưa cập nhật được gợi ý. Hệ thống sẽ tự thử lại.';
 
 bool isVersionConflict(AppFailure failure) => failure.code?.endsWith('_VERSION_CONFLICT') ?? false;
 
@@ -55,29 +77,7 @@ const networkingCopy = CommunityCopy(
   notFound: 'Không tìm thấy mục này hoặc mục không hiển thị với doanh nghiệp.',
 );
 
-const needTypeLabels = {
-  'BUY': 'Cần mua',
-  'FIND_PARTNER': 'Tìm đối tác',
-  'FIND_SUPPLIER': 'Tìm nhà cung cấp',
-  'DISTRIBUTION': 'Phân phối',
-  'SERVICE': 'Dịch vụ',
-  'OTHER': 'Khác',
-};
-
-const sourceTypeLabels = {
-  'EXTERNAL_BUYER': 'Người mua bên ngoài',
-  'TRADE_FAIR': 'Hội chợ thương mại',
-  'PARTNER_ORG': 'Tổ chức đối tác',
-  'OTHER': 'Khác',
-};
-
-const requirementTypeLabels = {
-  'INDUSTRY': 'Ngành nghề',
-  'CAPABILITY': 'Năng lực',
-  'MARKET': 'Thị trường',
-  'CERTIFICATION': 'Chứng nhận',
-  'OTHER': 'Khác',
-};
+const needTypeLabels = {'BUY': 'Muốn mua', 'SELL': 'Muốn bán'};
 
 const connectionStatusLabels = {
   'PENDING': 'Chờ chấp nhận',
@@ -114,5 +114,3 @@ const outcomeResponseLabels = {
   'ACKNOWLEDGED': 'Ghi nhận',
   'DISPUTED': 'Không đồng ý',
 };
-
-String shortId(String id) => id.length > 8 ? '…${id.substring(id.length - 8)}' : id;

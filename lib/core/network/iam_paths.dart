@@ -8,6 +8,7 @@ abstract final class IamPaths {
   static const forgotPassword = '$_prefix/auth/forgot-password';
   static const resetPassword = '$_prefix/auth/reset-password';
   static const login = '$_prefix/auth/login';
+  static const initialPassword = '$_prefix/auth/initial-password';
   static const refresh = '$_prefix/auth/refresh';
   static const logout = '$_prefix/auth/logout';
   static const logoutAll = '$_prefix/auth/logout-all';

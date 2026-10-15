@@ -107,4 +107,32 @@ void main() {
       isA<LoginNeedsMfaEnrollment>(),
     );
   });
+  test('initial password challenge is not a token pair and uses the exact anonymous DTO', () async {
+    final adapter = FakeHttpAdapter({
+      'POST /iam/api/auth/login': (_) => (
+        200,
+        {
+          'authenticationStatus': 'PASSWORD_CHANGE_REQUIRED',
+          'mfaChallengeToken': 'purpose-bound-challenge',
+          'challengeExpiresAt': '2030-01-01T00:00:00Z',
+          'availableMethods': ['PASSWORD_CHANGE'],
+        },
+      ),
+      'POST /iam/api/auth/initial-password': (_) => (204, null),
+    });
+    final repository = IamAuthRepository(
+      ApiClient(baseUrl: 'http://gateway.test', dio: Dio()..httpClientAdapter = adapter),
+    );
+    final result = await repository.login(email: 'owner@example.test', password: 'temporary');
+    expect(result, isA<LoginNeedsInitialPassword>());
+    await repository.completeInitialPassword(
+      challengeToken: (result as LoginNeedsInitialPassword).challengeToken,
+      newPassword: 'New#Pass2026',
+    );
+    expect(adapter.callsTo('POST /iam/api/auth/initial-password').single.body, {
+      'challengeToken': 'purpose-bound-challenge',
+      'newPassword': 'New#Pass2026',
+    });
+    expect(adapter.callsTo('POST /iam/api/auth/initial-password').single.authorization, isNull);
+  });
 }

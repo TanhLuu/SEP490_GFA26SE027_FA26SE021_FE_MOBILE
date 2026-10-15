@@ -81,4 +81,18 @@ class EventRepository {
     );
     return body is Map ? AttendanceRecord.fromJson(body) : null;
   }
+
+  /// Self check-in with the organizer's venue QR. Idempotent on the Backend (a repeat scan reports
+  /// the earlier attendance), so a replay after a session refresh is safe. Returns `duplicate`.
+  Future<bool> venueCheckIn(String tenantId, String eventId, VenueCode code) async {
+    final body = await api.post(
+      communityPath(tenantId, '/events/$eventId/check-in/venue'),
+      body: {'code': code.value},
+      authenticated: true,
+    );
+    if (body is! Map || body['accepted'] != true) {
+      throw const AppFailure(FailureCategory.unexpected);
+    }
+    return body['duplicate'] == true;
+  }
 }

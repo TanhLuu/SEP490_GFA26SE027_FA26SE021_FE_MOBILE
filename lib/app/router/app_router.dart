@@ -27,6 +27,7 @@ import '../../features/company/presentation/company_routes.dart';
 import '../../features/company/presentation/pages/company_access_page.dart';
 import '../../features/membership/presentation/membership_routes.dart';
 import '../../features/networking/presentation/networking_routes.dart';
+import '../../features/notification/presentation/notification_routes.dart';
 import '../../features/payment/presentation/payment_routes.dart';
 import 'business_shell.dart';
 
@@ -60,7 +61,18 @@ String? resolveRedirect(AuthState state, String location) {
     case AuthStatus.authenticated:
       // Account self-service is account-level: reachable whatever the access context.
       if (AccountRoutePaths.contains(location)) return null;
+      if (location == AuthRoutePaths.verifyEmail && state.account?.emailVerifiedAt == null) {
+        return null;
+      }
       if (location == companyAccessPath && state.access is UnresolvedAccess) return null;
+      // IAM onboarding identity opens only the applicant workflow, never operational COMPANY pages.
+      if (state.access is UnresolvedAccess && state.account?.onboardingRole == 'BUSINESS_OWNER') {
+        return isBusinessRegistrationLocation(location) ? null : businessRegistrationsPath;
+      }
+      if (state.access is UnresolvedAccess &&
+          state.account?.onboardingRole == 'ASSOCIATION_ADMIN') {
+        return location == AuthRoutePaths.webOnly ? null : AuthRoutePaths.webOnly;
+      }
       if (state.access case ResolvedAccess(
         role: SystemRole.businessOwner,
         scopeType: 'COMPANY',
@@ -68,6 +80,7 @@ String? resolveRedirect(AuthState state, String location) {
       )) {
         if (id.isNotEmpty &&
             (location == companyPath ||
+                isBusinessRegistrationLocation(location) ||
                 location == membershipsPath ||
                 location.startsWith('$membershipsPath/') ||
                 location == paymentsPath ||
@@ -120,6 +133,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       ),
       GoRoute(path: AccountRoutePaths.profile, builder: (_, _) => const EditProfilePage()),
       GoRoute(path: companyAccessPath, builder: (_, _) => const CompanyAccessPage()),
+      ...businessRegistrationRoutes(),
       GoRoute(path: AccountRoutePaths.password, builder: (_, _) => const ChangePasswordPage()),
       GoRoute(path: AccountRoutePaths.sessions, builder: (_, _) => const SessionsPage()),
       GoRoute(path: AccountRoutePaths.devices, builder: (_, _) => const DevicesPage()),
@@ -134,6 +148,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
           ...paymentRoutes(),
           ...communityRoutes(),
           ...networkingRoutes(),
+          ...notificationRoutes(),
         ],
       ),
     ],

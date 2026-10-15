@@ -71,3 +71,26 @@ class CompanyCubit extends Cubit<CompanyState> {
   Future<void> remove(String resource, String id, {bool archive = false}) =>
       _write((version) => repository.remove(companyId, resource, id, version, archive: archive));
 }
+
+/// Public preview uses the public boundary, so private owner fields cannot leak into the preview.
+class PublicCompanyCubit extends Cubit<CompanyState> {
+  PublicCompanyCubit(this.repository, this.companyId) : super(const CompanyState());
+  final CompanyRepository repository;
+  final String companyId;
+  Future<void> load() async {
+    if (state.loading) return;
+    emit(const CompanyState(loading: true));
+    try {
+      final profile = await repository.publicPreview(companyId);
+      if (!isClosed) emit(CompanyState(profile: profile));
+    } catch (error) {
+      if (!isClosed) {
+        emit(
+          CompanyState(
+            failure: error is AppFailure ? error : const AppFailure(FailureCategory.unexpected),
+          ),
+        );
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import 'membership_package_panel.dart';
 import '../workflow_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -65,14 +66,14 @@ class _DetailView extends StatelessWidget {
               ),
             if (state.member != null) ...[
               RecordCard(
-                title: 'Hội viên ${cubit.id}',
+                title: textOf(state.member!, 'tenantName'),
                 status: textOf(state.member!, 'status'),
                 children: [
                   RecordFacts(
                     row: state.member!,
                     fields: const {
-                      'tenantId': 'Hiệp hội',
-                      'tierId': 'Hạng',
+                      'tenantName': 'Hiệp hội',
+                      'packageName': 'Gói hội viên',
                       'startsAt': 'Bắt đầu',
                       'endsAt': 'Kết thúc',
                       'activatedAt': 'Kích hoạt',
@@ -86,6 +87,11 @@ class _DetailView extends StatelessWidget {
                       child: const Text('Xem khoản phí / thanh toán'),
                     ),
                 ],
+              ),
+              MembershipPackagePanel(
+                key: ValueKey(state.member!['version']),
+                companyId: cubit.companyId,
+                member: state.member!,
               ),
               _Changes(state: state),
               RecordCard(
@@ -119,13 +125,12 @@ class _Changes extends StatelessWidget {
   Future<void> _create(BuildContext context) async {
     final cubit = context.read<MemberDetailCubit>();
     final member = state.member!;
-    final canTier = state.active && member['billingInvoiceId'] == null;
     final choices = {
-      if (canTier) 'UPGRADE_TIER': 'Nâng hạng',
-      if (canTier) 'DOWNGRADE_TIER': 'Hạ hạng',
       if (const ['ACTIVE', 'SUSPENDED', 'EXPIRED'].contains(member['status']))
         'LEAVE_ASSOCIATION': 'Rời hiệp hội',
-      if (const ['SUSPENDED', 'EXPIRED'].contains(member['status'])) 'REACTIVATE': 'Khôi phục',
+      if (member['status'] == 'SUSPENDED' &&
+          DateTime.tryParse(textOf(member, 'endsAt'))?.isAfter(DateTime.now()) == true)
+        'REACTIVATE': 'Khôi phục',
     };
     final selected = await showRecordForm(
       context,
@@ -133,18 +138,10 @@ class _Changes extends StatelessWidget {
       fields: [RecordField('requestType', 'Loại yêu cầu', required: true, options: choices)],
     );
     if (selected == null || !context.mounted) return;
-    final isTier = const ['UPGRADE_TIER', 'DOWNGRADE_TIER'].contains(selected['requestType']);
     final fields = await showRecordForm(
       context,
       title: 'Nội dung yêu cầu',
       fields: [
-        if (isTier)
-          const RecordField(
-            'requestedTierId',
-            'Mã hạng mới',
-            required: true,
-            kind: FieldKind.reference,
-          ),
         const RecordField(
           'reason',
           'Lý do',
@@ -153,16 +150,9 @@ class _Changes extends StatelessWidget {
           kind: FieldKind.multiline,
         ),
       ],
-      note: isTier
-          ? 'Chỉ đổi hạng miễn phí sang miễn phí được hỗ trợ. Hiệp hội sẽ kiểm tra quy tắc phí; yêu cầu có thể chưa được thực hiện.'
-          : null,
     );
     if (fields != null) {
-      await cubit.createChange({
-        ...selected,
-        ...fields,
-        'requestedTierId': fields['requestedTierId'],
-      });
+      await cubit.createChange({...selected, ...fields});
     }
   }
 
@@ -173,10 +163,6 @@ class _Changes extends StatelessWidget {
     return RecordCard(
       title: 'Yêu cầu thay đổi',
       children: [
-        if (state.member!['billingInvoiceId'] != null)
-          const Text(
-            'Đổi hạng có phí chưa khả dụng; chưa có hợp đồng tính lại phí / phân bổ theo thời gian.',
-          ),
         if (state.writable &&
             const ['ACTIVE', 'SUSPENDED', 'EXPIRED'].contains(status) &&
             !state.changes.any((r) => r['status'] == 'PENDING'))
@@ -191,7 +177,6 @@ class _Changes extends StatelessWidget {
                 row: change,
                 fields: const {
                   'reason': 'Lý do',
-                  'requestedTierId': 'Hạng đề xuất',
                   'createdAt': 'Ngày tạo',
                   'reviewedAt': 'Ngày xét duyệt',
                 },
