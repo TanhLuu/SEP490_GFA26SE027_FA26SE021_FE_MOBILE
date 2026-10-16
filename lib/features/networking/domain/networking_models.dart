@@ -156,7 +156,6 @@ final class CompanyProfile {
     required this.displayName,
     this.description,
     this.industries = const [],
-    this.capabilities = const [],
   });
 
   factory CompanyProfile.fromJson(Map<String, dynamic> row) => CompanyProfile(
@@ -167,16 +166,12 @@ final class CompanyProfile {
       for (final item in _list(row['industries'] ?? const []))
         _optional(item, 'industryName') ?? '',
     ].where((name) => name.isNotEmpty).toList(),
-    capabilities: [
-      for (final item in _list(row['capabilities'] ?? const [])) _optional(item, 'name') ?? '',
-    ].where((name) => name.isNotEmpty).toList(),
   );
 
   final String companyId;
   final String displayName;
   final String? description;
   final List<String> industries;
-  final List<String> capabilities;
 }
 
 final class BusinessNeed {

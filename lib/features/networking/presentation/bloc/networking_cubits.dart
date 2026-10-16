@@ -572,7 +572,7 @@ class CardResolveCubit extends Cubit<CardResolveState> {
     if (_token.isEmpty || state.busy) return;
     emit(const CardResolveState(busy: true));
     try {
-      final preview = await _repository.resolveCard(_token, _tenantId);
+      final preview = await _repository.resolveCard(_token);
       if (!isClosed) emit(CardResolveState(preview: preview));
     } catch (error) {
       if (!isClosed) emit(CardResolveState(failure: communityFailure(error)));

@@ -8,6 +8,7 @@ import '../../../../core/network/json_readers.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../company/presentation/widgets/company_standing.dart';
 import '../../../membership/data/membership_repository.dart';
 import '../../../membership/presentation/bloc/membership_cubits.dart';
 import '../../../membership/presentation/pages/membership_page.dart';
@@ -129,7 +130,11 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<PaymentCubit, PaymentState>(
+  Widget build(BuildContext context) =>
+      CompanyStandingBuilder(builder: (context, suspended, reason) => _build(context, suspended));
+
+  // No new payment while the platform has suspended the company; checking an earlier one stays possible.
+  Widget _build(BuildContext context, bool suspended) => BlocBuilder<PaymentCubit, PaymentState>(
     builder: (context, state) {
       final cubit = context.read<PaymentCubit>();
       return Scaffold(
@@ -145,6 +150,12 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                 message: workflowFailure(state.failure!),
               ),
             if (_launchError != null) InlineAlert(tone: AlertTone.danger, message: _launchError!),
+            if (suspended)
+              const InlineAlert(
+                tone: AlertTone.warning,
+                message:
+                    'Doanh nghiệp đang bị đình chỉ nên chưa thể bắt đầu thanh toán mới. Khoản đã thanh toán trước đó vẫn được ghi nhận và gói sẽ được kích hoạt khi doanh nghiệp được khôi phục.',
+              ),
             const InlineAlert(
               message:
                   'Kết quả từ ứng dụng thanh toán chưa xác nhận hội viên hoạt động. Quay lại và kiểm tra trạng thái hệ thống.',
@@ -179,12 +190,13 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                   ),
                 ],
               ),
-            if (state.canLaunch)
+            if (state.canLaunch && !suspended)
               FilledButton(
                 onPressed: () => cubit.launch(),
                 child: const Text('Thanh toán khoản phí'),
               ),
             if (state.payUrl != null &&
+                !suspended &&
                 state.status != null &&
                 const [
                   'CREATED',
@@ -199,7 +211,9 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                 'Giao dịch chưa xác nhận. Khôi phục cùng mã yêu cầu đã lưu; không tạo khoản thu mới.',
               ),
               OutlinedButton(
-                onPressed: state.busy || state.loading ? null : () => cubit.launch(recover: true),
+                onPressed: state.busy || state.loading || suspended
+                    ? null
+                    : () => cubit.launch(recover: true),
                 child: const Text('Khôi phục giao dịch'),
               ),
             ],

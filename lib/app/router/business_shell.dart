@@ -6,6 +6,8 @@ import '../../core/auth/access_context.dart';
 import '../../core/widgets/brand_mark.dart';
 import '../../features/community/presentation/community_routes.dart';
 import '../../features/company/presentation/company_routes.dart';
+import '../../features/company/presentation/widgets/company_standing.dart';
+import '../../features/support/presentation/support_pages.dart';
 import '../../features/membership/presentation/membership_routes.dart';
 import '../../features/networking/presentation/networking_routes.dart';
 import '../../features/notification/presentation/notification_pages.dart';
@@ -107,6 +109,7 @@ class BusinessHomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.s4),
+            const CompanySuspensionNotice(),
             ListTile(
               leading: const Icon(Icons.business_outlined),
               title: const Text('Hồ sơ doanh nghiệp'),
@@ -136,6 +139,12 @@ class BusinessHomePage extends StatelessWidget {
               title: const Text('Thanh toán hội viên'),
               subtitle: const Text('Khoản phí, giao dịch, biên nhận'),
               onTap: () => context.go(paymentsPath),
+            ),
+            ListTile(
+              leading: const Icon(Icons.support_agent_outlined),
+              title: const Text('Hỗ trợ'),
+              subtitle: const Text('Gửi yêu cầu tới quản trị nền tảng'),
+              onTap: () => context.push(supportPath),
             ),
           ],
         ),

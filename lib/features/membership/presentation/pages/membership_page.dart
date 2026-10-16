@@ -1,3 +1,4 @@
+import '../widgets/association_availability_notice.dart';
 import '../bloc/intake_cubit.dart';
 import '../bloc/association_directory_cubit.dart';
 import '../workflow_messages.dart';
@@ -8,7 +9,6 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/auth/access_context.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
-import '../../../../core/widgets/record_form.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -19,33 +19,35 @@ import '../membership_routes.dart';
 String ownerCompanyId(BuildContext context) =>
     (context.read<AuthBloc>().state.access as ResolvedAccess).scopeId!;
 
+/// Memberships, or (with a flag) the invitations received or the join applications sent.
 class MembershipPage extends StatelessWidget {
-  const MembershipPage({super.key, this.invitations = false});
+  const MembershipPage({super.key, this.invitations = false, this.applications = false});
   final bool invitations;
+  final bool applications;
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => MembershipListCubit(
       context.read<MembershipRepository>(),
       ownerCompanyId(context),
       invitations: invitations,
+      applications: applications,
     )..load(),
-    child: _MembershipList(invitations: invitations),
+    child: _MembershipList(invitations: invitations, applications: applications),
   );
 }
 
+const _applicationStatuses = {
+  'DRAFT': 'Bản nháp, chưa gửi',
+  'SUBMITTED': 'Chờ hiệp hội duyệt',
+  'APPROVED': 'Đã được chấp nhận',
+  'REJECTED': 'Bị từ chối',
+  'WITHDRAWN': 'Đã rút',
+};
+
 class _MembershipList extends StatelessWidget {
-  const _MembershipList({required this.invitations});
+  const _MembershipList({required this.invitations, required this.applications});
   final bool invitations;
-  Future<void> _openApplication(BuildContext context) async {
-    final fields = await showRecordForm(
-      context,
-      title: 'Mở hồ sơ',
-      fields: const [RecordField('id', 'Mã hồ sơ', required: true, kind: FieldKind.reference)],
-    );
-    if (fields != null && context.mounted) {
-      context.push('/memberships/applications/${fields['id']}');
-    }
-  }
+  final bool applications;
 
   @override
   Widget build(BuildContext context) => BlocConsumer<MembershipListCubit, MembershipListState>(
@@ -57,13 +59,21 @@ class _MembershipList extends StatelessWidget {
     builder: (context, state) {
       final cubit = context.read<MembershipListCubit>();
       return Scaffold(
-        appBar: AppBar(title: Text(invitations ? 'Lời mời hội viên' : 'Hội viên')),
+        appBar: AppBar(
+          title: Text(
+            applications
+                ? 'Hồ sơ gia nhập'
+                : invitations
+                ? 'Lời mời hội viên'
+                : 'Hội viên',
+          ),
+        ),
         body: RefreshIndicator(
           onRefresh: cubit.load,
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
-              if (!invitations)
+              if (!invitations && !applications)
                 Wrap(
                   spacing: AppSpacing.s2,
                   children: [
@@ -75,9 +85,9 @@ class _MembershipList extends StatelessWidget {
                       onPressed: () => context.push(invitationsPath),
                       child: const Text('Lời mời'),
                     ),
-                    TextButton(
-                      onPressed: () => _openApplication(context),
-                      child: const Text('Theo dõi hồ sơ'),
+                    OutlinedButton(
+                      onPressed: () => context.push(applicationsPath),
+                      child: const Text('Hồ sơ gia nhập'),
                     ),
                   ],
                 ),
@@ -90,11 +100,34 @@ class _MembershipList extends StatelessWidget {
                 ),
               if (!state.loading && state.rows.isEmpty && state.failure == null)
                 RecordCard(
-                  title: invitations ? 'Chưa có lời mời' : 'Chưa có hội viên',
+                  title: applications
+                      ? 'Chưa có hồ sơ gia nhập'
+                      : invitations
+                      ? 'Chưa có lời mời'
+                      : 'Chưa có hội viên',
                   subtitle: 'Thông tin sẽ xuất hiện khi hiệp hội xử lý hồ sơ của doanh nghiệp.',
                 ),
               for (final item in state.rows)
-                _MemberRow(item: item, invitation: invitations, state: state),
+                if (applications)
+                  RecordCard(
+                    title: textOf(item, 'tenantName'),
+                    status: _applicationStatuses[textOf(item, 'status')] ?? textOf(item, 'status'),
+                    children: [
+                      Text(
+                        textOf(item, 'invitationId').isEmpty
+                            ? 'Tự đăng ký'
+                            : 'Từ lời mời của hiệp hội',
+                      ),
+                      FilledButton(
+                        onPressed: () => context.push(
+                          '/memberships/applications/${textOf(item, 'applicationId')}',
+                        ),
+                        child: const Text('Chi tiết'),
+                      ),
+                    ],
+                  )
+                else
+                  _MemberRow(item: item, invitation: invitations, state: state),
               if (state.hasMore)
                 TextButton(
                   onPressed: state.loading || state.busy ? null : () => cubit.load(more: true),
@@ -124,6 +157,7 @@ class _MemberRow extends StatelessWidget {
       title: textOf(row, 'tenantName'),
       status: status,
       children: [
+        AssociationAvailabilityNotice(tenantId: textOf(row, 'tenantId')),
         RecordFacts(
           row: row,
           fields: invitation
@@ -289,11 +323,7 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
                   children: [
                     RecordFacts(
                       row: package,
-                      fields: const {
-                        'price': 'Giá mỗi kỳ',
-                        'billingCycle': 'Chu kỳ',
-                        'benefits': 'Quyền lợi',
-                      },
+                      fields: const {'price': 'Giá mỗi kỳ', 'billingCycle': 'Chu kỳ'},
                     ),
                   ],
                 ),

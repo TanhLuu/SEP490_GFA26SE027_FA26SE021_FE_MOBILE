@@ -99,19 +99,21 @@ final class ArticleSummary {
 }
 
 final class ArticleMedia {
-  const ArticleMedia({required this.mediaType, this.fileName, this.externalUrl});
+  const ArticleMedia({required this.mediaType, this.fileName, this.externalUrl, this.objectKey});
 
   factory ArticleMedia.fromJson(Map<String, dynamic> row) => ArticleMedia(
     mediaType: _string(row, 'mediaType'),
     fileName: _optional(row, 'fileName'),
     externalUrl: _optional(row, 'externalUrl'),
+    objectKey: _optional(row, 'objectKey'),
   );
 
   final String mediaType;
   final String? fileName;
   final String? externalUrl;
+  final String? objectKey;
 
-  /// Only HTTPS video links are opened; storage-backed files have no download contract yet.
+  /// Open HTTPS video links externally; stored files use the authenticated reader endpoint.
   bool get isSafeLink =>
       mediaType == 'VIDEO_LINK' && (externalUrl?.startsWith('https://') ?? false);
 }
@@ -121,6 +123,8 @@ final class Article {
     required this.articleId,
     required this.title,
     required this.body,
+    this.bodyFormat = "TEXT",
+    this.coverObjectKey,
     this.summary,
     this.categoryName,
     this.publishedAt,
@@ -134,6 +138,8 @@ final class Article {
       articleId: _string(row, 'articleId'),
       title: _string(row, 'title'),
       body: _string(row, 'body'),
+      bodyFormat: _optional(row, 'bodyFormat') ?? 'TEXT',
+      coverObjectKey: _optional(row, 'coverObjectKey'),
       summary: _optional(row, 'summary'),
       categoryName: category is Map ? _optional(_map(category), 'name') : null,
       publishedAt: _date(row, 'publishedAt'),
@@ -144,6 +150,8 @@ final class Article {
   final String articleId;
   final String title;
   final String body;
+  final String bodyFormat;
+  final String? coverObjectKey;
   final String? summary;
   final String? categoryName;
   final DateTime? publishedAt;
@@ -173,6 +181,7 @@ final class SurveySummary {
     required this.surveyId,
     required this.title,
     required this.anonymousResponse,
+    this.alreadySubmitted = false,
     this.closesAt,
   });
 
@@ -180,12 +189,14 @@ final class SurveySummary {
     surveyId: _string(row, 'surveyId'),
     title: _string(row, 'title'),
     anonymousResponse: _bool(row, 'anonymousResponse'),
+    alreadySubmitted: row['alreadySubmitted'] == true,
     closesAt: _date(row, 'closesAt'),
   );
 
   final String surveyId;
   final String title;
   final bool anonymousResponse;
+  final bool alreadySubmitted;
   final DateTime? closesAt;
 }
 
@@ -232,6 +243,7 @@ final class SurveyParticipation {
     required this.surveyId,
     required this.title,
     required this.anonymousResponse,
+    this.alreadySubmitted = false,
     required this.questions,
     this.description,
     this.closesAt,
@@ -246,6 +258,7 @@ final class SurveyParticipation {
       title: _string(row, 'title'),
       description: _optional(row, 'description'),
       anonymousResponse: _bool(row, 'anonymousResponse'),
+      alreadySubmitted: row['alreadySubmitted'] == true,
       closesAt: _date(row, 'closesAt'),
       questions: questions.map(SurveyQuestion.fromJson).toList(),
     );
@@ -255,6 +268,7 @@ final class SurveyParticipation {
   final String title;
   final String? description;
   final bool anonymousResponse;
+  final bool alreadySubmitted;
   final DateTime? closesAt;
   final List<SurveyQuestion> questions;
 }
@@ -382,6 +396,10 @@ final class VotingResults {
     required this.totalEligible,
     required this.totalVotesCast,
     required this.options,
+    this.minimumTurnoutPercent,
+    this.requiredVotes = 0,
+    this.quorumReached = true,
+    this.recognized = false,
   });
 
   factory VotingResults.fromJson(Object? value) {
@@ -389,6 +407,10 @@ final class VotingResults {
     return VotingResults(
       totalEligible: _int(row, 'totalEligible'),
       totalVotesCast: _int(row, 'totalVotesCast'),
+      minimumTurnoutPercent: (row['minimumTurnoutPercent'] as num?)?.toDouble(),
+      requiredVotes: (row['requiredVotes'] as num?)?.toInt() ?? 0,
+      quorumReached: row['quorumReached'] == true,
+      recognized: row['recognized'] == true,
       options: [
         for (final option in _list(row['options']))
           VotingOptionResult(
@@ -402,5 +424,9 @@ final class VotingResults {
 
   final int totalEligible;
   final int totalVotesCast;
+  final double? minimumTurnoutPercent;
+  final int requiredVotes;
+  final bool quorumReached;
+  final bool recognized;
   final List<VotingOptionResult> options;
 }

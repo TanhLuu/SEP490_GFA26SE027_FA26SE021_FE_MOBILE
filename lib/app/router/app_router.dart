@@ -29,6 +29,7 @@ import '../../features/membership/presentation/membership_routes.dart';
 import '../../features/networking/presentation/networking_routes.dart';
 import '../../features/notification/presentation/notification_routes.dart';
 import '../../features/payment/presentation/payment_routes.dart';
+import '../../features/support/presentation/support_pages.dart';
 import 'business_shell.dart';
 
 /// Where an authenticated account may be, decided only from the IAM-resolved access context.
@@ -149,6 +150,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
           ...communityRoutes(),
           ...networkingRoutes(),
           ...notificationRoutes(),
+          ...supportRoutes(),
         ],
       ),
     ],

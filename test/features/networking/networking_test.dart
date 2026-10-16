@@ -90,9 +90,8 @@ Map<String, FakeHandler> scopeRoutes() => {
       'description': 'Nhà cung cấp linh kiện',
       'logoObjectKey': null,
       'industries': [
-        {'industryId': id, 'industryName': 'Cơ khí', 'isPrimary': true},
+        {'industryId': id, 'industryName': 'Cơ khí'},
       ],
-      'capabilities': [],
     },
   ),
 };
@@ -495,7 +494,6 @@ void main() {
     expect(find.text('Trần Thị B'), findsOneWidget);
     expect(adapter.callsTo('POST /b2b-networking/api/b2b/business-cards/resolve').single.body, {
       'qrToken': token,
-      'tenantId': tenant,
     });
     await tester.tap(find.text('Gửi lời mời kết nối'));
     await tester.pumpAndSettle();
@@ -535,9 +533,8 @@ void main() {
     'displayName': name,
     'description': 'Triển khai ERP',
     'industries': [
-      {'industryId': id, 'industryName': 'Phần mềm', 'isPrimary': true},
+      {'industryId': id, 'industryName': 'Phần mềm'},
     ],
-    'capabilities': [],
     'rank': 1,
     'lexicalScore': score,
     'firstRecommendedAt': hours(-1),

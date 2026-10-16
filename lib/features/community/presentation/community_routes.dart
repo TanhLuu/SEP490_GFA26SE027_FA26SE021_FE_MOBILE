@@ -32,12 +32,18 @@ List<RouteBase> communityRoutes() => [
       GoRoute(path: communityNewsPath, builder: (_, _) => const NewsListPage()),
       GoRoute(
         path: '$communityNewsPath/:id',
-        builder: (_, s) => NewsDetailPage(articleId: s.pathParameters['id']!),
+        builder: (_, s) => NewsDetailPage(
+          articleId: s.pathParameters['id']!,
+          tenantId: s.uri.queryParameters['tenantId'],
+        ),
       ),
       GoRoute(path: communitySurveysPath, builder: (_, _) => const SurveyListPage()),
       GoRoute(
         path: '$communitySurveysPath/:id',
-        builder: (_, s) => SurveyResponsePage(surveyId: s.pathParameters['id']!),
+        builder: (_, s) => SurveyResponsePage(
+          surveyId: s.pathParameters['id']!,
+          tenantId: s.uri.queryParameters['tenantId'],
+        ),
       ),
       GoRoute(path: communityVotingPath, builder: (_, _) => const VotingListPage()),
       GoRoute(

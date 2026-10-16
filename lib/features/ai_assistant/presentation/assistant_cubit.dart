@@ -17,8 +17,14 @@ class AssistantState {
     this.completed = 0,
     this.disclaimer = '',
     this.policyFailure,
+    this.pendingQuestion,
+    this.pendingText = '',
   });
   final List<AssistantMessage> messages;
+
+  /// Question being answered and the provisional text received so far.
+  final String? pendingQuestion;
+  final String pendingText;
   final String disclaimer;
   final AppFailure? policyFailure;
   final bool busy;
@@ -77,12 +83,33 @@ class AssistantCubit extends Cubit<AssistantState> {
         completed: state.completed,
         disclaimer: state.disclaimer,
         policyFailure: state.policyFailure,
+        pendingQuestion: message,
       ),
     );
     try {
       _conversation ??= await repository.create(company, tenant);
       if (isClosed) return;
-      final answer = await repository.answer(company, tenant, _conversation!, message, _attemptId!);
+      final answer = await repository.answer(
+        company,
+        tenant,
+        _conversation!,
+        message,
+        _attemptId!,
+        onDelta: (piece) {
+          if (isClosed) return;
+          emit(
+            AssistantState(
+              messages: state.messages,
+              busy: true,
+              completed: state.completed,
+              disclaimer: state.disclaimer,
+              policyFailure: state.policyFailure,
+              pendingQuestion: message,
+              pendingText: state.pendingText + piece,
+            ),
+          );
+        },
+      );
       if (isClosed) return;
       if (answer['status'] == 'FAILED' || answer['status'] == 'CANCELLED') {
         _attemptText = null;

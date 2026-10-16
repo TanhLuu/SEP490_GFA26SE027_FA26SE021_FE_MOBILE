@@ -137,7 +137,6 @@ final class EventDetail {
   /// Mirrors Backend `EnsureRegistrationOpen`; the Backend still decides.
   bool registrationOpenAt(DateTime now) =>
       status == 'OPEN' &&
-      visibility != 'TARGETED' &&
       now.isBefore(startsAt) &&
       (registrationOpensAt == null || !now.isBefore(registrationOpensAt!)) &&
       (registrationClosesAt == null || now.isBefore(registrationClosesAt!));
@@ -166,6 +165,7 @@ final class EventRegistration {
     required this.version,
     this.cancelledAt,
     this.billingInvoiceId,
+    this.holdExpiresAt,
   });
 
   factory EventRegistration.fromJson(Object? value) {
@@ -177,6 +177,7 @@ final class EventRegistration {
       cancelledAt: _date(row, 'cancelledAt'),
       version: _int(row, 'version'),
       billingInvoiceId: row['billingInvoiceId']?.toString(),
+      holdExpiresAt: _date(row, 'holdExpiresAt'),
     );
   }
 
@@ -188,6 +189,7 @@ final class EventRegistration {
 
   /// Billing invoice of a paid-event registration (set once Billing issues it).
   final String? billingInvoiceId;
+  final DateTime? holdExpiresAt;
 
   bool get active => status != RegistrationStatus.cancelled;
 
@@ -200,6 +202,7 @@ final class EventRegistration {
   /// Mirrors Backend `EnsureCanCancelRegistration` plus the cancellable registration states.
   bool cancellableFor(EventDetail event, DateTime now) =>
       active &&
+      !(event.paymentRequired && status == RegistrationStatus.confirmed) &&
       event.status != 'COMPLETED' &&
       (event.status == 'CANCELLED' || now.isBefore(event.startsAt));
 }

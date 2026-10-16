@@ -176,6 +176,26 @@ Future<FakeHttpAdapter> pumpCommunity(
 }
 
 void main() {
+  testWidgets('stored survey participation does not offer a second submission', (tester) async {
+    final adapter = await pumpCommunity(tester, const SurveyResponsePage(surveyId: id), {
+      'GET ${ce('/surveys/$id/participation')}': (_) => (
+        200,
+        {
+          'surveyId': id,
+          'title': 'Khảo sát đã tham gia',
+          'description': null,
+          'anonymousResponse': true,
+          'alreadySubmitted': true,
+          'questions': [],
+        },
+      ),
+    });
+    expect(find.text('Đã gửi câu trả lời'), findsOneWidget);
+    expect(find.textContaining('Doanh nghiệp đã tham gia khảo sát này.'), findsOneWidget);
+    expect(find.text('Gửi câu trả lời'), findsNothing);
+    expect(adapter.callsTo('POST ${ce('/surveys/$id/responses')}'), isEmpty);
+  });
+
   test('Community routes are Business Owner only; admin roles stay on the Web-only notice', () {
     AuthState signedIn(AccessContext access) =>
         AuthState.authenticated(SessionContext(account: testAccount, access: access));
@@ -389,6 +409,43 @@ void main() {
     expect(find.textContaining('Doanh nghiệp đã bỏ phiếu. Mỗi doanh nghiệp'), findsOneWidget);
   });
 
+  testWidgets(
+    'closed voting history displays published tallies without recognizing missing quorum',
+    (tester) async {
+      await pumpCommunity(tester, const BallotPage(sessionId: id), {
+        'GET ${ce('/voting-sessions/$id/participation')}': (_) => (
+          200,
+          {
+            'votingSessionId': id,
+            'title': 'Phiên đã kết thúc',
+            'status': 'CLOSED',
+            'hasVoted': true,
+            'opensAt': future(-2),
+            'closesAt': future(-1),
+            'options': [],
+          },
+        ),
+        'GET ${ce('/voting-sessions/$id/published-results')}': (_) => (
+          200,
+          {
+            'votingSessionId': id,
+            'totalEligible': 3,
+            'totalVotesCast': 1,
+            'minimumTurnoutPercent': 50,
+            'requiredVotes': 2,
+            'quorumReached': false,
+            'recognized': false,
+            'options': [],
+            'decision': null,
+          },
+        ),
+      });
+      expect(find.text('Kết quả đã công bố'), findsOneWidget);
+      expect(find.textContaining('kết quả không được công nhận'), findsOneWidget);
+      expect(find.text('Bỏ phiếu'), findsNothing);
+    },
+  );
+
   testWidgets('voting unavailable (403) shows an eligibility/disabled state instead of an error', (
     tester,
   ) async {
@@ -438,7 +495,20 @@ void main() {
       'version': 5,
     });
     expect(find.textContaining('Đăng ký đã hủy'), findsOneWidget);
-    expect(find.text('Đăng ký tham gia'), findsNothing);
+    expect(find.text('Đăng ký tham gia'), findsOneWidget);
+  });
+
+  testWidgets('a paid confirmed registration uses support instead of ordinary cancellation', (
+    tester,
+  ) async {
+    final adapter = await pumpCommunity(tester, const EventDetailPage(eventId: id), {
+      'GET ${ce('/events/$id')}': (_) => (200, eventJson(paid: true)),
+      'GET ${ce('/events/$id/registrations/me')}': (_) => (200, registrationJson('CONFIRMED')),
+      'GET ${ce('/events/$id/registrations/me/attendance')}': (_) => (204, null),
+    });
+    expect(find.text('Hủy đăng ký'), findsNothing);
+    expect(find.textContaining('Nếu cần hủy, vui lòng liên hệ hiệp hội'), findsOneWidget);
+    expect(adapter.callsTo('POST ${ce('/events/$id/registrations/me/cancel')}'), isEmpty);
   });
 
   testWidgets('a dependency outage (503) shows a temporary-availability message with retry', (

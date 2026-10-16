@@ -24,16 +24,23 @@ class AssistantRepository {
   );
   Future<String> create(String company, String tenant) async =>
       textOf(await _post(_base(company, tenant)), 'conversationId');
+
+  /// The answer streams through [onDelta] while it is written; the returned answer is the validated one.
   Future<Json> answer(
     String company,
     String tenant,
     String conversation,
     String message,
-    String id,
-  ) => _post('${_base(company, tenant)}/${Uri.encodeComponent(conversation)}/messages', {
-    'message': message,
-    'clientRequestId': id,
-  });
+    String id, {
+    void Function(String text)? onDelta,
+  }) async => jsonObject(
+    await api.postEvents(
+      '${_base(company, tenant)}/${Uri.encodeComponent(conversation)}/messages/stream',
+      body: {'message': message, 'clientRequestId': id},
+      onDelta: onDelta ?? (_) {},
+      receiveTimeout: const Duration(seconds: 90),
+    ),
+  );
   Future<void> deactivate(String company, String tenant, String conversation) async {
     await _post('${_base(company, tenant)}/${Uri.encodeComponent(conversation)}/deactivate');
   }

@@ -25,6 +25,9 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
   'PAID_MEMBERSHIP_TERM_REQUIRED' =>
     'Kỳ đã thanh toán đã hết hạn. Hãy mua gói để hoạt động trở lại.',
 
+  'MEMBERSHIP_PAYMENT_IN_PROGRESS' =>
+    'Còn khoản mua gói đang xử lý. Hoàn tất hoặc hủy thanh toán rồi tải lại.',
+  'INVALID_MEMBERSHIP_TRANSITION' => 'Trạng thái hội viên đã thay đổi. Hãy tải lại.',
   'CONCURRENCY_CONFLICT' =>
     'Dữ liệu đã được cập nhật. Tải lại, kiểm tra và thực hiện lại thao tác.',
   'PACKAGE_CHANGE_REQUIRES_TERM_END' =>
@@ -34,6 +37,10 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
     'Hiệp hội chưa có cấu hình nhận thanh toán khả dụng.',
   'COMPANY_NOT_ACTIVE' => 'Doanh nghiệp chưa ở trạng thái hoạt động.',
   'INVOICE_NOT_PAYABLE' => 'Khoản phí hiện không đủ điều kiện thanh toán.',
-  'PENDING_CHANGE_REQUEST_EXISTS' => 'Hội viên đã có một yêu cầu thay đổi đang chờ xử lý.',
+  'TENANT_ON_HOLD' => 'Hiệp hội đang tạm đình chỉ, chưa thể tạo thanh toán mới.',
+  'PAYMENT_ACTIVITY_UNAVAILABLE' =>
+    'Chưa kiểm tra được trạng thái hoạt động. Vui lòng thử lại sau.',
+  'PAYER_ON_HOLD' =>
+    'Doanh nghiệp đang bị quản trị nền tảng đình chỉ nên chưa thể bắt đầu thanh toán mới.',
   _ => failureMessage(failure),
 };

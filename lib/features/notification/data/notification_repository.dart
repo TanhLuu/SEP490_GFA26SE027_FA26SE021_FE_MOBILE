@@ -8,8 +8,7 @@ import '../domain/notification_models.dart';
 const _me = '/notification/api/notifications/me';
 
 /// The signed-in account's in-app inbox through the Gateway. The account always comes from the
-/// session; the URL never names it. No push service (FCM) is used: new notifications arrive over
-/// the realtime hub while the app is open, with HTTP polling as the fallback.
+/// session; the URL never names it. SignalR/polling updates the inbox; optional Android FCM wakes the user in the background.
 class NotificationRepository {
   NotificationRepository(this.api, {this.hub});
   final ApiClient api;
@@ -21,6 +20,30 @@ class NotificationRepository {
 
   /// Same-app inbox changes (read / read-all), so the unread badge re-reads its count.
   Stream<void> get changes => _changes.stream;
+
+  void refreshFromPush() => _changes.add(null);
+
+  Future<InAppNotification> get(String id) async => InAppNotification.fromJson(
+    jsonObject(await api.get('$_me/${Uri.encodeComponent(id)}', authenticated: true)),
+  );
+  Future<bool> pushAvailable() async =>
+      jsonObject(await api.get('$_me/push-configuration', authenticated: true))['enabled'] == true;
+  Future<String> registerPush(String fid, {String? previousDeviceId}) async {
+    final data = jsonObject(
+      await api.post(
+        '$_me/push-devices',
+        body: {'installationId': fid, 'previousDeviceId': ?previousDeviceId},
+        authenticated: true,
+      ),
+    );
+    final id = textOf(data, 'deviceId');
+    if (id.isEmpty) throw const FormatException('Invalid push device response');
+    return id;
+  }
+
+  Future<void> revokePush(String id) =>
+      api.delete('$_me/push-devices/${Uri.encodeComponent(id)}', authenticated: true);
+  Future<void> revokeAllPush() => api.delete('$_me/push-devices', authenticated: true);
 
   Future<InAppNotificationPage> list(
     int page, {

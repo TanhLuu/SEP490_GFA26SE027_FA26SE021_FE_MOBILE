@@ -16,7 +16,10 @@ final class CompanyState {
   final bool busy;
   final AppFailure? failure;
   final bool reloadRequired;
-  bool get writable => profile != null && !loading && !busy && !reloadRequired;
+
+  /// Platform suspension keeps the profile readable; Company refuses every change, so none is offered.
+  bool get suspended => textOf(jsonObject(profile?['company'] ?? {}), 'status') == 'SUSPENDED';
+  bool get writable => profile != null && !loading && !busy && !reloadRequired && !suspended;
 }
 
 class CompanyCubit extends Cubit<CompanyState> {
@@ -68,8 +71,8 @@ class CompanyCubit extends Cubit<CompanyState> {
 
   Future<void> save(String resource, String? id, Json fields) =>
       _write((version) => repository.save(companyId, resource, id, fields, version));
-  Future<void> remove(String resource, String id, {bool archive = false}) =>
-      _write((version) => repository.remove(companyId, resource, id, version, archive: archive));
+  Future<void> remove(String resource, String id) =>
+      _write((version) => repository.remove(companyId, resource, id, version));
 }
 
 /// Public preview uses the public boundary, so private owner fields cannot leak into the preview.

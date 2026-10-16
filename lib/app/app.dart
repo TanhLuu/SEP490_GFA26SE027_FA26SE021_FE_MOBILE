@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/auth/access_context.dart';
+import '../features/notification/presentation/mobile_push_cubit.dart';
+import '../features/notification/presentation/notification_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,6 +20,7 @@ import '../features/notification/data/notification_repository.dart';
 import '../features/payment/data/payment_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
+import '../features/support/data/support_repository.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
@@ -33,6 +38,7 @@ class BizConnectApp extends StatefulWidget {
     this.eventRepository,
     this.networkingRepository,
     this.notificationRepository,
+    this.mobilePush,
   });
 
   final AuthRepository authRepository;
@@ -45,17 +51,61 @@ class BizConnectApp extends StatefulWidget {
   final EventRepository? eventRepository;
   final NetworkingRepository? networkingRepository;
   final NotificationRepository? notificationRepository;
+  final MobilePushCubit? mobilePush;
 
   @override
   State<BizConnectApp> createState() => _BizConnectAppState();
 }
 
-class _BizConnectAppState extends State<BizConnectApp> {
-  late final AuthBloc _authBloc = AuthBloc(session: widget.session)..add(const AuthStarted());
+class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserver {
+  late final AuthBloc _authBloc = AuthBloc(
+    session: widget.session,
+    beforeSignOut: widget.mobilePush?.beforeSignOut,
+  )..add(const AuthStarted());
   late final GoRouter _router = createAppRouter(_authBloc);
+
+  StreamSubscription<AuthState>? _pushAuth;
+  StreamSubscription<dynamic>? _pushOpens;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _pushAuth = _authBloc.stream.listen((state) {
+      final push = widget.mobilePush;
+      if (push == null) return;
+      if (state.status == AuthStatus.authenticated &&
+          state.account != null &&
+          state.access is ResolvedAccess &&
+          (state.access as ResolvedAccess).role == SystemRole.businessOwner) {
+        unawaited(push.bind(state.account!.id));
+      } else if (state.status != AuthStatus.unknown) {
+        unawaited(push.signedOut());
+      }
+    });
+    _pushOpens = widget.mobilePush?.opens.listen((notification) {
+      if (_authBloc.state.access case ResolvedAccess(role: SystemRole.businessOwner)) {
+        _router.go(
+          notification == null
+              ? notificationsPath
+              : notificationTarget(notification) ?? notificationsPath,
+        );
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(widget.mobilePush?.resume());
+    }
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pushAuth?.cancel();
+    _pushOpens?.cancel();
+    widget.mobilePush?.close();
     _router.dispose();
     _authBloc.close();
     super.dispose();
@@ -73,6 +123,10 @@ class _BizConnectAppState extends State<BizConnectApp> {
         if (widget.companyRepository != null)
           RepositoryProvider<BusinessRegistrationRepository>(
             create: (_) => BusinessRegistrationRepository(widget.companyRepository!.api),
+          ),
+        if (widget.companyRepository != null)
+          RepositoryProvider<SupportRepository>(
+            create: (_) => SupportRepository(widget.companyRepository!.api),
           ),
         if (widget.membershipRepository != null)
           RepositoryProvider<MembershipRepository>.value(value: widget.membershipRepository!),
@@ -94,6 +148,9 @@ class _BizConnectAppState extends State<BizConnectApp> {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           routerConfig: _router,
+          builder: (context, child) => widget.mobilePush == null
+              ? child!
+              : BlocProvider<MobilePushCubit>.value(value: widget.mobilePush!, child: child!),
         ),
       ),
     );

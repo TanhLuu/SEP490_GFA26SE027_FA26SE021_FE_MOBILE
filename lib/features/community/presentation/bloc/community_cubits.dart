@@ -177,6 +177,7 @@ final class SurveyFormState {
     this.submitting = false,
     this.failure,
     this.submittedAt,
+    this.submitted = false,
   });
   final SurveyParticipation? survey;
   final bool loading;
@@ -185,6 +186,7 @@ final class SurveyFormState {
   final bool submitting;
   final AppFailure? failure;
   final DateTime? submittedAt;
+  final bool submitted;
 
   SurveyFormState copy({
     SurveyParticipation? survey,
@@ -194,6 +196,7 @@ final class SurveyFormState {
     bool? submitting,
     AppFailure? failure,
     DateTime? submittedAt,
+    bool? submitted,
   }) => SurveyFormState(
     survey: survey ?? this.survey,
     loading: loading ?? this.loading,
@@ -202,6 +205,7 @@ final class SurveyFormState {
     submitting: submitting ?? this.submitting,
     failure: failure,
     submittedAt: submittedAt ?? this.submittedAt,
+    submitted: submitted ?? this.submitted,
   );
 }
 
@@ -219,7 +223,9 @@ class SurveyFormCubit extends Cubit<SurveyFormState> {
     emit(state.copy(loading: true));
     try {
       final survey = await _repository.survey(_tenantId, _surveyId);
-      if (!isClosed) emit(state.copy(survey: survey, loading: false));
+      if (!isClosed) {
+        emit(state.copy(survey: survey, loading: false, submitted: survey.alreadySubmitted));
+      }
     } catch (error) {
       if (!isClosed) emit(state.copy(loading: false, failure: communityFailure(error)));
     }
@@ -261,7 +267,7 @@ class SurveyFormCubit extends Cubit<SurveyFormState> {
 
   Future<void> submit() async {
     final survey = state.survey;
-    if (survey == null || state.submitting || state.submittedAt != null) return;
+    if (survey == null || state.submitting || state.submitted) return;
     final errors = <String, String>{};
     final answers = <SurveyAnswer>[];
     for (final question in survey.questions) {
@@ -279,7 +285,9 @@ class SurveyFormCubit extends Cubit<SurveyFormState> {
           }
         case SurveyQuestionType.number || SurveyQuestionType.rating:
           final raw = draft.number.trim();
-          if (!_decimal.hasMatch(raw)) {
+          if (question.type == SurveyQuestionType.rating && !RegExp(r'^[1-5]$').hasMatch(raw)) {
+            errors[question.questionId] = 'Chọn điểm từ 1 đến 5.';
+          } else if (!_decimal.hasMatch(raw)) {
             errors[question.questionId] = 'Nhập một số (tối đa 4 chữ số thập phân).';
           } else {
             answers.add(
@@ -297,7 +305,7 @@ class SurveyFormCubit extends Cubit<SurveyFormState> {
     emit(state.copy(submitting: true, errors: const {}));
     try {
       final submittedAt = await _repository.submitSurvey(_tenantId, _surveyId, answers);
-      if (!isClosed) emit(state.copy(submitting: false, submittedAt: submittedAt));
+      if (!isClosed) emit(state.copy(submitting: false, submittedAt: submittedAt, submitted: true));
     } catch (error) {
       if (!isClosed) emit(state.copy(submitting: false, failure: communityFailure(error)));
     }

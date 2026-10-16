@@ -397,9 +397,8 @@ class NetworkingRepository {
       _post('${_company(companyId)}/business-cards/${_id(cardId)}/revoke');
 
   /// The token travels in the body, never in the URL.
-  Future<CardPreview> resolveCard(String qrToken, String tenantId) async => CardPreview.fromJson(
-    await _post('$_b2b/b2b/business-cards/resolve', {'qrToken': qrToken, 'tenantId': tenantId}),
-  );
+  Future<CardPreview> resolveCard(String qrToken) async =>
+      CardPreview.fromJson(await _post('$_b2b/b2b/business-cards/resolve', {'qrToken': qrToken}));
   Future<Connection> connectFromCard(
     String companyId,
     String qrToken,

@@ -14,6 +14,12 @@ class RecordedRequest {
 
 typedef FakeHandler = (int status, Object? body) Function(RecordedRequest request);
 
+/// Raw server-sent events body (sent as `text/event-stream`).
+class EventStreamBody {
+  const EventStreamBody(this.text);
+  final String text;
+}
+
 /// In-memory Dio adapter standing in for the API Gateway; no network access in tests.
 class FakeHttpAdapter implements HttpClientAdapter {
   FakeHttpAdapter(this.routes);
@@ -39,6 +45,15 @@ class FakeHttpAdapter implements HttpClientAdapter {
     requests.add(request);
     final handler = routes['${request.method} ${request.path}'];
     final (status, body) = handler == null ? (404, {'code': 'NOT_FOUND'}) : handler(request);
+    if (body is EventStreamBody) {
+      return ResponseBody.fromString(
+        body.text,
+        status,
+        headers: {
+          Headers.contentTypeHeader: ['text/event-stream'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       body == null ? '' : jsonEncode(body),
       status,

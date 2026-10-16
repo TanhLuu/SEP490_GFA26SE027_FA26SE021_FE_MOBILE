@@ -27,7 +27,7 @@ void main() {
       var fail = true;
       final fake = FakeHttpAdapter({
         'POST $base': (_) => (200, {'conversationId': conversation}),
-        'POST $base/$conversation/messages': (_) => fail
+        'POST $base/$conversation/messages/stream': (_) => fail
             ? (503, {'code': 'AI_ASSISTANT_UNAVAILABLE'})
             : (200, {'status': 'SUCCEEDED', 'content': 'safe answer'}),
         'POST $base/$conversation/deactivate': (_) =>
@@ -41,7 +41,7 @@ void main() {
       expect(cubit.state.messages, isEmpty);
       fail = false;
       await cubit.send('question');
-      final requests = fake.callsTo('POST $base/$conversation/messages');
+      final requests = fake.callsTo('POST $base/$conversation/messages/stream');
       expect(
         (requests[0].body as Map)['clientRequestId'],
         (requests[1].body as Map)['clientRequestId'],
@@ -60,7 +60,7 @@ void main() {
       var denied = true;
       final fake = FakeHttpAdapter({
         'POST $base': (_) => (200, {'conversationId': conversation}),
-        'POST $base/$conversation/messages': (_) => denied
+        'POST $base/$conversation/messages/stream': (_) => denied
             ? (403, {'code': 'MEMBERSHIP_BENEFIT_LIMIT_REACHED'})
             : (
                 200,
@@ -79,7 +79,7 @@ void main() {
       expect(cubit.state.completed, 0);
       denied = false;
       await cubit.send('question');
-      final calls = fake.callsTo('POST $base/$conversation/messages');
+      final calls = fake.callsTo('POST $base/$conversation/messages/stream');
       expect(
         (calls[0].body as Map)['clientRequestId'],
         isNot((calls[1].body as Map)['clientRequestId']),
@@ -88,6 +88,51 @@ void main() {
       await cubit.close();
     },
   );
+  test('streamed answer shows text while written, then keeps only the validated answer', () async {
+    final fake = FakeHttpAdapter({
+      'POST $base': (_) => (200, {'conversationId': conversation}),
+      'POST $base/$conversation/messages/stream': (_) => (
+        200,
+        const EventStreamBody(
+          'event: delta\ndata: {"text":"Phí "}\n\n'
+          'event: delta\ndata: {"text":"hội viên"}\n\n'
+          'event: done\ndata: {"status":"SUCCEEDED","content":"Phí hội viên [1]","citations":[]}\n\n',
+        ),
+      ),
+    });
+    final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
+    final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
+    final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
+    final seen = <String>[];
+    final watch = cubit.stream.listen((state) => seen.add(state.pendingText));
+    await cubit.send('question');
+    await Future<void>.delayed(Duration.zero);
+    await watch.cancel();
+    expect(seen, containsAllInOrder(['Phí ', 'Phí hội viên']));
+    expect(cubit.state.pendingQuestion, isNull);
+    expect(cubit.state.messages.map((m) => m.text), ['question', 'Phí hội viên [1]']);
+    await cubit.close();
+  });
+  test('stream error after partial text fails the attempt and keeps no partial answer', () async {
+    final fake = FakeHttpAdapter({
+      'POST $base': (_) => (200, {'conversationId': conversation}),
+      'POST $base/$conversation/messages/stream': (_) => (
+        200,
+        const EventStreamBody(
+          'event: delta\ndata: {"text":"Một phần"}\n\n'
+          'event: error\ndata: {"code":"AI_ASSISTANT_UNAVAILABLE"}\n\n',
+        ),
+      ),
+    });
+    final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
+    final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
+    final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
+    await cubit.send('question');
+    expect(cubit.state.failure?.code, 'AI_ASSISTANT_UNAVAILABLE');
+    expect(cubit.state.messages, isEmpty);
+    expect(cubit.state.pendingQuestion, isNull);
+    await cubit.close();
+  });
   test('B2B explanation uses owning Gateway route and preserves request identity', () async {
     const route =
         '/b2b-networking/api/companies/$company/b2b/needs/$conversation/recommendations/$tenant/explanation';

@@ -109,6 +109,65 @@ class ApiClient {
         as List<int>,
   );
 
+  /// Server-sent events endpoint: `delta` pieces while the server writes, then `done` or `error`.
+  /// [onDelta] receives provisional text; the returned `done` payload replaces it. A JSON response
+  /// (server answered without streaming) is returned as is.
+  Future<dynamic> postEvents(
+    String path, {
+    Object? body,
+    required void Function(String text) onDelta,
+    Duration? receiveTimeout,
+    bool replayOnUnauthorized = false,
+  }) async {
+    final response =
+        await _request(
+              'POST',
+              path,
+              body: body,
+              authenticated: true,
+              replayOnUnauthorized: replayOnUnauthorized,
+              responseType: ResponseType.stream,
+              receiveTimeout: receiveTimeout,
+            )
+            as ResponseBody;
+    final decoded = utf8.decoder.bind(response.stream);
+    try {
+      final type = response.headers[Headers.contentTypeHeader]?.join(',') ?? '';
+      if (!type.contains('text/event-stream')) return jsonDecode(await decoded.join());
+      String? name;
+      final data = StringBuffer();
+      await for (final line in decoded.transform(const LineSplitter())) {
+        if (line.startsWith('event:')) {
+          name = line.substring(6).trim();
+        } else if (line.startsWith('data:')) {
+          data.write(line.substring(5).trimLeft());
+        } else if (line.isEmpty && name != null) {
+          final event = jsonDecode(data.toString());
+          data.clear();
+          final current = name;
+          name = null;
+          switch (current) {
+            case 'delta':
+              if (event is Map && event['text'] is String) onDelta(event['text'] as String);
+            case 'done':
+              return event;
+            case 'error':
+              throw AppFailure(
+                FailureCategory.unexpected,
+                code: event is Map && event['code'] is String ? event['code'] as String : null,
+              );
+          }
+        }
+      }
+    } on FormatException {
+      throw const AppFailure(FailureCategory.unexpected);
+    } on DioException catch (error) {
+      throw _toFailure(error);
+    }
+    // The stream ended without a final answer.
+    throw const AppFailure(FailureCategory.unexpected);
+  }
+
   /// Only a bearer challenge means the session itself failed. IAM also answers 401 for business
   /// outcomes (`CURRENT_PASSWORD_INVALID`, `MFA_INVALID_CODE`, `MFA_REAUTHENTICATION_REQUIRED`…);
   /// refreshing and replaying those would sign the user out and could replay a one-time code.
@@ -188,6 +247,18 @@ class ApiClient {
       );
       return response.data;
     } on DioException catch (error) {
+      // A streamed request's error body is still a stream; read it so its problem code is kept.
+      final failed = error.response;
+      if (failed != null && failed.data is ResponseBody) {
+        final bytes = <int>[];
+        try {
+          await for (final chunk in (failed.data as ResponseBody).stream) {
+            bytes.addAll(chunk);
+            if (bytes.length > 65536) break;
+          }
+        } catch (_) {}
+        failed.data = bytes;
+      }
       throw _toFailure(error);
     }
   }

@@ -9,6 +9,7 @@ final class InAppNotification {
     required this.title,
     required this.body,
     required this.createdAt,
+    this.tenantId,
     this.objectType,
     this.objectId,
     this.readAt,
@@ -25,6 +26,7 @@ final class InAppNotification {
       title: textOf(row, 'title'),
       body: textOf(row, 'body'),
       createdAt: createdAt,
+      tenantId: row['tenantId']?.toString(),
       objectType: row['objectType']?.toString(),
       objectId: objectId == null || objectId.isEmpty ? null : objectId,
       readAt: DateTime.tryParse(row['readAt']?.toString() ?? ''),
@@ -36,6 +38,7 @@ final class InAppNotification {
   final String topicCode;
   final String title;
   final String body;
+  final String? tenantId;
   final String? objectType;
   final String? objectId;
   final DateTime createdAt;
@@ -49,6 +52,7 @@ final class InAppNotification {
     title: title,
     body: body,
     createdAt: createdAt,
+    tenantId: tenantId,
     objectType: objectType,
     objectId: objectId,
     readAt: readAt ?? at,

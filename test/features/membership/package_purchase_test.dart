@@ -25,7 +25,6 @@ void main() {
     'name': 'Gói năm',
     'price': 1200000,
     'billingCycle': 'YEARLY',
-    'benefits': 'Kết nối',
   };
   setUp(() {
     terms = [];

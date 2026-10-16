@@ -23,3 +23,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Firebase configuration is supplied per environment; private Admin credentials never belong in Mobile.
+/android/app/google-services.json
+**/*firebase-adminsdk*.json
+**/service-account*.json

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import '../../../core/error/app_failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
@@ -96,9 +97,46 @@ class CommunityRepository {
   // ── Content (reader surface: only PUBLISHED articles this Company may read)
   Future<CommunityPage<ArticleSummary>> feed(String tenantId, int page) =>
       _page(tenantId, '/content/feed', page, ArticleSummary.fromJson, pageSize: 10);
+  Future<CommunityPage<ArticleSummary>> filteredFeed(
+    String tenant,
+    int page,
+    Map<String, String> filters,
+  ) async => CommunityPage.fromJson(
+    await api.get(
+      communityPath(tenant, '/content/feed'),
+      authenticated: true,
+      query: {...filters, 'page': page, 'pageSize': 10},
+    ),
+    ArticleSummary.fromJson,
+  );
+  Future<List<Map<String, String>>> newsCategories(String tenant) async {
+    final result = await api.get(
+      communityPath(tenant, '/content/feed/categories'),
+      authenticated: true,
+    );
+    if (result is! List) throw const AppFailure(FailureCategory.unexpected);
+    return result
+        .map((row) => {'categoryId': row['categoryId'].toString(), 'name': row['name'].toString()})
+        .toList();
+  }
+
   Future<Article> article(String tenantId, String articleId) async => Article.fromJson(
     await api.get(communityPath(tenantId, '/content/feed/$articleId'), authenticated: true),
   );
+
+  Future<Uint8List> articleFile(String tenant, String article, String file) => api.download(
+    communityPath(
+      tenant,
+      '/content/feed/${Uri.encodeComponent(article)}/files/${Uri.encodeComponent(file)}',
+    ),
+  );
+  Future<void> readArticle(String tenant, String article) async {
+    await api.post(
+      communityPath(tenant, '/content/feed/${Uri.encodeComponent(article)}/read'),
+      authenticated: true,
+      replayOnUnauthorized: false,
+    );
+  }
 
   // ── Surveys
   Future<CommunityPage<SurveySummary>> surveys(String tenantId, int page) =>
@@ -110,7 +148,7 @@ class CommunityRepository {
           authenticated: true,
         ),
       );
-  Future<DateTime> submitSurvey(
+  Future<DateTime?> submitSurvey(
     String tenantId,
     String surveyId,
     List<SurveyAnswer> answers,
@@ -123,7 +161,10 @@ class CommunityRepository {
         replayOnUnauthorized: false,
       ),
     );
-    return DateTime.tryParse(textOf(receipt, 'submittedAt')) ?? DateTime.now();
+    if (receipt['alreadySubmitted'] == true) return null;
+    final submittedAt = DateTime.tryParse(textOf(receipt, 'submittedAt'));
+    if (submittedAt == null) throw const FormatException('Invalid survey receipt');
+    return submittedAt;
   }
 
   // ── Voting (Platform VOTING capability gates every call with 403 when disabled)

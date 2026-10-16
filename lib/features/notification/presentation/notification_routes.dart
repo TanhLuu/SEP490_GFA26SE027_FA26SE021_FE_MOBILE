@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 
 import '../../community/presentation/community_routes.dart';
+import '../../company/presentation/company_routes.dart';
+import '../../support/presentation/support_pages.dart';
 import '../domain/notification_models.dart';
 import 'notification_pages.dart';
 
@@ -15,8 +17,16 @@ String? notificationTarget(InAppNotification notification) {
   final id = notification.objectId;
   if (id == null) return null;
   return switch (notification.objectType) {
+    'COMPANY' => companyPath,
+    'SUPPORT_REQUEST' => supportRequestPath(id),
     'MEMBERSHIP' => '/memberships/detail/${Uri.encodeComponent(id)}',
     'MEMBERSHIP_APPLICATION' => '/memberships/applications/${Uri.encodeComponent(id)}',
+    'ARTICLE' =>
+      '${communityArticlePath(id)}${notification.tenantId == null ? '' : '?tenantId=${Uri.encodeComponent(notification.tenantId!)}'}',
+    'SURVEY' =>
+      '${communitySurveyPath(id)}${notification.tenantId == null ? '' : '?tenantId=${Uri.encodeComponent(notification.tenantId!)}'}',
+    'VOTING_SESSION' =>
+      '${communityBallotPath(id)}${notification.tenantId == null ? '' : '?tenantId=${Uri.encodeComponent(notification.tenantId!)}'}',
     'EVENT' => communityEventPath(id),
     _ => null,
   };

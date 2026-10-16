@@ -12,6 +12,7 @@ import '../../../core/widgets/record_widgets.dart';
 import '../data/notification_repository.dart';
 import '../domain/notification_models.dart';
 import 'notification_cubits.dart';
+import 'mobile_push_cubit.dart';
 import 'notification_routes.dart';
 
 NotificationRepository? _repository(BuildContext context) {
@@ -96,6 +97,7 @@ class _InboxView extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
         children: [
+          const _MobilePushControl(),
           if (state.actionFailure != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
@@ -151,6 +153,60 @@ class _NotificationTile extends StatelessWidget {
       onTap: () async {
         final ok = await context.read<NotificationInboxCubit>().markRead(n);
         if (ok && target != null && context.mounted) context.push(target);
+      },
+    );
+  }
+}
+
+class _MobilePushControl extends StatelessWidget {
+  const _MobilePushControl();
+  @override
+  Widget build(BuildContext context) {
+    MobilePushCubit? push;
+    try {
+      push = context.read<MobilePushCubit>();
+    } on ProviderNotFoundException {
+      return const SizedBox.shrink();
+    }
+    return BlocBuilder<MobilePushCubit, MobilePushStatus>(
+      bloc: push,
+      builder: (context, state) {
+        if (state == MobilePushStatus.unavailable) return const SizedBox.shrink();
+        final enabled = state == MobilePushStatus.enabled;
+        return Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screen,
+            vertical: AppSpacing.s2,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                enabled
+                    ? 'Đang nhận thông báo trên điện thoại này.'
+                    : 'Bật thông báo để biết khi có cập nhật mới ngay cả khi không mở ứng dụng.',
+              ),
+              if (state == MobilePushStatus.denied)
+                const Text(
+                  'Bạn chưa cho phép thông báo. Có thể bật quyền trong Cài đặt ứng dụng của Android.',
+                ),
+              if (state == MobilePushStatus.failed)
+                const Text('Chưa kết nối được thông báo. Bạn có thể thử lại.'),
+              TextButton(
+                onPressed: state == MobilePushStatus.enabling
+                    ? null
+                    : () => enabled ? push!.disable() : push!.enable(),
+                child: Text(
+                  state == MobilePushStatus.enabling
+                      ? 'Đang kết nối…'
+                      : enabled
+                      ? 'Tắt thông báo trên thiết bị'
+                      : 'Bật thông báo trên thiết bị',
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }

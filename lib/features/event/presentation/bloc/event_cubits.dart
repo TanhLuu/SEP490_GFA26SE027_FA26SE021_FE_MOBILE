@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
@@ -32,11 +34,33 @@ class EventDetailCubit extends Cubit<EventDetailState> {
   final EventRepository _repository;
   final String _tenantId;
   final String _eventId;
+  Timer? _refresh;
+  void _scheduleRefresh() {
+    _refresh?.cancel();
+    if (state.registration?.status != RegistrationStatus.pendingPayment &&
+        state.registration?.status != RegistrationStatus.waitlisted) {
+      return;
+    }
+    _refresh = Timer(const Duration(seconds: 15), () {
+      if (!isClosed && !state.busy && !state.loading) {
+        unawaited(load());
+      } else if (!isClosed) {
+        _scheduleRefresh();
+      }
+    });
+  }
+
+  @override
+  Future<void> close() {
+    _refresh?.cancel();
+    return super.close();
+  }
 
   /// The selected association scope this screen operates in (from the Community scope, not input).
   String get tenantId => _tenantId;
 
   Future<void> load({AppFailure? actionFailure}) async {
+    _refresh?.cancel();
     emit(
       EventDetailState(
         event: state.event,
@@ -62,6 +86,7 @@ class EventDetailCubit extends Cubit<EventDetailState> {
             actionFailure: actionFailure,
           ),
         );
+        _scheduleRefresh();
       }
     } catch (error) {
       if (!isClosed) {
@@ -87,6 +112,7 @@ class EventDetailCubit extends Cubit<EventDetailState> {
       final registration = await action();
       if (!isClosed) {
         emit(EventDetailState(event: state.event, registration: registration, loading: false));
+        _scheduleRefresh();
       }
     } catch (error) {
       final failure = communityFailure(error);

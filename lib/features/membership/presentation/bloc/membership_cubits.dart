@@ -29,11 +29,16 @@ final class MembershipListState {
 }
 
 class MembershipListCubit extends Cubit<MembershipListState> {
-  MembershipListCubit(this.repository, this.companyId, {this.invitations = false})
-    : super(const MembershipListState());
+  MembershipListCubit(
+    this.repository,
+    this.companyId, {
+    this.invitations = false,
+    this.applications = false,
+  }) : super(const MembershipListState());
   final MembershipRepository repository;
   final String companyId;
   final bool invitations;
+  final bool applications;
   Future<void> load({bool more = false}) async {
     if (state.loading || state.busy) return;
     final previous = state;
@@ -47,7 +52,9 @@ class MembershipListCubit extends Cubit<MembershipListState> {
     );
     try {
       final page = more ? previous.page + 1 : 1;
-      final result = await (invitations
+      final result = await (applications
+          ? repository.applications(companyId, page)
+          : invitations
           ? repository.invitations(companyId, page)
           : repository.memberships(companyId, page));
       if (!isClosed) {
@@ -194,55 +201,33 @@ class ApplicationCubit extends Cubit<ApplicationState> {
 final class MemberDetailState {
   const MemberDetailState({
     this.member,
-    this.contacts = const [],
-    this.changes = const [],
-    this.offers = const [],
-    this.changePage = 1,
-    this.changeTotal = 0,
-    this.offerPage = 1,
-    this.offerTotal = 0,
     this.loading = false,
     this.busy = false,
     this.failure,
     this.reloadRequired = false,
   });
   final Json? member;
-  final List<Json> contacts;
-  final List<Json> changes;
-  final List<Json> offers;
-  final int changePage, changeTotal, offerPage, offerTotal;
   final bool loading, busy, reloadRequired;
   final AppFailure? failure;
   bool get writable => member != null && !loading && !busy && !reloadRequired;
-  bool get active => member?['status'] == 'ACTIVE';
 }
 
 class MemberDetailCubit extends Cubit<MemberDetailState> {
   MemberDetailCubit(this.repository, this.companyId, this.id) : super(const MemberDetailState());
   final MembershipRepository repository;
   final String companyId, id;
-  Future<MemberDetailState> _snapshot() async {
+  Future<Json> _snapshot() async {
     final member = await repository.membership(companyId, id);
     versionOf(member);
-    final contacts = await repository.contacts(companyId, id);
-    final changes = await repository.changes(companyId, id, 1);
-    final offers = await repository.offers(companyId, id, 1);
-    return MemberDetailState(
-      member: member,
-      contacts: contacts,
-      changes: changes.items,
-      changeTotal: changes.total,
-      offers: offers.items,
-      offerTotal: offers.total,
-    );
+    return member;
   }
 
   Future<void> load() async {
     if (state.loading || state.busy) return;
     emit(MemberDetailState(member: state.member, loading: true));
     try {
-      final snapshot = await _snapshot();
-      if (!isClosed) emit(snapshot);
+      final fresh = await _snapshot();
+      if (!isClosed) emit(MemberDetailState(member: fresh));
     } catch (error) {
       if (!isClosed) {
         emit(
@@ -252,90 +237,18 @@ class MemberDetailCubit extends Cubit<MemberDetailState> {
     }
   }
 
-  Future<void> _write(Future<void> Function(int) action) async {
-    if (!state.writable) return;
-    final old = state;
-    emit(
-      MemberDetailState(
-        member: old.member,
-        contacts: old.contacts,
-        changes: old.changes,
-        offers: old.offers,
-        busy: true,
-      ),
-    );
+  Future<void> leave() async {
+    if (!state.writable || state.member!['status'] == 'CANCELLED') return;
+    final old = state.member!;
+    emit(MemberDetailState(member: old, busy: true));
     try {
-      await action(versionOf(old.member!));
-      final snapshot = await _snapshot();
-      if (!isClosed) emit(snapshot);
+      await repository.leave(companyId, id, versionOf(old));
+      final fresh = await _snapshot();
+      if (!isClosed) emit(MemberDetailState(member: fresh));
     } catch (error) {
       if (!isClosed) {
-        emit(
-          MemberDetailState(
-            member: old.member,
-            contacts: old.contacts,
-            changes: old.changes,
-            offers: old.offers,
-            failure: _failure(error),
-            reloadRequired: true,
-          ),
-        );
+        emit(MemberDetailState(member: old, failure: _failure(error), reloadRequired: true));
       }
     }
   }
-
-  Future<void> more(bool offers) async {
-    if (!state.writable) return;
-    final old = state;
-    emit(
-      MemberDetailState(
-        member: old.member,
-        contacts: old.contacts,
-        changes: old.changes,
-        offers: old.offers,
-        busy: true,
-      ),
-    );
-    try {
-      final page = await (offers
-          ? repository.offers(companyId, id, old.offerPage + 1)
-          : repository.changes(companyId, id, old.changePage + 1));
-      if (!isClosed) {
-        emit(
-          MemberDetailState(
-            member: old.member,
-            contacts: old.contacts,
-            changes: offers ? old.changes : [...old.changes, ...page.items],
-            changePage: offers ? old.changePage : page.page,
-            changeTotal: offers ? old.changeTotal : page.total,
-            offers: offers ? [...old.offers, ...page.items] : old.offers,
-            offerPage: offers ? page.page : old.offerPage,
-            offerTotal: offers ? page.total : old.offerTotal,
-          ),
-        );
-      }
-    } catch (error) {
-      if (!isClosed) {
-        emit(
-          MemberDetailState(
-            member: old.member,
-            contacts: old.contacts,
-            changes: old.changes,
-            offers: old.offers,
-            failure: _failure(error),
-            reloadRequired: true,
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> createChange(Json fields) =>
-      _write((v) => repository.createChange(companyId, id, fields, v));
-  Future<void> cancelChange(String requestId) =>
-      _write((v) => repository.cancelChange(companyId, id, requestId, v));
-  Future<void> saveOffer(String? offerId, Json fields) =>
-      _write((v) => repository.saveOffer(companyId, id, offerId, fields, v));
-  Future<void> transitionOffer(String offerId, String action) =>
-      _write((v) => repository.transitionOffer(companyId, id, offerId, action, v));
 }

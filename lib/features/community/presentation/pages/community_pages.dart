@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'dart:async';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -17,6 +17,8 @@ import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';
 import '../community_routes.dart';
 import '../widgets/community_widgets.dart';
+import '../widgets/article_content.dart';
+import 'news_browser.dart';
 
 // ── Home ────────────────────────────────────────────────────────────────────────────────
 
@@ -127,49 +129,34 @@ class CommunityHomePage extends StatelessWidget {
 
 class NewsListPage extends StatelessWidget {
   const NewsListPage({super.key});
-
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Tin tức',
-    child: (context, association) => BlocProvider(
-      key: ValueKey(association.tenantId),
-      create: (_) => PagedCubit<ArticleSummary>(
-        (page) => context.read<CommunityRepository>().feed(association.tenantId, page),
-      )..refresh(),
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Tin tức')),
-        body: PagedListView<ArticleSummary>(
-          copy: readerCopy,
-          emptyTitle: 'Chưa có tin tức',
-          emptyMessage: 'Bài viết hiệp hội xuất bản cho doanh nghiệp sẽ xuất hiện tại đây.',
-          itemBuilder: (context, article) => Card(
-            child: ListTile(
-              title: Text(article.title),
-              subtitle: Text(
-                [when(article.publishedAt), ?article.categoryName, ?article.summary].join(' · '),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-              onTap: () => context.push(communityArticlePath(article.articleId)),
-            ),
-          ),
-        ),
-      ),
-    ),
+    child: (context, association) =>
+        NewsBrowser(key: ValueKey(association.tenantId), tenantId: association.tenantId),
   );
 }
 
 class NewsDetailPage extends StatelessWidget {
-  const NewsDetailPage({super.key, required this.articleId});
+  const NewsDetailPage({super.key, required this.articleId, this.tenantId});
   final String articleId;
+  final String? tenantId;
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Tin tức',
     child: (context, association) => BlocProvider(
-      create: (_) => LoadCubit<Article>(
-        () => context.read<CommunityRepository>().article(association.tenantId, articleId),
-      )..load(),
+      key: ValueKey('${tenantId ?? association.tenantId}:$articleId'),
+      create: (_) => LoadCubit<Article>(() async {
+        final repository = context.read<CommunityRepository>();
+        final article = await repository.article(tenantId ?? association.tenantId, articleId);
+        unawaited(
+          repository
+              .readArticle(tenantId ?? association.tenantId, articleId)
+              .catchError((Object _) {}),
+        );
+        return article;
+      })..load(),
       child: BlocBuilder<LoadCubit<Article>, LoadState<Article>>(
         builder: (context, state) {
           final article = state.data;
@@ -200,24 +187,7 @@ class NewsDetailPage extends StatelessWidget {
                     Text(article.summary!, style: AppTypography.bodySemiBold),
                     const SizedBox(height: AppSpacing.s3),
                   ],
-                  // Plain text only: server content is never rendered as HTML.
-                  SelectableText(article.body, style: AppTypography.bodyLarge),
-                  for (final media in article.media)
-                    if (media.isSafeLink)
-                      TextButton.icon(
-                        onPressed: () => launchUrl(
-                          Uri.parse(media.externalUrl!),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                        icon: const Icon(Icons.play_circle_outline),
-                        label: Text(media.fileName ?? 'Xem video'),
-                      )
-                    else
-                      ListTile(
-                        leading: const Icon(Icons.attach_file),
-                        title: Text(media.fileName ?? 'Tệp đính kèm'),
-                        subtitle: const Text('Tệp lưu trữ của hiệp hội'),
-                      ),
+                  ArticleContent(article: article, tenantId: tenantId ?? association.tenantId),
                 ],
               ],
             ),
@@ -251,7 +221,7 @@ class SurveyListPage extends StatelessWidget {
             child: ListTile(
               title: Text(survey.title),
               subtitle: Text(
-                '${survey.anonymousResponse ? 'Ẩn danh · ' : ''}Hạn trả lời: ${when(survey.closesAt)}',
+                '${survey.alreadySubmitted ? 'Đã tham gia · ' : ''}${survey.anonymousResponse ? 'Ẩn danh · ' : ''}Hạn trả lời: ${when(survey.closesAt)}',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(communitySurveyPath(survey.surveyId)),
@@ -264,16 +234,20 @@ class SurveyListPage extends StatelessWidget {
 }
 
 class SurveyResponsePage extends StatelessWidget {
-  const SurveyResponsePage({super.key, required this.surveyId});
+  const SurveyResponsePage({super.key, required this.surveyId, this.tenantId});
   final String surveyId;
+  final String? tenantId;
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Khảo sát',
     child: (context, association) => BlocProvider(
-      create: (_) =>
-          SurveyFormCubit(context.read<CommunityRepository>(), association.tenantId, surveyId)
-            ..load(),
+      key: ValueKey('${tenantId ?? association.tenantId}:$surveyId'),
+      create: (_) => SurveyFormCubit(
+        context.read<CommunityRepository>(),
+        tenantId ?? association.tenantId,
+        surveyId,
+      )..load(),
       child: const _SurveyForm(),
     ),
   );
@@ -287,14 +261,14 @@ class _SurveyForm extends StatelessWidget {
     builder: (context, state) {
       final cubit = context.read<SurveyFormCubit>();
       final survey = state.survey;
-      if (state.submittedAt != null && survey != null) {
+      if (state.submitted && survey != null) {
         return Scaffold(
           appBar: AppBar(title: const Text('Khảo sát')),
           body: StatusMessageView(
             icon: Icons.check_circle_outline,
             title: 'Đã gửi câu trả lời',
             message:
-                'Hệ thống đã ghi nhận lúc ${when(state.submittedAt)}. ${survey.anonymousResponse ? 'Khảo sát ẩn danh: câu trả lời không được lưu kèm tài khoản hay doanh nghiệp.' : 'Câu trả lời được ghi nhận theo doanh nghiệp của bạn.'}',
+                '${state.submittedAt == null ? 'Doanh nghiệp đã tham gia khảo sát này.' : 'Hệ thống đã ghi nhận lúc ${when(state.submittedAt)}.'} ${survey.anonymousResponse ? 'Khảo sát ẩn danh: câu trả lời không được lưu kèm tài khoản hay doanh nghiệp.' : 'Câu trả lời được ghi nhận theo doanh nghiệp của bạn.'}',
             actions: [
               FilledButton(
                 onPressed: () => context.pop(),
@@ -461,9 +435,9 @@ class VotingListPage extends StatelessWidget {
         appBar: AppBar(title: const Text('Biểu quyết')),
         body: PagedListView<VotingSummary>(
           copy: votingCopy,
-          emptyTitle: 'Không có phiên biểu quyết đang mở',
+          emptyTitle: 'Chưa có phiên biểu quyết',
           emptyMessage:
-              'Phiên chỉ hiển thị khi đang mở và doanh nghiệp thuộc danh sách đủ điều kiện.',
+              'Danh sách gồm phiên đang mở và lịch sử mà doanh nghiệp đủ điều kiện tham gia.',
           forbiddenView: const EmptyNotice(
             title: 'Biểu quyết chưa khả dụng',
             message:
@@ -472,7 +446,13 @@ class VotingListPage extends StatelessWidget {
           itemBuilder: (context, session) => Card(
             child: ListTile(
               title: Text(session.title),
-              subtitle: Text('Đóng lúc ${when(session.closesAt)}'),
+              subtitle: Text(
+                '${session.status == 'OPEN'
+                    ? 'Đang mở'
+                    : session.status == 'CLOSED'
+                    ? 'Đã đóng'
+                    : 'Đã hủy'} · Đóng ${when(session.closesAt)}',
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(communityBallotPath(session.votingSessionId)),
             ),
@@ -604,6 +584,11 @@ class _Results extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text('Kết quả đã công bố', style: AppTypography.titleSmall),
+          if (results.minimumTurnoutPercent != null)
+            Text(
+              'Tối thiểu ${results.requiredVotes} / ${results.totalEligible} phiếu (${results.minimumTurnoutPercent}%). '
+              '${results.quorumReached ? 'Đã đủ tỷ lệ tham gia.' : 'Chưa đủ tỷ lệ tham gia; kết quả không được công nhận.'}',
+            ),
           Text(
             'Đã bỏ phiếu ${results.totalVotesCast} / ${results.totalEligible} đủ điều kiện',
             style: AppTypography.caption,

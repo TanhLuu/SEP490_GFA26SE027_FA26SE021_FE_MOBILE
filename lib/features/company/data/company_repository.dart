@@ -31,41 +31,27 @@ class CompanyRepository {
   );
 
   Future<void> save(String companyId, String resource, String? id, Json fields, int version) async {
-    final path =
-        '$companyApi/companies/$companyId${resource.isEmpty ? '' : '/$resource'}${id == null ? '' : '/${Uri.encodeComponent(id)}'}';
-    final body = {...fields, 'version': version};
-    if (resource.isEmpty ||
-        id != null ||
-        resource == 'industries' ||
-        resource == 'visibility-policies') {
-      await api.put(path, body: body, authenticated: true);
-    } else {
-      await api.post(path, body: body, authenticated: true, replayOnUnauthorized: false);
+    if (resource.isNotEmpty && (resource != 'industries' || id == null)) {
+      throw ArgumentError('Only profile and industry updates are supported');
     }
+    final path =
+        '$companyApi/companies/$companyId${resource.isEmpty ? '' : '/industries/${Uri.encodeComponent(id!)}'}';
+    await api.put(
+      path,
+      body: {...fields, 'version': version},
+      authenticated: true,
+      replayOnUnauthorized: false,
+    );
   }
 
-  Future<void> remove(
-    String companyId,
-    String resource,
-    String id,
-    int version, {
-    bool archive = false,
-  }) async {
-    final path = '$companyApi/companies/$companyId/$resource/${Uri.encodeComponent(id)}';
-    if (archive) {
-      await api.post(
-        '$path/archive',
-        body: {'version': version},
-        authenticated: true,
-        replayOnUnauthorized: false,
-      );
-    } else {
-      await api.delete(
-        path,
-        body: {'version': version},
-        authenticated: true,
-        replayOnUnauthorized: false,
-      );
-    }
+  Future<void> remove(String companyId, String resource, String id, int version) async {
+    if (resource != 'industries') throw ArgumentError('Only industry links can be removed');
+    final path = '$companyApi/companies/$companyId/industries/${Uri.encodeComponent(id)}';
+    await api.delete(
+      path,
+      body: {'version': version},
+      authenticated: true,
+      replayOnUnauthorized: false,
+    );
   }
 }

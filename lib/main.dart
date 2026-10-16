@@ -16,6 +16,9 @@ import 'features/membership/data/membership_repository.dart';
 import 'features/event/data/event_repository.dart';
 import 'features/networking/data/networking_repository.dart';
 import 'features/notification/data/notification_repository.dart';
+import 'features/notification/data/native_mobile_push.dart';
+import 'features/notification/data/push_device_storage.dart';
+import 'features/notification/presentation/mobile_push_cubit.dart';
 import 'features/payment/data/payment_repository.dart';
 
 void main() {
@@ -50,6 +53,12 @@ void main() {
     notificationHub.stop();
   });
 
+  final notifications = NotificationRepository(api, hub: notificationHub);
+  final mobilePush = MobilePushCubit(
+    notifications,
+    FirebaseNativeMobilePush(),
+    const SecurePushDeviceStorage(),
+  );
   runApp(
     BizConnectApp(
       authRepository: IamAuthRepository(api),
@@ -60,7 +69,8 @@ void main() {
       communityRepository: CommunityRepository(api),
       eventRepository: EventRepository(api),
       networkingRepository: NetworkingRepository(api, hub: b2bHub),
-      notificationRepository: NotificationRepository(api, hub: notificationHub),
+      notificationRepository: notifications,
+      mobilePush: mobilePush,
       session: IamSessionGateway(api: api, tokens: tokens, access: IamAccessResolver(api)),
     ),
   );

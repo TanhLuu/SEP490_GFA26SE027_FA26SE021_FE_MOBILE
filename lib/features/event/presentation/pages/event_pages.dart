@@ -128,7 +128,7 @@ class _RegistrationCard extends StatelessWidget {
       context,
       title: 'Hủy đăng ký sự kiện?',
       message: state.registration?.status == RegistrationStatus.pendingPayment
-          ? 'Chỗ đang giữ sẽ được trả lại. Khoản phí (nếu có) xử lý theo quy định thanh toán của hiệp hội.'
+          ? 'Chỉ hủy khi chưa nhận tiền và liên kết thanh toán đã đóng. Nếu đã chuyển tiền, vui lòng liên hệ hiệp hội để được hỗ trợ.'
           : 'Doanh nghiệp sẽ không còn trong danh sách tham dự.',
       confirmLabel: 'Hủy đăng ký',
     );
@@ -150,10 +150,10 @@ class _RegistrationCard extends StatelessWidget {
         Text(
           registration == null
               ? 'Doanh nghiệp chưa đăng ký sự kiện này.'
-              : 'Đăng ký đã hủy lúc ${when(registration.cancelledAt)}. Mỗi tài khoản chỉ đăng ký một lần cho mỗi sự kiện.',
+              : 'Đăng ký đã hủy lúc ${when(registration.cancelledAt)}. Có thể đăng ký lại khi sự kiện còn nhận đăng ký.',
         ),
       );
-      if (open && registration == null) {
+      if (open) {
         if (event.paymentRequired) {
           children.add(
             const InlineAlert(
@@ -180,6 +180,9 @@ class _RegistrationCard extends StatelessWidget {
                 'Chờ thanh toán: chỗ của doanh nghiệp đang được giữ. Đăng ký chỉ được xác nhận khi hệ thống thanh toán ghi nhận khoản phí.',
           ),
         );
+        if (registration.holdExpiresAt != null) {
+          children.add(Text('Giữ chỗ đến ${when(registration.holdExpiresAt)}.'));
+        }
         final payments = _paymentRepository(context);
         final invoiceId = registration.billingInvoiceId;
         if (invoiceId == null) {
@@ -254,6 +257,14 @@ class _RegistrationCard extends StatelessWidget {
             ),
           );
         }
+      }
+      if (event.paymentRequired && registration.status == RegistrationStatus.confirmed) {
+        children.add(
+          const InlineAlert(
+            message:
+                'Đăng ký đã thanh toán. Nếu cần hủy, vui lòng liên hệ hiệp hội để được hỗ trợ.',
+          ),
+        );
       }
       if (registration.cancellableFor(event, now)) {
         children.add(

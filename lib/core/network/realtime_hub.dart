@@ -42,11 +42,8 @@ final class HubCall {
 
 /// SignalR over the Gateway. Negotiation is skipped because the Gateway proxies hubs as WebSockets.
 class SignalRRealtimeHub implements RealtimeHub {
-  SignalRRealtimeHub({
-    required String gatewayUrl,
-    required String path,
-    required this._tokens,
-  }) : _url = '$gatewayUrl$path';
+  SignalRRealtimeHub({required String gatewayUrl, required String path, required this._tokens})
+    : _url = '$gatewayUrl$path';
 
   final String _url;
   final AccessTokenSource _tokens;

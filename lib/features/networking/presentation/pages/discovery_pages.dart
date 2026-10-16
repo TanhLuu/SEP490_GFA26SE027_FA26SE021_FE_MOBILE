@@ -228,8 +228,6 @@ class CompanyProfilePage extends StatelessWidget {
                   const SizedBox(height: AppSpacing.s3),
                   if (company.industries.isNotEmpty)
                     Text('Ngành nghề: ${company.industries.join(', ')}'),
-                  if (company.capabilities.isNotEmpty)
-                    Text('Năng lực: ${company.capabilities.join(', ')}'),
                   const SizedBox(height: AppSpacing.s4),
                   if (!own)
                     ConnectRequestCard(
@@ -726,7 +724,6 @@ class NeedRecommendationsCard extends StatelessWidget {
                         if (item.isNew) 'Mới',
                         if (item.company.description != null) item.company.description!,
                         ...item.company.industries,
-                        ...item.company.capabilities,
                       ].join(' · '),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

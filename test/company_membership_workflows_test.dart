@@ -86,9 +86,6 @@ void main() {
     adapter = Adapter({
       'GET $memberPath': (_) => (200, member),
       'GET $memberPath/package-subscriptions': (_) => (200, []),
-      'GET $memberPath/contacts': (_) => (200, []),
-      'GET $memberPath/change-requests': (_) => (200, {'items': [], 'total': 0, 'page': 1}),
-      'GET $memberPath/offers': (_) => (200, {'items': [], 'total': 0, 'page': 1}),
       'GET $appPath': (_) => (200, view),
       'GET $bill/invoices/invoice/transactions': (_) =>
           (200, {'items': [], 'total': 0, 'pageNumber': 1}),
@@ -159,15 +156,15 @@ void main() {
         'company': {'version': version},
       },
     );
-    adapter.routes['POST /company-membership/api/companies/$companyId/contacts'] = (r) {
+    adapter.routes['PUT /company-membership/api/companies/$companyId/industries/industry'] = (r) {
       expect(jsonObject(r.body)['version'], version);
       version++;
       return (200, {});
     };
     final cubit = CompanyCubit(CompanyRepository(api), companyId);
     await cubit.load();
-    await cubit.save('contacts', null, {'value': 'first'});
-    await cubit.save('contacts', null, {'value': 'second'});
+    await cubit.save('industries', 'industry', {'value': 'first'});
+    await cubit.save('industries', 'industry', {'value': 'second'});
     expect(version, 4);
     expect(cubit.state.writable, isTrue);
     await cubit.close();
@@ -179,12 +176,12 @@ void main() {
         'company': {'version': 2},
       },
     );
-    const route = 'POST /company-membership/api/companies/$companyId/contacts';
+    const route = 'PUT /company-membership/api/companies/$companyId/industries/industry';
     adapter.routes[route] = (_) => (409, {'code': 'CONCURRENCY_CONFLICT'});
     final cubit = CompanyCubit(CompanyRepository(api), companyId);
     await cubit.load();
-    await cubit.save('contacts', null, {});
-    await cubit.save('contacts', null, {});
+    await cubit.save('industries', 'industry', {});
+    await cubit.save('industries', 'industry', {});
     expect(adapter.callsTo(route).length, 1);
     expect(cubit.state.reloadRequired, isTrue);
     await cubit.load();
@@ -198,10 +195,10 @@ void main() {
     expect(adapter.callsTo(route).single.body, {'version': 3});
   });
   test('mutation 401 rotates session without replaying company write', () async {
-    const route = 'POST /company-membership/api/companies/$companyId/contacts';
+    const route = 'PUT /company-membership/api/companies/$companyId/industries/industry';
     adapter.routes[route] = (_) => (401, {'code': 'UNAUTHENTICATED'});
     await expectLater(
-      CompanyRepository(api).save(companyId, 'contacts', null, {}, 3),
+      CompanyRepository(api).save(companyId, 'industries', 'industry', {}, 3),
       throwsA(isA<AppFailure>()),
     );
     expect(adapter.callsTo(route).length, 1);
@@ -298,27 +295,33 @@ void main() {
       await cubit.close();
     },
   );
-  test('deferred paid change locks mutation and preserves backend status', () async {
-    adapter.routes['POST $memberPath/change-requests'] = (_) =>
-        (409, {'code': 'FINANCIAL_RECALCULATION_CONTRACT_DEFERRED'});
-    final cubit = MemberDetailCubit(MembershipRepository(api), companyId, 'member');
-    await cubit.load();
-    await cubit.createChange({'requestType': 'UPGRADE_PACKAGE'});
-    expect(cubit.state.failure?.code, 'FINANCIAL_RECALCULATION_CONTRACT_DEFERRED');
-    expect(cubit.state.member?['status'], 'PENDING_FEE');
-    expect(cubit.state.writable, isFalse);
-    await cubit.close();
-  });
-  test('offer action uses membership version', () async {
+  test('leaving reloads the server state and never creates an approval request', () async {
     member = {...member, 'status': 'ACTIVE'};
-    adapter.routes['POST $memberPath/offers/offer/activate'] = (r) {
-      expect(r.body, {'version': 8});
-      return (200, {});
+    adapter.routes['POST $memberPath/leave'] = (request) {
+      expect(request.body, {'version': member['version']});
+      member = {...member, 'status': 'CANCELLED'};
+      return (200, member);
     };
     final cubit = MemberDetailCubit(MembershipRepository(api), companyId, 'member');
     await cubit.load();
-    await cubit.transitionOffer('offer', 'activate');
-    expect(adapter.callsTo('POST $memberPath/offers/offer/activate').length, 1);
+    await cubit.leave();
+    expect(cubit.state.member?['status'], 'CANCELLED');
+    await cubit.leave();
+    expect(adapter.callsTo('POST $memberPath/leave'), hasLength(1));
+    expect(adapter.requests.any((r) => r.path.contains('change-requests')), isFalse);
+    await cubit.close();
+  });
+  test('pending payment blocks leaving and requires an authoritative reload', () async {
+    adapter.routes['POST $memberPath/leave'] = (_) =>
+        (409, {'code': 'MEMBERSHIP_PAYMENT_IN_PROGRESS'});
+    final cubit = MemberDetailCubit(MembershipRepository(api), companyId, 'member');
+    await cubit.load();
+    await cubit.leave();
+    expect(cubit.state.failure?.code, 'MEMBERSHIP_PAYMENT_IN_PROGRESS');
+    expect(cubit.state.member?['status'], 'PENDING_FEE');
+    expect(cubit.state.writable, isFalse);
+    await cubit.leave();
+    expect(adapter.callsTo('POST $memberPath/leave'), hasLength(1));
     await cubit.close();
   });
   test(

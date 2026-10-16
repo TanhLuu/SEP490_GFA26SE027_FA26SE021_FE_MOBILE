@@ -8,6 +8,12 @@ const associationDirectoryApi = '/platform-tenant/api/associations';
 class MembershipRepository {
   const MembershipRepository(this.api);
   final ApiClient api;
+  Future<Json> associationAvailability(String tenantId) async => jsonObject(
+    await api.get(
+      '$associationDirectoryApi/${Uri.encodeComponent(tenantId)}/availability',
+      authenticated: true,
+    ),
+  );
   Future<List<Json>> benefitDefinitions() async =>
       jsonRows(await api.get('$companyApi/membership-benefit-definitions', authenticated: true));
   Future<Json> benefitUsage(String companyId, String tenantId) async => jsonObject(
@@ -55,10 +61,22 @@ class MembershipRepository {
     return ResultPage(items, result.page, result.total);
   }
 
+  /// The company's own join applications to every association, newest first.
+  Future<ResultPage> applications(String companyId, int page) async {
+    final result = ResultPage.fromJson(
+      await api.get(
+        '${company(companyId)}/membership-applications',
+        query: {'page': page, 'pageSize': 20},
+        authenticated: true,
+      ),
+    );
+    final names = <String, Future<String?>>{};
+    final items = await Future.wait(result.items.map((item) => _displayNames(item, names: names)));
+    return ResultPage(items, result.page, result.total);
+  }
+
   Future<Json> membership(String companyId, String id) async =>
       _displayNames(jsonObject(await api.get(member(companyId, id), authenticated: true)));
-  Future<List<Json>> contacts(String companyId, String id) async =>
-      jsonRows(await api.get('${member(companyId, id)}/contacts', authenticated: true));
   Future<ResultPage> invitations(String companyId, int page) async {
     final result = ResultPage.fromJson(
       await api.get(
@@ -152,62 +170,8 @@ class MembershipRepository {
     authenticated: true,
     replayOnUnauthorized: false,
   );
-  Future<ResultPage> changes(String companyId, String id, int page) async => ResultPage.fromJson(
-    await api.get(
-      '${member(companyId, id)}/change-requests',
-      query: {'page': page, 'pageSize': 20},
-      authenticated: true,
-    ),
-  );
-  Future<void> createChange(String companyId, String id, Json fields, int version) async =>
-      api.post(
-        '${member(companyId, id)}/change-requests',
-        body: {...fields, 'version': version},
-        authenticated: true,
-        replayOnUnauthorized: false,
-      );
-  Future<void> cancelChange(String companyId, String id, String requestId, int version) async =>
-      api.post(
-        '${member(companyId, id)}/change-requests/$requestId/cancel',
-        body: {'version': version},
-        authenticated: true,
-        replayOnUnauthorized: false,
-      );
-  Future<ResultPage> offers(String companyId, String id, int page) async => ResultPage.fromJson(
-    await api.get(
-      '${member(companyId, id)}/offers',
-      query: {'page': page, 'pageSize': 20},
-      authenticated: true,
-    ),
-  );
-  Future<void> saveOffer(
-    String companyId,
-    String id,
-    String? offerId,
-    Json fields,
-    int version,
-  ) async {
-    final path = '${member(companyId, id)}/offers${offerId == null ? '' : '/$offerId'}';
-    if (offerId == null) {
-      await api.post(
-        path,
-        body: {...fields, 'version': version},
-        authenticated: true,
-        replayOnUnauthorized: false,
-      );
-    } else {
-      await api.put(path, body: {...fields, 'version': version}, authenticated: true);
-    }
-  }
-
-  Future<void> transitionOffer(
-    String companyId,
-    String id,
-    String offerId,
-    String action,
-    int version,
-  ) async => api.post(
-    '${member(companyId, id)}/offers/$offerId/$action',
+  Future<void> leave(String companyId, String id, int version) async => api.post(
+    '${member(companyId, id)}/leave',
     body: {'version': version},
     authenticated: true,
     replayOnUnauthorized: false,

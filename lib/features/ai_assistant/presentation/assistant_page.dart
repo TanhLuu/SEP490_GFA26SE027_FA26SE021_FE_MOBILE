@@ -74,6 +74,15 @@ class _ChatState extends State<_Chat> {
                   'Chưa thể trả lời. Kiểm tra quyền AI, hạn mức gói và dữ liệu hiệp hội. Nội dung đã nhập được giữ nguyên.',
             ),
           for (final message in state.messages) AssistantMessageCard(message: message),
+          if (state.pendingQuestion case final question?) ...[
+            AssistantMessageCard(message: AssistantMessage('Bạn', question)),
+            AssistantMessageCard(
+              message: AssistantMessage(
+                'Trợ lý AI',
+                state.pendingText.isEmpty ? 'Đang soạn câu trả lời…' : state.pendingText,
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.s3),
           TextField(
             controller: controller,

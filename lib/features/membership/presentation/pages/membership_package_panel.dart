@@ -9,6 +9,7 @@ import '../../data/membership_repository.dart';
 import '../workflow_messages.dart';
 import '../bloc/membership_benefits_cubit.dart';
 import 'membership_benefit_widgets.dart';
+import 'package_promotion.dart';
 
 class PackagePurchaseState {
   const PackagePurchaseState({
@@ -153,11 +154,15 @@ class MembershipPackagePanel extends StatelessWidget {
                       fields: const {
                         'price': 'Giá mỗi kỳ',
                         'billingCycle': 'Chu kỳ',
-                        'benefits': 'Quyền lợi',
                         'description': 'Mô tả',
                       },
                     ),
                     ...packageBenefitWidgets(offer['benefitLimits'], benefits.definitions),
+                    PackagePromotionNote(
+                      package: offer,
+                      renewal:
+                          member['packageId'] == offer['packageId'] && member['endsAt'] != null,
+                    ),
                     FilledButton(
                       onPressed:
                           state.busy ||
@@ -201,8 +206,9 @@ class _PackageTerm extends StatelessWidget {
         ...packageBenefitWidgets(offer['benefitLimits'], definitions),
         RecordFacts(
           row: offer,
-          fields: const {'price': 'Giá đã chọn', 'billingCycle': 'Chu kỳ', 'benefits': 'Quyền lợi'},
+          fields: const {'description': 'Mô tả', 'price': 'Giá đã chọn', 'billingCycle': 'Chu kỳ'},
         ),
+        PurchaseDiscountNote(term: term, price: num.tryParse('${offer['price']}') ?? 0),
         RecordFacts(
           row: term,
           fields: const {

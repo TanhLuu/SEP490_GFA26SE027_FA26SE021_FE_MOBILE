@@ -61,6 +61,54 @@ void main() {
       ..tokens = Tokens();
     repository = BusinessRegistrationRepository(api);
   });
+  testWidgets('company keeps the representative name from the authenticated Business account', (
+    tester,
+  ) async {
+    adapter.routes['GET /company-membership/api/companies/company'] = (_) => (
+      200,
+      {
+        'company': {...view('APPROVED')['company'] as Map<String, dynamic>},
+        'industries': [],
+      },
+    );
+    final auth = AuthBloc(session: FakeSessionGateway())
+      ..add(
+        AuthSessionEstablished(
+          SessionContext(
+            account: AuthAccount.fromJson({
+              'accountId': 'owner',
+              'email': 'owner@example.test',
+              'displayName': 'Nguyễn An',
+            }),
+            access: const ResolvedAccess(
+              role: SystemRole.businessOwner,
+              scopeType: 'COMPANY',
+              scopeId: 'company',
+            ),
+          ),
+        ),
+      );
+    addTearDown(auth.close);
+    await tester.pump();
+    await tester.pumpWidget(
+      RepositoryProvider.value(
+        value: CompanyRepository(api),
+        child: BlocProvider.value(
+          value: auth,
+          child: const MaterialApp(home: CompanyPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tên người đại diện: Nguyễn An'), findsOneWidget);
+    expect(find.text('Mã số thuế: MST-no-auto-format'), findsOneWidget);
+    expect(find.text('Chức danh'), findsNothing);
+    expect(find.text('Số điện thoại doanh nghiệp: Không có'), findsOneWidget);
+    expect(find.text('Email doanh nghiệp: Không có'), findsOneWidget);
+    expect(find.text('Địa chỉ doanh nghiệp: Không có'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('public preview reads the public endpoint without a bearer or private owner fields', (
     tester,
   ) async {
@@ -69,11 +117,7 @@ void main() {
       200,
       {
         'company': {'displayName': 'Minh Phát'},
-        'contacts': [],
         'industries': [],
-        'productsServices': [],
-        'capabilities': [],
-        'markets': [],
       },
     );
     await tester.pumpWidget(
@@ -304,6 +348,28 @@ void main() {
       '/web-only',
     );
   });
+  test(
+    'own join applications are listed from the company-scoped API with association names',
+    () async {
+      const path = '/company-membership/api/companies/company/membership-applications';
+      adapter.routes['GET $path'] = (_) => (
+        200,
+        {
+          'items': [
+            {'applicationId': 'application', 'tenantId': 'tenant', 'status': 'SUBMITTED'},
+          ],
+          'page': 1,
+          'total': 1,
+        },
+      );
+      final cubit = MembershipListCubit(MembershipRepository(api), 'company', applications: true);
+      addTearDown(cubit.close);
+      await cubit.load();
+      expect(adapter.callsTo('GET $path'), hasLength(1));
+      expect(cubit.state.rows.single['applicationId'], 'application');
+      expect(cubit.state.rows.single['tenantName'], isNotEmpty);
+    },
+  );
   test('existing invitation list and decline call company-scoped APIs', () async {
     const path = '/company-membership/api/companies/company/membership-invitations';
     adapter.routes['GET $path'] = (_) => (

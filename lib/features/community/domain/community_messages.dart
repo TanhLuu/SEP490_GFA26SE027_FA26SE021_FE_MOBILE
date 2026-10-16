@@ -24,6 +24,18 @@ const unavailableMessage =
     'Dịch vụ liên quan đang tạm thời gián đoạn. Dữ liệu chưa thay đổi — vui lòng thử lại sau ít phút.';
 
 String communityMessage(AppFailure failure, [CommunityCopy copy = const CommunityCopy()]) {
+  if (failure.code == 'EVENT_PAYMENT_ALREADY_COLLECTED') {
+    return 'Đã ghi nhận tiền thanh toán. Vui lòng liên hệ hiệp hội để được hỗ trợ hủy.';
+  }
+  if (failure.code == 'EVENT_PAYMENT_CANCELLATION_PENDING') {
+    return 'Cổng thanh toán chưa xác nhận đóng giao dịch. Chỗ vẫn được giữ; vui lòng thử lại sau.';
+  }
+  if (failure.code == 'PAYER_ON_HOLD') {
+    return 'Doanh nghiệp đang bị quản trị nền tảng đình chỉ nên chưa thể bắt đầu thanh toán mới.';
+  }
+  if (failure.code == 'EVENT_PAYMENT_HOLD_EXPIRED') {
+    return 'Đã hết thời gian giữ chỗ. Tải lại trạng thái đăng ký.';
+  }
   if (failure.statusCode == 503) return copy.unavailable ?? unavailableMessage;
   return switch (failure.category) {
     FailureCategory.forbidden => copy.forbidden ?? 'Doanh nghiệp không có quyền với mục này.',
