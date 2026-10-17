@@ -7,6 +7,7 @@ import '../../../core/network/json_readers.dart';
 abstract interface class PaymentAttemptStore {
   Future<Json?> read(String accountId, String invoiceId);
   Future<void> write(String accountId, String invoiceId, Json attempt);
+  Future<void> remove(String accountId, String invoiceId);
 }
 
 class SecurePaymentAttemptStore implements PaymentAttemptStore {
@@ -22,6 +23,9 @@ class SecurePaymentAttemptStore implements PaymentAttemptStore {
   @override
   Future<void> write(String accountId, String invoiceId, Json attempt) =>
       _storage.write(key: _key(accountId, invoiceId), value: jsonEncode(attempt));
+  @override
+  Future<void> remove(String accountId, String invoiceId) =>
+      _storage.delete(key: _key(accountId, invoiceId));
 }
 
 String newPaymentRequestId() {

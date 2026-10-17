@@ -80,8 +80,13 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
       final intent = jsonObject(result['intent']);
       await _payments.attempts.write(_accountId, _invoiceId, {
         ...attempt,
+        'clientRequestId': intent['clientRequestId'] ?? attempt['clientRequestId'],
         'paymentIntentId': intent['paymentIntentId'],
       });
+      if (const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent['status']) &&
+          (intent['providerAmountPaid'] as num? ?? 0) == 0) {
+        await _payments.attempts.remove(_accountId, _invoiceId);
+      }
       if (isClosed) return;
       emit(
         EventFeePaymentState(
@@ -121,7 +126,7 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
       await _payments.refresh(_companyId, intentId);
       final status = await _intentStatus(intentId);
       if (isClosed) return;
-      emit(EventFeePaymentState(started: true, intentStatus: status, payUrl: state.payUrl));
+      emit(EventFeePaymentState(started: true, intentStatus: status));
       if (status == 'SUCCEEDED') await onPaid?.call();
     } catch (error) {
       if (!isClosed) {
@@ -137,6 +142,12 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
     }
   }
 
-  Future<String?> _intentStatus(String intentId) async =>
-      jsonObject((await _payments.status(_companyId, intentId))['intent'])['status']?.toString();
+  Future<String?> _intentStatus(String intentId) async {
+    final intent = jsonObject((await _payments.status(_companyId, intentId))['intent']);
+    if (const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent['status']) &&
+        (intent['providerAmountPaid'] as num? ?? 0) == 0) {
+      await _payments.attempts.remove(_accountId, _invoiceId);
+    }
+    return intent['status']?.toString();
+  }
 }

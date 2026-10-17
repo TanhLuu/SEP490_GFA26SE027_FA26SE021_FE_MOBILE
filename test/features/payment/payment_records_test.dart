@@ -34,6 +34,8 @@ class _Tokens implements AccessTokenSource {
 
 class _Attempts implements PaymentAttemptStore {
   @override
+  Future<void> remove(String accountId, String invoiceId) async {}
+  @override
   Future<Json?> read(String accountId, String invoiceId) async => null;
   @override
   Future<void> write(String accountId, String invoiceId, Json value) async {}

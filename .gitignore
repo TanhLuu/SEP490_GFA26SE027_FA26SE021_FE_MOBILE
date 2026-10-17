@@ -28,3 +28,17 @@ Thumbs.db
 /android/app/google-services.json
 **/*firebase-adminsdk*.json
 **/service-account*.json
+
+# Machine-local tools, generated reports and Android caches
+.local/
+.artifacts/
+.secrets/
+coverage/
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+local.properties
+key.properties
+*.keystore
+*.jks
