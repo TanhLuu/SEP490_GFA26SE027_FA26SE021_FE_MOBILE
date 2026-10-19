@@ -21,6 +21,8 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
   'EXISTING_MEMBERSHIP_INVOICE_REQUIRES_PAYMENT' =>
     'Hội viên còn hóa đơn cũ chưa thanh toán. Hoàn tất hóa đơn hiện có trước.',
   'INVALID_PACKAGE_PRICE' => 'Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.',
+  'PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED' =>
+    'Số tiền sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng. Liên hệ hiệp hội điều chỉnh gói.',
   'INVALID_PACKAGE_CYCLE' => 'Chọn chu kỳ theo tháng hoặc theo năm.',
   'PAID_MEMBERSHIP_TERM_REQUIRED' =>
     'Kỳ đã thanh toán đã hết hạn. Hãy mua gói để hoạt động trở lại.',
@@ -31,8 +33,6 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
     'Khoản thanh toán đã được ghi nhận nên không thể hủy. Tải lại để xem gói được kích hoạt.',
   'PACKAGE_PAYMENT_CANCELLATION_PENDING' =>
     'Cổng thanh toán chưa xác nhận hủy giao dịch. Vui lòng thử lại sau ít phút.',
-  'PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED' =>
-    'Số tiền cần trả nằm ngoài khoảng cổng thanh toán hỗ trợ (1.000 đ – 50.000.000 đ). Liên hệ hiệp hội.',
   'PACKAGE_PRICE_OUT_OF_RANGE' => 'Giá gói phải từ 1.000 đ đến 50.000.000 đ.',
   'PROMOTION_PRICE_OUT_OF_RANGE' =>
     'Sau khuyến mãi, số tiền cần trả phải từ 1.000 đ đến 50.000.000 đ.',

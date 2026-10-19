@@ -1,5 +1,15 @@
 # Hóa đơn và phiên thanh toán
 
+Membership purchase rejects an effective amount outside whole VND 1,000..50,000,000 with
+422 `PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED` before persisting the purchase. Promotion discounts
+are included in that validation. Catalog decimal precision remains unchanged.
+
+Billing reuses the invoice's open checkout across request IDs and returns its original
+`clientRequestId` and `payUrl`. Persist the returned request ID. Intent views add nullable
+`providerStatus` and `providerAmountPaid`; these observations do not replace the invoice ledger.
+After a backend-confirmed FAILED/CANCELLED/EXPIRED attempt with no collected funds, clear the
+stored reference to allow a new attempt. Preserve it on transport errors and while money needs reconciliation.
+
 - `DRAFT`: bản nháp, chưa nhận thanh toán.
 - `ISSUED`: đã phát hành, chờ thanh toán.
 - `PAID`: Billing đã xác minh đủ tiền; service nghiệp vụ xử lý kích hoạt.

@@ -92,6 +92,11 @@ class PaymentCubit extends Cubit<PaymentState> {
     final attempt = await repository.attempts.read(accountId, invoiceId);
     final intentId = attempt?['paymentIntentId'] as String?;
     final status = intentId == null ? null : await repository.status(companyId, intentId);
+    final intent = jsonObject(status?['intent'] ?? <String, Object?>{});
+    final terminal = const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent['status']);
+    if (terminal && (intent['providerAmountPaid'] as num? ?? 0) == 0) {
+      await repository.attempts.remove(accountId, invoiceId);
+    }
     if (reconcile &&
         jsonObject(status?['invoice'] ?? <String, Object?>{})['status'] == 'VOID' &&
         pending?['subscriptionId'] is String) {
@@ -114,7 +119,7 @@ class PaymentCubit extends Cubit<PaymentState> {
       member: member,
       attempt: attempt,
       status: status,
-      payUrl: payUrl,
+      payUrl: terminal || member['paymentPending'] != true ? null : payUrl,
       transactions: transactions.items,
       total: transactions.total,
       receipts: receipts,
@@ -159,6 +164,7 @@ class PaymentCubit extends Cubit<PaymentState> {
     if (state.busy ||
         state.loading ||
         state.member?['paymentInvoiceId'] == null ||
+        state.member?['paymentPending'] != true ||
         (!recover && !state.canLaunch)) {
       return;
     }
@@ -168,6 +174,10 @@ class PaymentCubit extends Cubit<PaymentState> {
       final known = await repository.attempts.read(accountId, invoiceId);
       if (known != null && !recover) {
         if (!isClosed) emit(_copy(attempt: known));
+        return;
+      }
+      if (recover && known == null) {
+        if (!isClosed) emit(_copy());
         return;
       }
       await _start(invoiceId, known ?? {'clientRequestId': newPaymentRequestId()});
@@ -213,7 +223,11 @@ class PaymentCubit extends Cubit<PaymentState> {
       attempt['clientRequestId'] as String,
     );
     final intent = jsonObject(result['intent']);
-    final saved = {...attempt, 'paymentIntentId': intent['paymentIntentId']};
+    final saved = {
+      ...attempt,
+      'paymentIntentId': intent['paymentIntentId'],
+      'clientRequestId': intent['clientRequestId'] ?? attempt['clientRequestId'],
+    };
     await repository.attempts.write(accountId, invoiceId, saved);
     final payUrl = result['payUrl'] as String?;
     final open = intent['status'] == null || openIntentStatuses.contains(intent['status']);
@@ -258,7 +272,7 @@ class PaymentCubit extends Cubit<PaymentState> {
     try {
       final result = await repository.transactions(
         companyId,
-        old.member!['billingInvoiceId'] as String,
+        old.member!['paymentInvoiceId'] as String,
         old.page + 1,
       );
       if (!isClosed) {

@@ -22,6 +22,11 @@ class _Tokens implements AccessTokenSource {
 }
 
 class _Attempts implements PaymentAttemptStore {
+  @override
+  Future<void> remove(String accountId, String invoiceId) async {
+    values.remove('$accountId/$invoiceId');
+  }
+
   final values = <String, Json>{};
   @override
   Future<Json?> read(String accountId, String invoiceId) async => values['$accountId/$invoiceId'];

@@ -195,6 +195,14 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                 message: workflowFailure(state.failure!),
               ),
             if (_launchError != null) InlineAlert(tone: AlertTone.danger, message: _launchError!),
+            if (state.status != null &&
+                (jsonObject(state.status!['intent'])['providerAmountPaid'] as num? ?? 0) > 0 &&
+                jsonObject(state.status!['invoice'])['status'] != 'PAID')
+              const InlineAlert(
+                tone: AlertTone.warning,
+                message:
+                    'Nhà cung cấp đã ghi nhận tiền nhưng hóa đơn chưa được xác nhận đủ. Liên hệ quản trị để đối soát trước khi chuyển thêm tiền.',
+              ),
             if (suspended)
               const InlineAlert(
                 tone: AlertTone.warning,
@@ -282,6 +290,14 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
               OutlinedButton(
                 onPressed: state.busy || state.loading ? null : cubit.refresh,
                 child: const Text('Kiểm tra với nhà cung cấp'),
+              ),
+            if (state.attempt?['paymentIntentId'] != null &&
+                state.payUrl == null &&
+                state.member?['paymentPending'] == true &&
+                !suspended)
+              OutlinedButton(
+                onPressed: state.busy || state.loading ? null : () => cubit.launch(recover: true),
+                child: const Text('Mở lại trang thanh toán'),
               ),
             OutlinedButton(
               onPressed: state.busy ? null : cubit.load,

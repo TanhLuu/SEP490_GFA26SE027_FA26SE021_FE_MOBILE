@@ -46,6 +46,11 @@ class Adapter extends FakeHttpAdapter {
 }
 
 class Attempts implements PaymentAttemptStore {
+  @override
+  Future<void> remove(String a, String i) async {
+    value = null;
+  }
+
   Json? value;
   bool failed = false;
   @override
@@ -500,6 +505,40 @@ void main() {
     expect(adapter.callsTo('POST $bill/invoices/invoice/payment-intents'), isEmpty);
     await cubit.close();
   });
+  test('reopening a known checkout recovers the URL and server request identity', () async {
+    attempts.value = {'clientRequestId': 'request', 'paymentIntentId': 'intent'};
+    adapter.routes['POST $bill/invoices/invoice/payment-intents'] = (_) => (
+      200,
+      {
+        'intent': {'paymentIntentId': 'intent', 'clientRequestId': 'server-request'},
+        'payUrl': 'https://pay.payos.vn/web/recovered',
+      },
+    );
+    final cubit = payment();
+    await cubit.load();
+    await cubit.launch(recover: true);
+    expect(cubit.state.payUrl, 'https://pay.payos.vn/web/recovered');
+    expect(attempts.value?['clientRequestId'], 'server-request');
+    expect(adapter.callsTo('POST $bill/invoices/invoice/payment-intents'), hasLength(1));
+    await cubit.close();
+  });
+  for (final terminal in ['FAILED', 'CANCELLED', 'EXPIRED']) {
+    test('backend-confirmed $terminal clears the reference only without collected funds', () async {
+      attempts.value = {'clientRequestId': 'request', 'paymentIntentId': 'intent'};
+      adapter.routes['GET $bill/payment-intents/intent'] = (_) => (
+        200,
+        {
+          'intent': {'status': terminal, 'providerAmountPaid': 0},
+          'invoice': {'status': 'ISSUED', 'remainingAmount': 1000},
+        },
+      );
+      final cubit = payment();
+      await cubit.load();
+      expect(cubit.state.canRestart, isTrue);
+      expect(attempts.value, isNull);
+      await cubit.close();
+    });
+  }
   test('provider refresh reloads authoritative membership ACTIVE', () async {
     attempts.value = {'clientRequestId': 'request', 'paymentIntentId': 'intent'};
     adapter.routes['POST $bill/payment-intents/intent/refresh'] = (_) {

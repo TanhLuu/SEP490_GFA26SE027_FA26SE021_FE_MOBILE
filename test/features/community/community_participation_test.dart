@@ -30,6 +30,11 @@ String ce(String path) => '/community-event/api/tenants/$tenant$path';
 String future(int days) => DateTime.now().toUtc().add(Duration(days: days)).toIso8601String();
 
 class MemoryFeeAttempts implements PaymentAttemptStore {
+  @override
+  Future<void> remove(String accountId, String invoiceId) async {
+    values.remove('$accountId/$invoiceId');
+  }
+
   final values = <String, Json>{};
   @override
   Future<Json?> read(String accountId, String invoiceId) async => values['$accountId/$invoiceId'];
