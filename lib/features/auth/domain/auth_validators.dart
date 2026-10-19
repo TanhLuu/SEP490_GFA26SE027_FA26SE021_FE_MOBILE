@@ -5,7 +5,7 @@ abstract final class AuthValidators {
   static const passwordMaxLength = 128;
   static const _emailMaxLength = 320;
   static const _displayNameMaxLength = 150;
-  static const _phoneMaxLength = 30;
+  static const _phoneMaxLength = 10;
 
   /// IAM trims and lower-cases emails.
   static String normalizeEmail(String value) => value.trim().toLowerCase();
@@ -22,15 +22,20 @@ abstract final class AuthValidators {
   static String? displayName(String? value) {
     final name = (value ?? '').trim();
     if (name.isEmpty) return 'Vui lòng nhập họ và tên.';
+    if (RegExp(r'[\x00-\x1F\x7F-\x9F]').hasMatch(name)) return 'Họ và tên chứa ký tự không hợp lệ.';
     if (name.length > _displayNameMaxLength) {
       return 'Họ và tên tối đa $_displayNameMaxLength ký tự.';
     }
     return null;
   }
 
-  static String? phone(String? value) => (value ?? '').trim().length > _phoneMaxLength
-      ? 'Số điện thoại tối đa $_phoneMaxLength ký tự.'
-      : null;
+  static String? phone(String? value) {
+    final phone = (value ?? '').trim();
+    return phone.isNotEmpty &&
+            (phone.length != _phoneMaxLength || !RegExp(r'^0[0-9]{9}$').hasMatch(phone))
+        ? 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.'
+        : null;
+  }
 
   static String? loginPassword(String? value) =>
       (value ?? '').isEmpty ? 'Vui lòng nhập mật khẩu.' : null;

@@ -17,9 +17,7 @@ String? validateCompanyDescription(String? value) =>
 String? validateCompanyTax(String? supplied) {
   final value = supplied?.trim() ?? '';
   if (value.isEmpty) return 'Vui lòng nhập mã số thuế.';
-  return RegExp(r'^[0-9]{10}(?:-?[0-9]{3})?$').hasMatch(value)
-      ? null
-      : 'Mã số thuế gồm 10 hoặc 13 chữ số.';
+  return RegExp(r'^[0-9]{10}$').hasMatch(value) ? null : 'Mã số thuế phải gồm đúng 10 chữ số.';
 }
 
 String? validateCompanyEmail(String? supplied) {
@@ -31,11 +29,11 @@ String? validateCompanyEmail(String? supplied) {
 }
 
 String? validateCompanyPhone(String? supplied) {
-  final invalid = _text(supplied, 'số điện thoại doanh nghiệp', 8, 50);
-  if (invalid != null) return invalid;
-  return RegExp(r'^\+?[0-9]{8,15}$').hasMatch(supplied!.trim().replaceAll(RegExp(r'[\s().-]'), ''))
+  final value = supplied?.trim() ?? '';
+  if (value.isEmpty) return 'Vui lòng nhập số điện thoại doanh nghiệp.';
+  return RegExp(r'^0[0-9]{9}$').hasMatch(value)
       ? null
-      : 'Số điện thoại gồm 8–15 chữ số; có thể bắt đầu bằng +.';
+      : 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.';
 }
 
 String? validateCompanyDate(String? supplied) {

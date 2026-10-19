@@ -116,7 +116,7 @@ class _RegisterViewState extends State<_RegisterView> {
                   AppTextField(
                     label: 'Số điện thoại',
                     controller: _phone,
-                    maxLength: 30,
+                    maxLength: 10,
                     keyboardType: TextInputType.phone,
                     autofillHints: const [AutofillHints.telephoneNumber],
                     validator: AuthValidators.phone,

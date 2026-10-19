@@ -20,7 +20,7 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
     'Đã có yêu cầu mua gói chờ thanh toán. Hoàn tất yêu cầu đó trước.',
   'EXISTING_MEMBERSHIP_INVOICE_REQUIRES_PAYMENT' =>
     'Hội viên còn hóa đơn cũ chưa thanh toán. Hoàn tất hóa đơn hiện có trước.',
-  'INVALID_PACKAGE_PRICE' => 'Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.',
+  'INVALID_PACKAGE_PRICE' => 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
   'PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED' =>
     'Số tiền sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng. Liên hệ hiệp hội điều chỉnh gói.',
   'INVALID_PACKAGE_CYCLE' => 'Chọn chu kỳ theo tháng hoặc theo năm.',

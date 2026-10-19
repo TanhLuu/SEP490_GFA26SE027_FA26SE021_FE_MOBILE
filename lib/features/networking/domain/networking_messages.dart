@@ -12,6 +12,8 @@ const _codeMessages = {
   'POST_POLICY_NOT_CONFIGURED': 'Chưa có cấu hình thời hạn bài đăng. Vui lòng liên hệ hỗ trợ.',
   'INVALID_NEED_PRICE': 'Giá hoặc cách tính giá không hợp lệ.',
   'INVALID_NEED_QUANTITY': 'Số lượng hoặc đơn vị tính không hợp lệ.',
+  'NEED_DELIVERY_WINDOW_ELAPSED':
+      'Thời hạn giao hàng đã qua. Cập nhật thời gian trước khi công bố bài.',
   'INVALID_NEED_DELIVERY_WINDOW': 'Khoảng thời gian giao/triển khai không hợp lệ.',
   'MEASUREMENT_UNIT_INACTIVE': 'Đơn vị tính đã ngừng sử dụng. Vui lòng chọn đơn vị khác.',
   'MEASUREMENT_UNIT_NOT_FOUND': 'Không tìm thấy đơn vị tính đã chọn.',

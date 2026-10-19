@@ -109,7 +109,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                 AppTextField(
                   label: 'Số điện thoại',
                   controller: _phone,
-                  maxLength: 30,
+                  maxLength: 10,
                   keyboardType: TextInputType.phone,
                   autofillHints: const [AutofillHints.telephoneNumber],
                   textInputAction: TextInputAction.done,

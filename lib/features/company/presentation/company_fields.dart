@@ -22,7 +22,7 @@ const profileFields = [
     'Số điện thoại doanh nghiệp',
     required: true,
     validator: validateCompanyPhone,
-    maxLength: 50,
+    maxLength: 10,
     kind: FieldKind.phone,
   ),
   RecordField(

@@ -20,7 +20,7 @@ import '../company_profile_validation.dart';
 import '../company_routes.dart';
 
 const registrationFields = [
-  RecordField('taxId', 'Mã số thuế', required: true, maxLength: 50, validator: validateCompanyTax),
+  RecordField('taxId', 'Mã số thuế', required: true, maxLength: 10, validator: validateCompanyTax),
   RecordField(
     'legalName',
     'Tên pháp lý',
@@ -46,6 +46,12 @@ String? registrationFailure(AppFailure failure) => switch (failure.code) {
     'Loại giấy tờ đã ngừng sử dụng. Tải lại danh mục và chọn loại khác.',
   'DOCUMENT_TYPE_CATALOG_UNAVAILABLE' =>
     'Chưa tải được danh mục loại giấy tờ. Vui lòng thử lại sau.',
+  'REGISTRATION_DOCUMENT_COUNT_LIMIT' =>
+    'Mỗi hồ sơ tối đa 20 tệp. Xóa tệp không còn sử dụng trước khi tải thêm.',
+  'REGISTRATION_DOCUMENT_TOTAL_LIMIT' => 'Tổng dung lượng hồ sơ không được vượt quá 50 MB.',
+  'DOCUMENT_CONTENT_INVALID' => 'Tệp bị lỗi hoặc không đọc được. Chọn PDF hoặc ảnh hợp lệ.',
+  'DOCUMENT_PAGE_LIMIT' => 'PDF được có từ 1 đến 200 trang.',
+  'DOCUMENT_IMAGE_DIMENSIONS_INVALID' => 'Ảnh không hợp lệ hoặc vượt quá 20 triệu điểm ảnh.',
   'REGISTRATION_DOCUMENTS_REQUIRED' => 'Hãy tải đủ các giấy tờ bắt buộc còn thiếu trước khi nộp.',
   _ => null,
 };
@@ -374,14 +380,16 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                   if (state.documents.isEmpty) const Text('Chưa có giấy tờ.'),
                   if (state.editable) ...[
                     const Text(
-                      'PDF, PNG hoặc JPEG; tối đa ${RegistrationDocumentPolicy.maxBytes ~/ (1024 * 1024)} MB. Cần giấy chứng nhận đăng ký doanh nghiệp trước khi nộp.',
+                      'PDF, PNG hoặc JPEG; tối đa ${RegistrationDocumentPolicy.maxBytes ~/ (1024 * 1024)} MB mỗi tệp. Tối đa 20 tệp, tổng 50 MB; PDF tối đa 200 trang, ảnh tối đa 20 triệu điểm ảnh.',
                     ),
                     if (state.documentTypes.isEmpty)
-                      const Text('Chưa kiểm tra được danh mục giấy tờ. Vui lòng tải lại hồ sơ.')
+                      const Text('Hiện không có loại giấy tờ đang sử dụng để tải tệp.')
                     else ...[
                       const SizedBox(height: AppSpacing.s3),
                       Text(
-                        'Giấy tờ bắt buộc · Còn thiếu ${state.missingDocumentTypes.length} loại',
+                        state.documentTypes.any((x) => x['isRequired'] == true)
+                            ? 'Giấy tờ bắt buộc · Còn thiếu ${state.missingDocumentTypes.length} loại'
+                            : 'Hiện không có loại giấy tờ bắt buộc. Bạn có thể nộp hồ sơ.',
                       ),
                       for (final type in state.documentTypes.where((x) => x['isRequired'] == true))
                         ListTile(
@@ -428,7 +436,7 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                             : null,
                       ),
                       OutlinedButton(
-                        onPressed: state.writable
+                        onPressed: state.writable && state.documents.length < 20
                             ? () {
                                 documentType =
                                     state.documentTypes.any((x) => x['code'] == documentType)
@@ -513,7 +521,7 @@ class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
         const Padding(
           padding: EdgeInsets.only(bottom: AppSpacing.s3),
           child: Text(
-            'Điền đầy đủ tất cả thông tin bên dưới. Giấy đăng ký kinh doanh được tải lên sau khi lưu.',
+            'Điền đầy đủ tất cả thông tin bên dưới. Giấy tờ theo yêu cầu được tải lên sau khi lưu.',
           ),
         ),
         for (final field in registrationFields)
@@ -524,6 +532,11 @@ class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
               enabled: !widget.busy,
               decoration: InputDecoration(labelText: field.label),
               maxLength: field.maxLength,
+              keyboardType: field.key == 'taxId' || field.key == 'phone'
+                  ? TextInputType.number
+                  : field.kind == FieldKind.email
+                  ? TextInputType.emailAddress
+                  : null,
               maxLines: field.kind == FieldKind.multiline ? 3 : 1,
               validator: field.validator,
             ),

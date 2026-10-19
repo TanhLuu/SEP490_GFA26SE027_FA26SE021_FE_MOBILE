@@ -41,7 +41,6 @@ Map<String, dynamic> view(String status, {int version = 4, bool complete = false
         'code': 'BUSINESS_REGISTRATION_CERTIFICATE',
         'name': 'Giấy chứng nhận đăng ký doanh nghiệp',
         'isRequired': true,
-        'isSystemRequired': true,
       },
       {'code': 'DOC_OPTIONAL', 'name': 'Giấy phép bổ sung', 'isRequired': false},
     ],
@@ -96,6 +95,27 @@ void main() {
     await ready;
     addTearDown(onboardingAuth.close);
   });
+  testWidgets('SA can require no documents and the applicant can submit without files', (
+    tester,
+  ) async {
+    final current = view('DRAFT', complete: true);
+    current['documentChecklist'] = {'types': [], 'missingTypes': [], 'isComplete': true};
+    adapter.routes['GET $base/reg'] = (_) => (200, current);
+    adapter.routes['GET $base/reg/documents'] = (_) => (200, []);
+    await tester.pumpWidget(
+      RepositoryProvider.value(
+        value: repository,
+        child: BlocProvider.value(
+          value: onboardingAuth,
+          child: const MaterialApp(home: BusinessRegistrationPage(id: 'reg')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final submit = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Nộp hồ sơ'));
+    expect(submit.onPressed, isNotNull);
+  });
+
   testWidgets('company keeps the representative name from the authenticated Business account', (
     tester,
   ) async {
@@ -723,7 +743,7 @@ void main() {
     await tester.ensureVisible(find.text('Lưu hồ sơ'));
     await tester.tap(find.text('Lưu hồ sơ'));
     await tester.pumpAndSettle();
-    expect(find.text('Mã số thuế gồm 10 hoặc 13 chữ số.'), findsOneWidget);
+    expect(find.text('Mã số thuế phải gồm đúng 10 chữ số.'), findsOneWidget);
     expect(calls, 0);
   });
   testWidgets('complete valid form retains corrections after server failure', (tester) async {
@@ -734,11 +754,11 @@ void main() {
           body: SingleChildScrollView(
             child: BusinessRegistrationForm(
               initial: const {
-                'taxId': '0123456789-001',
+                'taxId': '0123456789',
                 'legalName': 'Legal company',
                 'displayName': 'Display company',
                 'email': 'company@example.test',
-                'phone': '+84 (901) 234-567',
+                'phone': '0901234567',
                 'address': 'Registered address',
                 'foundedDate': '2019-01-01',
                 'description': 'Company introduction',
@@ -765,7 +785,7 @@ void main() {
           .widget<TextFormField>(find.widgetWithText(TextFormField, 'Mã số thuế'))
           .controller!
           .text,
-      '0123456789-001',
+      '0123456789',
     );
   });
 }
