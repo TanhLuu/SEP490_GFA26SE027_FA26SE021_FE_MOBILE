@@ -8,6 +8,7 @@ import '../../../payment/data/payment_repository.dart';
 final class EventFeePaymentState {
   const EventFeePaymentState({
     this.intentStatus,
+    this.paymentStatus,
     this.payUrl,
     this.busy = false,
     this.failure,
@@ -16,6 +17,7 @@ final class EventFeePaymentState {
 
   /// Billing payment intent status (CREATED, PENDING, SUCCEEDED, FAILED, …); null before the first attempt.
   final String? intentStatus;
+  final Json? paymentStatus;
 
   /// Checkout page of the configured gateway (PayOS); only from the launch response, never stored.
   final String? payUrl;
@@ -26,6 +28,12 @@ final class EventFeePaymentState {
   final bool started;
 
   bool get paid => intentStatus == 'SUCCEEDED';
+  bool get closed => intentStatus == 'VOID';
+  bool get requiresReconciliation =>
+      !paid &&
+      (jsonObject(paymentStatus?['intent'] ?? <String, Object?>{})['providerAmountPaid'] as num? ??
+              0) >
+          0;
 }
 
 /// Pays the Billing invoice of a paid-event registration. The registration itself is confirmed by the
@@ -42,6 +50,7 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
   final String _accountId;
   final String _companyId;
   final String _invoiceId;
+  Json? _lastStatus;
 
   /// Re-reads the event screen once the payment succeeded.
   final Future<void> Function()? onPaid;
@@ -55,7 +64,9 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
         return;
       }
       final status = await _intentStatus(intentId);
-      if (!isClosed) emit(EventFeePaymentState(started: true, intentStatus: status));
+      if (!isClosed) {
+        emit(EventFeePaymentState(started: true, intentStatus: status, paymentStatus: _lastStatus));
+      }
     } catch (error) {
       if (!isClosed) emit(EventFeePaymentState(failure: communityFailure(error)));
     }
@@ -63,7 +74,7 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
 
   /// Creates (or recovers, with the same request id) the payment intent and exposes its checkout URL.
   Future<void> pay() async {
-    if (state.busy || state.paid) return;
+    if (state.busy || state.paid || state.closed || state.requiresReconciliation) return;
     emit(
       EventFeePaymentState(busy: true, started: state.started, intentStatus: state.intentStatus),
     );
@@ -78,15 +89,31 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
         attempt['clientRequestId'] as String,
       );
       final intent = jsonObject(result['intent']);
+      _lastStatus = {'intent': intent, 'invoice': <String, Object?>{}};
       await _payments.attempts.write(_accountId, _invoiceId, {
         ...attempt,
         'paymentIntentId': intent['paymentIntentId'],
       });
       if (isClosed) return;
+      if (const ['CANCELLED', 'EXPIRED', 'FAILED'].contains(intent['status'])) {
+        final synchronized = await _intentStatus(intent['paymentIntentId'] as String);
+        if (!isClosed) {
+          emit(
+            EventFeePaymentState(
+              started: synchronized != 'VOID',
+              intentStatus: synchronized,
+              paymentStatus: _lastStatus,
+            ),
+          );
+        }
+        if (synchronized == 'VOID') await onPaid?.call();
+        return;
+      }
       emit(
         EventFeePaymentState(
           started: true,
           intentStatus: intent['status']?.toString(),
+          paymentStatus: _lastStatus,
           payUrl: result['payUrl'] as String?,
         ),
       );
@@ -121,8 +148,16 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
       await _payments.refresh(_companyId, intentId);
       final status = await _intentStatus(intentId);
       if (isClosed) return;
-      emit(EventFeePaymentState(started: true, intentStatus: status, payUrl: state.payUrl));
-      if (status == 'SUCCEEDED') await onPaid?.call();
+      emit(
+        EventFeePaymentState(
+          started: status != 'VOID',
+          intentStatus: status,
+          payUrl: const ['SUCCEEDED', 'VOID', 'CANCELLED', 'EXPIRED'].contains(status)
+              ? null
+              : state.payUrl,
+        ),
+      );
+      if (status == 'SUCCEEDED' || status == 'VOID') await onPaid?.call();
     } catch (error) {
       if (!isClosed) {
         emit(
@@ -137,6 +172,11 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
     }
   }
 
-  Future<String?> _intentStatus(String intentId) async =>
-      jsonObject((await _payments.status(_companyId, intentId))['intent'])['status']?.toString();
+  Future<String?> _intentStatus(String intentId) async {
+    final result = await _payments.status(_companyId, intentId);
+    _lastStatus = result;
+    return jsonObject(result['invoice'])['status'] == 'VOID'
+        ? 'VOID'
+        : jsonObject(result['intent'])['status']?.toString();
+  }
 }

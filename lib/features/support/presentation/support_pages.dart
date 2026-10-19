@@ -12,6 +12,7 @@ import '../../../core/widgets/record_form.dart';
 import '../../../core/widgets/record_widgets.dart';
 import '../../auth/presentation/bloc/auth_bloc.dart';
 import '../data/support_repository.dart';
+import '../../../app/router/business_shell.dart';
 
 const supportPath = '/support';
 String supportRequestPath(String id) => '$supportPath/${Uri.encodeComponent(id)}';
@@ -61,6 +62,9 @@ class SupportListPage extends StatefulWidget {
 
 class _SupportListPageState extends State<SupportListPage> {
   List<Json>? _items;
+  List<Json> _recipients = const [];
+  String? _recipientError;
+  bool _loadingRecipients = true;
   String? _error;
   bool _busy = false;
 
@@ -68,6 +72,33 @@ class _SupportListPageState extends State<SupportListPage> {
   void initState() {
     super.initState();
     _load();
+    _loadRecipients();
+  }
+
+  Future<void> _loadRecipients() async {
+    final company = _ownerCompany(context);
+    if (company == null) {
+      setState(() => _loadingRecipients = false);
+      return;
+    }
+    try {
+      final recipients = await context.read<SupportRepository>().recipients(company);
+      if (mounted) {
+        setState(() {
+          _recipients = recipients;
+          _recipientError = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _recipientError =
+              'Chưa tải được các hiệp hội liên quan. Bạn vẫn có thể gửi BizConnect.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingRecipients = false);
+    }
   }
 
   Future<void> _load() async {
@@ -88,7 +119,20 @@ class _SupportListPageState extends State<SupportListPage> {
     final fields = await showRecordForm(
       context,
       title: 'Gửi yêu cầu hỗ trợ',
-      fields: _requestFields,
+      fields: [
+        RecordField(
+          'recipientTenantId',
+          'Nơi nhận hỗ trợ',
+          required: true,
+          options: {
+            'PLATFORM': 'BizConnect — Quản trị nền tảng',
+            for (final item in _recipients) textOf(item, 'tenantId'): textOf(item, 'displayName'),
+          },
+        ),
+        ..._requestFields,
+      ],
+      initial: const {'recipientTenantId': 'PLATFORM'},
+      note: 'BizConnect hỗ trợ lỗi nền tảng. Chọn hiệp hội để hỏi về hồ sơ, hội phí hoặc sự kiện.',
     );
     if (fields == null || !mounted) return;
     setState(() => _busy = true);
@@ -106,23 +150,29 @@ class _SupportListPageState extends State<SupportListPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Hỗ trợ')),
+    appBar: businessAppBar(context, AppBar(title: const Text('Hỗ trợ'))),
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: _busy ? null : _create,
+      onPressed: _busy || _loadingRecipients ? null : _create,
       icon: const Icon(Icons.add),
       label: const Text('Gửi yêu cầu'),
     ),
     body: RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () async {
+        await Future.wait([_load(), _loadRecipients()]);
+      },
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
           if (_ownerCompany(context) == null)
             const InlineAlert(message: 'Quyền chủ doanh nghiệp chưa được xác nhận.'),
           const Text(
-            'Gửi yêu cầu tới quản trị nền tảng BizConnect, kể cả khi doanh nghiệp đang bị đình chỉ.',
+            'Gửi yêu cầu tới BizConnect hoặc hiệp hội liên quan, kể cả khi doanh nghiệp đang bị đình chỉ.',
           ),
           const SizedBox(height: AppSpacing.s3),
+          if (_recipientError != null) ...[
+            InlineAlert(tone: AlertTone.warning, message: _recipientError!),
+            TextButton(onPressed: _loadRecipients, child: const Text('Thử lại danh sách hiệp hội')),
+          ],
           if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),
           if (_items == null && _error == null) const LinearProgressIndicator(),
           if (_items != null && _items!.isEmpty) const Text('Chưa có yêu cầu hỗ trợ nào.'),
@@ -130,7 +180,9 @@ class _SupportListPageState extends State<SupportListPage> {
             Card(
               child: ListTile(
                 title: Text(textOf(item, 'subject')),
-                subtitle: Text(textOf(item, 'category')),
+                subtitle: Text(
+                  '${textOf(item, 'category')} · Nơi nhận: ${textOf(item, 'recipientTenantId').isEmpty ? 'BizConnect' : (textOf(item, 'recipientName').isEmpty ? 'Hiệp hội' : textOf(item, 'recipientName'))}',
+                ),
                 trailing: Text(supportStatuses[textOf(item, 'status')] ?? textOf(item, 'status')),
                 onTap: () async {
                   await context.push(supportRequestPath(textOf(item, 'supportRequestId')));
@@ -267,6 +319,9 @@ class _SupportDetailPageState extends State<SupportDetailPage> {
                 title: textOf(request, 'subject'),
                 subtitle: supportStatuses[status] ?? status,
                 children: [
+                  Text(
+                    'Nơi nhận: ${textOf(request, 'recipientTenantId').isEmpty ? 'BizConnect — Quản trị nền tảng' : (textOf(request, 'recipientName').isEmpty ? 'Hiệp hội' : textOf(request, 'recipientName'))}',
+                  ),
                   RecordFacts(
                     row: request,
                     fields: const {'category': 'Phân loại', 'description': 'Mô tả'},

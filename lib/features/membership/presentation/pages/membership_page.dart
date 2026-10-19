@@ -2,6 +2,7 @@ import '../widgets/association_availability_notice.dart';
 import '../bloc/intake_cubit.dart';
 import '../bloc/association_directory_cubit.dart';
 import '../workflow_messages.dart';
+import '../membership_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,7 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../data/membership_repository.dart';
 import '../bloc/membership_cubits.dart';
 import '../membership_routes.dart';
+import '../../../../app/router/business_shell.dart';
 
 String ownerCompanyId(BuildContext context) =>
     (context.read<AuthBloc>().state.access as ResolvedAccess).scopeId!;
@@ -59,38 +61,18 @@ class _MembershipList extends StatelessWidget {
     builder: (context, state) {
       final cubit = context.read<MembershipListCubit>();
       return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            applications
-                ? 'Hồ sơ gia nhập'
-                : invitations
-                ? 'Lời mời hội viên'
-                : 'Hội viên',
-          ),
-        ),
+        appBar: businessAppBar(context, AppBar(title: const Text('Hiệp hội & gói'))),
         body: RefreshIndicator(
           onRefresh: cubit.load,
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
-              if (!invitations && !applications)
-                Wrap(
-                  spacing: AppSpacing.s2,
-                  children: [
-                    FilledButton(
-                      onPressed: () => context.push(intakePath),
-                      child: const Text('Đăng ký hội viên'),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => context.push(invitationsPath),
-                      child: const Text('Lời mời'),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => context.push(applicationsPath),
-                      child: const Text('Hồ sơ gia nhập'),
-                    ),
-                  ],
-                ),
+              FilledButton.icon(
+                onPressed: () => context.push(intakePath),
+                icon: const Icon(Icons.add),
+                label: const Text('Tìm hiệp hội để tham gia'),
+              ),
+              const SizedBox(height: AppSpacing.s4),
               if (state.loading || state.busy) const LinearProgressIndicator(),
               if (state.failure != null)
                 RecordError(
@@ -99,19 +81,26 @@ class _MembershipList extends StatelessWidget {
                   message: workflowFailure(state.failure!),
                 ),
               if (!state.loading && state.rows.isEmpty && state.failure == null)
-                RecordCard(
-                  title: applications
-                      ? 'Chưa có hồ sơ gia nhập'
-                      : invitations
-                      ? 'Chưa có lời mời'
-                      : 'Chưa có hội viên',
-                  subtitle: 'Thông tin sẽ xuất hiện khi hiệp hội xử lý hồ sơ của doanh nghiệp.',
+                AppPanel(
+                  children: [
+                    EmptyBlock(
+                      icon: invitations ? Icons.mail_outline : Icons.groups_outlined,
+                      title: applications
+                          ? 'Chưa có hồ sơ gia nhập'
+                          : invitations
+                          ? 'Chưa có lời mời'
+                          : 'Chưa tham gia hiệp hội nào',
+                      message:
+                          'Tìm hiệp hội phù hợp, gửi yêu cầu, chờ chấp nhận rồi chọn gói và thanh toán.',
+                    ),
+                  ],
                 ),
               for (final item in state.rows)
                 if (applications)
                   RecordCard(
                     title: textOf(item, 'tenantName'),
                     status: _applicationStatuses[textOf(item, 'status')] ?? textOf(item, 'status'),
+                    statusTone: statusToneOf(textOf(item, 'status')),
                     children: [
                       Text(
                         textOf(item, 'invitationId').isEmpty
@@ -155,7 +144,17 @@ class _MemberRow extends StatelessWidget {
     final cubit = context.read<MembershipListCubit>();
     return RecordCard(
       title: textOf(row, 'tenantName'),
-      status: status,
+      status: invitation
+          ? ({
+                  'PENDING': 'Chờ phản hồi',
+                  'ACCEPTED': 'Đã chấp nhận',
+                  'DECLINED': 'Đã từ chối',
+                  'EXPIRED': 'Hết hạn',
+                  'CANCELLED': 'Đã hủy',
+                }[status] ??
+                status)
+          : membershipStatusLabels[status] ?? status,
+      statusTone: statusToneOf(status),
       children: [
         AssociationAvailabilityNotice(tenantId: textOf(row, 'tenantId')),
         RecordFacts(
@@ -171,15 +170,27 @@ class _MemberRow extends StatelessWidget {
         if (!invitation)
           FilledButton(
             onPressed: () => context.push('/memberships/detail/$id'),
-            child: const Text('Chi tiết'),
+            child: Text(membershipNextSteps[status] ?? 'Xem chi tiết'),
           )
         else ...[
           const Text(
-            'Chấp nhận lời mời để tạo yêu cầu gia nhập bằng hồ sơ doanh nghiệp đã được Super Admin duyệt.',
+            'Chấp nhận lời mời để gửi yêu cầu gia nhập bằng hồ sơ doanh nghiệp đã được Super Admin duyệt.',
           ),
           FilledButton(
-            onPressed: writable ? () => cubit.respond(id, true) : null,
-            child: const Text('Chấp nhận'),
+            onPressed: !writable
+                ? null
+                : () async {
+                    if (await showConfirmSheet(
+                      context,
+                      title: 'Chấp nhận lời mời?',
+                      message:
+                          'Gửi hồ sơ doanh nghiệp đã được Super Admin duyệt tới hiệp hội. Sau khi được chấp nhận, bạn chọn gói và thanh toán.',
+                      confirmLabel: 'Chấp nhận và gửi yêu cầu',
+                    )) {
+                      await cubit.respond(id, true);
+                    }
+                  },
+            child: const Text('Chấp nhận và gửi yêu cầu'),
           ),
           TextButton(
             onPressed: !writable
@@ -211,7 +222,10 @@ class MembershipIntakePage extends StatelessWidget {
         create: (_) => IntakeCubit(context.read<MembershipRepository>(), ownerCompanyId(context)),
       ),
       BlocProvider(
-        create: (_) => AssociationDirectoryCubit(context.read<MembershipRepository>())..load(),
+        create: (_) => AssociationDirectoryCubit(
+          context.read<MembershipRepository>(),
+          companyId: ownerCompanyId(context),
+        )..load(),
       ),
     ],
     child: const _MembershipIntakeForm(),
@@ -247,7 +261,7 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
       final uncertain = state.uncertain;
       final error = state.failure == null ? null : workflowFailure(state.failure!);
       return Scaffold(
-        appBar: AppBar(title: const Text('Đăng ký hội viên')),
+        appBar: AppBar(title: const Text('Tìm hiệp hội để tham gia')),
         body: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
@@ -284,11 +298,28 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
             for (final association in directory.items)
               ListTile(
                 title: Text(textOf(association, 'displayName')),
-                subtitle: textOf(association, 'shortName').isEmpty
+                subtitle: association['relationship'] != null
+                    ? Text(
+                        jsonObject(association['relationship'])['membershipId'] != null
+                            ? (membershipStatusLabels[textOf(
+                                    jsonObject(association['relationship']),
+                                    'membershipStatus',
+                                  )] ??
+                                  'Đã tham gia')
+                            : jsonObject(association['relationship'])['applicationStatus'] ==
+                                  'DRAFT'
+                            ? 'Có yêu cầu chưa gửi'
+                            : 'Đang chờ hiệp hội duyệt',
+                      )
+                    : textOf(association, 'shortName').isEmpty
                     ? null
                     : Text(textOf(association, 'shortName')),
                 selected: state.tenant == textOf(association, 'tenantId'),
-                enabled: !busy && !uncertain && !directory.loading,
+                enabled:
+                    !busy &&
+                    !uncertain &&
+                    !directory.loading &&
+                    association['relationship'] == null,
                 onTap: () {
                   setState(() {
                     _selectedName = textOf(association, 'displayName');

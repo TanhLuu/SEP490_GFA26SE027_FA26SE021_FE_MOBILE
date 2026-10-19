@@ -17,6 +17,9 @@ String? notificationTarget(InAppNotification notification) {
   final id = notification.objectId;
   if (id == null) return null;
   return switch (notification.objectType) {
+    'B2B_CONNECTION' => '/networking/connections/${Uri.encodeComponent(id)}',
+    'B2B_MEETING' => '/networking/meetings/${Uri.encodeComponent(id)}',
+    'B2B_INTRODUCTION' => '/networking',
     'COMPANY' => companyPath,
     'SUPPORT_REQUEST' => supportRequestPath(id),
     'MEMBERSHIP' => '/memberships/detail/${Uri.encodeComponent(id)}',

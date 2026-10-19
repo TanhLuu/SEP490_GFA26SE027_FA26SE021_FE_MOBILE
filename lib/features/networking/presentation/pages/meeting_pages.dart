@@ -14,7 +14,9 @@ import '../../data/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
+import '../widgets/meeting_extras.dart';
 import '../networking_paths.dart';
+import '../../../../app/router/business_shell.dart';
 
 class MeetingListPage extends StatelessWidget {
   const MeetingListPage({super.key});
@@ -27,7 +29,7 @@ class MeetingListPage extends StatelessWidget {
           PagedCubit<Meeting>((page) => context.read<NetworkingRepository>().meetings(own, page))
             ..refresh(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Lịch hẹn giao thương')),
+        appBar: businessAppBar(context, AppBar(title: const Text('Lịch hẹn giao thương'))),
         body: PagedListView<Meeting>(
           copy: networkingCopy,
           describe: networkingMessage,
@@ -117,7 +119,9 @@ class MeetingDetailPage extends StatelessWidget {
                       tone: AlertTone.danger,
                       message: networkingMessage(state.actionFailure!),
                     ),
-                  if (meeting.active && mine?.responseStatus == 'PENDING') ...[
+                  if (meeting.active &&
+                      meeting.startsAt?.isAfter(DateTime.now()) == true &&
+                      mine?.responseStatus == 'PENDING') ...[
                     LoadingButton(
                       label: 'Đồng ý tham gia',
                       loading: state.busy,
@@ -148,6 +152,19 @@ class MeetingDetailPage extends StatelessWidget {
                             },
                       child: const Text('Hủy lịch hẹn'),
                     ),
+                  if (account != null &&
+                      meeting.createdByAccountId.toLowerCase() == account.toLowerCase() &&
+                      (meeting.status == 'PROPOSED' || meeting.status == 'CONFIRMED'))
+                    MeetingReschedule(
+                      key: ValueKey('reschedule-${meeting.version}'),
+                      meeting: meeting,
+                      busy: state.busy,
+                    ),
+                  MeetingHistory(
+                    key: ValueKey('history-${meeting.version}'),
+                    companyId: ownCompanyId(context),
+                    meetingId: meeting.meetingId,
+                  ),
                   TextButton(
                     onPressed: () => context.push(networkingConnectionPath(meeting.connectionId)),
                     child: const Text('Về kết nối'),

@@ -14,7 +14,7 @@ class SettingsSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s2),
+      padding: const EdgeInsets.only(top: AppSpacing.s3, bottom: AppSpacing.s2),
       child: Semantics(
         header: true,
         child: Text(

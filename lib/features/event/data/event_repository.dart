@@ -62,17 +62,6 @@ class EventRepository {
     ),
   );
 
-  /// Issues (rotates) the QR secret of the caller's own eligible registration. The Backend
-  /// revokes any previous code, so this runs only on an explicit user request.
-  Future<CheckInToken> issueCheckInToken(String tenantId, String eventId) async =>
-      CheckInToken.fromJson(
-        await api.post(
-          communityPath(tenantId, '/events/$eventId/registrations/me/checkin-token'),
-          body: {},
-          authenticated: true,
-        ),
-      );
-
   /// Own attendance; the Backend answers 204 (no body) before check-in.
   Future<AttendanceRecord?> myAttendance(String tenantId, String eventId) async {
     final body = await api.get(

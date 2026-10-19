@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../data/community_repository.dart';
@@ -18,10 +19,22 @@ class ArticleContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final children = <Widget>[];
     final lines = article.bodyFormat == 'MARKDOWN' ? article.body.split('\n') : [article.body];
+    var blank = true;
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
+      // Leading blank lines and runs of them collapse, so a skipped cover leaves no gap.
+      if (line.trim().isEmpty) {
+        if (blank) continue;
+        blank = true;
+      } else {
+        blank = false;
+      }
       final image = RegExp(r'^!\[([^\]]*)\]\(file:([a-fA-F0-9-]{36})\)$').firstMatch(line.trim());
       if (image != null) {
+        if (image.group(2) == article.coverObjectKey) {
+          blank = true;
+          continue;
+        }
         final file = article.media
             .where((m) => m.mediaType == 'IMAGE' && m.objectKey == image.group(2))
             .firstOrNull;
@@ -85,12 +98,10 @@ class ArticleContent extends StatelessWidget {
         ),
       );
     }
+    // The cover is the page's hero (see ArticleCoverImage), so it is never repeated here.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (article.coverObjectKey != null)
-          for (final file in article.media.where((m) => m.objectKey == article.coverObjectKey))
-            ArticleFileTile(tenantId: tenantId, articleId: article.articleId, file: file),
         ...children,
         for (final file in article.media.where(
           (m) =>
@@ -166,7 +177,8 @@ class ArticleFileTile extends StatelessWidget {
         style: AppTypography.caption,
       );
     }
-    return BlocProvider(
+    // Registered under the base type the builder below looks up, not the inferred subclass.
+    return BlocProvider<LoadCubit<Uint8List>>(
       create: (_) {
         final cubit = ArticleFileCubit(
           () => context.read<CommunityRepository>().articleFile(tenantId, articleId, id),
@@ -179,11 +191,17 @@ class ArticleFileTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (file.mediaType == 'IMAGE' && state.data != null)
-              Image.memory(
-                state.data!,
-                fit: BoxFit.contain,
-                cacheWidth: 1200,
-                errorBuilder: (_, _, _) => const Text('Ảnh không hợp lệ.'),
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s3),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
+                  child: Image.memory(
+                    state.data!,
+                    fit: BoxFit.contain,
+                    cacheWidth: 1200,
+                    errorBuilder: (_, _, _) => const Text('Ảnh không hợp lệ.'),
+                  ),
+                ),
               ),
             if (state.loading && file.mediaType == 'IMAGE') const LinearProgressIndicator(),
             if (state.failure != null) const Text('Không tải được tệp. Vui lòng thử lại.'),
@@ -212,6 +230,63 @@ class ArticleFileTile extends StatelessWidget {
               label: Text('Tải ${file.fileName ?? 'tài liệu'}'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// An article's cover image, cropped to [aspectRatio]: the hero of the article page and the
+/// thumbnail of its feed card. Shows a quiet placeholder while loading or when unavailable.
+class ArticleCoverImage extends StatelessWidget {
+  const ArticleCoverImage({
+    super.key,
+    required this.tenantId,
+    required this.articleId,
+    required this.objectKey,
+    this.aspectRatio = 16 / 9,
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.cacheWidth = 1200,
+  });
+  final String tenantId;
+  final String articleId;
+  final String objectKey;
+  final double aspectRatio;
+  final BorderRadius borderRadius;
+  final int cacheWidth;
+
+  static bool canShow(String? key) => key != null && RegExp(r'^[a-fA-F0-9-]{36}$').hasMatch(key);
+
+  @override
+  Widget build(BuildContext context) {
+    const placeholder = DecoratedBox(
+      decoration: BoxDecoration(color: AppColors.primarySubtle),
+      child: Center(child: Icon(Icons.image_outlined, size: 32, color: AppColors.textMuted)),
+    );
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: AspectRatio(
+        aspectRatio: aspectRatio,
+        child: BlocProvider<LoadCubit<Uint8List>>(
+          create: (_) => ArticleFileCubit(
+            () => context.read<CommunityRepository>().articleFile(tenantId, articleId, objectKey),
+          )..load(),
+          child: BlocBuilder<LoadCubit<Uint8List>, LoadState<Uint8List>>(
+            builder: (context, state) => AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              child: state.data == null
+                  ? placeholder
+                  : Image.memory(
+                      state.data!,
+                      key: const ValueKey('cover'),
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                      cacheWidth: cacheWidth,
+                      errorBuilder: (_, _, _) => placeholder,
+                    ),
+            ),
+          ),
         ),
       ),
     );

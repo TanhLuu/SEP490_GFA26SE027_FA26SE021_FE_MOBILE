@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fakes.dart';
+import '../../helpers/tap_visible.dart';
+import '../../helpers/shell_navigation.dart';
 
 const _password = 'Sample#Pass2026';
 
@@ -25,6 +27,7 @@ Future<void> _pumpApp(
       authRepository: repository,
       accountRepository: FakeAccountRepository(),
       session: session,
+      communityRepository: FakeCommunityRepository(),
     ),
   );
   await tester.pumpAndSettle();
@@ -109,13 +112,15 @@ void main() {
     expect(repository.loginCalls, ['owner@example.com']);
     expect(find.text('Xin chào, ${testAccount.displayName}'), findsOneWidget);
 
-    await tester.tap(find.text('Tài khoản'));
+    await openAccountFromMenu(tester);
     await tester.pumpAndSettle();
     expect(find.text('owner@example.com'), findsOneWidget);
 
-    final logout = find.widgetWithText(FilledButton, 'Đăng xuất');
-    await tester.scrollUntilVisible(logout, 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(logout);
+    await scrollAndTap(
+      tester,
+      find.widgetWithText(FilledButton, 'Đăng xuất'),
+      pageScrollable.first,
+    );
     await tester.pumpAndSettle();
 
     expect(session.logoutCalls, 1);
@@ -209,8 +214,7 @@ void main() {
       expect(session.established, isEmpty);
       await tester.enterText(_field('Mật khẩu mới *'), 'New#Pass2026');
       await tester.enterText(_field('Nhập lại mật khẩu mới *'), 'New#Pass2026');
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Lưu mật khẩu mới'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Lưu mật khẩu mới'));
+      await tapVisible(tester, find.widgetWithText(FilledButton, 'Lưu mật khẩu mới'));
       await tester.pumpAndSettle();
       expect(find.text('Mật khẩu mới phải khác mật khẩu tạm.'), findsOneWidget);
       expect(
@@ -218,7 +222,7 @@ void main() {
         'New#Pass2026',
       );
       fail = false;
-      await tester.tap(find.widgetWithText(FilledButton, 'Lưu mật khẩu mới'));
+      await tapVisible(tester, find.widgetWithText(FilledButton, 'Lưu mật khẩu mới'));
       await tester.pumpAndSettle();
       expect(find.text('Đổi mật khẩu lần đầu'), findsNothing);
       expect(tester.widget<TextFormField>(_field('Mật khẩu *')).controller!.text, isEmpty);

@@ -1,6 +1,6 @@
 # Hồ sơ doanh nghiệp — 16/10/2026
 
-- Company giữ tên pháp lý, tên hiển thị, mã số thuế, ngày thành lập, giới thiệu, logo; thêm email, phone, address (tùy chọn). Thiếu thông tin thì giao diện ghi “Không có”. Email/số điện thoại doanh nghiệp khác email/số điện thoại tài khoản IAM.
+- Company giữ tên pháp lý, tên hiển thị, mã số thuế, ngày thành lập, giới thiệu, logo; email, phone, address bắt buộc trong thao tác tạo/sửa hồ sơ. Dữ liệu cũ thiếu thông tin vẫn đọc được và giao diện ghi “Không có”. Email/số điện thoại doanh nghiệp khác email/số điện thoại tài khoản IAM.
 - OwnerProfile: `{company,industries}`. `PUT /api/companies/{id}` nhận `{displayName,email,phone,address,foundedDate,description,logoObjectKey,version}`; không cho sửa tên pháp lý, mã số thuế hoặc trạng thái hệ thống.
 - Đã bỏ bảng/entity/API CRUD CompanyContact, ProductService và CompanyVisibilityPolicy; không còn loại/nhãn liên hệ hoặc cấu hình phạm vi hồ sơ. Bài đăng Muốn Mua/Muốn Bán của B2B vẫn được giữ.
 - PublicProfile: `{company,industries}` chỉ có định danh giới thiệu của Company ACTIVE; không trả mã số thuế, tên pháp lý, email, phone, address, tài khoản hay giấy tờ. Quyền thành viên/gói/truy cập B2B vẫn kiểm tra ở BE.
@@ -13,3 +13,21 @@
 - Gateway Company prefix: `/company-membership`; API tự tải giấy tờ của Business được giữ.
 
 QR danh thiếp: POST `/b2b-networking/api/b2b/business-cards/resolve` chỉ nhận `{qrToken}`. Tenant không còn dùng để kiểm tra phạm vi hồ sơ. Khi gửi yêu cầu kết nối, `tenantId` vẫn bắt buộc và BE kiểm tra tư cách hội viên/gói của hai bên.
+
+## Hồ sơ cần bổ sung và xóa giấy tờ — 17/10/2026
+
+- SA chỉ nhận xét duyệt, duyệt hoặc yêu cầu bổ sung. POST `/api/admin/business-registrations/{id}/reject` đã được gỡ.
+- Hồ sơ REJECTED cũ vẫn đọc và sửa/gửi lại được để giữ lịch sử; không tạo quyết định REJECTED mới. Quyết định gia nhập hiệp hội của AA không thay đổi.
+- DELETE `/api/business-registrations/{id}/documents/{documentId}`, JSON `{version}`, trả 204. Chỉ applicant của hồ sơ được xóa khi DRAFT hoặc NEED_MORE_INFO (và trạng thái REJECTED cũ); Company phải PENDING_VERIFICATION.
+- BE kiểm tra phiên bản hồ sơ, quyền sở hữu và document thuộc đúng hồ sơ. Xóa cập nhật phiên bản/thời điểm hồ sơ; tệp vật lý chỉ được dọn sau khi DB commit và không còn tham chiếu trong hồ sơ.
+- Đã gửi/đang xét duyệt/đã duyệt không được xóa giấy tờ. Xóa giấy chứng nhận không bỏ qua điều kiện gửi lại: phải tải giấy hợp lệ lên và BE kiểm tra lại nội dung tệp.
+
+## Một tài khoản — một hồ sơ doanh nghiệp (17/10/2026)
+
+- POST `/api/business-registrations`: chỉ tạo khi applicant chưa có hồ sơ ở bất kỳ trạng thái nào. BE khóa transaction theo account trong PostgreSQL rồi kiểm tra lại; tạo trùng trả 409 `REGISTRATION_ALREADY_EXISTS`, không thêm Company/BusinessRegistration.
+- Web/Mobile mở hồ sơ hiện có để sửa/bổ sung. Không hiện form/nút tạo khi danh sách hiện có hồ sơ hoặc chưa tải được danh sách. DB cũ có hồ sơ trùng được giữ để đối soát, không tự xóa; nộp/duyệt bị chặn bằng 409 `REGISTRATION_ACCOUNT_CONFLICT` đến khi dữ liệu được xử lý có chủ đích.
+- Các trường bắt buộc (trim trước khi lưu): mã số thuế; tên pháp lý và tên hiển thị (2–255 ký tự); email (tối đa 320 ký tự, đúng định dạng); điện thoại (8–15 chữ số, có thể bắt đầu +, bỏ dấu phân cách); địa chỉ (5–500 ký tự); ngày thành lập (01/01/1900 đến hôm nay theo giờ Việt Nam); giới thiệu (10–4.000 ký tự).
+- Mã số thuế nhận 10 hoặc 13 chữ số; nhận cả dạng 10 số–3 số, lưu không dấu gạch. Mã đã thuộc công ty khác trả 409 `COMPANY_TAX_ID_IN_USE`. Chỉ kiểm tra định dạng, không xác minh với cơ quan thuế.
+- Ký tự điều khiển bị từ chối; riêng giới thiệu cho phép xuống dòng và tab. Tham chiếu logo là nội bộ/tùy chọn, không bắt người dùng điền mã tệp.
+- BE kiểm tra trên create, edit, submit/resubmit, approve và sửa profile đã duyệt. Hồ sơ cũ thiếu thông tin phải bổ sung trước khi nộp/duyệt; SA yêu cầu bổ sung trên chính hồ sơ đó. Giấy chứng nhận đăng ký doanh nghiệp và kiểm tra quyền/phiên bản vẫn bắt buộc như trước.
+- Migration `20261017010358_OneRegistrationPerApplicant` thêm unique index `UX_BusinessRegistration_ApplicantAccount` trên `BusinessRegistration.applicant_account_id`. DB cũng chặn một tài khoản tạo hồ sơ thứ hai, kể cả khi bypass rào application; BE trả 409 `REGISTRATION_ALREADY_EXISTS`. Migration không tự xóa hồ sơ: DB khác có dữ liệu trùng phải đối soát trước khi áp dụng.

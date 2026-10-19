@@ -3,9 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:async';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/widgets/app_ui.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
@@ -19,6 +21,7 @@ import '../community_routes.dart';
 import '../widgets/community_widgets.dart';
 import '../widgets/article_content.dart';
 import 'news_browser.dart';
+import '../../../../app/router/business_shell.dart';
 
 // ── Home ────────────────────────────────────────────────────────────────────────────────
 
@@ -58,7 +61,7 @@ class CommunityHomePage extends StatelessWidget {
       final cubit = context.read<CommunityScopeCubit>();
       final current = scope.current;
       return Scaffold(
-        appBar: AppBar(title: const Text('Cộng đồng')),
+        appBar: businessAppBar(context, AppBar(title: const Text('Cộng đồng'))),
         body: RefreshIndicator(
           onRefresh: cubit.load,
           child: ListView(
@@ -84,28 +87,6 @@ class CommunityHomePage extends StatelessWidget {
                 ),
               ],
               if (current != null) ...[
-                if (scope.associations.length > 1)
-                  DropdownButtonFormField<String>(
-                    initialValue: current.tenantId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Hiệp hội'),
-                    items: [
-                      for (final association in scope.associations)
-                        DropdownMenuItem(
-                          value: association.tenantId,
-                          child: Text(association.name, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (value) => value == null ? null : cubit.select(value),
-                  )
-                else
-                  Text(current.name, style: AppTypography.titleSmall),
-                const SizedBox(height: AppSpacing.s1),
-                Text(
-                  membershipStatusLabels[current.membershipStatus] ?? current.membershipStatus,
-                  style: AppTypography.caption,
-                ),
-                const SizedBox(height: AppSpacing.s4),
                 for (final section in _sections)
                   Card(
                     child: ListTile(
@@ -172,23 +153,72 @@ class NewsDetailPage extends StatelessWidget {
                     message: communityMessage(state.failure!, readerCopy),
                     onRetry: context.read<LoadCubit<Article>>().load,
                   ),
-                if (article != null) ...[
-                  Semantics(
-                    header: true,
-                    child: Text(article.title, style: AppTypography.titleLarge),
+                if (article != null)
+                  FadeSlideIn(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Cover first, magazine style: it frames the story before the headline.
+                        if (ArticleCoverImage.canShow(article.coverObjectKey)) ...[
+                          ArticleCoverImage(
+                            tenantId: tenantId ?? association.tenantId,
+                            articleId: article.articleId,
+                            objectKey: article.coverObjectKey!,
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        if (article.categoryName != null && article.categoryName!.isNotEmpty) ...[
+                          Text(
+                            article.categoryName!.toUpperCase(),
+                            style: AppTypography.eyebrow.copyWith(color: AppColors.accentStrong),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            article.title,
+                            style: AppTypography.brandTitle.copyWith(fontSize: 27, height: 1.25),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 15,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(when(article.publishedAt), style: AppTypography.caption),
+                          ],
+                        ),
+                        if (article.summary != null && article.summary!.isNotEmpty) ...[
+                          const SizedBox(height: 18),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+                            decoration: const BoxDecoration(
+                              border: Border(left: BorderSide(color: AppColors.accent, width: 3)),
+                            ),
+                            child: Text(
+                              article.summary!,
+                              style: AppTypography.bodyLarge.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        const Divider(height: 1),
+                        const SizedBox(height: 14),
+                        ArticleContent(
+                          article: article,
+                          tenantId: tenantId ?? association.tenantId,
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.s1),
-                  Text(
-                    [when(article.publishedAt), ?article.categoryName].join(' · '),
-                    style: AppTypography.caption,
-                  ),
-                  const SizedBox(height: AppSpacing.s4),
-                  if (article.summary != null) ...[
-                    Text(article.summary!, style: AppTypography.bodySemiBold),
-                    const SizedBox(height: AppSpacing.s3),
-                  ],
-                  ArticleContent(article: article, tenantId: tenantId ?? association.tenantId),
-                ],
               ],
             ),
           );
@@ -212,7 +242,7 @@ class SurveyListPage extends StatelessWidget {
         (page) => context.read<CommunityRepository>().surveys(association.tenantId, page),
       )..refresh(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Khảo sát')),
+        appBar: businessAppBar(context, AppBar(title: const Text('Khảo sát'))),
         body: PagedListView<SurveySummary>(
           copy: surveyCopy,
           emptyTitle: 'Không có khảo sát đang mở',
@@ -432,7 +462,7 @@ class VotingListPage extends StatelessWidget {
         (page) => context.read<CommunityRepository>().votingSessions(association.tenantId, page),
       )..refresh(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Biểu quyết')),
+        appBar: businessAppBar(context, AppBar(title: const Text('Biểu quyết'))),
         body: PagedListView<VotingSummary>(
           copy: votingCopy,
           emptyTitle: 'Chưa có phiên biểu quyết',

@@ -73,6 +73,13 @@ class CompanyCubit extends Cubit<CompanyState> {
       _write((version) => repository.save(companyId, resource, id, fields, version));
   Future<void> remove(String resource, String id) =>
       _write((version) => repository.remove(companyId, resource, id, version));
+
+  /// Saves the guest-visible field choices; true when the Company accepted them.
+  Future<bool> savePublicSettings(Json settings) async {
+    if (!state.writable) return false;
+    await _write((version) => repository.savePublicSettings(companyId, settings, version));
+    return state.failure == null && !state.reloadRequired;
+  }
 }
 
 /// Public preview uses the public boundary, so private owner fields cannot leak into the preview.

@@ -12,7 +12,9 @@ final class RecordField {
     this.maxLength,
     this.kind = FieldKind.text,
     this.options,
+    this.validator,
   });
+  final String? Function(String?)? validator;
   final String key;
   final String label;
   final bool required;
@@ -71,6 +73,7 @@ class _RecordFormState extends State<_RecordForm> {
   }
 
   String? _validate(RecordField field, String? supplied) {
+    if (field.validator != null) return field.validator!(supplied);
     final value = supplied?.trim() ?? '';
     if (value.isEmpty) return field.required ? 'Vui lòng nhập ${field.label.toLowerCase()}.' : null;
     if (field.maxLength != null && value.length > field.maxLength!) {

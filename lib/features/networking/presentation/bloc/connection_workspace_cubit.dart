@@ -1,0 +1,135 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/error/app_failure.dart';
+import '../../../community/presentation/bloc/community_cubits.dart';
+import '../../data/networking_repository.dart';
+import '../../domain/networking_models.dart';
+
+enum ConnectionSection { messages, contacts, received, sent }
+
+final class ConnectionWorkspaceState {
+  const ConnectionWorkspaceState({this.lists = const {}, this.busy = const {}, this.failure});
+  final Map<ConnectionSection, PagedState<Connection>> lists;
+  final Set<String> busy;
+  final AppFailure? failure;
+  PagedState<Connection> list(ConnectionSection section) => lists[section] ?? const PagedState();
+}
+
+/// Filters and pagination are applied by the API, never to just the currently loaded page.
+class ConnectionWorkspaceCubit extends Cubit<ConnectionWorkspaceState> {
+  ConnectionWorkspaceCubit(this.repository, this.companyId)
+    : super(const ConnectionWorkspaceState());
+  final NetworkingRepository repository;
+  final String companyId;
+  final _versions = <ConnectionSection, int>{};
+  String keyword = '';
+  String? tenantId;
+
+  void _put(ConnectionSection section, PagedState<Connection> list) {
+    if (!isClosed) {
+      emit(
+        ConnectionWorkspaceState(
+          lists: {...state.lists, section: list},
+          busy: state.busy,
+          failure: state.failure,
+        ),
+      );
+    }
+  }
+
+  Future<void> refresh() async {
+    await Future.wait(ConnectionSection.values.map(load));
+  }
+
+  Future<void> search(String value, String? tenant) async {
+    keyword = value.trim();
+    tenantId = tenant;
+    await Future.wait([load(ConnectionSection.messages), load(ConnectionSection.contacts)]);
+  }
+
+  Future<void> load(ConnectionSection section, {bool more = false}) async {
+    final old = state.list(section);
+    if (more && (old.loading || !old.hasMore)) return;
+    final version = (_versions[section] ?? 0) + 1;
+    _versions[section] = version;
+    final page = more ? old.page + 1 : 1;
+    _put(
+      section,
+      PagedState(
+        items: more ? old.items : const [],
+        page: more ? old.page : 0,
+        total: more ? old.total : 0,
+        loading: true,
+      ),
+    );
+    try {
+      final result = await repository.connections(
+        companyId,
+        page,
+        status: section == ConnectionSection.contacts
+            ? 'CONNECTED'
+            : section == ConnectionSection.messages
+            ? null
+            : 'PENDING',
+        direction: section == ConnectionSection.received
+            ? 'INCOMING'
+            : section == ConnectionSection.sent
+            ? 'OUTGOING'
+            : null,
+        keyword: section == ConnectionSection.contacts || section == ConnectionSection.messages
+            ? keyword
+            : null,
+        tenantId: section == ConnectionSection.contacts || section == ConnectionSection.messages
+            ? tenantId
+            : null,
+        messaging: section == ConnectionSection.messages,
+      );
+      if (!isClosed && _versions[section] == version) {
+        _put(
+          section,
+          PagedState(
+            items: [if (more) ...old.items, ...result.items],
+            page: result.page,
+            total: result.totalCount,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!isClosed && _versions[section] == version) {
+        _put(
+          section,
+          PagedState(
+            items: more ? old.items : const [],
+            page: more ? old.page : 0,
+            total: more ? old.total : 0,
+            failure: communityFailure(error),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<bool> transition(Connection connection, String command) async {
+    if (state.busy.contains(connection.connectionId)) return false;
+    emit(
+      ConnectionWorkspaceState(lists: state.lists, busy: {...state.busy, connection.connectionId}),
+    );
+    AppFailure? failure;
+    try {
+      await repository.transition(companyId, connection, command);
+    } catch (error) {
+      failure = communityFailure(error);
+    }
+    if (isClosed) return false;
+    emit(
+      ConnectionWorkspaceState(
+        lists: state.lists,
+        busy: {...state.busy}..remove(connection.connectionId),
+        failure: failure,
+      ),
+    );
+    // A conflicting action also refreshes: another session may already have answered the invitation.
+    await refresh();
+    return failure == null;
+  }
+}

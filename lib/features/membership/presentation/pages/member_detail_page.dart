@@ -1,5 +1,7 @@
 import 'membership_package_panel.dart';
 import '../workflow_messages.dart';
+import '../membership_presentation.dart';
+import '../widgets/membership_history.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +25,15 @@ class MemberDetailPage extends StatelessWidget {
   );
 }
 
+/// Confirms closing the unpaid purchase before leaving; the server records the reason.
+Future<bool> _confirmCancelPending(BuildContext context) => showConfirmSheet(
+  context,
+  title: 'Hủy khoản đang chờ và rời hiệp hội?',
+  message:
+      'Hệ thống sẽ đóng khoản chưa thanh toán rồi kết thúc tư cách hội viên. Nếu đã nhận tiền, hệ thống sẽ không hủy.',
+  confirmLabel: 'Hủy khoản chờ và rời hiệp hội',
+);
+
 class _DetailView extends StatelessWidget {
   const _DetailView();
   @override
@@ -31,7 +42,7 @@ class _DetailView extends StatelessWidget {
       final cubit = context.read<MemberDetailCubit>();
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Chi tiết hội viên'),
+          title: const Text('Hiệp hội & gói đang sử dụng'),
           actions: [
             IconButton(
               tooltip: 'Tải lại',
@@ -53,7 +64,9 @@ class _DetailView extends StatelessWidget {
             if (state.member != null) ...[
               RecordCard(
                 title: textOf(state.member!, 'tenantName'),
-                status: textOf(state.member!, 'status'),
+                status:
+                    membershipStatusLabels[textOf(state.member!, 'status')] ??
+                    textOf(state.member!, 'status'),
                 children: [
                   RecordFacts(
                     row: state.member!,
@@ -66,7 +79,9 @@ class _DetailView extends StatelessWidget {
                     },
                   ),
                   if (state.member!['status'] == 'PENDING_FEE')
-                    const Text('Đang chờ phí. Trạng thái hội viên chỉ đổi khi hệ thống xác nhận.'),
+                    const Text(
+                      'Hiệp hội đã chấp nhận. Chọn gói và thanh toán để kích hoạt quyền hội viên.',
+                    ),
                   if (state.member!['billingInvoiceId'] != null)
                     FilledButton(
                       onPressed: () => context.push('/payments/membership/${cubit.id}'),
@@ -78,6 +93,12 @@ class _DetailView extends StatelessWidget {
                 key: ValueKey(state.member!['version']),
                 companyId: cubit.companyId,
                 member: state.member!,
+              ),
+              MembershipHistory(
+                companyId: cubit.companyId,
+                membershipId: cubit.id,
+                key: ValueKey('history-${state.member!['version']}'),
+                suspended: state.member!['status'] == 'SUSPENDED',
               ),
               if (state.member!['status'] != 'CANCELLED')
                 OutlinedButton(
@@ -92,6 +113,13 @@ class _DetailView extends StatelessWidget {
                             confirmLabel: 'Rời hiệp hội',
                           )) {
                             await cubit.leave();
+                            if (!context.mounted ||
+                                cubit.state.failure?.code != 'MEMBERSHIP_PAYMENT_IN_PROGRESS') {
+                              return;
+                            }
+                            if (await _confirmCancelPending(context)) {
+                              await cubit.leaveCancellingPending();
+                            }
                           }
                         },
                   child: const Text('Rời hiệp hội'),

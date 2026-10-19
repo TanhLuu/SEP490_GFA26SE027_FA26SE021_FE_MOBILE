@@ -12,24 +12,41 @@ import '../../../account/presentation/account_route_paths.dart';
 import '../../../auth/presentation/auth_route_paths.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../data/business_registration_repository.dart';
+import '../../data/company_repository.dart';
+import '../registration_approval_progress.dart';
 import '../bloc/business_registration_cubit.dart';
 import '../company_fields.dart';
+import '../company_profile_validation.dart';
 import '../company_routes.dart';
 
 const registrationFields = [
-  RecordField('taxId', 'Mã số thuế', required: true, maxLength: 50),
-  RecordField('legalName', 'Tên pháp lý', required: true, maxLength: 255),
+  RecordField('taxId', 'Mã số thuế', required: true, maxLength: 50, validator: validateCompanyTax),
+  RecordField(
+    'legalName',
+    'Tên pháp lý',
+    required: true,
+    maxLength: 255,
+    validator: validateCompanyName,
+  ),
   ...profileFields,
 ];
 String? registrationFailure(AppFailure failure) => switch (failure.code) {
+  'REGISTRATION_ACCOUNT_CONFLICT' =>
+    'Tài khoản đang có nhiều hồ sơ doanh nghiệp. Liên hệ quản trị viên để đối soát trước khi nộp hoặc duyệt.',
+  'REGISTRATION_ALREADY_EXISTS' =>
+    'Bạn đã có hồ sơ doanh nghiệp. Mở Hồ sơ của tôi để theo dõi hoặc bổ sung.',
+  'COMPANY_TAX_ID_IN_USE' => 'Mã số thuế đã được đăng ký trên hệ thống.',
   'REGISTRATION_SUPPLEMENT_REQUIRED' =>
     'Hãy sửa thông tin hoặc bổ sung giấy tờ sau lần xét duyệt trước khi nộp lại.',
   'REGISTRATION_NOT_EDITABLE' ||
   'LEGAL_IDENTITY_LOCKED' => 'Hồ sơ không còn cho phép chỉnh sửa. Hãy tải lại trạng thái mới nhất.',
   'REGISTRATION_DOCUMENT_TYPE_INVALID' => 'Chỉ nhận giấy tờ PDF, PNG hoặc JPEG.',
   'REGISTRATION_DOCUMENT_SIZE_INVALID' => 'Tệp trống hoặc vượt quá dung lượng cho phép.',
-  'REGISTRATION_LEGAL_DOCUMENT_REQUIRED' || 'BUSINESS_REGISTRATION_CERTIFICATE_REQUIRED' =>
-    'Hãy tải giấy chứng nhận đăng ký doanh nghiệp trước khi nộp.',
+  'DOCUMENT_TYPE_NOT_ACTIVE' =>
+    'Loại giấy tờ đã ngừng sử dụng. Tải lại danh mục và chọn loại khác.',
+  'DOCUMENT_TYPE_CATALOG_UNAVAILABLE' =>
+    'Chưa tải được danh mục loại giấy tờ. Vui lòng thử lại sau.',
+  'REGISTRATION_DOCUMENTS_REQUIRED' => 'Hãy tải đủ các giấy tờ bắt buộc còn thiếu trước khi nộp.',
   _ => null,
 };
 
@@ -85,12 +102,33 @@ class _RegistrationList extends StatelessWidget {
                   child: const Text('Xác minh email'),
                 ),
               ],
-              FilledButton(
-                onPressed: verified && !state.loading
-                    ? () => context.push('$businessRegistrationsPath/new')
-                    : null,
-                child: const Text('Tạo hồ sơ doanh nghiệp'),
-              ),
+              if (state.total == 1 &&
+                  state.items.length == 1 &&
+                  const [
+                    'SUBMITTED',
+                    'UNDER_REVIEW',
+                    'APPROVED',
+                  ].contains(state.items.first['status']))
+                RegistrationApprovalProgress(
+                  status: textOf(state.items.first, 'status'),
+                  companyId: textOf(state.items.first, 'companyId'),
+                  repository: CompanyRepository(context.read<BusinessRegistrationRepository>().api),
+                  busy: state.loading,
+                  reload: () => cubit.load(),
+                ),
+              if (state.page > 0 &&
+                  state.total == 0 &&
+                  state.items.isEmpty &&
+                  state.failure == null)
+                FilledButton(
+                  onPressed: verified && !state.loading
+                      ? () async {
+                          await context.push('$businessRegistrationsPath/new');
+                          if (context.mounted) await cubit.load();
+                        }
+                      : null,
+                  child: const Text('Tạo hồ sơ doanh nghiệp'),
+                ),
               if (state.loading) const LinearProgressIndicator(),
               if (state.failure != null) RecordError(failure: state.failure!, reload: cubit.load),
               if (!state.loading && state.items.isEmpty && state.failure == null)
@@ -122,10 +160,6 @@ class _RegistrationList extends StatelessWidget {
                   onPressed: state.loading ? null : () => cubit.load(more: true),
                   child: const Text('Xem thêm'),
                 ),
-              TextButton(
-                onPressed: () => context.push(companyAccessPath),
-                child: const Text('Kiểm tra quyền doanh nghiệp sau khi được duyệt'),
-              ),
             ],
           ),
         ),
@@ -155,7 +189,7 @@ class _RegistrationDetail extends StatefulWidget {
 
 class _RegistrationDetailState extends State<_RegistrationDetail> {
   bool editing = false;
-  String documentType = 'BUSINESS_REGISTRATION_CERTIFICATE';
+  String? documentType;
   Future<void> upload() async {
     final cubit = context.read<BusinessRegistrationCubit>();
     try {
@@ -170,7 +204,11 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
       }
       final bytes = await file.readAsBytes();
       if (!mounted) return;
-      await cubit.upload(documentType, file.name, bytes);
+      if (documentType == null) return;
+      final ok = await cubit.upload(documentType!, file.name, bytes);
+      if (!ok && mounted && cubit.state.failure?.code == 'DOCUMENT_TYPE_NOT_ACTIVE') {
+        await cubit.load();
+      }
     } catch (error) {
       if (mounted) {
         final message = error is AppFailure ? registrationFailure(error) : null;
@@ -179,6 +217,31 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
         );
       }
     }
+  }
+
+  Future<void> deleteDocument(Json document) async {
+    final cubit = context.read<BusinessRegistrationCubit>();
+    if (!cubit.state.editable || !cubit.state.writable) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa giấy tờ'),
+        content: Text(
+          'Xóa "${textOf(document, 'fileName')}" khỏi hồ sơ? Nếu xóa giấy đăng ký kinh doanh, bạn cần tải giấy hợp lệ lên lại trước khi gửi.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Quay lại'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xóa tệp'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) await cubit.deleteDocument(textOf(document, 'documentId'));
   }
 
   Future<void> download(Json document) async {
@@ -222,11 +285,14 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
               ),
             if (state.success.isNotEmpty)
               InlineAlert(message: state.success, tone: AlertTone.success),
-            if (widget.isNew && state.reloadRequired)
+            if (widget.isNew &&
+                state.reloadRequired &&
+                state.failure?.code != 'REGISTRATION_ALREADY_EXISTS')
               const Text(
-                'Chưa xác nhận được kết quả tạo hồ sơ. Kiểm tra Hồ sơ của tôi trước khi tạo thêm.',
+                'Chưa xác nhận được trạng thái hồ sơ. Kiểm tra Hồ sơ của tôi trước khi tạo thêm.',
               ),
-            if (widget.isNew || (editing && state.editable))
+            if ((widget.isNew && !state.loading && !state.reloadRequired) ||
+                (editing && state.editable))
               BusinessRegistrationForm(
                 initial: state.company,
                 busy: !state.writable,
@@ -262,15 +328,18 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                     const Text(
                       'Sửa thông tin hoặc bổ sung giấy tờ rồi nộp lại chính hồ sơ này. Không cần tạo doanh nghiệp mới.',
                     ),
-                  if (state.registration['status'] == 'APPROVED') ...[
-                    const Text(
-                      'Hồ sơ đã được Super Admin duyệt. Kiểm tra quyền với IAM để vào khu vực doanh nghiệp.',
+                  if (const [
+                    'SUBMITTED',
+                    'UNDER_REVIEW',
+                    'APPROVED',
+                  ].contains(state.registration['status']))
+                    RegistrationApprovalProgress(
+                      status: textOf(state.registration, 'status'),
+                      companyId: textOf(state.company, 'companyId'),
+                      repository: CompanyRepository(cubit.repository.api),
+                      busy: state.loading || state.busy,
+                      reload: cubit.load,
                     ),
-                    TextButton(
-                      onPressed: () => context.push(companyAccessPath),
-                      child: const Text('Kiểm tra quyền doanh nghiệp'),
-                    ),
-                  ],
                   if (state.editable)
                     OutlinedButton(
                       onPressed: state.writable ? () => setState(() => editing = !editing) : null,
@@ -282,36 +351,99 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                 title: 'Giấy tờ doanh nghiệp',
                 children: [
                   for (final document in state.documents)
-                    TextButton(
-                      onPressed: state.busy ? null : () => download(document),
-                      child: Text('Tải ${textOf(document, 'fileName')}'),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        Text(
+                          textOf(document, 'documentTypeName').isEmpty
+                              ? 'Giấy tờ doanh nghiệp'
+                              : textOf(document, 'documentTypeName'),
+                        ),
+                        TextButton(
+                          onPressed: state.busy ? null : () => download(document),
+                          child: Text('Tải ${textOf(document, 'fileName')}'),
+                        ),
+                        if (state.editable)
+                          OutlinedButton.icon(
+                            onPressed: state.writable ? () => deleteDocument(document) : null,
+                            icon: const Icon(Icons.delete_outline),
+                            label: Text('Xóa tệp ${textOf(document, 'fileName')}'),
+                          ),
+                      ],
                     ),
                   if (state.documents.isEmpty) const Text('Chưa có giấy tờ.'),
                   if (state.editable) ...[
                     const Text(
                       'PDF, PNG hoặc JPEG; tối đa ${RegistrationDocumentPolicy.maxBytes ~/ (1024 * 1024)} MB. Cần giấy chứng nhận đăng ký doanh nghiệp trước khi nộp.',
                     ),
-                    DropdownButtonFormField<String>(
-                      initialValue: documentType,
-                      decoration: const InputDecoration(labelText: 'Loại giấy tờ'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'BUSINESS_REGISTRATION_CERTIFICATE',
-                          child: Text('Giấy chứng nhận đăng ký doanh nghiệp'),
+                    if (state.documentTypes.isEmpty)
+                      const Text('Chưa kiểm tra được danh mục giấy tờ. Vui lòng tải lại hồ sơ.')
+                    else ...[
+                      const SizedBox(height: AppSpacing.s3),
+                      Text(
+                        'Giấy tờ bắt buộc · Còn thiếu ${state.missingDocumentTypes.length} loại',
+                      ),
+                      for (final type in state.documentTypes.where((x) => x['isRequired'] == true))
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            state.missingDocumentTypes.any((x) => x['code'] == type['code'])
+                                ? Icons.schedule
+                                : Icons.check_circle_outline,
+                          ),
+                          title: Text(textOf(type, 'name')),
+                          subtitle: Text(
+                            state.missingDocumentTypes.any((x) => x['code'] == type['code'])
+                                ? 'Chưa tải'
+                                : 'Đã tải',
+                          ),
                         ),
-                        DropdownMenuItem(value: 'EVIDENCE', child: Text('Giấy tờ bổ sung')),
-                      ],
-                      isExpanded: true,
-                      onChanged: state.writable
-                          ? (value) => setState(() => documentType = value!)
-                          : null,
-                    ),
-                    OutlinedButton(
-                      onPressed: state.writable ? upload : null,
-                      child: const Text('Tải giấy tờ lên'),
-                    ),
+                      if (!state.documentsComplete)
+                        const Text('Cần tải đủ từng loại giấy tờ bắt buộc trước khi nộp hồ sơ.'),
+                      const SizedBox(height: AppSpacing.s3),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey(
+                          state.documentTypes.any((x) => x['code'] == documentType)
+                              ? documentType
+                              : state.documentTypes.first['code'],
+                        ),
+                        initialValue: state.documentTypes.any((x) => x['code'] == documentType)
+                            ? documentType
+                            : textOf(state.documentTypes.first, 'code'),
+                        decoration: const InputDecoration(labelText: 'Loại giấy tờ'),
+                        items: [
+                          for (final type in state.documentTypes)
+                            DropdownMenuItem(
+                              value: textOf(type, 'code'),
+                              child: Text(
+                                '${textOf(type, 'name')}${type['isRequired'] == true ? ' (bắt buộc)' : ''}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        isExpanded: true,
+                        onChanged: state.writable
+                            ? (value) => setState(() => documentType = value)
+                            : null,
+                      ),
+                      OutlinedButton(
+                        onPressed: state.writable
+                            ? () {
+                                documentType =
+                                    state.documentTypes.any((x) => x['code'] == documentType)
+                                    ? documentType
+                                    : textOf(state.documentTypes.first, 'code');
+                                upload();
+                              }
+                            : null,
+                        child: const Text('Tải giấy tờ lên'),
+                      ),
+                    ],
                     FilledButton(
-                      onPressed: state.writable && !editing ? cubit.submit : null,
+                      onPressed: state.writable && !editing && state.documentsComplete
+                          ? cubit.submit
+                          : null,
                       child: Text(
                         state.registration['status'] == 'DRAFT' ? 'Nộp hồ sơ' : 'Nộp lại hồ sơ',
                       ),
@@ -378,6 +510,12 @@ class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppSpacing.s3),
+          child: Text(
+            'Điền đầy đủ tất cả thông tin bên dưới. Giấy đăng ký kinh doanh được tải lên sau khi lưu.',
+          ),
+        ),
         for (final field in registrationFields)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.s3),
@@ -387,27 +525,7 @@ class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
               decoration: InputDecoration(labelText: field.label),
               maxLength: field.maxLength,
               maxLines: field.kind == FieldKind.multiline ? 3 : 1,
-              validator: (supplied) {
-                final value = supplied?.trim() ?? '';
-                if (field.required && value.isEmpty) {
-                  return 'Vui lòng nhập ${field.label.toLowerCase()}.';
-                }
-                if (field.maxLength != null && value.length > field.maxLength!) {
-                  return 'Tối đa ${field.maxLength} ký tự.';
-                }
-                if (value.isNotEmpty &&
-                    field.kind == FieldKind.date &&
-                    (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||
-                        DateTime.tryParse(value)?.toIso8601String().substring(0, 10) != value)) {
-                  return 'Nhập ngày YYYY-MM-DD hợp lệ.';
-                }
-                if (value.isNotEmpty &&
-                    field.kind == FieldKind.url &&
-                    !const ['http', 'https'].contains(Uri.tryParse(value)?.scheme)) {
-                  return 'Nhập URL http hoặc https.';
-                }
-                return null;
-              },
+              validator: field.validator,
             ),
           ),
         FilledButton(
@@ -416,6 +534,7 @@ class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
               : () async {
                   if (!form.currentState!.validate()) return;
                   final fields = <String, dynamic>{
+                    'logoObjectKey': widget.initial['logoObjectKey'],
                     for (final field in registrationFields)
                       field.key: controllers[field.key]!.text.trim().isEmpty
                           ? null

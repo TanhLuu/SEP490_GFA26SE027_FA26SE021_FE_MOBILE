@@ -32,7 +32,36 @@ final class PaymentState {
       !busy &&
       !loading &&
       failure == null;
+
+  String? get intentStatus =>
+      status == null ? null : jsonObject(status!['intent'])['status'] as String?;
+  bool get _idle => !busy && !loading && failure == null;
+  bool get _payable =>
+      member?['paymentInvoiceId'] != null &&
+      member?['paymentPending'] == true &&
+      !const [
+        'PAID',
+        'VOID',
+      ].contains(jsonObject(status?['invoice'] ?? <String, Object?>{})['status']);
+
+  /// The saved attempt is still open: the server checks it with PayOS and hands back its link.
+  bool get canResume =>
+      _payable &&
+      attempt?['paymentIntentId'] != null &&
+      openIntentStatuses.contains(intentStatus) &&
+      _idle;
+
+  /// The saved attempt ended (cancelled, expired or failed) while the fee still waits: a new one may start.
+  bool get canRestart =>
+      _payable &&
+      attempt?['paymentIntentId'] != null &&
+      const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intentStatus) &&
+      (jsonObject(status?['intent'] ?? <String, Object?>{})['providerAmountPaid'] as num? ?? 0) ==
+          0 &&
+      _idle;
 }
+
+const openIntentStatuses = ['CREATED', 'PENDING'];
 
 class PaymentCubit extends Cubit<PaymentState> {
   PaymentCubit(this.repository, this.memberships, this.accountId, this.companyId, this.membershipId)
@@ -40,21 +69,45 @@ class PaymentCubit extends Cubit<PaymentState> {
   final PaymentRepository repository;
   final MembershipRepository memberships;
   final String accountId, companyId, membershipId;
-  Future<PaymentState> _snapshot({String? payUrl}) async {
+  Future<PaymentState> _snapshot({String? payUrl, bool reconcile = true}) async {
     final member = await memberships.membership(companyId, membershipId);
     final terms = await memberships.packageSubscriptions(companyId, membershipId);
     final pending = terms
         .map((r) => jsonObject(r['subscription']))
         .where((r) => r['status'] == 'PENDING')
         .firstOrNull;
-    final invoiceId = (pending?['billingInvoiceId'] ?? member['billingInvoiceId']) as String?;
+    final linked = terms
+        .map((r) => jsonObject(r['subscription']))
+        .any(
+          (r) =>
+              r['billingInvoiceId'] != null && r['billingInvoiceId'] == member['billingInvoiceId'],
+        );
+    final invoiceId =
+        (pending?['billingInvoiceId'] ??
+                (member['status'] == 'PENDING_FEE' && !linked ? member['billingInvoiceId'] : null))
+            as String?;
     member['paymentInvoiceId'] = invoiceId;
-    member['paymentPending'] =
-        pending?['billingInvoiceId'] != null || member['status'] == 'PENDING_FEE';
+    member['paymentPending'] = invoiceId != null;
     if (invoiceId == null) return PaymentState(member: member);
     final attempt = await repository.attempts.read(accountId, invoiceId);
     final intentId = attempt?['paymentIntentId'] as String?;
     final status = intentId == null ? null : await repository.status(companyId, intentId);
+    if (reconcile &&
+        jsonObject(status?['invoice'] ?? <String, Object?>{})['status'] == 'VOID' &&
+        pending?['subscriptionId'] is String) {
+      await memberships.reconcilePackage(
+        companyId,
+        membershipId,
+        pending!['subscriptionId'] as String,
+      );
+      return _snapshot(reconcile: false);
+    }
+    if (const [
+      'VOID',
+      'PAID',
+    ].contains(jsonObject(status?['invoice'] ?? <String, Object?>{})['status'])) {
+      member['paymentPending'] = false;
+    }
     final transactions = await repository.transactions(companyId, invoiceId, 1);
     final receipts = await repository.receipts(companyId, invoiceId);
     return PaymentState(
@@ -117,24 +170,59 @@ class PaymentCubit extends Cubit<PaymentState> {
         if (!isClosed) emit(_copy(attempt: known));
         return;
       }
-      final attempt = known ?? {'clientRequestId': newPaymentRequestId()};
-      // Persist BEFORE POST. A lost response must be recovered with this exact key.
-      await repository.attempts.write(accountId, invoiceId, attempt);
-      if (!isClosed) emit(_copy(busy: true, attempt: attempt));
-      final result = await repository.launch(
-        companyId,
-        invoiceId,
-        attempt['clientRequestId'] as String,
-      );
-      final intent = jsonObject(result['intent']);
-      final saved = {...attempt, 'paymentIntentId': intent['paymentIntentId']};
-      await repository.attempts.write(accountId, invoiceId, saved);
-      final next = await _snapshot(payUrl: result['payUrl'] as String?);
-      if (!isClosed) emit(next);
+      await _start(invoiceId, known ?? {'clientRequestId': newPaymentRequestId()});
     } catch (error) {
       if (!isClosed) emit(_copy(failure: _asFailure(error)));
     }
   }
+
+  /// Asks again for the open attempt with the SAME saved key. Returns the link only while PayOS still accepts it;
+  /// an attempt PayOS cancelled or expired comes back finished and [PaymentState.canRestart] offers a new one.
+  Future<String?> resume() async {
+    if (!state.canResume) return null;
+    final invoiceId = state.member!['paymentInvoiceId'] as String;
+    emit(_copy(busy: true));
+    try {
+      return await _start(invoiceId, state.attempt!);
+    } catch (error) {
+      if (!isClosed) emit(_copy(failure: _asFailure(error)));
+      return null;
+    }
+  }
+
+  /// Starts a new attempt after the previous one ended; the finished key is never reused.
+  Future<String?> restart() async {
+    if (!state.canRestart) return null;
+    final invoiceId = state.member!['paymentInvoiceId'] as String;
+    emit(_copy(busy: true));
+    try {
+      return await _start(invoiceId, {'clientRequestId': newPaymentRequestId()});
+    } catch (error) {
+      if (!isClosed) emit(_copy(failure: _asFailure(error)));
+      return null;
+    }
+  }
+
+  Future<String?> _start(String invoiceId, Json attempt) async {
+    // Persist BEFORE POST. A lost response must be recovered with this exact key.
+    await repository.attempts.write(accountId, invoiceId, attempt);
+    if (!isClosed) emit(_copy(busy: true, attempt: attempt));
+    final result = await repository.launch(
+      companyId,
+      invoiceId,
+      attempt['clientRequestId'] as String,
+    );
+    final intent = jsonObject(result['intent']);
+    final saved = {...attempt, 'paymentIntentId': intent['paymentIntentId']};
+    await repository.attempts.write(accountId, invoiceId, saved);
+    final payUrl = result['payUrl'] as String?;
+    final open = intent['status'] == null || openIntentStatuses.contains(intent['status']);
+    final next = await _snapshot(payUrl: open ? payUrl : null);
+    if (!isClosed) emit(next);
+    return open ? payUrl : null;
+  }
+
+  Future<void> synchronize() => state.attempt?['paymentIntentId'] != null ? refresh() : load();
 
   Future<void> refresh() async {
     if (state.busy || state.loading || state.attempt?['paymentIntentId'] == null) return;
@@ -143,36 +231,6 @@ class PaymentCubit extends Cubit<PaymentState> {
       await repository.refresh(companyId, state.attempt!['paymentIntentId'] as String);
       final next = await _snapshot();
       if (!isClosed) emit(next);
-    } catch (error) {
-      if (!isClosed) emit(_copy(failure: _asFailure(error)));
-    }
-  }
-
-  bool canIssueReceipt(Json transaction) =>
-      transaction['transactionType'] == 'PAYMENT' &&
-      transaction['status'] == 'SUCCEEDED' &&
-      transaction['verifiedAt'] != null &&
-      (transaction['amount'] as num? ?? 0) > 0 &&
-      !state.receipts.any((r) => r['paymentTransactionId'] == transaction['paymentTransactionId']);
-
-  Future<void> issueReceipt(Json transaction) async {
-    if (state.busy || state.loading || state.failure != null || !canIssueReceipt(transaction)) {
-      return;
-    }
-    final invoiceId = state.member?['paymentInvoiceId'] as String?;
-    final transactionId = transaction['paymentTransactionId'] as String?;
-    if (invoiceId == null || transactionId == null) return;
-    emit(_copy(busy: true, clearRecord: true));
-    try {
-      final receipt = await repository.issueReceipt(companyId, invoiceId, transactionId);
-      // Preserve the server confirmation even if the subsequent list refresh fails.
-      if (isClosed) return;
-      emit(_copy(busy: true, selectedRecord: receipt));
-      final next = await _snapshot(payUrl: state.payUrl);
-      if (!isClosed) {
-        emit(next);
-        emit(_copy(selectedRecord: receipt));
-      }
     } catch (error) {
       if (!isClosed) emit(_copy(failure: _asFailure(error)));
     }

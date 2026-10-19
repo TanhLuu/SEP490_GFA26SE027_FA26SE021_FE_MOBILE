@@ -35,15 +35,17 @@ void main() {
     });
     expect(old.senderName, isNull);
   });
-  test('connection history reads optional representative name and preserves its ID', () {
-    final entry = ConnectionHistoryEntry.fromJson({
-      'connectionHistoryId': 'history',
-      'toStatus': 'CONNECTED',
-      'changedByAccountId': 'actor',
-      'changedByAccountName': 'Trần Văn Bình',
+  test('inbox reads its last activity time without private message content', () {
+    final connection = Connection.fromJson({
+      'connectionId': 'connection',
+      'companyAId': 'a',
+      'companyBId': 'b',
+      'requestedByCompanyId': 'a',
+      'status': 'CONNECTED',
+      'version': 1,
+      'lastMessageAt': '2026-10-18T10:00:00Z',
     });
-    expect(entry.changedByAccountName, 'Trần Văn Bình');
-    expect(entry.changedByAccountId, 'actor');
+    expect(connection.lastMessageAt, DateTime.utc(2026, 10, 18, 10));
   });
   test('meeting participants read the existing authorized company and person display names', () {
     final meeting = Meeting.detailFromJson({

@@ -75,6 +75,11 @@ class MembershipRepository {
     return ResultPage(items, result.page, result.total);
   }
 
+  Future<List<Json>> relationships(String companyId) async => jsonRows(
+    await api.get('${company(companyId)}/association-relationships', authenticated: true),
+  );
+  Future<List<Json>> history(String companyId, String id) async =>
+      jsonRows(await api.get('${member(companyId, id)}/history', authenticated: true));
   Future<Json> membership(String companyId, String id) async =>
       _displayNames(jsonObject(await api.get(member(companyId, id), authenticated: true)));
   Future<ResultPage> invitations(String companyId, int page) async {
@@ -140,6 +145,12 @@ class MembershipRepository {
   Future<List<Json>> packageSubscriptions(String companyId, String id) async => jsonRows(
     await api.get('${member(companyId, id)}/package-subscriptions', authenticated: true),
   );
+  Future<void> reconcilePackage(String companyId, String id, String subscriptionId) async =>
+      api.post(
+        '${member(companyId, id)}/package-subscriptions/$subscriptionId/reconcile',
+        authenticated: true,
+        replayOnUnauthorized: false,
+      );
   Future<Json> purchasePackage(String companyId, String id, Json input) async => jsonObject(
     await api.post(
       '${member(companyId, id)}/package-subscriptions',
@@ -170,9 +181,16 @@ class MembershipRepository {
     authenticated: true,
     replayOnUnauthorized: false,
   );
-  Future<void> leave(String companyId, String id, int version) async => api.post(
+
+  /// With [cancelPendingPurchase] the pending purchase is cancelled first, unless money was collected.
+  Future<void> leave(
+    String companyId,
+    String id,
+    int version, {
+    bool cancelPendingPurchase = false,
+  }) async => api.post(
     '${member(companyId, id)}/leave',
-    body: {'version': version},
+    body: {'version': version, if (cancelPendingPurchase) 'cancelPendingPurchase': true},
     authenticated: true,
     replayOnUnauthorized: false,
   );

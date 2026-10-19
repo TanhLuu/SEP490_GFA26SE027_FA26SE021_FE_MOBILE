@@ -17,6 +17,9 @@ class SupportRepository {
     )['items'],
   );
 
+  Future<List<Json>> recipients(String company) async =>
+      jsonRows(await api.get('${_base(company)}/recipients', authenticated: true));
+
   Future<Json> create(String company, Json fields) async => jsonObject(
     await api.post(
       _base(company),
@@ -24,6 +27,9 @@ class SupportRepository {
         'category': textOf(fields, 'category').trim(),
         'subject': textOf(fields, 'subject').trim(),
         'description': textOf(fields, 'description').trim(),
+        if (textOf(fields, 'recipientTenantId').isNotEmpty &&
+            textOf(fields, 'recipientTenantId') != 'PLATFORM')
+          'recipientTenantId': textOf(fields, 'recipientTenantId'),
       },
       authenticated: true,
       replayOnUnauthorized: false,

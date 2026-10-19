@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../../../core/widgets/inline_alert.dart';
@@ -14,58 +16,100 @@ import '../../../membership/presentation/bloc/membership_cubits.dart';
 import '../../../membership/presentation/pages/membership_page.dart';
 import '../../data/payment_repository.dart';
 import '../bloc/payment_cubit.dart';
+import '../widgets/payos_facts.dart';
+import '../widgets/transaction_history.dart';
+import '../bloc/invoice_history_cubit.dart';
+import '../../../../app/router/business_shell.dart';
 
+/// `Thanh toán`: the Company's invoice history (as on BizConnect Web) and fees per membership.
 class PaymentsPage extends StatelessWidget {
   const PaymentsPage({super.key});
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) =>
-        MembershipListCubit(context.read<MembershipRepository>(), ownerCompanyId(context))..load(),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (_) =>
+            MembershipListCubit(context.read<MembershipRepository>(), ownerCompanyId(context))
+              ..load(),
+      ),
+      BlocProvider(
+        create: (_) =>
+            InvoiceHistoryCubit(context.read<PaymentRepository>(), ownerCompanyId(context))..load(),
+      ),
+    ],
+    child: DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: businessAppBar(context, AppBar(title: const Text('Thanh toán'))),
+        body: const Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 0),
+              child: TabBar(
+                tabs: [
+                  Tab(text: 'Lịch sử giao dịch'),
+                  Tab(text: 'Theo hội viên'),
+                ],
+              ),
+            ),
+            Expanded(child: TabBarView(children: [TransactionHistory(), _MembershipFees()])),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Fees grouped by membership: opens each membership's payment page.
+class _MembershipFees extends StatelessWidget {
+  const _MembershipFees();
+  @override
+  Widget build(BuildContext context) => SizedBox.expand(
     child: BlocBuilder<MembershipListCubit, MembershipListState>(
       builder: (context, state) {
         final cubit = context.read<MembershipListCubit>();
-        return Scaffold(
-          appBar: AppBar(title: const Text('Thanh toán')),
-          body: RefreshIndicator(
-            onRefresh: cubit.load,
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.screen),
-              children: [
-                if (state.loading) const LinearProgressIndicator(),
-                if (state.failure != null)
-                  RecordError(
-                    failure: state.failure!,
-                    reload: cubit.load,
-                    message: workflowFailure(state.failure!),
-                  ),
-                if (!state.loading && state.rows.isEmpty)
-                  const RecordCard(title: 'Chưa có hội viên để xem khoản phí'),
-                for (final member in state.rows)
-                  RecordCard(
-                    title: 'Hiệp hội ${textOf(member, 'tenantId')}',
-                    status: textOf(member, 'status'),
-                    children: [
-                      if (member['billingInvoiceId'] == null)
-                        Text(
-                          member['status'] == 'PENDING_FEE'
-                              ? 'Hóa đơn đang chờ được tạo. Liên hệ hiệp hội nếu cần hỗ trợ.'
-                              : 'Chưa có hóa đơn liên kết.',
-                        )
-                      else
-                        FilledButton(
-                          onPressed: () =>
-                              context.push('/payments/membership/${member['membershipId']}'),
-                          child: const Text('Khoản phí và lịch sử'),
-                        ),
-                    ],
-                  ),
-                if (state.hasMore)
-                  TextButton(
-                    onPressed: state.loading ? null : () => cubit.load(more: true),
-                    child: const Text('Tải thêm'),
-                  ),
-              ],
-            ),
+        return RefreshIndicator(
+          onRefresh: cubit.load,
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.screen),
+            children: [
+              if (state.loading) const LinearProgressIndicator(),
+              if (state.failure != null)
+                RecordError(
+                  failure: state.failure!,
+                  reload: cubit.load,
+                  message: workflowFailure(state.failure!),
+                ),
+              if (!state.loading && state.rows.isEmpty)
+                const RecordCard(title: 'Chưa có hội viên để xem khoản phí'),
+              for (final member in state.rows)
+                RecordCard(
+                  // The association's name, never its internal identifier.
+                  title: textOf(member, 'tenantName').isEmpty
+                      ? 'Hiệp hội'
+                      : textOf(member, 'tenantName'),
+                  status: textOf(member, 'status'),
+                  children: [
+                    if (member['billingInvoiceId'] == null)
+                      Text(
+                        member['status'] == 'PENDING_FEE'
+                            ? 'Hóa đơn đang chờ được tạo. Liên hệ hiệp hội nếu cần hỗ trợ.'
+                            : 'Chưa có hóa đơn liên kết.',
+                      )
+                    else
+                      FilledButton(
+                        onPressed: () =>
+                            context.push('/payments/membership/${member['membershipId']}'),
+                        child: const Text('Khoản phí và lịch sử'),
+                      ),
+                  ],
+                ),
+              if (state.hasMore)
+                TextButton(
+                  onPressed: state.loading ? null : () => cubit.load(more: true),
+                  child: const Text('Tải thêm'),
+                ),
+            ],
           ),
         );
       },
@@ -111,7 +155,7 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) context.read<PaymentCubit>().load();
+    if (state == AppLifecycleState.resumed) context.read<PaymentCubit>().synchronize();
   }
 
   Future<void> _open(String payUrl) async {
@@ -143,6 +187,7 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             if (state.loading || state.busy) const LinearProgressIndicator(),
+            if (state.status != null) _AmountHero(invoice: jsonObject(state.status!['invoice'])),
             if (state.failure != null)
               RecordError(
                 failure: state.failure!,
@@ -195,17 +240,32 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                 onPressed: () => cubit.launch(),
                 child: const Text('Thanh toán khoản phí'),
               ),
-            if (state.payUrl != null &&
-                !suspended &&
-                state.status != null &&
-                const [
-                  'CREATED',
-                  'PENDING',
-                ].contains(jsonObject(state.status!['intent'])['status']))
+            // Every open goes through the server, which checks the link with PayOS first: a link
+            // cancelled or expired there is never opened again.
+            if (state.canResume && !suspended)
               FilledButton(
-                onPressed: state.busy ? null : () => _open(state.payUrl!),
-                child: const Text('Mở cổng thanh toán'),
+                onPressed: () async {
+                  setState(() => _launchError = null);
+                  final url = await cubit.resume();
+                  if (url != null) await _open(url);
+                },
+                child: Text(state.payUrl != null ? 'Mở cổng thanh toán' : 'Tiếp tục thanh toán'),
               ),
+            if (state.canRestart && !suspended) ...[
+              const InlineAlert(
+                tone: AlertTone.warning,
+                message:
+                    'Lần thanh toán trước đã kết thúc (đã hủy hoặc hết hạn) và chưa thu tiền. Bạn có thể tạo lần thanh toán mới.',
+              ),
+              FilledButton(
+                onPressed: () async {
+                  setState(() => _launchError = null);
+                  final url = await cubit.restart();
+                  if (url != null) await _open(url);
+                },
+                child: const Text('Tạo lần thanh toán mới'),
+              ),
+            ],
             if (state.attempt != null && state.attempt!['paymentIntentId'] == null) ...[
               const Text(
                 'Giao dịch chưa xác nhận. Khôi phục cùng mã yêu cầu đã lưu; không tạo khoản thu mới.',
@@ -217,6 +277,7 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                 child: const Text('Khôi phục giao dịch'),
               ),
             ],
+            if (state.status != null) PayOsFacts(status: state.status!),
             if (state.attempt?['paymentIntentId'] != null)
               OutlinedButton(
                 onPressed: state.busy || state.loading ? null : cubit.refresh,
@@ -232,12 +293,7 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                 children: [
                   RecordFacts(
                     row: state.selectedRecord!,
-                    fields: const {
-                      'receiptNumber': 'Số biên nhận',
-                      'invoiceId': 'Mã hóa đơn',
-                      'paymentTransactionId': 'Mã giao dịch',
-                      'issuedAt': 'Ngày phát hành',
-                    },
+                    fields: const {'receiptNumber': 'Số biên nhận', 'issuedAt': 'Ngày phát hành'},
                   ),
                   TextButton(
                     onPressed: state.busy || state.loading ? null : cubit.closeRecord,
@@ -253,20 +309,12 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                   RecordFacts(
                     row: row,
                     fields: const {
-                      'paymentTransactionId': 'Mã giao dịch',
                       'transactionType': 'Loại',
                       'amount': 'Số tiền',
                       'status': 'Trạng thái',
                       'occurredAt': 'Thời điểm',
                     },
                   ),
-                  if (cubit.canIssueReceipt(row))
-                    OutlinedButton(
-                      onPressed: state.busy || state.loading || state.failure != null
-                          ? null
-                          : () => cubit.issueReceipt(row),
-                      child: const Text('Phát hành biên nhận'),
-                    ),
                 ],
                 if (state.page * 20 < state.total)
                   TextButton(
@@ -282,11 +330,7 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
                 for (final row in state.receipts) ...[
                   RecordFacts(
                     row: row,
-                    fields: const {
-                      'receiptNumber': 'Số biên nhận',
-                      'issuedAt': 'Ngày phát hành',
-                      'objectKey': 'Tham chiếu lưu trữ',
-                    },
+                    fields: const {'receiptNumber': 'Số biên nhận', 'issuedAt': 'Ngày phát hành'},
                   ),
                   TextButton(
                     onPressed: state.busy || state.loading
@@ -302,5 +346,79 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
         ),
       );
     },
+  );
+}
+
+/// Navy summary of the invoice: what is still due, against the total and what has been paid.
+class _AmountHero extends StatelessWidget {
+  const _AmountHero({required this.invoice});
+  final Json invoice;
+
+  @override
+  Widget build(BuildContext context) {
+    String money(String key) => invoice[key] == null ? '—' : factValue(key, invoice[key]);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: AppColors.heroGradient,
+          ),
+          borderRadius: BorderRadius.all(Radius.circular(24)),
+          boxShadow: [AppColors.overlayShadow],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'CÒN PHẢI THANH TOÁN',
+                style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                money('remainingAmount'),
+                style: AppTypography.brandTitle.copyWith(
+                  color: AppColors.textInverse,
+                  fontSize: 32,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1, color: AppColors.inverseBorder),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _HeroFigure(label: 'Tổng phí', value: money('totalAmount')),
+                  ),
+                  Expanded(
+                    child: _HeroFigure(label: 'Đã trả', value: money('paidAmount')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroFigure extends StatelessWidget {
+  const _HeroFigure({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted)),
+      const SizedBox(height: 2),
+      Text(value, style: AppTypography.bodySemiBold.copyWith(color: AppColors.textInverse)),
+    ],
   );
 }

@@ -44,6 +44,16 @@ class CompanyRepository {
     );
   }
 
+  /// Which profile fields guests may see (`PUT companies/{id}/public-profile-settings`).
+  Future<void> savePublicSettings(String companyId, Json settings, int version) async {
+    await api.put(
+      '$companyApi/companies/${Uri.encodeComponent(companyId)}/public-profile-settings',
+      body: {...settings, 'version': version},
+      authenticated: true,
+      replayOnUnauthorized: false,
+    );
+  }
+
   Future<void> remove(String companyId, String resource, String id, int version) async {
     if (resource != 'industries') throw ArgumentError('Only industry links can be removed');
     final path = '$companyApi/companies/$companyId/industries/${Uri.encodeComponent(id)}';

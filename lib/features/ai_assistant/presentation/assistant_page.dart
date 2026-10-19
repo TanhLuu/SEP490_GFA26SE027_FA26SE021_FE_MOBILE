@@ -8,6 +8,7 @@ import '../../networking/data/networking_repository.dart';
 import '../../networking/presentation/networking_routes.dart';
 import '../data/assistant_repository.dart';
 import 'assistant_cubit.dart';
+import '../../../app/router/business_shell.dart';
 
 class AssistantPage extends StatelessWidget {
   const AssistantPage({super.key});
@@ -48,15 +49,18 @@ class _ChatState extends State<_Chat> {
     listenWhen: (old, next) => next.completed != old.completed,
     listener: (_, _) => controller.clear(),
     builder: (context, state) => Scaffold(
-      appBar: AppBar(
-        title: const Text('Trợ lý AI'),
-        actions: [
-          IconButton(
-            tooltip: 'Cuộc trò chuyện mới',
-            onPressed: state.busy ? null : context.read<AssistantCubit>().reset,
-            icon: const Icon(Icons.add_comment_outlined),
-          ),
-        ],
+      appBar: businessAppBar(
+        context,
+        AppBar(
+          title: const Text('Trợ lý AI'),
+          actions: [
+            IconButton(
+              tooltip: 'Cuộc trò chuyện mới',
+              onPressed: state.busy ? null : context.read<AssistantCubit>().reset,
+              icon: const Icon(Icons.add_comment_outlined),
+            ),
+          ],
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),

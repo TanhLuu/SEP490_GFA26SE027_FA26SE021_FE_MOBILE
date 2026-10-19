@@ -21,6 +21,8 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/fakes.dart';
 import 'package:bizconnect_mobile/features/auth/domain/auth_repository.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/pages/verify_email_page.dart';
+import '../../helpers/tap_visible.dart';
+import '../../helpers/shell_navigation.dart';
 
 class Tokens implements AccessTokenSource {
   @override
@@ -32,7 +34,27 @@ class Tokens implements AccessTokenSource {
 }
 
 const base = BusinessRegistrationRepository.path;
-Map<String, dynamic> view(String status, {int version = 4}) => {
+Map<String, dynamic> view(String status, {int version = 4, bool complete = false}) => {
+  'documentChecklist': {
+    'types': [
+      {
+        'code': 'BUSINESS_REGISTRATION_CERTIFICATE',
+        'name': 'Giấy chứng nhận đăng ký doanh nghiệp',
+        'isRequired': true,
+        'isSystemRequired': true,
+      },
+      {'code': 'DOC_OPTIONAL', 'name': 'Giấy phép bổ sung', 'isRequired': false},
+    ],
+    'missingTypes': complete
+        ? []
+        : [
+            {
+              'code': 'BUSINESS_REGISTRATION_CERTIFICATE',
+              'name': 'Giấy chứng nhận đăng ký doanh nghiệp',
+            },
+          ],
+    'isComplete': complete,
+  },
   'registration': {
     'registrationId': 'reg',
     'status': status,
@@ -51,15 +73,28 @@ void main() {
   late FakeHttpAdapter adapter;
   late BusinessRegistrationRepository repository;
   late ApiClient api;
-  setUp(() {
+  late AuthBloc onboardingAuth;
+  setUp(() async {
     adapter = FakeHttpAdapter({
       'GET $base/reg': (_) => (200, view('DRAFT')),
       'GET $base/reg/documents': (_) => (200, []),
       'GET $base/reg/history': (_) => (200, []),
+      'GET /iam/api/accounts/me/company-access': (_) => (204, null),
     });
     api = ApiClient(baseUrl: 'https://gateway.test', dio: Dio()..httpClientAdapter = adapter)
       ..tokens = Tokens();
     repository = BusinessRegistrationRepository(api);
+    onboardingAuth = AuthBloc(session: FakeSessionGateway());
+    final ready = onboardingAuth.stream.firstWhere(
+      (state) => state.status == AuthStatus.authenticated,
+    );
+    onboardingAuth.add(
+      const AuthSessionEstablished(
+        SessionContext(account: testAccount, access: UnresolvedAccess()),
+      ),
+    );
+    await ready;
+    addTearDown(onboardingAuth.close);
   });
   testWidgets('company keeps the representative name from the authenticated Business account', (
     tester,
@@ -100,12 +135,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Tên người đại diện: Nguyễn An'), findsOneWidget);
-    expect(find.text('Mã số thuế: MST-no-auto-format'), findsOneWidget);
+    // Facts show the label above its value.
+    expect(find.text('Tên người đại diện'), findsOneWidget);
+    expect(find.text('Nguyễn An'), findsOneWidget);
+    expect(find.text('Mã số thuế'), findsOneWidget);
+    expect(find.text('MST-no-auto-format'), findsOneWidget);
     expect(find.text('Chức danh'), findsNothing);
-    expect(find.text('Số điện thoại doanh nghiệp: Không có'), findsOneWidget);
-    expect(find.text('Email doanh nghiệp: Không có'), findsOneWidget);
-    expect(find.text('Địa chỉ doanh nghiệp: Không có'), findsOneWidget);
+    expect(find.text('Số điện thoại doanh nghiệp'), findsOneWidget);
+    expect(find.text('Email doanh nghiệp'), findsOneWidget);
+    expect(find.text('Địa chỉ doanh nghiệp'), findsOneWidget);
+    expect(find.text('Không có'), findsNWidgets(3));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -238,7 +277,7 @@ void main() {
   });
   for (final status in ['DRAFT', 'NEED_MORE_INFO', 'REJECTED']) {
     test('$status uses correct submit action and reloads status/history', () async {
-      adapter.routes['GET $base/reg'] = (_) => (200, view(status));
+      adapter.routes['GET $base/reg'] = (_) => (200, view(status, complete: true));
       final cubit = BusinessRegistrationCubit(repository, 'reg');
       addTearDown(cubit.close);
       await cubit.load();
@@ -275,7 +314,7 @@ void main() {
   );
   test('approved/submitted records cannot save or submit from mobile', () async {
     for (final status in ['APPROVED', 'SUBMITTED', 'UNDER_REVIEW']) {
-      adapter.routes['GET $base/reg'] = (_) => (200, view(status));
+      adapter.routes['GET $base/reg'] = (_) => (200, view(status, complete: true));
       final cubit = BusinessRegistrationCubit(repository, 'reg');
       await cubit.load();
       expect(await cubit.save({}), isFalse);
@@ -284,6 +323,176 @@ void main() {
     }
     expect(adapter.requests.where((request) => request.method != 'GET'), isEmpty);
   });
+  testWidgets(
+    'supplement document deletion requires confirmation and disables resubmission without legal evidence',
+    (tester) async {
+      adapter.routes['GET $base/reg'] = (_) => (200, view('NEED_MORE_INFO', complete: true));
+      adapter.routes['GET $base/reg/documents'] = (_) => (
+        200,
+        [
+          {
+            'documentId': 'doc',
+            'fileName': 'old.pdf',
+            'documentType': 'BUSINESS_REGISTRATION_CERTIFICATE',
+            'documentTypeName': 'Giấy chứng nhận đăng ký doanh nghiệp',
+            'isRequired': true,
+          },
+        ],
+      );
+      adapter.routes['DELETE $base/reg/documents/doc'] = (_) {
+        adapter.routes['GET $base/reg'] = (_) => (200, view('NEED_MORE_INFO', version: 5));
+        adapter.routes['GET $base/reg/documents'] = (_) => (200, []);
+        return (204, null);
+      };
+      await tester.pumpWidget(
+        RepositoryProvider.value(
+          value: repository,
+          child: BlocProvider.value(
+            value: onboardingAuth,
+            child: const MaterialApp(home: BusinessRegistrationPage(id: 'reg')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Xóa tệp old.pdf'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.text('Quay lại'));
+      await tester.pumpAndSettle();
+      expect(adapter.callsTo('DELETE $base/reg/documents/doc'), isEmpty);
+      await tapVisible(tester, find.text('Xóa tệp old.pdf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xóa tệp'));
+      await tester.pumpAndSettle();
+      expect(find.text('Xóa tệp old.pdf'), findsNothing);
+      expect(adapter.callsTo('DELETE $base/reg/documents/doc'), hasLength(1));
+      expect(
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Nộp lại hồ sơ')).onPressed,
+        isNull,
+      );
+    },
+  );
+  test('deleting supplement evidence refreshes the version and document list', () async {
+    adapter.routes['GET $base/reg'] = (_) => (200, view('NEED_MORE_INFO'));
+    adapter.routes['GET $base/reg/documents'] = (_) => (
+      200,
+      [
+        {'documentId': 'doc', 'fileName': 'old.pdf'},
+      ],
+    );
+    adapter.routes['DELETE $base/reg/documents/doc'] = (request) {
+      expect(request.body, {'version': 4});
+      expect(request.authorization, 'Bearer test-only');
+      adapter.routes['GET $base/reg'] = (_) => (200, view('NEED_MORE_INFO', version: 5));
+      adapter.routes['GET $base/reg/documents'] = (_) => (200, []);
+      return (204, null);
+    };
+    final cubit = BusinessRegistrationCubit(repository, 'reg');
+    addTearDown(cubit.close);
+    await cubit.load();
+    expect(await cubit.deleteDocument('doc'), isTrue);
+    expect(cubit.state.documents, isEmpty);
+    expect(cubit.state.registration['version'], 5);
+    expect(adapter.callsTo('DELETE $base/reg/documents/doc'), hasLength(1));
+  });
+  test('document deletion conflict blocks further writes without replay', () async {
+    adapter.routes['DELETE $base/reg/documents/doc'] = (_) =>
+        (409, {'code': 'CONCURRENCY_CONFLICT'});
+    final cubit = BusinessRegistrationCubit(repository, 'reg');
+    addTearDown(cubit.close);
+    await cubit.load();
+    expect(await cubit.deleteDocument('doc'), isFalse);
+    expect(cubit.state.reloadRequired, isTrue);
+    expect(await cubit.deleteDocument('doc'), isFalse);
+    expect(adapter.callsTo('DELETE $base/reg/documents/doc'), hasLength(1));
+  });
+  test('submitted and approved dossiers cannot delete documents from mobile', () async {
+    for (final status in ['APPROVED', 'SUBMITTED', 'UNDER_REVIEW']) {
+      adapter.routes['GET $base/reg'] = (_) => (200, view(status, complete: true));
+      final cubit = BusinessRegistrationCubit(repository, 'reg');
+      await cubit.load();
+      expect(await cubit.deleteDocument('doc'), isFalse);
+      await cubit.close();
+    }
+    expect(adapter.requests.where((request) => request.method == 'DELETE'), isEmpty);
+  });
+
+  testWidgets(
+    'all required document types must be present and server changes refresh the missing list',
+    (tester) async {
+      final partial = view('DRAFT');
+      partial['documentChecklist'] = {
+        'types': [
+          {'code': 'LEGAL', 'name': 'Giấy đăng ký từ SA', 'isRequired': true},
+          {'code': 'EXTRA', 'name': 'Chứng chỉ SA bắt buộc', 'isRequired': true},
+        ],
+        'missingTypes': [
+          {'code': 'EXTRA', 'name': 'Chứng chỉ SA bắt buộc'},
+        ],
+        'isComplete': false,
+      };
+      adapter.routes['GET $base/reg'] = (_) => (200, partial);
+      adapter.routes['GET $base/reg/documents'] = (_) => (
+        200,
+        [
+          {'documentId': '1', 'documentType': 'LEGAL', 'fileName': 'one.pdf'},
+          {'documentId': '2', 'documentType': 'LEGAL', 'fileName': 'two.pdf'},
+        ],
+      );
+      await tester.pumpWidget(
+        RepositoryProvider.value(
+          value: repository,
+          child: BlocProvider.value(
+            value: onboardingAuth,
+            child: const MaterialApp(home: BusinessRegistrationPage(id: 'reg')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa tải'), findsOneWidget);
+      final submit = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Nộp hồ sơ'));
+      expect(submit.onPressed, isNull);
+      final cubit = tester
+          .element(find.widgetWithText(FilledButton, 'Nộp hồ sơ'))
+          .read<BusinessRegistrationCubit>();
+      expect(cubit.state.documentsComplete, isFalse);
+      expect(adapter.callsTo('POST $base/reg/submit'), isEmpty);
+      partial['documentChecklist'] = {
+        'types': [
+          {'code': 'LEGAL', 'name': 'Giấy đăng ký từ SA', 'isRequired': true},
+          {'code': 'EXTRA', 'name': 'Chứng chỉ SA bắt buộc', 'isRequired': true},
+        ],
+        'missingTypes': [],
+        'isComplete': true,
+      };
+      await tester.runAsync(() => cubit.load());
+      await tester.pumpAndSettle();
+      expect(cubit.state.documentsComplete, isTrue);
+      expect(
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Nộp hồ sơ')).onPressed,
+        isNotNull,
+      );
+    },
+  );
+  test(
+    'server refusal after a new SA requirement refreshes the complete checklist without submitting again',
+    () async {
+      adapter.routes['GET $base/reg'] = (_) => (200, view('DRAFT', complete: true));
+      final cubit = BusinessRegistrationCubit(repository, 'reg');
+      await cubit.load();
+      adapter.routes['POST $base/reg/submit'] = (_) {
+        adapter.routes['GET $base/reg'] = (_) => (200, view('DRAFT'));
+        return (400, {'code': 'REGISTRATION_DOCUMENTS_REQUIRED'});
+      };
+      expect(await cubit.submit(), isFalse);
+      expect(cubit.state.documentsComplete, isFalse);
+      expect(cubit.state.missingDocumentTypes, isNotEmpty);
+      expect(await cubit.submit(), isFalse);
+      expect(adapter.callsTo('POST $base/reg/submit').length, 1);
+      await cubit.close();
+    },
+  );
+
   test('upload uses actual multipart endpoint, file MIME and optimistic concurrency', () async {
     adapter.routes['POST $base/reg/documents/upload'] = (request) {
       final form = request.body as FormData;
@@ -409,7 +618,10 @@ void main() {
       await tester.pumpWidget(
         RepositoryProvider.value(
           value: repository,
-          child: const MaterialApp(home: BusinessRegistrationPage(id: 'reg')),
+          child: BlocProvider.value(
+            value: onboardingAuth,
+            child: const MaterialApp(home: BusinessRegistrationPage(id: 'reg')),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -417,20 +629,60 @@ void main() {
       if (status == 'APPROVED') {
         expect(find.text('Nộp lại hồ sơ'), findsNothing);
         expect(find.text('Tải giấy tờ lên'), findsNothing);
-        expect(find.text('Kiểm tra quyền doanh nghiệp'), findsOneWidget);
+        expect(find.textContaining('Hồ sơ đã duyệt'), findsOneWidget);
+        expect(find.text('Kiểm tra quyền doanh nghiệp'), findsNothing);
       } else {
         await tester.scrollUntilVisible(
           find.text('Nộp lại hồ sơ'),
           200,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: pageScrollable.first,
         );
         expect(find.text('Nộp lại hồ sơ'), findsOneWidget);
         expect(find.text('Tải giấy tờ lên'), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   }
-  testWidgets('form requires tax ID, accepts arbitrary format, retains corrections after failure', (
+  testWidgets('direct new route does not offer creation when an account already has a dossier', (
+    tester,
+  ) async {
+    adapter.routes['GET $base/mine'] = (_) => (
+      200,
+      {
+        'items': [
+          {'registrationId': 'reg'},
+        ],
+        'total': 1,
+        'page': 1,
+      },
+    );
+    await tester.pumpWidget(
+      RepositoryProvider.value(
+        value: repository,
+        child: const MaterialApp(home: BusinessRegistrationPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bạn đã có hồ sơ doanh nghiệp'), findsOneWidget);
+    expect(find.text('Lưu hồ sơ'), findsNothing);
+    expect(adapter.callsTo('POST $base'), isEmpty);
+  });
+  testWidgets('direct new route fails closed when the existing dossier cannot be checked', (
+    tester,
+  ) async {
+    adapter.routes['GET $base/mine'] = (_) => (503, {'code': 'DEPENDENCY_UNAVAILABLE'});
+    await tester.pumpWidget(
+      RepositoryProvider.value(
+        value: repository,
+        child: const MaterialApp(home: BusinessRegistrationPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Lưu hồ sơ'), findsNothing);
+    expect(adapter.callsTo('POST $base'), isEmpty);
+  });
+  testWidgets('form requires all eight fields and rejects arbitrary tax identifiers', (
     tester,
   ) async {
     var calls = 0;
@@ -440,9 +692,8 @@ void main() {
           body: SingleChildScrollView(
             child: BusinessRegistrationForm(
               busy: false,
-              onSave: (fields) async {
+              onSave: (_) async {
                 calls++;
-                expect(fields['taxId'], 'MST-any-format');
                 return false;
               },
             ),
@@ -450,27 +701,72 @@ void main() {
         ),
       ),
     );
-    Finder field(String label) => find.widgetWithText(TextFormField, label);
-    tester.testTextInput.hide();
-    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Lưu hồ sơ'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Lưu hồ sơ'));
     await tester.pumpAndSettle();
     expect(calls, 0);
-    expect(find.text('Vui lòng nhập mã số thuế.'), findsOneWidget);
-    await tester.enterText(field('Mã số thuế'), 'MST-any-format');
-    await tester.enterText(field('Tên pháp lý'), 'Legal');
-    await tester.enterText(field('Tên hiển thị'), 'Display');
-    tester.testTextInput.hide();
-    await tester.pumpAndSettle();
+    for (final label in [
+      'mã số thuế',
+      'tên doanh nghiệp',
+      'email doanh nghiệp',
+      'số điện thoại doanh nghiệp',
+      'địa chỉ doanh nghiệp',
+      'ngày thành lập',
+      'giới thiệu',
+    ]) {
+      expect(
+        find.text('Vui lòng nhập $label.'),
+        label == 'tên doanh nghiệp' ? findsNWidgets(2) : findsOneWidget,
+      );
+    }
+    await tester.enterText(find.widgetWithText(TextFormField, 'Mã số thuế'), 'MST-any-format');
     await tester.ensureVisible(find.text('Lưu hồ sơ'));
+    await tester.tap(find.text('Lưu hồ sơ'));
     await tester.pumpAndSettle();
+    expect(find.text('Mã số thuế gồm 10 hoặc 13 chữ số.'), findsOneWidget);
+    expect(calls, 0);
+  });
+  testWidgets('complete valid form retains corrections after server failure', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: BusinessRegistrationForm(
+              initial: const {
+                'taxId': '0123456789-001',
+                'legalName': 'Legal company',
+                'displayName': 'Display company',
+                'email': 'company@example.test',
+                'phone': '+84 (901) 234-567',
+                'address': 'Registered address',
+                'foundedDate': '2019-01-01',
+                'description': 'Company introduction',
+                'logoObjectKey': 'existing-logo',
+              },
+              busy: false,
+              onSave: (fields) async {
+                calls++;
+                expect(fields['logoObjectKey'], 'existing-logo');
+                return false;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.widgetWithText(TextFormField, 'Tham chiếu logo đã lưu'), findsNothing);
+    await tester.ensureVisible(find.text('Lưu hồ sơ'));
     await tester.tap(find.text('Lưu hồ sơ'));
     await tester.pumpAndSettle();
     expect(calls, 1);
-    expect(tester.widget<TextFormField>(field('Mã số thuế')).controller!.text, 'MST-any-format');
-    expect(tester.widget<TextFormField>(field('Tên hiển thị')).controller!.text, 'Display');
+    expect(
+      tester
+          .widget<TextFormField>(find.widgetWithText(TextFormField, 'Mã số thuế'))
+          .controller!
+          .text,
+      '0123456789-001',
+    );
   });
 }
 

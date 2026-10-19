@@ -55,7 +55,18 @@ void main() {
   setUp(() {
     adapter = _Adapter({
       'GET /company-membership/api/companies/company/memberships/member/package-subscriptions':
-          (_) => (200, []),
+          (_) => (
+            200,
+            [
+              {
+                'subscription': {
+                  'subscriptionId': 'renewal',
+                  'status': 'PENDING',
+                  'billingInvoiceId': 'invoice',
+                },
+              },
+            ],
+          ),
       'GET /company-membership/api/companies/company/memberships/member': (_) =>
           (200, {'membershipId': 'member', 'billingInvoiceId': 'invoice', 'status': 'ACTIVE'}),
       'GET $bill/invoices/invoice/transactions': (_) => (
@@ -67,7 +78,6 @@ void main() {
         },
       ),
       'GET $bill/invoices/invoice/receipts': (_) => (200, []),
-      'POST $bill/invoices/invoice/transactions/tx/receipt': (_) => (200, receipt),
       'GET $bill/receipts/receipt': (_) => (200, receipt),
     });
     final api = ApiClient(
@@ -83,51 +93,33 @@ void main() {
     );
   });
   tearDown(() async => cubit.close());
-  test(
-    'issues receipt with COMPANY scope and refreshes without changing membership status',
-    () async {
-      await cubit.load();
-      adapter.routes['POST $bill/invoices/invoice/transactions/tx/receipt'] = (_) {
-        adapter.routes['GET $bill/invoices/invoice/receipts'] = (_) => (200, [receipt]);
-        return (200, receipt);
-      };
-      await cubit.issueReceipt(transaction);
-      expect(cubit.state.selectedRecord?['receiptNumber'], 'RC-123');
-      expect(cubit.state.member?['status'], 'ACTIVE');
-      expect(cubit.state.receipts, [receipt]);
-      final request = adapter.options.singleWhere((o) => o.method == 'POST');
-      expect(request.queryParameters, {'iamScopeType': 'COMPANY', 'iamScopeId': 'company'});
-      expect(request.data, isNull);
-      expect(cubit.canIssueReceipt(transaction), isFalse);
-    },
-  );
-  test('suppresses duplicate in-flight issuance and unverified payments', () async {
+  test('loads automatically issued receipts in COMPANY scope without a write request', () async {
+    adapter.routes['GET $bill/invoices/invoice/receipts'] = (_) => (200, [receipt]);
     await cubit.load();
-    await cubit.issueReceipt({...transaction, 'verifiedAt': null});
-    expect(adapter.callsTo('POST $bill/invoices/invoice/transactions/tx/receipt'), isEmpty);
-    await Future.wait([cubit.issueReceipt(transaction), cubit.issueReceipt(transaction)]);
-    expect(adapter.callsTo('POST $bill/invoices/invoice/transactions/tx/receipt'), hasLength(1));
+    expect(cubit.state.receipts, [receipt]);
+    expect(cubit.state.member?['status'], 'ACTIVE');
+    expect(adapter.options.where((o) => o.method == 'POST'), isEmpty);
+    final request = adapter.options.singleWhere((o) => o.path.endsWith('/receipts'));
+    expect(request.queryParameters, {'iamScopeType': 'COMPANY', 'iamScopeId': 'company'});
   });
-  test('retains data on failure and allows retry after refreshing authoritative state', () async {
-    await cubit.load();
-    adapter.routes['POST $bill/invoices/invoice/transactions/tx/receipt'] = (_) =>
-        (409, {'code': 'PAYMENT_INVOICE_MISMATCH'});
-    await cubit.issueReceipt(transaction);
-    expect(cubit.state.failure, isNotNull);
-    expect(cubit.state.transactions, [transaction]);
-    expect(cubit.state.selectedRecord, isNull);
-    adapter.routes['POST $bill/invoices/invoice/transactions/tx/receipt'] = (_) => (200, receipt);
-    await cubit.load();
-    await cubit.issueReceipt(transaction);
-    expect(cubit.state.failure, isNull);
-    expect(cubit.state.selectedRecord, receipt);
-  });
-  test('keeps confirmed receipt if list refresh fails after issuance', () async {
-    await cubit.load();
+  test('receipt read failure is retried by refreshing server state without issuing one', () async {
     adapter.routes['GET $bill/invoices/invoice/receipts'] = (_) => (503, {'code': 'UNAVAILABLE'});
-    await cubit.issueReceipt(transaction);
-    expect(cubit.state.selectedRecord, receipt);
+    await cubit.load();
     expect(cubit.state.failure, isNotNull);
+    adapter.routes['GET $bill/invoices/invoice/receipts'] = (_) => (200, [receipt]);
+    await cubit.load();
+    expect(cubit.state.failure, isNull);
+    expect(cubit.state.receipts, [receipt]);
+    expect(adapter.options.where((o) => o.method == 'POST'), isEmpty);
+  });
+  test('active membership without a pending purchase does not revive its old invoice', () async {
+    adapter.routes['GET /company-membership/api/companies/company/memberships/member/package-subscriptions'] =
+        (_) => (200, []);
+    await cubit.load();
+    expect(cubit.state.member?['status'], 'ACTIVE');
+    expect(cubit.state.member?['paymentInvoiceId'], isNull);
+    expect(cubit.state.transactions, isEmpty);
+    expect(adapter.callsTo('GET $bill/invoices/invoice/transactions'), isEmpty);
   });
   test('loads receipt details and clears stale detail on authorization failure', () async {
     await cubit.inspectReceipt('receipt');

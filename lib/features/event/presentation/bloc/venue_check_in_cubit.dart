@@ -26,7 +26,7 @@ class VenueCheckInCubit extends Cubit<VenueCheckInState> {
   final Future<void> Function()? onCheckedIn;
 
   Future<void> submit(String? scanned) async {
-    if (scanned == null || state.busy) return;
+    if (isClosed || scanned == null || state.busy) return;
     final code = VenueCode.parse(scanned);
     if (code == null) {
       return emit(const VenueCheckInState(outcome: VenueCheckInOutcome.notVenueCode));

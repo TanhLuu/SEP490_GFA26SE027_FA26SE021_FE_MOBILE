@@ -4,6 +4,31 @@ import '../../community/domain/community_messages.dart';
 /// B2B ProblemDetails carry a stable `code`; the known ones get specific copy and everything else
 /// falls back to the HTTP status. 401 is handled by the API client (one refresh, then sign-out).
 const _codeMessages = {
+  'INVALID_NEED_TRADE_DETAILS': 'Thông tin giao thương không hợp lệ.',
+  'INVALID_NEED_EXPIRY': 'Chọn ngày và giờ kết thúc trong tương lai.',
+  'NEED_DISPLAY_EXTENSION_NOT_NEEDED':
+      'Bài đang có thời hạn dài hơn kỳ mặc định. Bạn có thể chọn ngày kết thúc khác.',
+  'NEED_DISPLAY_ENDED': 'Bài đã kết thúc hiển thị. Bạn có thể đăng lại thành bản nháp mới.',
+  'POST_POLICY_NOT_CONFIGURED': 'Chưa có cấu hình thời hạn bài đăng. Vui lòng liên hệ hỗ trợ.',
+  'INVALID_NEED_PRICE': 'Giá hoặc cách tính giá không hợp lệ.',
+  'INVALID_NEED_QUANTITY': 'Số lượng hoặc đơn vị tính không hợp lệ.',
+  'INVALID_NEED_DELIVERY_WINDOW': 'Khoảng thời gian giao/triển khai không hợp lệ.',
+  'MEASUREMENT_UNIT_INACTIVE': 'Đơn vị tính đã ngừng sử dụng. Vui lòng chọn đơn vị khác.',
+  'MEASUREMENT_UNIT_NOT_FOUND': 'Không tìm thấy đơn vị tính đã chọn.',
+
+  'MESSAGE_ATTACHMENT_TYPE_NOT_ALLOWED': 'Chỉ gửi ảnh PNG/JPEG/WebP, Word (.doc/.docx) hoặc PDF.',
+  'MESSAGE_ATTACHMENT_CONTENT_INVALID':
+      'Nội dung tệp không khớp định dạng hoặc tệp bị hỏng. Vui lòng chọn lại.',
+  'MESSAGE_ATTACHMENT_TOO_LARGE': 'Mỗi tệp tối đa 10 MB.',
+  'INVALID_MESSAGE_ATTACHMENTS': 'Mỗi tin nhắn đính kèm từ 1 đến 5 tệp.',
+  'MESSAGE_ATTACHMENT_STORAGE_UNAVAILABLE': 'Chưa thể truy cập tệp. Vui lòng thử lại sau.',
+  'ATTACHMENT_NOT_FOUND': 'Tệp không còn tồn tại hoặc bạn không có quyền xem.',
+
+  'CONNECTION_RETRY_COOLDOWN':
+      'Chưa thể gửi lại lời mời trong thời gian chờ chống làm phiền. Vui lòng thử lại sau.',
+  'CONNECTION_BLOCKER_REQUIRED': 'Chỉ doanh nghiệp đã chặn mới được bỏ chặn.',
+  'CONNECTION_REQUESTER_REQUIRED': 'Chỉ bên gửi được rút lời mời đang chờ.',
+  'MEETING_RESPONSE_WINDOW_ENDED': 'Lịch hẹn đã tới giờ và không còn nhận phản hồi.',
   'MEMBERSHIP_BENEFIT_LIMIT_REACHED':
       'Đã hết hạn mức của gói hội viên. Liên hệ hiệp hội để nâng cấp hoặc gia hạn.',
   'MEMBERSHIP_BENEFIT_NOT_INCLUDED': 'Gói hội viên chưa bao gồm quyền lợi này.',
@@ -28,9 +53,9 @@ const _codeMessages = {
   'INVALID_CONNECTION_TRANSITION': 'Trạng thái kết nối không cho phép thao tác này.',
   'CONNECTION_RECIPIENT_REQUIRED':
       'Chỉ doanh nghiệp nhận lời mời mới có thể chấp nhận hoặc từ chối.',
-  'CONNECTION_REOPEN_POLICY_REQUIRED':
-      'Kết nối này đã kết thúc và không thể mở lại theo quy định hiện tại.',
-  'MESSAGING_RELATIONSHIP_NOT_ACTIVE': 'Chỉ trao đổi được khi hai doanh nghiệp đang kết nối.',
+  'CONNECTION_UNAVAILABLE': 'Hiện không thể tiếp tục trao đổi với doanh nghiệp này.',
+  'CONNECTION_REOPEN_POLICY_REQUIRED': 'Chưa thể gửi lại lời mời lúc này.',
+  'MESSAGING_RELATIONSHIP_NOT_ACTIVE': 'Hiện không thể gửi tin nhắn cho doanh nghiệp này.',
   'MEETING_CONNECTED_CONNECTION_REQUIRED': 'Chỉ đặt lịch hẹn khi hai doanh nghiệp đang kết nối.',
   'MEETING_BOTH_COMPANIES_REQUIRED': 'Lịch hẹn cần người đại diện của cả hai doanh nghiệp.',
   'INVALID_OR_DUPLICATE_MEETING_PARTICIPANT':
@@ -45,10 +70,9 @@ const _codeMessages = {
   'MEETING_RESPONSE_CONFLICT': 'Bạn đã phản hồi lịch hẹn này.',
   'MEETING_OWN_RESPONSE_REQUIRED': 'Bạn không nằm trong danh sách được mời của lịch hẹn này.',
   'MEETING_TERMINAL': 'Lịch hẹn đã kết thúc hoặc bị hủy.',
-  'OUTCOME_DISPUTE_COMMENT_REQUIRED': 'Vui lòng ghi rõ lý do khi không đồng ý với kết quả.',
-  'OUTCOME_CONNECTION_STATE_NOT_ALLOWED': 'Kết nối hiện không cho phép ghi nhận kết quả.',
-  'OUTCOME_CONFIRMATION_CONFLICT': 'Doanh nghiệp đã phản hồi kết quả này.',
   'DUPLICATE_SAVED_POST': 'Mục này đã có trong danh sách đã lưu.',
+  'BUSINESS_CARD_PROFILE_UNAVAILABLE':
+      'Chưa tải được thông tin danh thiếp từ tài khoản. Vui lòng thử lại.',
   'BUSINESS_CARD_NOT_FOUND': 'Mã danh thiếp không hợp lệ, đã bị thu hồi hoặc đã hết hạn.',
   'INVALID_BUSINESS_CARD_EXPIRY': 'Thời hạn danh thiếp phải ở tương lai.',
   'EVENT_CONTEXT_PROOF_REQUIRED':
@@ -57,7 +81,6 @@ const _codeMessages = {
   'AI_MATCHING_UNAVAILABLE': 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
   'AI_MATCHING_TIMEOUT': 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',
   'AI_MATCHING_INVALID_RESPONSE': 'Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại.',
-  'PRIVATE_NEED_AI_MATCHING_DENIED': 'Bài đăng riêng tư không dùng được gợi ý đối tác.',
   'MATCHING_NEED_NOT_EFFECTIVE': 'Chỉ gợi ý cho bài đăng đang hiển thị và còn hiệu lực.',
   'MATCHING_NEED_TENANT_SCOPE_REQUIRED':
       'Bài đăng chưa được hiển thị trong hiệp hội này hoặc doanh nghiệp không còn là hội viên.',
@@ -83,7 +106,9 @@ const connectionStatusLabels = {
   'PENDING': 'Chờ chấp nhận',
   'CONNECTED': 'Đã kết nối',
   'DECLINED': 'Đã từ chối',
-  'BLOCKED': 'Đã chặn',
+  'BLOCKED': 'Bạn đã chặn',
+  'UNAVAILABLE': 'Không thể trao đổi',
+  'CANCELLED': 'Đã rút lời mời',
   'CLOSED': 'Đã đóng',
 };
 
@@ -99,18 +124,4 @@ const participantResponseLabels = {
   'PENDING': 'Chờ phản hồi',
   'ACCEPTED': 'Đồng ý',
   'DECLINED': 'Từ chối',
-};
-
-const outcomeTypeLabels = {
-  'FOLLOW_UP': 'Tiếp tục trao đổi',
-  'POTENTIAL_PARTNER': 'Đối tác tiềm năng',
-  'INTRODUCED': 'Đã giới thiệu thêm',
-  'NOT_SUITABLE': 'Chưa phù hợp',
-  'OTHER': 'Khác',
-};
-
-const outcomeResponseLabels = {
-  'CONFIRMED': 'Xác nhận',
-  'ACKNOWLEDGED': 'Ghi nhận',
-  'DISPUTED': 'Không đồng ý',
 };

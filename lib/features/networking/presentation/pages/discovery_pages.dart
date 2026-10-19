@@ -1,3 +1,4 @@
+import '../widgets/trade_details.dart';
 import 'dart:async';
 import '../widgets/recommendation_explanation.dart';
 
@@ -9,51 +10,44 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
-import '../../../community/domain/community_models.dart';
 import '../../../community/domain/community_messages.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
 import '../../../community/presentation/widgets/community_widgets.dart';
 import '../../data/networking_repository.dart';
+import '../../../company/presentation/widgets/industry_selector.dart';
+import '../../../../core/network/json_readers.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
+import '../../../../app/router/business_shell.dart';
 
 /// `/networking`: B2B hub for the Company in the selected association.
 class NetworkingHomePage extends StatelessWidget {
   const NetworkingHomePage({super.key});
 
   static const _sections = [
-    (path: '/networking/ai-assistant', title: 'Trợ lý AI', icon: Icons.chat_bubble_outline),
-    (path: networkingCompaniesPath, title: 'Danh bạ doanh nghiệp', icon: Icons.storefront_outlined),
     (path: networkingNeedsPath, title: 'Bài đăng B2B', icon: Icons.campaign_outlined),
     (
       path: networkingRecommendationsPath,
       title: 'Gợi ý đối tác (AI)',
       icon: Icons.auto_awesome_outlined,
     ),
-    (
-      path: networkingRecommendedPostsPath,
-      title: 'Bài đăng phù hợp (AI)',
-      icon: Icons.recommend_outlined,
-    ),
-    (path: networkingMyPostsPath, title: 'Bài đăng của tôi', icon: Icons.edit_note),
-    (path: networkingSavedPostsPath, title: 'Bài đăng đã lưu', icon: Icons.bookmark_outline),
+    (path: '/networking/ai-assistant', title: 'Trợ lý AI', icon: Icons.chat_bubble_outline),
     (path: networkingConnectionsPath, title: 'Kết nối & trao đổi', icon: Icons.handshake_outlined),
     (path: networkingMeetingsPath, title: 'Lịch hẹn', icon: Icons.event_available_outlined),
-    (path: networkingCardsPath, title: 'Danh thiếp số (QR)', icon: Icons.qr_code_2_outlined),
+    (path: networkingIntroductionsPath, title: 'Giới thiệu', icon: Icons.connect_without_contact),
+    (path: networkingHistoryPath, title: 'Lịch sử giao thương', icon: Icons.history_rounded),
   ];
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Giao thương',
     child: (context, association) => Scaffold(
-      appBar: AppBar(title: const Text('Giao thương B2B')),
+      appBar: businessAppBar(context, AppBar(title: const Text('Giao thương B2B'))),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
-          _AssociationSelector(current: association),
-          const SizedBox(height: AppSpacing.s3),
           for (final section in _sections)
             Card(
               child: ListTile(
@@ -72,30 +66,6 @@ class NetworkingHomePage extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _AssociationSelector extends StatelessWidget {
-  const _AssociationSelector({required this.current});
-  final CommunityAssociation current;
-
-  @override
-  Widget build(BuildContext context) {
-    final scope = context.watch<CommunityScopeCubit>().state;
-    if (scope.associations.length < 2) {
-      return Text('Hiệp hội: ${current.name}', style: AppTypography.bodySemiBold);
-    }
-    return DropdownButtonFormField<String>(
-      initialValue: current.tenantId,
-      decoration: const InputDecoration(labelText: 'Hiệp hội'),
-      items: [
-        for (final item in scope.associations)
-          DropdownMenuItem(value: item.tenantId, child: Text(item.name)),
-      ],
-      onChanged: (value) {
-        if (value != null) context.read<CommunityScopeCubit>().select(value);
-      },
-    );
-  }
 }
 
 /// Search box shared by the directory and need lists (keyword sent to the Backend as-is).
@@ -147,47 +117,167 @@ class CompanyDirectoryPage extends StatefulWidget {
 
 class _CompanyDirectoryPageState extends State<CompanyDirectoryPage> {
   String _keyword = '';
+  String? _industryId;
+  String? _industryName;
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
-    title: 'Danh bạ doanh nghiệp',
+    title: 'Tìm doanh nghiệp',
     child: (context, association) => BlocProvider(
-      key: ValueKey('${association.tenantId}|$_keyword'),
+      key: ValueKey('${association.tenantId}|$_keyword|$_industryId'),
       create: (_) => PagedCubit<CompanyProfile>(
-        (page) =>
-            context.read<NetworkingRepository>().companies(association.tenantId, page, _keyword),
+        (page) => context.read<NetworkingRepository>().companies(
+          association.tenantId,
+          page,
+          _keyword,
+          industryId: _industryId,
+        ),
       )..refresh(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Danh bạ doanh nghiệp')),
+        appBar: businessAppBar(context, AppBar(title: const Text('Tìm doanh nghiệp'))),
         body: PagedListView<CompanyProfile>(
           copy: networkingCopy,
           describe: networkingMessage,
-          header: _SearchHeader(
-            label: 'Tên, mô tả, năng lực',
-            onSearch: (value) => setState(() => _keyword = value.trim()),
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+                child: Text('Tìm trong: ${association.name}', style: AppTypography.titleSmall),
+              ),
+              _SearchHeader(
+                label: 'Tên hoặc mô tả doanh nghiệp',
+                onSearch: (value) => setState(() => _keyword = value.trim()),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.filter_list),
+                      label: Text(_industryName ?? 'Lọc ngành nghề'),
+                      onPressed: () async {
+                        final industry = await showIndustrySelector(context);
+                        if (!mounted || industry == null) return;
+                        setState(() {
+                          _industryId = textOf(industry, 'industryId');
+                          _industryName = textOf(industry, 'name');
+                        });
+                      },
+                    ),
+                  ),
+                  if (_industryId != null)
+                    IconButton(
+                      tooltip: 'Bỏ lọc ngành nghề',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() {
+                        _industryId = null;
+                        _industryName = null;
+                      }),
+                    ),
+                ],
+              ),
+            ],
           ),
           emptyTitle: 'Không có doanh nghiệp phù hợp',
-          emptyMessage:
-              'Chỉ hiển thị doanh nghiệp hội viên đang hoạt động cho phép hiển thị hồ sơ.',
-          itemBuilder: (context, company) => Card(
-            child: ListTile(
-              title: Text(company.displayName),
-              subtitle: Text(
-                [
-                  if (company.industries.isNotEmpty) company.industries.join(' · '),
-                  if (company.description != null) company.description!,
-                ].join('\n'),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(networkingCompanyPath(company.companyId)),
-            ),
+          emptyMessage: 'Các doanh nghiệp khác đang hoạt động trong hiệp hội này.',
+          itemBuilder: (context, company) => _DiscoveryCompanyCard(
+            key: ValueKey((company.companyId, company.connection?.status)),
+            company: company,
+            tenantId: association.tenantId,
+            onProfileClosed: () => context.read<PagedCubit<CompanyProfile>>().refresh(),
           ),
         ),
       ),
     ),
   );
+}
+
+class _DiscoveryCompanyCard extends StatefulWidget {
+  const _DiscoveryCompanyCard({
+    super.key,
+    required this.company,
+    required this.tenantId,
+    required this.onProfileClosed,
+  });
+  final CompanyProfile company;
+  final String tenantId;
+  final VoidCallback onProfileClosed;
+  @override
+  State<_DiscoveryCompanyCard> createState() => _DiscoveryCompanyCardState();
+}
+
+class _DiscoveryCompanyCardState extends State<_DiscoveryCompanyCard> {
+  bool busy = false;
+  String? error;
+  CompanyConnection? sent;
+  Future<void> connect() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await context.read<NetworkingRepository>().requestConnection(
+        ownCompanyId(context),
+        tenantId: widget.tenantId,
+        targetCompanyId: widget.company.companyId,
+        sourceType: 'DIRECT',
+      );
+      if (mounted) {
+        setState(
+          () => sent = CompanyConnection(
+            connectionId: result.connectionId,
+            status: result.status,
+            isIncoming: result.incomingFor(ownCompanyId(context)),
+          ),
+        );
+      }
+    } catch (failure) {
+      if (mounted) setState(() => error = networkingMessage(communityFailure(failure)));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final company = widget.company;
+    final connection = sent ?? company.connection;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(company.displayName, style: AppTypography.titleSmall),
+            if (company.industries.isNotEmpty)
+              Text(company.industries.join(' · '), style: AppTypography.caption),
+            if (company.description?.isNotEmpty == true)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
+                child: Text(company.description!, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+            if (error != null) InlineAlert(tone: AlertTone.danger, message: error!),
+            const SizedBox(height: AppSpacing.s3),
+            if (connection != null)
+              ExistingConnectionButton(connection: connection)
+            else
+              LoadingButton(label: 'Kết nối', loading: busy, onPressed: connect),
+            TextButton(
+              onPressed: () async {
+                await context.push(networkingCompanyPath(company.companyId));
+                if (mounted) {
+                  setState(() => sent = null);
+                  widget.onProfileClosed();
+                }
+              },
+              child: const Text('Xem thông tin'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class CompanyProfilePage extends StatelessWidget {
@@ -229,7 +319,9 @@ class CompanyProfilePage extends StatelessWidget {
                   if (company.industries.isNotEmpty)
                     Text('Ngành nghề: ${company.industries.join(', ')}'),
                   const SizedBox(height: AppSpacing.s4),
-                  if (!own)
+                  if (!own && company.connection != null)
+                    ExistingConnectionButton(connection: company.connection!),
+                  if (!own && company.connection == null)
                     ConnectRequestCard(
                       tenantId: association.tenantId,
                       targetCompanyId: company.companyId,
@@ -243,6 +335,41 @@ class CompanyProfilePage extends StatelessWidget {
       ),
     ),
   );
+}
+
+class ExistingConnectionButton extends StatelessWidget {
+  const ExistingConnectionButton({super.key, required this.connection});
+  final CompanyConnection connection;
+  @override
+  Widget build(BuildContext context) {
+    if (connection.status == 'UNAVAILABLE') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Hiện không thể tiếp tục trao đổi với doanh nghiệp này.'),
+          OutlinedButton(
+            onPressed: () => context.push(networkingConnectionPath(connection.connectionId)),
+            child: const Text('Xem thông tin'),
+          ),
+        ],
+      );
+    }
+    final connected = connection.status == 'CONNECTED';
+    final label = connected
+        ? 'Nhắn tin'
+        : connection.status == 'PENDING'
+        ? connection.isIncoming
+              ? 'Phản hồi lời mời'
+              : 'Đã gửi lời mời'
+        : 'Xem kết nối trước đây';
+    return FilledButton.icon(
+      onPressed: () => context.push(
+        '${networkingConnectionPath(connection.connectionId)}${connected ? '?tab=messages' : ''}',
+      ),
+      icon: Icon(connected ? Icons.chat_bubble_outline : Icons.handshake_outlined),
+      label: Text(label),
+    );
+  }
 }
 
 /// Connection request with explicit provenance; B2B validates membership and context.
@@ -392,7 +519,22 @@ class _NeedListPageState extends State<NeedListPage> {
         (page) => context.read<NetworkingRepository>().needs(association.tenantId, page, _keyword),
       )..refresh(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Bài đăng B2B')),
+        appBar: businessAppBar(
+          context,
+          AppBar(
+            title: const Text('Bài đăng B2B'),
+            actions: [
+              PopupMenuButton<String>(
+                onSelected: (path) => context.push(path),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: networkingMyPostsPath, child: Text('Bài của tôi')),
+                  PopupMenuItem(value: networkingSavedPostsPath, child: Text('Đã lưu')),
+                  PopupMenuItem(value: '$networkingMyPostsPath/new', child: Text('Đăng bài')),
+                ],
+              ),
+            ],
+          ),
+        ),
         body: PagedListView<BusinessNeed>(
           copy: networkingCopy,
           describe: networkingMessage,
@@ -406,10 +548,7 @@ class _NeedListPageState extends State<NeedListPage> {
           itemBuilder: (context, need) => Card(
             child: ListTile(
               title: Text(need.title),
-              subtitle: Text(
-                '${needTypeLabels[need.needType] ?? need.needType}'
-                '${need.validUntil != null ? ' · Đến ${when(need.validUntil)}' : ''}',
-              ),
+              subtitle: Text(needTypeLabels[need.needType] ?? need.needType),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(networkingNeedPath(need.businessNeedId)),
             ),
@@ -452,8 +591,7 @@ class NeedDetailPage extends StatelessWidget {
                 if (need != null) ...[
                   StatusChip(needTypeLabels[need.needType] ?? need.needType),
                   Text(need.description),
-                  if (need.validUntil != null)
-                    Text('Hiệu lực đến ${when(need.validUntil)}', style: AppTypography.caption),
+                  BusinessTradeDetails(need: need),
                   const SizedBox(height: AppSpacing.s4),
                   if (own) ...[
                     const Text(
@@ -553,7 +691,18 @@ class RecommendationsOverviewPage extends StatelessWidget {
           ),
         )..refresh(),
         child: Scaffold(
-          appBar: AppBar(title: const Text('Gợi ý đối tác (AI)')),
+          appBar: businessAppBar(
+            context,
+            AppBar(
+              title: const Text('Gợi ý đối tác (AI)'),
+              actions: [
+                TextButton(
+                  onPressed: () => context.push(networkingRecommendedPostsPath),
+                  child: const Text('Bài đăng phù hợp'),
+                ),
+              ],
+            ),
+          ),
           body: PagedListView<NeedRecommendationsSummary>(
             copy: networkingCopy,
             describe: networkingMessage,
@@ -566,7 +715,8 @@ class RecommendationsOverviewPage extends StatelessWidget {
               ),
             ),
             emptyTitle: 'Chưa có bài đăng đang công bố',
-            emptyMessage: 'Công bố bài đăng trên ứng dụng web để nhận gợi ý đối tác tại đây.',
+            emptyMessage:
+                'Công bố bài muốn mua hoặc muốn bán để nhận gợi ý đối tác trong hiệp hội.',
             itemBuilder: (context, summary) => _NeedSuggestionsCard(summary: summary),
           ),
         ),
@@ -582,7 +732,6 @@ class _NeedSuggestionsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = summary.recommendations;
-    final best = list.items.isEmpty ? 0.0 : list.items.first.score;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s4),
@@ -616,10 +765,7 @@ class _NeedSuggestionsCard extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text('${item.rank}. ${item.company.displayName}'),
                   subtitle: item.isNew ? const Text('Mới') : null,
-                  trailing: Text(
-                    'Phù hợp ${best > 0 ? (item.score / best * 100).round() : 0}%',
-                    style: AppTypography.caption,
-                  ),
+                  trailing: Text('Thứ hạng ${item.rank}', style: AppTypography.caption),
                   onTap: () => context.push(networkingCompanyPath(item.company.companyId)),
                 ),
             Align(
@@ -671,7 +817,6 @@ class NeedRecommendationsCard extends StatelessWidget {
         final cubit = context.read<NeedRecommendationsCubit>();
         final data = state.data;
         final items = data?.items ?? const <RecommendedCompany>[];
-        final best = items.isEmpty ? 0.0 : items.first.score;
         return Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s4),
@@ -716,39 +861,49 @@ class NeedRecommendationsCard extends StatelessWidget {
                     ),
                   ),
                 for (final item in items)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${item.rank}. ${item.company.displayName}'),
-                    subtitle: Text(
-                      [
-                        if (item.isNew) 'Mới',
-                        if (item.company.description != null) item.company.description!,
-                        ...item.company.industries,
-                      ].join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.s3),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text('${item.rank}. ${item.company.displayName}'),
+                            subtitle: Text(
+                              [if (item.isNew) 'Mới', ...item.company.industries].join(' · '),
+                            ),
+                            trailing: IconButton(
+                              tooltip: 'Ẩn ${item.company.displayName}',
+                              icon: const Icon(Icons.visibility_off_outlined),
+                              onPressed: state.busy ? null : () => cubit.dismiss(item),
+                            ),
+                            onTap: () =>
+                                context.push(networkingCompanyPath(item.company.companyId)),
+                          ),
+                          Text(
+                            '${item.scoreKind == 'EMBEDDING_COSINE' ? 'Điểm tương đồng' : 'Điểm liên quan từ khóa'}: ${item.score.toStringAsFixed(3).replaceAll('.', ',')}${item.scoreKind == 'EMBEDDING_COSINE' ? ' / 1' : ''}',
+                          ),
+                          if (item.relatedPost != null)
+                            TextButton(
+                              onPressed: () =>
+                                  context.push(networkingNeedPath(item.relatedPost!.id)),
+                              child: Text('Bài liên quan: ${item.relatedPost!.title}'),
+                            ),
+                          RecommendationExplanation(
+                            key: ValueKey('${item.company.companyId}:${data?.generatedAt}'),
+                            company: ownCompanyId(context),
+                            need: needId,
+                            tenant: tenantId,
+                            partner: item.company.companyId,
+                            snapshot: '${data?.generatedAt}:${item.score}:${item.relatedPost?.id}',
+                            enabled: data?.refreshing != true,
+                            fallback:
+                                'Nội dung doanh nghiệp có liên quan đến nhu cầu của bài đăng. Cần trao đổi thêm về giá, số lượng và khả năng đáp ứng.',
+                          ),
+                        ],
+                      ),
                     ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Phù hợp ${best > 0 ? (item.score / best * 100).round() : 0}%',
-                          style: AppTypography.caption,
-                        ),
-                        RecommendationExplanationButton(
-                          company: ownCompanyId(context),
-                          need: needId,
-                          tenant: tenantId,
-                          partner: item.company.companyId,
-                        ),
-                        IconButton(
-                          tooltip: 'Ẩn ${item.company.displayName}',
-                          icon: const Icon(Icons.visibility_off_outlined),
-                          onPressed: state.busy ? null : () => cubit.dismiss(item),
-                        ),
-                      ],
-                    ),
-                    onTap: () => context.push(networkingCompanyPath(item.company.companyId)),
                   ),
                 const SizedBox(height: AppSpacing.s2),
                 LoadingButton(
@@ -790,7 +945,7 @@ class RecommendedPostsPage extends StatelessWidget {
         ),
       )..refresh(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Bài đăng phù hợp')),
+        appBar: businessAppBar(context, AppBar(title: const Text('Bài đăng phù hợp'))),
         body: PagedListView<RecommendedPost>(
           copy: networkingCopy,
           describe: networkingMessage,

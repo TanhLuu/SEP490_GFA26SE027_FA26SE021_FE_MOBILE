@@ -22,8 +22,10 @@ final class AssociationDirectoryState {
 }
 
 class AssociationDirectoryCubit extends Cubit<AssociationDirectoryState> {
-  AssociationDirectoryCubit(this.repository) : super(const AssociationDirectoryState());
+  AssociationDirectoryCubit(this.repository, {this.companyId})
+    : super(const AssociationDirectoryState());
   final MembershipRepository repository;
+  final String? companyId;
   Future<void> load({String? search, bool more = false}) async {
     if (state.loading || (more && !state.hasMore)) return;
     final old = state;
@@ -40,11 +42,18 @@ class AssociationDirectoryCubit extends Cubit<AssociationDirectoryState> {
       ),
     );
     try {
+      final relations = companyId == null
+          ? const <Json>[]
+          : await repository.relationships(companyId!);
       final result = await repository.associations(term, page: page);
+      final annotated = result.items.map((item) {
+        final relation = relations.where((r) => r['tenantId'] == item['tenantId']).firstOrNull;
+        return {...item, 'relationship': ?relation};
+      });
       if (!isClosed) {
         emit(
           AssociationDirectoryState(
-            items: [...items, ...result.items],
+            items: [...items, ...annotated],
             page: result.page,
             total: result.total,
             search: term,

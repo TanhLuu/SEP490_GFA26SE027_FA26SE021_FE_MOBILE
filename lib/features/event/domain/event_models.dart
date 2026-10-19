@@ -193,10 +193,11 @@ final class EventRegistration {
 
   bool get active => status != RegistrationStatus.cancelled;
 
-  /// Mirrors Backend `CheckInPolicy.Eligible` plus the token-issue window (until the event ends).
+  /// Mirrors Backend eligibility and the event start/end check-in window.
   bool checkInEligibleFor(EventDetail event, DateTime now) =>
       status == RegistrationStatus.confirmed &&
       const {'PUBLISHED', 'OPEN', 'CLOSED'}.contains(event.status) &&
+      !now.isBefore(event.startsAt) &&
       !now.isAfter(event.endsAt);
 
   /// Mirrors Backend `EnsureCanCancelRegistration` plus the cancellable registration states.
@@ -218,29 +219,6 @@ final class AttendanceRecord {
 
   final DateTime checkedInAt;
   final String method;
-}
-
-/// One-time check-in secret for the caller's own registration (`registrations/me/checkin-token`).
-/// It is shown only as a QR for staff to scan: never logged, persisted or rendered as text.
-final class CheckInToken {
-  const CheckInToken(this.value, this.expiresAt);
-
-  factory CheckInToken.fromJson(Object? body) {
-    final row = _map(body);
-    return CheckInToken(_string(row, 'token'), _date(row, 'expiresAt'));
-  }
-
-  /// Community issues `ceci1.` followed by 64 hex characters (70 characters in total).
-  static final _format = RegExp(r'^ceci1\.[0-9A-Fa-f]{64}$');
-
-  final String value;
-  final DateTime? expiresAt;
-
-  bool usableAt(DateTime now) =>
-      _format.hasMatch(value) && (expiresAt == null || now.isBefore(expiresAt!));
-
-  @override
-  String toString() => 'CheckInToken([REDACTED], expiresAt: $expiresAt)';
 }
 
 /// Venue QR shown by the organizer at the event: `cevq1.{tenant}.{event}.{window}.{signature}`

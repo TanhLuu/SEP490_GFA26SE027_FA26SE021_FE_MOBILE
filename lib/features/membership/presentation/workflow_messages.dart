@@ -26,12 +26,27 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
     'Kỳ đã thanh toán đã hết hạn. Hãy mua gói để hoạt động trở lại.',
 
   'MEMBERSHIP_PAYMENT_IN_PROGRESS' =>
-    'Còn khoản mua gói đang xử lý. Hoàn tất hoặc hủy thanh toán rồi tải lại.',
+    'Còn khoản mua gói đang chờ thanh toán. Hoàn tất thanh toán hoặc hủy khoản đó rồi thử lại.',
+  'PACKAGE_PAYMENT_ALREADY_COLLECTED' =>
+    'Khoản thanh toán đã được ghi nhận nên không thể hủy. Tải lại để xem gói được kích hoạt.',
+  'PACKAGE_PAYMENT_CANCELLATION_PENDING' =>
+    'Cổng thanh toán chưa xác nhận hủy giao dịch. Vui lòng thử lại sau ít phút.',
+  'PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED' =>
+    'Số tiền cần trả nằm ngoài khoảng cổng thanh toán hỗ trợ (1.000 đ – 50.000.000 đ). Liên hệ hiệp hội.',
+  'PACKAGE_PRICE_OUT_OF_RANGE' => 'Giá gói phải từ 1.000 đ đến 50.000.000 đ.',
+  'PROMOTION_PRICE_OUT_OF_RANGE' =>
+    'Sau khuyến mãi, số tiền cần trả phải từ 1.000 đ đến 50.000.000 đ.',
+  'CANCELLATION_REASON_REQUIRED' => 'Chưa ghi nhận được yêu cầu hủy. Tải lại rồi thử lại.',
+  'PACKAGE_PURCHASE_NOT_PENDING' => 'Đơn mua gói không còn chờ thanh toán. Hãy tải lại.',
+  'INVALID_RETURN_PATH' => 'Trang quay lại sau thanh toán không hợp lệ.',
   'INVALID_MEMBERSHIP_TRANSITION' => 'Trạng thái hội viên đã thay đổi. Hãy tải lại.',
   'CONCURRENCY_CONFLICT' =>
     'Dữ liệu đã được cập nhật. Tải lại, kiểm tra và thực hiện lại thao tác.',
   'PACKAGE_CHANGE_REQUIRES_TERM_END' =>
     'Chỉ đổi sang gói khác khi kỳ hội viên hiện tại đã kết thúc.',
+  'MEMBERSHIP_APPLICATION_ALREADY_EXISTS' =>
+    'Đã có yêu cầu gia nhập. Mở Yêu cầu đã gửi để theo dõi.',
+  'MEMBERSHIP_ALREADY_EXISTS' => 'Doanh nghiệp đã tham gia hiệp hội. Xem gói hiện tại để tiếp tục.',
   'INVITATION_EXPIRED' => 'Lời mời đã hết hạn. Tải lại để xem trạng thái mới nhất.',
   'TENANT_PAYMENT_CONFIGURATION_NOT_AVAILABLE' =>
     'Hiệp hội chưa có cấu hình nhận thanh toán khả dụng.',

@@ -28,22 +28,34 @@ final class ConnectionDetailState {
 
 class ConnectionDetailCubit extends Cubit<ConnectionDetailState> {
   ConnectionDetailCubit(this._repository, this.companyId, this._connectionId)
-    : super(const ConnectionDetailState());
+    : super(const ConnectionDetailState()) {
+    _statusTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!state.loading && !state.busy) load(silent: true);
+    });
+  }
+  Timer? _statusTimer;
+  int _loadVersion = 0;
+  bool _refreshing = false;
   final NetworkingRepository _repository;
   final String companyId;
   final String _connectionId;
 
-  Future<void> load({AppFailure? keepActionFailure}) async {
-    emit(ConnectionDetailState(detail: state.detail, actionFailure: keepActionFailure));
+  Future<void> load({AppFailure? keepActionFailure, bool silent = false}) async {
+    if (silent && _refreshing) return;
+    final version = ++_loadVersion;
+    _refreshing = true;
+    if (!silent) {
+      emit(ConnectionDetailState(detail: state.detail, actionFailure: keepActionFailure));
+    }
     try {
       final detail = await _repository.connection(companyId, _connectionId);
-      if (!isClosed) {
+      if (!isClosed && version == _loadVersion) {
         emit(
           ConnectionDetailState(detail: detail, loading: false, actionFailure: keepActionFailure),
         );
       }
     } catch (error) {
-      if (!isClosed) {
+      if (!isClosed && version == _loadVersion) {
         emit(
           ConnectionDetailState(
             detail: state.detail,
@@ -52,16 +64,35 @@ class ConnectionDetailCubit extends Cubit<ConnectionDetailState> {
           ),
         );
       }
+    } finally {
+      if (version == _loadVersion) _refreshing = false;
     }
   }
 
   /// Sends the current version; a version conflict reloads the latest state and explains why.
-  Future<void> transition(String command, {String? reason}) async {
+  Future<void> transition(String command, {String? tenantId}) async {
     final detail = state.detail;
     if (detail == null || state.busy) return;
+    ++_loadVersion;
+    _refreshing = false;
     emit(ConnectionDetailState(detail: detail, loading: false, busy: true));
     try {
-      await _repository.transition(companyId, detail.connection, command, reason: reason);
+      if (command == 'request-again') {
+        if (tenantId == null) {
+          throw const AppFailure(
+            FailureCategory.validation,
+            code: 'MEMBERSHIP_BENEFIT_TENANT_REQUIRED',
+          );
+        }
+        await _repository.requestConnection(
+          companyId,
+          tenantId: tenantId,
+          targetCompanyId: detail.connection.counterpartOf(companyId),
+          sourceType: 'DIRECT',
+        );
+      } else {
+        await _repository.transition(companyId, detail.connection, command);
+      }
       if (!isClosed) await load();
     } catch (error) {
       final failure = communityFailure(error);
@@ -72,6 +103,12 @@ class ConnectionDetailCubit extends Cubit<ConnectionDetailState> {
         emit(ConnectionDetailState(detail: detail, loading: false, actionFailure: failure));
       }
     }
+  }
+
+  @override
+  Future<void> close() {
+    _statusTimer?.cancel();
+    return super.close();
   }
 }
 
@@ -182,13 +219,17 @@ class ConversationCubit extends Cubit<ConversationState> {
     }
   }
 
-  Future<bool> send(String text) async {
+  Future<bool> send(String text, {List<ChatDraftFile> files = const []}) async {
     final conversation = state.conversation;
     final content = text.trim();
-    if (conversation == null || content.isEmpty || state.sending) return false;
+    if (conversation == null || (content.isEmpty && files.isEmpty) || state.sending) return false;
     emit(state.copy(sending: true));
     try {
-      await _repository.sendMessage(_companyId, conversation.conversationId, content);
+      if (files.isEmpty) {
+        await _repository.sendMessage(_companyId, conversation.conversationId, content);
+      } else {
+        await _repository.sendMessageFiles(_companyId, conversation.conversationId, content, files);
+      }
       if (isClosed) return true;
       emit(state.copy(sending: false));
       await refreshMessages();
@@ -257,8 +298,7 @@ final class MeetingProposalState {
   final String? createdMeetingId;
 }
 
-/// Invites only partner representatives the Backend has disclosed (connection history and their
-/// messages). With none known the proposal cannot be sent (no representative directory API).
+/// Invites only the connected counterpart representatives verified by IAM through the Backend.
 class MeetingProposalCubit extends Cubit<MeetingProposalState> {
   MeetingProposalCubit(this._repository, this._companyId, this._detail)
     : super(const MeetingProposalState());
@@ -267,33 +307,24 @@ class MeetingProposalCubit extends Cubit<MeetingProposalState> {
   final ConnectionDetail _detail;
 
   Future<void> load() async {
-    var messages = const <ChatMessage>[];
     try {
-      final conversation = await _repository.conversation(
+      final people = await _repository.connectionParticipants(
         _companyId,
         _detail.connection.connectionId,
       );
-      if (conversation != null) {
-        messages = await _repository.messages(_companyId, conversation.conversationId, size: 100);
-      }
-    } on AppFailure {
-      // Candidates from the connection history are still usable.
+      if (isClosed) return;
+      emit(
+        MeetingProposalState(
+          candidates: people.map((x) => x.accountId).toList(),
+          candidateNames: {
+            for (final person in people) person.accountId.toLowerCase(): person.displayName,
+          },
+          loading: false,
+        ),
+      );
+    } catch (error) {
+      if (!isClosed) emit(MeetingProposalState(loading: false, failure: communityFailure(error)));
     }
-    if (isClosed) return;
-    emit(
-      MeetingProposalState(
-        candidates: counterpartAccounts(_detail.connection, _companyId, _detail.history, messages),
-        candidateNames: {
-          for (final entry in _detail.history)
-            if (entry.changedByAccountId != null && entry.changedByAccountName != null)
-              entry.changedByAccountId!.toLowerCase(): entry.changedByAccountName!,
-          for (final message in messages)
-            if (!message.sentBy(_companyId) && message.senderName != null)
-              message.senderAccountId.toLowerCase(): message.senderName!,
-        },
-        loading: false,
-      ),
-    );
   }
 
   Future<void> submit({
@@ -418,136 +449,33 @@ class MeetingCubit extends Cubit<MeetingState> {
   Future<void> cancel() => _run((meeting) => _repository.endMeeting(_companyId, meeting, 'cancel'));
   Future<void> complete() =>
       _run((meeting) => _repository.endMeeting(_companyId, meeting, 'complete'));
-}
-
-// ── Outcomes ───────────────────────────────────────────────────────────────────────────
-
-final class OutcomesState {
-  const OutcomesState({
-    this.outcomes = const [],
-    this.loading = true,
-    this.busy = false,
-    this.failure,
-    this.actionFailure,
-  });
-  final List<ConnectionOutcome> outcomes;
-  final bool loading;
-  final bool busy;
-  final AppFailure? failure;
-  final AppFailure? actionFailure;
-}
-
-class OutcomesCubit extends Cubit<OutcomesState> {
-  OutcomesCubit(this._repository, this._companyId, this._connectionId)
-    : super(const OutcomesState());
-  final NetworkingRepository _repository;
-  final String _companyId;
-  final String _connectionId;
-
-  Future<void> load() async {
-    emit(OutcomesState(outcomes: state.outcomes));
-    try {
-      final outcomes = await _repository.outcomes(_companyId, _connectionId);
-      if (!isClosed) emit(OutcomesState(outcomes: outcomes, loading: false));
-    } catch (error) {
-      if (!isClosed) {
-        emit(
-          OutcomesState(outcomes: state.outcomes, loading: false, failure: communityFailure(error)),
-        );
-      }
-    }
-  }
-
-  Future<bool> _run(Future<void> Function() action) async {
-    if (state.busy) return false;
-    emit(OutcomesState(outcomes: state.outcomes, loading: false, busy: true));
-    try {
-      await action();
-      if (!isClosed) await load();
-      return true;
-    } catch (error) {
-      if (!isClosed) {
-        emit(
-          OutcomesState(
-            outcomes: state.outcomes,
-            loading: false,
-            actionFailure: communityFailure(error),
-          ),
-        );
-      }
-      return false;
-    }
-  }
-
-  Future<bool> report(String type, String summary) => _run(
-    () => _repository.reportOutcome(
-      _companyId,
-      _connectionId,
-      type,
-      summary.trim().isEmpty ? null : summary.trim(),
-    ),
-  );
-
-  /// DISPUTED requires a comment; validated here before calling the Backend.
-  Future<bool> respond(String outcomeId, String status, String comment) {
-    if (status == 'DISPUTED' && comment.trim().isEmpty) {
-      emit(
-        OutcomesState(
-          outcomes: state.outcomes,
-          loading: false,
-          actionFailure: const AppFailure(
-            FailureCategory.validation,
-            code: 'OUTCOME_DISPUTE_COMMENT_REQUIRED',
-          ),
-        ),
-      );
-      return Future.value(false);
-    }
-    return _run(
-      () => _repository.respondOutcome(
-        _companyId,
-        outcomeId,
-        status,
-        comment.trim().isEmpty ? null : comment.trim(),
-      ),
-    );
-  }
+  Future<void> reschedule(DateTime startsAt, DateTime endsAt) =>
+      _run((meeting) => _repository.rescheduleMeeting(_companyId, meeting, startsAt, endsAt));
 }
 
 // ── Business cards ─────────────────────────────────────────────────────────────────────
 
-final class CardIssueState {
-  const CardIssueState({this.issued, this.busy = false, this.failure});
-
-  /// Held in memory for this screen only; the token is never readable again from the Backend.
-  final IssuedCard? issued;
+final class PersonalCardState {
+  const PersonalCardState({this.card, this.busy = false, this.failure});
+  final IssuedCard? card;
   final bool busy;
   final AppFailure? failure;
 }
 
-class CardIssueCubit extends Cubit<CardIssueState> {
-  CardIssueCubit(this._repository, this._companyId) : super(const CardIssueState());
+class PersonalCardCubit extends Cubit<PersonalCardState> {
+  PersonalCardCubit(this._repository, this._companyId) : super(const PersonalCardState());
   final NetworkingRepository _repository;
   final String _companyId;
-
-  Future<bool> issue(String displayName, String positionTitle) async {
-    if (state.busy) return false;
-    emit(const CardIssueState(busy: true));
+  Future<void> load({bool rotate = false}) async {
+    if (state.busy) return;
+    emit(PersonalCardState(card: state.card, busy: true));
     try {
-      final issued = await _repository.issueCard(
-        _companyId,
-        displayName.trim(),
-        positionTitle.trim().isEmpty ? null : positionTitle.trim(),
-      );
-      if (!isClosed) emit(CardIssueState(issued: issued));
-      return true;
+      final card = await _repository.personalCard(_companyId, rotate: rotate);
+      if (!isClosed) emit(PersonalCardState(card: card));
     } catch (error) {
-      if (!isClosed) emit(CardIssueState(failure: communityFailure(error)));
-      return false;
+      if (!isClosed) emit(PersonalCardState(failure: communityFailure(error)));
     }
   }
-
-  void dismiss() => emit(const CardIssueState());
 }
 
 final class CardResolveState {

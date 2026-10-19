@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import '../../../core/error/app_failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
 import '../../../core/network/realtime_hub.dart';
 import '../../community/domain/community_models.dart';
 import '../domain/networking_models.dart';
+import '../domain/trade_details.dart';
 
 const _b2b = '/b2b-networking/api';
 String _company(String companyId) => '$_b2b/companies/${Uri.encodeComponent(companyId)}/b2b';
@@ -16,6 +19,13 @@ String _id(String value) => Uri.encodeComponent(value);
 class NetworkingRepository {
   const NetworkingRepository(this.api, {this.hub});
   final ApiClient api;
+  Future<CommunityPage<MeasurementUnit>> measurementUnits(int page, {String search = ''}) => _page(
+    '$_b2b/measurement-units',
+    page,
+    MeasurementUnit.fromJson,
+    query: {'search': search},
+    pageSize: 20,
+  );
 
   /// B2B realtime hub; null keeps every screen on HTTP polling (tests, missing configuration).
   final RealtimeHub? hub;
@@ -73,13 +83,17 @@ class NetworkingRepository {
   );
 
   // ── Directory and discovery (tenant-scoped, BUSINESS_OWNER only)
-  Future<CommunityPage<CompanyProfile>> companies(String tenantId, int page, String keyword) =>
-      _page(
-        '${_tenant(tenantId)}/companies',
-        page,
-        CompanyProfile.fromJson,
-        query: {'keyword': _keyword(keyword)},
-      );
+  Future<CommunityPage<CompanyProfile>> companies(
+    String tenantId,
+    int page,
+    String keyword, {
+    String? industryId,
+  }) => _page(
+    '${_tenant(tenantId)}/companies',
+    page,
+    CompanyProfile.fromJson,
+    query: {'keyword': _keyword(keyword), 'industryId': ?industryId},
+  );
   Future<CompanyProfile> company(String tenantId, String companyId) async =>
       CompanyProfile.fromJson(
         jsonObject(
@@ -95,6 +109,26 @@ class NetworkingRepository {
   Future<BusinessNeed> need(String tenantId, String needId) async => BusinessNeed.fromJson(
     jsonObject(await api.get('${_tenant(tenantId)}/needs/${_id(needId)}', authenticated: true)),
   );
+
+  Future<int> postDisplayLifetime() async {
+    final row = jsonObject(
+      await api.get('/b2b-networking/api/b2b/post-display-policy', authenticated: true),
+    );
+    final days = row['defaultLifetimeDays'];
+    if (days is! int || days < 1 || days > 365) throw const AppFailure(FailureCategory.unexpected);
+    return days;
+  }
+
+  Future<BusinessNeed> changePostExpiry(String company, BusinessNeed post) async =>
+      BusinessNeed.fromJson(
+        jsonObject(
+          await api.put(
+            '${_company(company)}/needs/${_id(post.businessNeedId)}/display-expiry',
+            body: {'expectedVersion': post.version, 'expiresAt': null},
+            authenticated: true,
+          ),
+        ),
+      );
 
   // ── AI partner suggestions (stored by the Backend, refreshed in the background)
   String _recommendations(String companyId, String needId) =>
@@ -218,8 +252,13 @@ class NetworkingRepository {
       );
   Future<void> save(String companyId, String businessNeedId) =>
       _post('${_company(companyId)}/saved-posts', {'businessNeedId': businessNeedId});
-  Future<CommunityPage<SavedPost>> savedPosts(String companyId, int page) =>
-      _page('${_company(companyId)}/saved-posts', page, SavedPost.fromJson);
+  Future<CommunityPage<SavedPost>> savedPosts(String companyId, int page, {String? tenantId}) =>
+      _page(
+        '${_company(companyId)}/saved-posts',
+        page,
+        SavedPost.fromJson,
+        query: {'tenantId': ?tenantId},
+      );
   Future<void> unsavePost(String companyId, String id) => api.delete(
     '${_company(companyId)}/saved-posts/${_id(id)}',
     authenticated: true,
@@ -227,18 +266,44 @@ class NetworkingRepository {
   );
 
   // ── Connections
-  Future<CommunityPage<Connection>> connections(String companyId, int page) =>
-      _page('${_company(companyId)}/connections', page, Connection.fromJson);
+  Future<CommunityPage<Connection>> connections(
+    String companyId,
+    int page, {
+    String? status,
+    String? direction,
+    String? keyword,
+    String? tenantId,
+    bool messaging = false,
+  }) => _page(
+    '${_company(companyId)}/connections',
+    page,
+    Connection.fromJson,
+    query: {
+      'status': ?status,
+      'direction': ?direction,
+      'keyword': ?keyword,
+      'tenantId': ?tenantId,
+      if (messaging) 'messaging': true,
+    },
+  );
+  Future<List<ConnectionParticipant>> connectionParticipants(
+    String companyId,
+    String connectionId,
+  ) async {
+    final rows = await api.get(
+      '${_company(companyId)}/connections/${_id(connectionId)}/participants',
+      authenticated: true,
+    );
+    if (rows is! List) throw const AppFailure(FailureCategory.unexpected);
+    return rows.map((row) => ConnectionParticipant.fromJson(jsonObject(row))).toList();
+  }
+
   Future<ConnectionDetail> connection(String companyId, String connectionId) async {
     final base = '${_company(companyId)}/connections/${_id(connectionId)}';
     final detail = jsonObject(
       await api.get(base, query: {'contextPage': 1, 'contextPageSize': 20}, authenticated: true),
     );
-    final history = CommunityPage.fromJson(
-      await api.get('$base/history', query: {'page': 1, 'pageSize': 50}, authenticated: true),
-      ConnectionHistoryEntry.fromJson,
-    );
-    return ConnectionDetail(Connection.fromJson(jsonObject(detail['connection'])), history.items);
+    return ConnectionDetail(Connection.fromJson(jsonObject(detail['connection'])));
   }
 
   Future<Connection> requestConnection(
@@ -261,19 +326,15 @@ class NetworkingRepository {
   );
 
   /// `accept` / `decline` (recipient, PENDING), `close` (CONNECTED), `block` (PENDING/CONNECTED).
-  Future<Connection> transition(
-    String companyId,
-    Connection connection,
-    String command, {
-    String? reason,
-  }) async => Connection.fromJson(
-    jsonObject(
-      await _post('${_company(companyId)}/connections/${_id(connection.connectionId)}/$command', {
-        'expectedVersion': connection.version,
-        'reason': reason,
-      }),
-    ),
-  );
+  Future<Connection> transition(String companyId, Connection connection, String command) async =>
+      Connection.fromJson(
+        jsonObject(
+          await _post(
+            '${_company(companyId)}/connections/${_id(connection.connectionId)}/$command',
+            {'expectedVersion': connection.version},
+          ),
+        ),
+      );
 
   // ── Private conversation (connection participants only; enforced by the Backend)
   Future<Conversation?> conversation(String companyId, String connectionId) async {
@@ -316,6 +377,25 @@ class NetworkingRepository {
     {'messageType': 'TEXT', 'content': content},
   );
 
+  Future<void> sendMessageFiles(
+    String companyId,
+    String conversationId,
+    String content,
+    List<ChatDraftFile> files,
+  ) async {
+    final form = FormData.fromMap({
+      'content': content,
+      'files': [for (final file in files) MultipartFile.fromBytes(file.bytes, filename: file.name)],
+    });
+    await api.upload(
+      '${_company(companyId)}/conversations/${_id(conversationId)}/messages/files',
+      form,
+    );
+  }
+
+  Future<Uint8List> attachment(String companyId, String attachmentId) =>
+      api.download('${_company(companyId)}/attachments/${_id(attachmentId)}/content');
+
   Future<void> markRead(String companyId, String conversationId, String messageId) => _post(
     '${_company(companyId)}/conversations/${_id(conversationId)}/messages/${_id(messageId)}/read',
   );
@@ -357,6 +437,65 @@ class NetworkingRepository {
     return textOf(row, 'meetingId');
   }
 
+  /// Timeline of a meeting (created, rescheduled, confirmed…), newest first.
+  Future<List<Json>> meetingHistory(String companyId, String meetingId) async => jsonRows(
+    jsonObject(
+      await api.get(
+        '${_company(companyId)}/meetings/${_id(meetingId)}/history',
+        query: {'page': 1, 'pageSize': 50},
+        authenticated: true,
+      ),
+    )['items'],
+  );
+
+  /// Moves a meeting; it returns to PROPOSED so every side confirms the new time again.
+  Future<void> rescheduleMeeting(
+    String companyId,
+    Meeting meeting,
+    DateTime startsAt,
+    DateTime endsAt,
+  ) => _post('${_company(companyId)}/meetings/${_id(meeting.meetingId)}/reschedule', {
+    'expectedVersion': meeting.version,
+    'startsAt': startsAt.toUtc().toIso8601String(),
+    'endsAt': endsAt.toUtc().toIso8601String(),
+  });
+
+  // ── Introductions and activity
+  Future<CommunityPage<Json>> introductions(String companyId, int page, {String? status}) => _page(
+    '${_company(companyId)}/introductions',
+    page,
+    (row) => row,
+    query: {'status': status == null || status.isEmpty ? null : status},
+  );
+
+  /// Introduces [fromCompanyId] to [toCompanyId] within one association.
+  Future<void> sendIntroduction(
+    String companyId, {
+    required String tenantId,
+    required String fromCompanyId,
+    required String toCompanyId,
+    String? message,
+  }) => _post('${_company(companyId)}/introductions', {
+    'tenantId': tenantId,
+    'fromCompanyId': fromCompanyId,
+    'toCompanyId': toCompanyId,
+    'message': message,
+  });
+
+  Future<Json> respondIntroduction(
+    String companyId,
+    String introductionId,
+    bool accept,
+  ) async => jsonObject(
+    await _post(
+      '${_company(companyId)}/introductions/${_id(introductionId)}/${accept ? 'accept' : 'decline'}',
+    ),
+  );
+
+  /// The Company's own B2B activity timeline (metadata only).
+  Future<CommunityPage<Json>> interactions(String companyId, int page) =>
+      _page('${_company(companyId)}/interactions', page, (row) => row);
+
   Future<void> respondMeeting(String companyId, String meetingId, bool accept) =>
       _post('${_company(companyId)}/meetings/${_id(meetingId)}/${accept ? 'accept' : 'decline'}');
   Future<void> endMeeting(String companyId, Meeting meeting, String command) => _post(
@@ -364,37 +503,11 @@ class NetworkingRepository {
     {'expectedVersion': meeting.version},
   );
 
-  // ── Outcomes
-  Future<List<ConnectionOutcome>> outcomes(String companyId, String connectionId) async =>
-      (await _page(
-        '${_company(companyId)}/connections/${_id(connectionId)}/outcomes',
-        1,
-        ConnectionOutcome.fromJson,
-        pageSize: 50,
-      )).items;
-  Future<void> reportOutcome(String companyId, String connectionId, String type, String? summary) =>
-      _post('${_company(companyId)}/connections/${_id(connectionId)}/outcomes', {
-        'outcomeType': type,
-        'summary': summary,
-      });
-  Future<void> respondOutcome(String companyId, String outcomeId, String status, String? comment) =>
-      _post('${_company(companyId)}/outcomes/${_id(outcomeId)}/responses', {
-        'status': status,
-        'comment': comment,
-      });
-
   // ── Business cards
-  Future<CommunityPage<BusinessCard>> cards(String companyId, int page) =>
-      _page('${_company(companyId)}/business-cards', page, BusinessCard.fromJson);
-  Future<IssuedCard> issueCard(String companyId, String displayName, String? positionTitle) async =>
+  Future<IssuedCard> personalCard(String companyId, {bool rotate = false}) async =>
       IssuedCard.fromJson(
-        await _post('${_company(companyId)}/business-cards', {
-          'displayName': displayName,
-          'positionTitle': positionTitle,
-        }),
+        await _post('${_company(companyId)}/business-cards/personal${rotate ? '/rotate' : ''}'),
       );
-  Future<void> revokeCard(String companyId, String cardId) =>
-      _post('${_company(companyId)}/business-cards/${_id(cardId)}/revoke');
 
   /// The token travels in the body, never in the URL.
   Future<CardPreview> resolveCard(String qrToken) async =>

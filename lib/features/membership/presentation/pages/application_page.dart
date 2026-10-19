@@ -86,7 +86,9 @@ class _ApplicationView extends StatelessWidget {
                   ))
                     TextButton(
                       onPressed: state.busy ? null : () => _download(context, document),
-                      child: Text('Tải ${textOf(document, 'fileName')}'),
+                      child: Text(
+                        '${textOf(document, 'documentTypeName').isEmpty ? 'Giấy tờ doanh nghiệp' : textOf(document, 'documentTypeName')} · ${textOf(document, 'fileName')}',
+                      ),
                     ),
                 ],
               ),

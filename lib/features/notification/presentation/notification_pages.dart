@@ -14,6 +14,7 @@ import '../domain/notification_models.dart';
 import 'notification_cubits.dart';
 import 'mobile_push_cubit.dart';
 import 'notification_routes.dart';
+import '../../../app/router/business_shell.dart';
 
 NotificationRepository? _repository(BuildContext context) {
   try {
@@ -70,14 +71,17 @@ class _InboxView extends StatelessWidget {
     final cubit = context.read<NotificationInboxCubit>();
     return BlocBuilder<NotificationInboxCubit, NotificationInboxState>(
       builder: (context, state) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Thông báo'),
-          actions: [
-            TextButton(
-              onPressed: state.busy || state.unreadCount == 0 ? null : cubit.markAllRead,
-              child: const Text('Đọc tất cả'),
-            ),
-          ],
+        appBar: businessAppBar(
+          context,
+          AppBar(
+            title: const Text('Thông báo'),
+            actions: [
+              TextButton(
+                onPressed: state.busy || state.unreadCount == 0 ? null : cubit.markAllRead,
+                child: const Text('Đọc tất cả'),
+              ),
+            ],
+          ),
         ),
         body: SafeArea(child: _body(context, state, cubit)),
       ),

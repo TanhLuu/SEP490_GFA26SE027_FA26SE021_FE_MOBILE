@@ -3,11 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/auth/access_context.dart';
+import '../../../networking/presentation/widgets/personal_business_card.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../support/presentation/support_pages.dart';
 import '../account_route_paths.dart';
 import '../widgets/account_summary_card.dart';
 import '../widgets/settings_widgets.dart';
+import '../../../../app/router/business_shell.dart';
 
 /// Account self-service hub. Account-level only: works for every authenticated user, including
 /// accounts whose application context is unresolved or Web-only.
@@ -31,19 +35,47 @@ class _AccountPageState extends State<AccountPage> {
   Widget build(BuildContext context) {
     final account = context.select((AuthBloc bloc) => bloc.state.account);
     if (account == null) return const Scaffold();
+    final access = context.select((AuthBloc bloc) => bloc.state.access);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tài khoản của tôi'),
-        // Reached by push from the Web-only / access-unavailable screens: offer the way back.
-        leading: context.canPop() ? BackButton(onPressed: () => context.pop()) : null,
+      appBar: businessAppBar(
+        context,
+        AppBar(
+          title: const Text('Tài khoản của tôi'),
+          // Reached by push from the Web-only / access-unavailable screens: offer the way back.
+          leading: context.canPop() ? BackButton(onPressed: () => context.pop()) : null,
+        ),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             AccountSummaryCard(account: account),
+            if (access case ResolvedAccess(
+              role: SystemRole.businessOwner,
+              scopeType: 'COMPANY',
+              scopeId: final String companyId,
+            ))
+              ExpansionTile(
+                title: const Text('Danh thiếp của tôi'),
+                subtitle: const Text('Mở mã QR để chia sẻ thông tin doanh nghiệp'),
+                leading: const Icon(Icons.qr_code_2_outlined),
+                children: [
+                  PersonalBusinessCard(key: ValueKey(account.displayName), companyId: companyId),
+                ],
+              ),
             const SizedBox(height: AppSpacing.s6),
+            if (access is ResolvedAccess && access.role == SystemRole.businessOwner)
+              SettingsGroup(
+                children: [
+                  SettingsTile(
+                    icon: Icons.support_agent_outlined,
+                    title: 'Hỗ trợ',
+                    subtitle: 'Liên hệ BizConnect hoặc hiệp hội',
+                    onTap: () => context.push(supportPath),
+                  ),
+                ],
+              ),
             const SettingsSectionLabel('Tài khoản'),
             SettingsGroup(
               children: [

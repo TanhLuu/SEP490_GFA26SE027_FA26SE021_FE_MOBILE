@@ -1,4 +1,6 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,57 +18,19 @@ import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
 import 'company_name.dart';
+import '../widgets/chat_attachments.dart';
 
-class ConnectionListPage extends StatelessWidget {
-  const ConnectionListPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => CommunityScopeGate(
-    title: 'Kết nối',
-    child: (context, association) {
-      final own = ownCompanyId(context);
-      return BlocProvider(
-        create: (_) => PagedCubit<Connection>(
-          (page) => context.read<NetworkingRepository>().connections(own, page),
-        )..refresh(),
-        child: Scaffold(
-          appBar: AppBar(title: const Text('Kết nối doanh nghiệp')),
-          body: PagedListView<Connection>(
-            copy: networkingCopy,
-            describe: networkingMessage,
-            emptyTitle: 'Chưa có kết nối',
-            emptyMessage:
-                'Tìm doanh nghiệp trong danh bạ hoặc phản hồi bài đăng B2B để bắt đầu kết nối.',
-            itemBuilder: (context, connection) => Card(
-              child: ListTile(
-                title: CompanyName(
-                  tenantId: association.tenantId,
-                  companyId: connection.counterpartOf(own),
-                ),
-                subtitle: Text(
-                  '${connectionStatusLabels[connection.status] ?? connection.status} · '
-                  '${connection.incomingFor(own) ? 'Lời mời nhận được' : 'Lời mời đã gửi'}',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(networkingConnectionPath(connection.connectionId)),
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
+export 'connection_list_page.dart';
 
 /// Connection detail for participants only (the Backend returns 404 to anyone else).
 class ConnectionDetailPage extends StatelessWidget {
-  const ConnectionDetailPage({super.key, required this.connectionId});
+  const ConnectionDetailPage({super.key, required this.connectionId, this.openMeeting = false});
   final String connectionId;
+  final bool openMeeting;
 
   @override
-  Widget build(BuildContext context) => CommunityScopeGate(
-    title: 'Kết nối',
-    child: (context, association) => BlocProvider(
+  Widget build(BuildContext context) => BlocBuilder<CommunityScopeCubit, CommunityScopeState>(
+    builder: (context, scope) => BlocProvider(
       create: (_) => ConnectionDetailCubit(
         context.read<NetworkingRepository>(),
         ownCompanyId(context),
@@ -98,36 +62,137 @@ class ConnectionDetailPage extends StatelessWidget {
               ),
             );
           }
-          final counterpart = detail.connection.counterpartOf(ownCompanyId(context));
-          return DefaultTabController(
-            length: 4,
-            child: Scaffold(
-              appBar: AppBar(
-                title: CompanyName(tenantId: association.tenantId, companyId: counterpart),
-                bottom: const TabBar(
-                  isScrollable: true,
-                  tabs: [
-                    Tab(text: 'Tổng quan'),
-                    Tab(text: 'Trao đổi riêng'),
-                    Tab(text: 'Lịch hẹn'),
-                    Tab(text: 'Kết quả'),
-                  ],
-                ),
-              ),
-              body: TabBarView(
-                children: [
-                  _Overview(state: state),
-                  _ConversationTab(connection: detail.connection),
-                  _MeetingTab(detail: detail),
-                  _OutcomesTab(connection: detail.connection),
-                ],
-              ),
-            ),
+          return _ConnectionWorkspace(
+            key: ValueKey(connectionId),
+            detail: detail,
+            openMeeting: openMeeting,
           );
         },
       ),
     ),
   );
+}
+
+class _ConnectionWorkspace extends StatefulWidget {
+  const _ConnectionWorkspace({super.key, required this.detail, required this.openMeeting});
+  final ConnectionDetail detail;
+  final bool openMeeting;
+  @override
+  State<_ConnectionWorkspace> createState() => _ConnectionWorkspaceState();
+}
+
+class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openMeeting) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showDetails(meeting: true);
+      });
+    }
+  }
+
+  void _showDetails({bool meeting = false}) {
+    final cubit = context.read<ConnectionDetailCubit>();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => BlocProvider.value(
+        value: cubit,
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * .85,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          meeting ? 'Đặt lịch hẹn' : 'Thông tin kết nối',
+                          style: AppTypography.bodySemiBold,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Đóng',
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: BlocBuilder<ConnectionDetailCubit, ConnectionDetailState>(
+                    builder: (context, state) {
+                      if (state.detail == null) return const SizedBox.shrink();
+                      return meeting ? _MeetingTab(detail: state.detail!) : _Overview(state: state);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final connection = widget.detail.connection;
+    final own = ownCompanyId(context);
+    final tenant = context.watch<CommunityScopeCubit>().state.current?.tenantId ?? '';
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DefaultTextStyle.merge(
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              child: CompanyName(
+                tenantId: tenant,
+                companyId: connection.counterpartOf(own),
+                name: connection.counterpartName(own),
+              ),
+            ),
+            Text(
+              connectionStatusLabels[connection.status] ?? connection.status,
+              style: AppTypography.caption.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Đặt lịch hẹn',
+            icon: const Icon(Icons.event_available_outlined),
+            onPressed: () => _showDetails(meeting: true),
+          ),
+          IconButton(
+            tooltip: 'Thông tin kết nối',
+            icon: const Icon(Icons.info_outline),
+            onPressed: _showDetails,
+          ),
+        ],
+      ),
+      body: _ConversationTab(connection: connection),
+    );
+  }
+}
+
+// Close a contextual sheet before navigating, without leaving it over the destination.
+void _openFromSheet(BuildContext context, String path) {
+  final router = GoRouter.of(context);
+  if (ModalRoute.of(context) is PopupRoute) Navigator.of(context).pop();
+  router.push(path);
 }
 
 class _Overview extends StatefulWidget {
@@ -139,16 +204,9 @@ class _Overview extends StatefulWidget {
 }
 
 class _OverviewState extends State<_Overview> {
-  final _reason = TextEditingController();
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
   Future<void> _run(String command, {String? confirmTitle, String? confirmMessage}) async {
     final cubit = context.read<ConnectionDetailCubit>();
+    final tenantId = context.read<CommunityScopeCubit>().state.current?.tenantId;
     if (confirmTitle != null) {
       final confirmed = await showConfirmSheet(
         context,
@@ -158,9 +216,7 @@ class _OverviewState extends State<_Overview> {
       );
       if (!confirmed) return;
     }
-    final reason = _reason.text.trim();
-    await cubit.transition(command, reason: reason.isEmpty ? null : reason);
-    _reason.clear();
+    await cubit.transition(command, tenantId: tenantId);
   }
 
   @override
@@ -179,20 +235,24 @@ class _OverviewState extends State<_Overview> {
         children: [
           if (state.loading || state.busy) const LinearProgressIndicator(),
           StatusChip(connectionStatusLabels[connection.status] ?? connection.status),
+          if (connection.status == 'UNAVAILABLE')
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.s3),
+              child: Text('Hiện không thể tiếp tục trao đổi với doanh nghiệp này.'),
+            ),
           Text(incoming ? 'Đối tác gửi lời mời kết nối.' : 'Doanh nghiệp của bạn gửi lời mời.'),
           Text('Gửi lúc ${when(connection.requestedAt)}', style: AppTypography.caption),
+          if (connection.partnerIndustries.isNotEmpty)
+            Text('Ngành nghề: ${connection.partnerIndustries.join(', ')}'),
+          if (connection.requestMessage?.isNotEmpty == true)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
+              child: Text(connection.requestMessage!),
+            ),
           if (connection.connectedAt != null)
-            Text('Kết nối lúc ${when(connection.connectedAt)}', style: AppTypography.caption),
+            Text('Lần đầu kết nối ${when(connection.connectedAt)}', style: AppTypography.caption),
           if (state.actionFailure != null)
             InlineAlert(tone: AlertTone.danger, message: networkingMessage(state.actionFailure!)),
-          if (pending || connected) ...[
-            const SizedBox(height: AppSpacing.s3),
-            TextField(
-              controller: _reason,
-              maxLength: 4000,
-              decoration: const InputDecoration(labelText: 'Lý do (không bắt buộc)'),
-            ),
-          ],
           if (pending && incoming) ...[
             LoadingButton(
               label: 'Chấp nhận kết nối',
@@ -205,6 +265,29 @@ class _OverviewState extends State<_Overview> {
               child: const Text('Từ chối'),
             ),
           ],
+          if (pending && !incoming)
+            OutlinedButton(
+              onPressed: state.busy ? null : () => _run('withdraw'),
+              child: const Text('Rút lời mời'),
+            ),
+          if (connection.status == 'BLOCKED' &&
+              connection.blockedByCompanyId?.toLowerCase() == own.toLowerCase())
+            OutlinedButton(
+              onPressed: state.busy ? null : () => _run('unblock'),
+              child: const Text('Bỏ chặn'),
+            ),
+          if (['CANCELLED', 'DECLINED', 'CLOSED'].contains(connection.status))
+            OutlinedButton(
+              onPressed: state.busy
+                  ? null
+                  : () => _run(
+                      'request-again',
+                      confirmTitle: 'Gửi lại lời mời?',
+                      confirmMessage:
+                          'Cần còn quyền giao thương tại hiệp hội đang chọn và đáp ứng thời gian chờ chống làm phiền.',
+                    ),
+              child: const Text('Gửi lại lời mời'),
+            ),
           if (connected)
             OutlinedButton(
               onPressed: state.busy
@@ -224,21 +307,24 @@ class _OverviewState extends State<_Overview> {
                   : () => _run(
                       'block',
                       confirmTitle: 'Chặn doanh nghiệp này?',
-                      confirmMessage: 'Kết nối bị chặn không thể mở lại theo quy định hiện tại.',
+                      confirmMessage:
+                          'Hai bên không thể gửi tin nhắn. Cuộc trò chuyện vẫn được giữ. Khi bỏ chặn, kết nối sẽ kết thúc; muốn nhắn lại cần gửi và chấp nhận lời mời mới.',
                     ),
               child: const Text('Chặn'),
             ),
+          const SizedBox(height: AppSpacing.s3),
+          OutlinedButton.icon(
+            onPressed: () =>
+                _openFromSheet(context, networkingCompanyPath(connection.counterpartOf(own))),
+            icon: const Icon(Icons.business_outlined),
+            label: const Text('Hồ sơ đối tác'),
+          ),
+          const SizedBox(height: AppSpacing.s3),
+          const Text(
+            'Nội dung tin nhắn chỉ dành cho người đại diện của hai doanh nghiệp.',
+            style: AppTypography.caption,
+          ),
           const SizedBox(height: AppSpacing.s4),
-          const Text('Lịch sử trạng thái', style: AppTypography.titleSmall),
-          for (final entry in state.detail!.history)
-            ListTile(
-              dense: true,
-              title: Text(
-                '${entry.fromStatus == null ? '' : '${connectionStatusLabels[entry.fromStatus] ?? entry.fromStatus} → '}'
-                '${connectionStatusLabels[entry.toStatus] ?? entry.toStatus}',
-              ),
-              subtitle: Text([when(entry.occurredAt), ?entry.reason].join(' · ')),
-            ),
         ],
       ),
     );
@@ -258,101 +344,419 @@ class _ConversationTab extends StatelessWidget {
       ownCompanyId(context),
       connection.connectionId,
     )..load(),
-    child: _ConversationView(live: connection.status == 'CONNECTED'),
+    child: _ConversationView(connection: connection),
   );
 }
 
 class _ConversationView extends StatefulWidget {
-  const _ConversationView({required this.live});
-  final bool live;
+  const _ConversationView({required this.connection});
+  final Connection connection;
+  bool get live => connection.status == 'CONNECTED';
 
   @override
   State<_ConversationView> createState() => _ConversationViewState();
 }
 
-class _ConversationViewState extends State<_ConversationView> {
+class _ConversationViewState extends State<_ConversationView> with WidgetsBindingObserver {
   final _draft = TextEditingController();
+  final _scroll = ScrollController();
+  final _inputFocus = FocusNode();
+  bool _newMessages = false;
+  bool _followingLatest = true;
+  bool _picking = false;
+  String? _attachmentError;
+  final List<ChatDraftFile> _files = [];
+  bool _forceScroll = false;
+  bool get _nearBottom => !_scroll.hasClients || _scroll.position.extentAfter < 80;
 
   @override
-  void dispose() {
-    _draft.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    _followingLatest = _nearBottom;
+    if (_newMessages && _nearBottom) setState(() => _newMessages = false);
+  }
+
+  void _toLatest() {
+    _followingLatest = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (_newMessages) setState(() => _newMessages = false);
+    });
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<ConversationCubit, ConversationState>(
+  void didChangeMetrics() {
+    if (_nearBottom) _toLatest();
+  }
+
+  Future<void> _send() async {
+    final cubit = context.read<ConversationCubit>();
+    if (!widget.live || cubit.state.sending || (_draft.text.trim().isEmpty && _files.isEmpty)) {
+      return;
+    }
+    final content = _draft.text;
+    _forceScroll = true;
+    final files = List<ChatDraftFile>.of(_files);
+    if (await cubit.send(content, files: files)) {
+      if (!mounted) return;
+      if (_draft.text == content) _draft.clear();
+      setState(() => _files.removeWhere(files.contains));
+      _forceScroll = false;
+      _toLatest();
+    } else if (mounted) {
+      _forceScroll = false;
+      context.read<ConnectionDetailCubit>().load();
+    }
+  }
+
+  Future<void> _pick(String kind) async {
+    if (_picking || context.read<ConversationCubit>().state.sending) return;
+    if (_files.length >= 5) {
+      setState(() => _attachmentError = 'Mỗi tin nhắn tối đa 5 tệp.');
+      return;
+    }
+    setState(() {
+      _picking = true;
+      _attachmentError = null;
+    });
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: kind == 'image'
+            ? ChatFilePolicy.imageExtensions
+            : ChatFilePolicy.documentExtensions,
+      );
+      if (file == null || !mounted) return;
+      final invalid = ChatFilePolicy.validate(file.name, await file.length() ?? 0);
+      if (invalid != null) throw StateError(invalid);
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      final changed = ChatFilePolicy.validate(file.name, bytes.length);
+      if (changed != null) throw StateError(changed);
+      setState(() => _files.add(ChatDraftFile(file.name, bytes)));
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _attachmentError = error is StateError
+              ? error.message.toString()
+              : 'Không đọc được tệp. Vui lòng chọn lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  KeyEventResult _onInputKey(FocusNode node, KeyEvent event) {
+    if (event.logicalKey != LogicalKeyboardKey.enter &&
+        event.logicalKey != LogicalKeyboardKey.numpadEnter) {
+      return KeyEventResult.ignored;
+    }
+    if (_draft.value.composing.isValid) return KeyEventResult.ignored;
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      if (event is KeyDownEvent) {
+        final value = _draft.value;
+        final selection = value.selection;
+        final start = selection.isValid ? selection.start : value.text.length;
+        final end = selection.isValid ? selection.end : value.text.length;
+        _draft.value = TextEditingValue(
+          text: value.text.replaceRange(start, end, '\n'),
+          selection: TextSelection.collapsed(offset: start + 1),
+        );
+      }
+      return KeyEventResult.handled;
+    }
+    if (event is KeyDownEvent) _send();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  void didUpdateWidget(covariant _ConversationView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.live && widget.live) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.read<ConversationCubit>().load();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _draft.dispose();
+    _scroll.dispose();
+    _inputFocus.dispose();
+    super.dispose();
+  }
+
+  String? _latestId;
+
+  @override
+  Widget build(BuildContext context) => BlocConsumer<ConversationCubit, ConversationState>(
+    listener: (context, state) {
+      if (state.messages.isEmpty) return;
+      final latest = state.messages.last.messageId;
+      if (_latestId == latest) return;
+      if (_latestId == null || _nearBottom || _forceScroll) {
+        _toLatest();
+      } else {
+        setState(() => _newMessages = true);
+      }
+      _latestId = latest;
+      _forceScroll = false;
+    },
     builder: (context, state) {
       final cubit = context.read<ConversationCubit>();
       final own = ownCompanyId(context);
+      final detail = context.watch<ConnectionDetailCubit>().state;
+      final blockedByMe =
+          widget.connection.status == 'BLOCKED' &&
+          widget.connection.blockedByCompanyId?.toLowerCase() == own.toLowerCase();
+      final pending = widget.connection.status == 'PENDING';
+      final incoming = widget.connection.incomingFor(own);
+      final canRequest = ['CLOSED', 'CANCELLED', 'DECLINED'].contains(widget.connection.status);
+      final tenant = context.watch<CommunityScopeCubit>().state.current?.tenantId;
+      Future<void> transition(String command) =>
+          context.read<ConnectionDetailCubit>().transition(command, tenantId: tenant);
       return Column(
         children: [
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.screen),
-              children: [
-                const InlineAlert(
-                  message:
-                      'Chỉ người đại diện của hai doanh nghiệp trong kết nối xem được nội dung. Quản trị hiệp hội và nền tảng không xem được tin nhắn.',
+            child: ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerLowest,
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s3,
+                  vertical: AppSpacing.screen,
                 ),
-                if (state.loading) const LinearProgressIndicator(),
-                if (state.failure != null)
-                  FailureNotice(
-                    failure: state.failure!,
-                    message: networkingMessage(state.failure!, networkingCopy),
-                    onRetry: cubit.load,
-                  ),
-                if (!state.loading && state.conversation == null && state.failure == null)
-                  widget.live
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.s4),
-                          child: LoadingButton(
-                            label: 'Bắt đầu trao đổi',
-                            loading: state.sending,
-                            onPressed: cubit.open,
-                          ),
-                        )
-                      : const Text('Chỉ trao đổi được khi hai doanh nghiệp đang kết nối.'),
-                if (state.conversation != null && state.messages.isEmpty && !state.loading)
-                  const EmptyNotice(title: 'Chưa có tin nhắn', message: 'Gửi lời chào để bắt đầu.'),
-                for (final message in state.messages)
-                  _Bubble(message: message, mine: message.sentBy(own)),
-                if (state.actionFailure != null)
-                  InlineAlert(
-                    tone: AlertTone.danger,
-                    message: networkingMessage(state.actionFailure!),
-                  ),
-                const SizedBox(height: AppSpacing.s2),
-                const Text(
-                  'Tin nhắn cập nhật định kỳ. Trạng thái đã đọc của đối tác và tệp đính kèm chưa được hệ thống cung cấp.',
-                  style: AppTypography.caption,
-                ),
-              ],
-            ),
-          ),
-          if (state.conversation != null && widget.live)
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.s2),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _draft,
-                        minLines: 1,
-                        maxLines: 4,
-                        decoration: const InputDecoration(labelText: 'Tin nhắn'),
-                      ),
+                children: [
+                  if (state.loading) const LinearProgressIndicator(),
+                  if (state.failure != null)
+                    FailureNotice(
+                      failure: state.failure!,
+                      message: networkingMessage(state.failure!, networkingCopy),
+                      onRetry: cubit.load,
                     ),
-                    IconButton(
-                      tooltip: 'Gửi',
-                      icon: const Icon(Icons.send),
-                      onPressed: state.sending
-                          ? null
-                          : () async {
-                              if (await cubit.send(_draft.text)) _draft.clear();
-                            },
+                  if (!state.loading && state.conversation == null && state.failure == null)
+                    widget.live
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.s4),
+                            child: LoadingButton(
+                              label: 'Bắt đầu trao đổi',
+                              loading: state.sending,
+                              onPressed: cubit.open,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  if (state.conversation != null && state.messages.isEmpty && !state.loading)
+                    const EmptyNotice(
+                      title: 'Chưa có tin nhắn',
+                      message: 'Gửi lời chào để bắt đầu.',
+                    ),
+                  for (var index = 0; index < state.messages.length; index++) ...[
+                    if (index == 0 ||
+                        !_sameDay(state.messages[index - 1].sentAt, state.messages[index].sentAt))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
+                        child: Text(
+                          _chatDate(state.messages[index].sentAt),
+                          textAlign: TextAlign.center,
+                          style: AppTypography.caption,
+                        ),
+                      ),
+                    _Bubble(
+                      key: ValueKey(state.messages[index].messageId),
+                      message: state.messages[index],
+                      mine: state.messages[index].sentBy(own),
+                      onImageLoaded: () {
+                        if (_followingLatest) _toLatest();
+                      },
                     ),
                   ],
+                  const SizedBox(height: AppSpacing.s2),
+                ],
+              ),
+            ),
+          ),
+          if (state.actionFailure != null)
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.s2),
+              child: InlineAlert(
+                tone: AlertTone.danger,
+                message: networkingMessage(state.actionFailure!),
+              ),
+            ),
+          if (_newMessages)
+            TextButton.icon(
+              onPressed: _toLatest,
+              icon: const Icon(Icons.arrow_downward, size: 16),
+              label: const Text('Tin nhắn mới'),
+            ),
+          if (!widget.live)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.s3),
+                child: Column(
+                  children: [
+                    Text(
+                      blockedByMe
+                          ? 'Bạn đã chặn doanh nghiệp này. Bỏ chặn sẽ kết thúc kết nối; tin nhắn cũ vẫn được giữ.'
+                          : widget.connection.status == 'CLOSED'
+                          ? 'Kết nối đã kết thúc. Gửi lời mời mới và chờ đối tác chấp nhận để nhắn tiếp.'
+                          : pending
+                          ? incoming
+                                ? 'Bạn nhận được lời mời kết nối. Chấp nhận để tiếp tục nhắn tin.'
+                                : 'Đã gửi lời mời. Bạn có thể nhắn tiếp sau khi đối tác chấp nhận.'
+                          : 'Hiện không thể gửi tin nhắn cho doanh nghiệp này.',
+                      textAlign: TextAlign.center,
+                    ),
+                    if (detail.actionFailure != null)
+                      InlineAlert(
+                        tone: AlertTone.danger,
+                        message: networkingMessage(detail.actionFailure!),
+                      ),
+                    if (blockedByMe)
+                      LoadingButton(
+                        label: 'Bỏ chặn',
+                        loading: detail.busy,
+                        onPressed: () =>
+                            context.read<ConnectionDetailCubit>().transition('unblock'),
+                      ),
+                    if (canRequest)
+                      LoadingButton(
+                        label: 'Gửi lại lời mời',
+                        loading: detail.busy,
+                        onPressed: tenant == null ? null : () => transition('request-again'),
+                      ),
+                    if (canRequest && tenant == null)
+                      const Text('Chọn hiệp hội đang tham gia để gửi lời mời mới.'),
+                    if (pending && incoming) ...[
+                      LoadingButton(
+                        label: 'Chấp nhận kết nối',
+                        loading: detail.busy,
+                        onPressed: () => transition('accept'),
+                      ),
+                      TextButton(
+                        onPressed: detail.busy ? null : () => transition('decline'),
+                        child: const Text('Bỏ qua'),
+                      ),
+                    ],
+                    if (pending && !incoming)
+                      TextButton(
+                        onPressed: detail.busy ? null : () => transition('withdraw'),
+                        child: const Text('Rút lời mời'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          if (_attachmentError != null && widget.live)
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.s2),
+              child: InlineAlert(tone: AlertTone.danger, message: _attachmentError!),
+            ),
+          if (_files.isNotEmpty && widget.live)
+            ChatDraftFiles(
+              files: _files,
+              busy: state.sending,
+              onRemove: (file) => setState(() {
+                _files.remove(file);
+                _attachmentError = null;
+              }),
+            ),
+          if (state.conversation != null && widget.live)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: Border(
+                  top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s3,
+                    vertical: AppSpacing.s2,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      PopupMenuButton<String>(
+                        tooltip: 'Đính kèm',
+                        enabled: !state.sending && !_picking,
+                        icon: _picking
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.add_circle_outline),
+                        onSelected: _pick,
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'image', child: Text('Ảnh PNG/JPEG/WebP')),
+                          PopupMenuItem(value: 'document', child: Text('Word hoặc PDF')),
+                        ],
+                      ),
+
+                      Expanded(
+                        child: Focus(
+                          onKeyEvent: _onInputKey,
+                          child: TextField(
+                            controller: _draft,
+                            focusNode: _inputFocus,
+                            minLines: 1,
+                            maxLines: 4,
+                            textCapitalization: TextCapitalization.sentences,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) {
+                              _send();
+                              _inputFocus.requestFocus();
+                            },
+                            decoration: InputDecoration(
+                              labelText: 'Tin nhắn',
+                              hintText: 'Nhập tin nhắn…',
+                              filled: true,
+                              fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: BorderSide.none,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s2),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _draft,
+                        builder: (context, value, _) => IconButton.filled(
+                          tooltip: 'Gửi',
+                          icon: state.sending
+                              ? const SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.send_rounded),
+                          onPressed: state.sending || (value.text.trim().isEmpty && _files.isEmpty)
+                              ? null
+                              : _send,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -362,37 +766,84 @@ class _ConversationViewState extends State<_ConversationView> {
   );
 }
 
+bool _sameDay(DateTime? a, DateTime? b) {
+  if (a == null || b == null) return a == b;
+  final left = a.toLocal();
+  final right = b.toLocal();
+  return left.year == right.year && left.month == right.month && left.day == right.day;
+}
+
+String _chatDate(DateTime? value) {
+  if (value == null) return '';
+  final day = value.toLocal();
+  return '${day.day} tháng ${day.month}, ${day.year}';
+}
+
+String _chatTime(DateTime? value) {
+  if (value == null) return '';
+  final time = value.toLocal();
+  return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+}
+
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.mine});
+  const _Bubble({
+    super.key,
+    required this.message,
+    required this.mine,
+    required this.onImageLoaded,
+  });
   final ChatMessage message;
   final bool mine;
+  final VoidCallback onImageLoaded;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-    child: Card(
-      color: mine ? Theme.of(context).colorScheme.primaryContainer : null,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s3),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = mine ? colors.onPrimary : colors.onSurface;
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
+        margin: const EdgeInsets.only(bottom: AppSpacing.s2),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: mine ? colors.primary : colors.surfaceContainerLow,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(mine ? 18 : 4),
+            bottomRight: Radius.circular(mine ? 4 : 18),
+          ),
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(message.deleted ? 'Tin nhắn đã bị xóa.' : message.content),
-            if (message.attachmentCount > 0)
+            if (message.deleted || message.content.isNotEmpty)
               Text(
-                '${message.attachmentCount} tệp đính kèm (chưa hỗ trợ)',
-                style: AppTypography.caption,
+                message.deleted ? 'Tin nhắn đã bị xóa.' : message.content,
+                style: AppTypography.bodyMedium.copyWith(color: foreground),
               ),
+            if (!message.deleted)
+              for (final file in message.attachments)
+                ChatReceivedFile(
+                  key: ValueKey(file.id),
+                  file: file,
+                  foreground: foreground,
+                  onImageLoaded: onImageLoaded,
+                ),
+            const SizedBox(height: 3),
             Text(
-              '${mine ? 'Bạn' : 'Đối tác'} · ${when(message.sentAt)}'
-              '${!mine && message.readAt != null ? ' · Đã đọc' : ''}',
-              style: AppTypography.caption,
+              _chatTime(message.sentAt),
+              style: AppTypography.caption.copyWith(
+                fontSize: 10,
+                color: foreground.withValues(alpha: .75),
+              ),
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 // ── Meeting proposal ───────────────────────────────────────────────────────────────────
@@ -499,7 +950,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
     listenWhen: (previous, current) => current.createdMeetingId != previous.createdMeetingId,
     listener: (context, state) {
       final id = state.createdMeetingId;
-      if (id != null) context.push(networkingMeetingPath(id));
+      if (id != null) _openFromSheet(context, networkingMeetingPath(id));
     },
     builder: (context, state) {
       final invited = _invited ?? state.candidates.toSet();
@@ -551,8 +1002,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
           if (!state.loading && state.candidates.isEmpty)
             const InlineAlert(
               tone: AlertTone.warning,
-              message:
-                  'Chưa xác định được người đại diện của đối tác: hệ thống chưa có danh bạ người đại diện. Người đại diện chỉ được biết khi họ đã phản hồi kết nối hoặc nhắn tin — hãy trao đổi trước rồi quay lại đặt lịch.',
+              message: 'Đối tác chưa có người đại diện đủ điều kiện. Hãy thử tải lại sau.',
             ),
           for (final accountId in state.candidates)
             CheckboxListTile(
@@ -576,151 +1026,6 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
             loading: state.submitting,
             onPressed: state.candidates.isEmpty ? null : () => _submit(state.candidates),
           ),
-        ],
-      );
-    },
-  );
-}
-
-// ── Outcomes ───────────────────────────────────────────────────────────────────────────
-
-class _OutcomesTab extends StatelessWidget {
-  const _OutcomesTab({required this.connection});
-  final Connection connection;
-
-  @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => OutcomesCubit(
-      context.read<NetworkingRepository>(),
-      ownCompanyId(context),
-      connection.connectionId,
-    )..load(),
-    child: _OutcomesView(
-      canReport: connection.status == 'CONNECTED' || connection.status == 'CLOSED',
-    ),
-  );
-}
-
-class _OutcomesView extends StatefulWidget {
-  const _OutcomesView({required this.canReport});
-  final bool canReport;
-
-  @override
-  State<_OutcomesView> createState() => _OutcomesViewState();
-}
-
-class _OutcomesViewState extends State<_OutcomesView> {
-  final _summary = TextEditingController();
-  final _comment = TextEditingController();
-  String _type = 'FOLLOW_UP';
-
-  @override
-  void dispose() {
-    _summary.dispose();
-    _comment.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => BlocBuilder<OutcomesCubit, OutcomesState>(
-    builder: (context, state) {
-      final cubit = context.read<OutcomesCubit>();
-      final own = ownCompanyId(context);
-      return ListView(
-        padding: const EdgeInsets.all(AppSpacing.screen),
-        children: [
-          if (state.loading || state.busy) const LinearProgressIndicator(),
-          if (state.failure != null)
-            FailureNotice(
-              failure: state.failure!,
-              message: networkingMessage(state.failure!, networkingCopy),
-              onRetry: cubit.load,
-            ),
-          if (!state.loading && state.outcomes.isEmpty && state.failure == null)
-            const Text('Chưa có kết quả nào được ghi nhận.'),
-          for (final outcome in state.outcomes)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.s3),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '${outcomeTypeLabels[outcome.outcomeType] ?? outcome.outcomeType} · '
-                      '${outcome.reportedBy(own) ? 'Bạn ghi nhận' : 'Đối tác ghi nhận'}',
-                      style: AppTypography.bodySemiBold,
-                    ),
-                    if (outcome.summary != null) Text(outcome.summary!),
-                    Text(
-                      outcome.bilaterallyConfirmed
-                          ? 'Hai bên đã xác nhận'
-                          : outcome.counterpartyStatus == null
-                          ? 'Chờ phản hồi'
-                          : outcomeResponseLabels[outcome.counterpartyStatus] ??
-                                outcome.counterpartyStatus!,
-                      style: AppTypography.caption,
-                    ),
-                    if (!outcome.reportedBy(own) && !outcome.answeredBy(own)) ...[
-                      TextField(
-                        controller: _comment,
-                        decoration: const InputDecoration(
-                          labelText: 'Ghi chú (bắt buộc khi không đồng ý)',
-                        ),
-                      ),
-                      Wrap(
-                        spacing: AppSpacing.s2,
-                        children: [
-                          for (final status in ['CONFIRMED', 'ACKNOWLEDGED', 'DISPUTED'])
-                            OutlinedButton(
-                              onPressed: state.busy
-                                  ? null
-                                  : () async {
-                                      if (await cubit.respond(
-                                        outcome.outcomeId,
-                                        status,
-                                        _comment.text,
-                                      )) {
-                                        _comment.clear();
-                                      }
-                                    },
-                              child: Text(outcomeResponseLabels[status]!),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          if (state.actionFailure != null)
-            InlineAlert(tone: AlertTone.danger, message: networkingMessage(state.actionFailure!)),
-          if (widget.canReport) ...[
-            const SizedBox(height: AppSpacing.s4),
-            const Text('Ghi nhận kết quả', style: AppTypography.titleSmall),
-            DropdownButtonFormField<String>(
-              initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Kết quả'),
-              items: [
-                for (final entry in outcomeTypeLabels.entries)
-                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-              ],
-              onChanged: (value) => setState(() => _type = value ?? _type),
-            ),
-            TextField(
-              controller: _summary,
-              maxLength: 10000,
-              maxLines: 3,
-              minLines: 1,
-              decoration: const InputDecoration(labelText: 'Tóm tắt (không bắt buộc)'),
-            ),
-            LoadingButton(
-              label: 'Ghi nhận kết quả',
-              loading: state.busy,
-              onPressed: () async {
-                if (await cubit.report(_type, _summary.text)) _summary.clear();
-              },
-            ),
-          ],
         ],
       );
     },

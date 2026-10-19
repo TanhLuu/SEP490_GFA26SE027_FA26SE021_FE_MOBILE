@@ -76,18 +76,71 @@ class PaymentRepository {
       authenticated: true,
     ),
   );
-  Future<Json> issueReceipt(
+
+  /// The Company's own invoices (membership and event fees), also after leaving an association.
+  /// Each row gains `tenantName` from the association directory (cached per page).
+  Future<ResultPage> invoices(
     String companyId,
-    String invoiceId,
-    String transactionId,
-  ) async => jsonObject(
-    await api.post(
-      '$prefix/invoices/${Uri.encodeComponent(invoiceId)}/transactions/${Uri.encodeComponent(transactionId)}/receipt',
+    int page, {
+    String? status,
+    String? sourceType,
+  }) async {
+    final result = ResultPage.fromJson(
+      await api.get(
+        '$prefix/invoices',
+        query: {
+          ...scope(companyId),
+          'page': page,
+          'pageSize': 20,
+          'status': ?status,
+          'sourceType': ?sourceType,
+        },
+        authenticated: true,
+      ),
+      pageKey: 'pageNumber',
+    );
+    final names = <String, Future<String?>>{};
+    Future<String?> name(String tenantId) => names.putIfAbsent(tenantId, () async {
+      try {
+        final identity = jsonObject(
+          await api.get('/platform-tenant/api/associations/$tenantId/colors', authenticated: true),
+        );
+        final value = textOf(identity, 'displayName');
+        return value.isEmpty ? null : value;
+      } catch (_) {
+        return null; // A missing association identity must not hide the invoice.
+      }
+    });
+    final items = [
+      for (final row in result.items)
+        {
+          ...row,
+          'tenantName':
+              (textOf(row, 'tenantId').isEmpty ? null : await name(textOf(row, 'tenantId'))) ??
+              'Hiệp hội',
+        },
+    ];
+    return ResultPage(items, result.page, result.total);
+  }
+
+  /// Payer-visible amounts of one invoice.
+  Future<Json> checkoutSummary(String companyId, String invoiceId) async => jsonObject(
+    await api.get(
+      '$prefix/invoices/${Uri.encodeComponent(invoiceId)}/checkout-summary',
       query: scope(companyId),
       authenticated: true,
-      replayOnUnauthorized: false,
     ),
   );
+
+  /// Every checkout opened for the invoice, including cancelled or expired ones.
+  Future<List<Json>> paymentAttempts(String companyId, String invoiceId) async => jsonRows(
+    await api.get(
+      '$prefix/invoices/${Uri.encodeComponent(invoiceId)}/payment-attempts',
+      query: scope(companyId),
+      authenticated: true,
+    ),
+  );
+
   Future<Json> receipt(String companyId, String id) async => jsonObject(
     await api.get(
       '$prefix/receipts/${Uri.encodeComponent(id)}',

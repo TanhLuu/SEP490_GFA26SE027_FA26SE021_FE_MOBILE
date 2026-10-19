@@ -21,7 +21,9 @@ class CommunityScopeGate extends StatelessWidget {
   Widget build(BuildContext context) => BlocBuilder<CommunityScopeCubit, CommunityScopeState>(
     builder: (context, scope) {
       final current = scope.current;
-      if (current != null) return child(context, current);
+      if (current != null) {
+        return KeyedSubtree(key: ValueKey(current.tenantId), child: child(context, current));
+      }
       return Scaffold(
         appBar: AppBar(title: Text(title)),
         body: ListView(

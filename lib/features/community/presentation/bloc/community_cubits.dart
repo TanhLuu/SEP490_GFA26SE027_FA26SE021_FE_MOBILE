@@ -35,12 +35,19 @@ class CommunityScopeCubit extends Cubit<CommunityScopeState> {
   CommunityScopeCubit(this._repository, this._companyId) : super(const CommunityScopeState());
   final CommunityRepository _repository;
   final String _companyId;
+  int _loadVersion = 0;
 
   Future<void> load() async {
-    emit(CommunityScopeState(selectedTenantId: state.selectedTenantId));
+    final version = ++_loadVersion;
+    emit(
+      CommunityScopeState(
+        associations: state.associations,
+        selectedTenantId: state.selectedTenantId,
+      ),
+    );
     try {
       final associations = await _repository.associations(_companyId);
-      if (!isClosed) {
+      if (!isClosed && version == _loadVersion) {
         emit(
           CommunityScopeState(
             associations: associations,
@@ -50,7 +57,7 @@ class CommunityScopeCubit extends Cubit<CommunityScopeState> {
         );
       }
     } catch (error) {
-      if (!isClosed) {
+      if (!isClosed && version == _loadVersion) {
         emit(CommunityScopeState(loading: false, failure: communityFailure(error)));
       }
     }

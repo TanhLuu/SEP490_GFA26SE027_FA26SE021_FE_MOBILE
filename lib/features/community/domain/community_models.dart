@@ -81,6 +81,7 @@ final class ArticleSummary {
     this.summary,
     this.categoryName,
     this.publishedAt,
+    this.coverObjectKey,
   });
 
   factory ArticleSummary.fromJson(Map<String, dynamic> row) => ArticleSummary(
@@ -89,6 +90,7 @@ final class ArticleSummary {
     summary: _optional(row, 'summary'),
     categoryName: _optional(row, 'categoryName'),
     publishedAt: _date(row, 'publishedAt'),
+    coverObjectKey: _optional(row, 'coverObjectKey'),
   );
 
   final String articleId;
@@ -96,6 +98,9 @@ final class ArticleSummary {
   final String? summary;
   final String? categoryName;
   final DateTime? publishedAt;
+
+  /// Stored image chosen as the cover; the feed shows it as the card's thumbnail.
+  final String? coverObjectKey;
 }
 
 final class ArticleMedia {

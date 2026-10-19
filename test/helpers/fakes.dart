@@ -1,3 +1,6 @@
+import 'package:bizconnect_mobile/core/network/api_client.dart';
+import 'package:bizconnect_mobile/features/community/data/community_repository.dart';
+import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
 import 'dart:async';
 
 import 'package:bizconnect_mobile/core/auth/access_context.dart';
@@ -269,4 +272,12 @@ AccountSession testSession({required String id, bool current = false, String? de
     revokedAt: null,
     isCurrent: current,
   );
+}
+
+class FakeCommunityRepository extends CommunityRepository {
+  FakeCommunityRepository({this.values = const []})
+    : super(ApiClient(baseUrl: 'https://gateway.invalid'));
+  List<CommunityAssociation> values;
+  @override
+  Future<List<CommunityAssociation>> associations(String companyId) async => values;
 }

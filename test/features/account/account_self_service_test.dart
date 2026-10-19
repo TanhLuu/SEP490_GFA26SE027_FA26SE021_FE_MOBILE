@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/fakes.dart';
+import '../../helpers/tap_visible.dart';
+import '../../helpers/shell_navigation.dart';
 
 const _owner = AuthAccount(
   id: '3d2b1c0a-0000-4000-8000-000000000002',
@@ -44,11 +46,12 @@ Future<void> _openAccount(
       authRepository: FakeAuthRepository(),
       accountRepository: account,
       session: session,
+      communityRepository: FakeCommunityRepository(),
     ),
   );
   await tester.pumpAndSettle();
   if (access == null) {
-    await tester.tap(find.text('Tài khoản'));
+    await openAccountFromMenu(tester);
   } else {
     await tester.tap(find.widgetWithText(FilledButton, 'Tài khoản của tôi'));
   }
@@ -59,7 +62,8 @@ Finder _field(String label) => find.widgetWithText(TextFormField, label);
 
 Future<void> _openTile(WidgetTester tester, String title) async {
   final tile = find.text(title);
-  await tester.scrollUntilVisible(tile, 120, scrollable: find.byType(Scrollable).first);
+  await tester.scrollUntilVisible(tile, 120, scrollable: pageScrollable.first);
+  await tester.pumpAndSettle();
   await tester.tap(tile);
   await tester.pumpAndSettle();
 }
@@ -193,18 +197,21 @@ void main() {
     await _openTile(tester, 'Xác thực hai lớp');
     await tester.enterText(_field('Mật khẩu hiện tại *'), 'Old#Pass2026');
     final start = find.widgetWithText(OutlinedButton, 'Thay ứng dụng xác thực');
-    await tester.scrollUntilVisible(start, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(start, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(start);
     await tester.pumpAndSettle();
     await tester.enterText(_field('Mã xác thực 6 số *'), '123456');
     final confirm = find.widgetWithText(FilledButton, 'Xác nhận thay ứng dụng');
-    await tester.scrollUntilVisible(confirm, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(confirm, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(find.text('JBSW Y3DP EHPK 3PXP'), findsOneWidget);
     expect(session.discardCalls, 0);
     await tester.enterText(_field('Mã xác thực 6 số *'), '654321');
-    await tester.scrollUntilVisible(confirm, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(confirm, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(
@@ -218,11 +225,13 @@ void main() {
     expect(account.calls.where((c) => c.startsWith('confirmTotp:')), isEmpty);
     expect(find.text('AAAA-BBBB-CCCC-DDDD'), findsOneWidget);
     final saved = find.text('Tôi đã lưu các mã khôi phục');
-    await tester.scrollUntilVisible(saved, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(saved, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(saved);
     await tester.pumpAndSettle();
     final login = find.widgetWithText(FilledButton, 'Đăng nhập lại');
-    await tester.scrollUntilVisible(login, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(login, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(login);
     await tester.pumpAndSettle();
     expect(session.discardCalls, 1);
@@ -295,13 +304,16 @@ void main() {
     await _openTile(tester, 'Hồ sơ cá nhân');
     await tester.enterText(_field('Họ và tên *'), 'Trần Thị Bình');
     await tester.enterText(_field('Số điện thoại'), '0901234567');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Lưu thay đổi'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Lưu thay đổi'));
     await tester.pumpAndSettle();
 
     expect(account.calls, contains('updateProfile'));
     expect(find.text('Đã lưu thông tin hồ sơ.'), findsOneWidget);
     final name = find.text('Trần Thị Bình');
-    await tester.scrollUntilVisible(name, -120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(name, -120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     expect(name, findsOneWidget);
   });
 
@@ -314,7 +326,8 @@ void main() {
     await tester.enterText(_field('Mật khẩu mới *'), 'New#Pass2026');
     await tester.enterText(_field('Nhập lại mật khẩu mới *'), 'New#Pass2026');
     final submit = find.widgetWithText(FilledButton, 'Đổi mật khẩu');
-    await tester.scrollUntilVisible(submit, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(submit, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
@@ -333,7 +346,7 @@ void main() {
     expect(find.text('Phiên này'), findsOneWidget);
     expect(find.text('Kết thúc phiên'), findsOneWidget); // only for the other session
 
-    await tester.tap(find.text('Kết thúc phiên'));
+    await tapVisible(tester, find.text('Kết thúc phiên'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Kết thúc phiên'));
     await tester.pumpAndSettle();
@@ -349,24 +362,31 @@ void main() {
 
     await _openTile(tester, 'Xác thực hai lớp');
     await tester.enterText(_field('Mật khẩu hiện tại *'), 'Old#Pass2026');
-    await tester.tap(find.widgetWithText(FilledButton, 'Bắt đầu thiết lập'));
+    await scrollAndTap(
+      tester,
+      find.widgetWithText(FilledButton, 'Bắt đầu thiết lập'),
+      pageScrollable.first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('JBSW Y3DP EHPK 3PXP'), findsOneWidget);
 
     await tester.enterText(_field('Mã xác thực 6 số *'), '123456');
     final confirm = find.widgetWithText(FilledButton, 'Xác nhận và bật');
-    await tester.scrollUntilVisible(confirm, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(confirm, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(confirm);
     await tester.pumpAndSettle();
 
     expect(account.calls, contains('confirmTotp:factor-1:123456'));
     expect(find.text('AAAA-BBBB-CCCC-DDDD'), findsOneWidget);
     final saved = find.text('Tôi đã lưu các mã khôi phục');
-    await tester.scrollUntilVisible(saved, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(saved, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(saved);
     await tester.pumpAndSettle();
     final relogin = find.widgetWithText(FilledButton, 'Đăng nhập lại');
-    await tester.scrollUntilVisible(relogin, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(relogin, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(relogin);
     await tester.pumpAndSettle();
 
@@ -393,7 +413,8 @@ void main() {
     await _openTile(tester, 'Xác thực hai lớp');
     await tester.enterText(_field('Mật khẩu hiện tại *'), 'Old#Pass2026');
     final disable = find.text('Tắt xác thực hai lớp');
-    await tester.scrollUntilVisible(disable, 120, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(disable, 120, scrollable: pageScrollable.first);
+    await tester.pumpAndSettle();
     await tester.tap(disable);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Tắt xác thực hai lớp'));

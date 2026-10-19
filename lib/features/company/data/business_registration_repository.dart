@@ -79,6 +79,15 @@ class BusinessRegistrationRepository {
     await api.upload('${detailPath(id)}/documents/upload', form);
   }
 
+  Future<void> deleteDocument(String id, String documentId, int version) async {
+    await api.delete(
+      '${detailPath(id)}/documents/${Uri.encodeComponent(documentId)}',
+      body: {'version': version},
+      authenticated: true,
+      replayOnUnauthorized: false,
+    );
+  }
+
   Future<Uint8List> download(String id, String documentId) =>
       api.download('${detailPath(id)}/documents/${Uri.encodeComponent(documentId)}/download');
 }

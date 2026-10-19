@@ -107,7 +107,7 @@ class MembershipListCubit extends Cubit<MembershipListState> {
             reloadRequired: true,
           ),
         );
-        // Accept creates a DRAFT application, never an active membership.
+        // Acceptance submits the approved dossier; membership still needs association approval and payment.
         if (!accept) await load();
       }
     } catch (error) {
@@ -243,6 +243,26 @@ class MemberDetailCubit extends Cubit<MemberDetailState> {
     emit(MemberDetailState(member: old, busy: true));
     try {
       await repository.leave(companyId, id, versionOf(old));
+      final fresh = await _snapshot();
+      if (!isClosed) emit(MemberDetailState(member: fresh));
+    } catch (error) {
+      if (!isClosed) {
+        emit(MemberDetailState(member: old, failure: _failure(error), reloadRequired: true));
+      }
+    }
+  }
+
+  /// A pending purchase blocked leaving: confirm cancellation and leave in one request. The refusal asked for a
+  /// reload, so the current version is read first.
+  Future<void> leaveCancellingPending() async {
+    if (state.busy || state.loading || state.member == null) return;
+    final old = state.member!;
+    emit(MemberDetailState(member: old, busy: true));
+    try {
+      final current = await _snapshot();
+      if (current['status'] != 'CANCELLED') {
+        await repository.leave(companyId, id, versionOf(current), cancelPendingPurchase: true);
+      }
       final fresh = await _snapshot();
       if (!isClosed) emit(MemberDetailState(member: fresh));
     } catch (error) {

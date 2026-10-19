@@ -10,6 +10,7 @@ import 'package:bizconnect_mobile/features/membership/data/membership_repository
 import 'package:bizconnect_mobile/features/membership/presentation/pages/membership_page.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/fakes.dart';
+import 'package:bizconnect_mobile/features/membership/presentation/widgets/membership_history.dart';
 
 class Tokens implements AccessTokenSource {
   @override
@@ -21,11 +22,51 @@ class Tokens implements AccessTokenSource {
 }
 
 void main() {
+  testWidgets('suspended member sees the reason and history without expanding technical records', (
+    tester,
+  ) async {
+    final adapter = FakeHttpAdapter({
+      'GET /company-membership/api/companies/company/memberships/member/history': (_) => (
+        200,
+        [
+          {
+            'eventType': 'SUSPENDED',
+            'reason': 'Cần xác minh thông tin',
+            'occurredAt': '2026-10-17T01:00:00Z',
+          },
+        ],
+      ),
+    });
+    final api = ApiClient(
+      baseUrl: 'https://gateway.invalid',
+      dio: Dio()..httpClientAdapter = adapter,
+    )..tokens = Tokens();
+    await tester.pumpWidget(
+      RepositoryProvider.value(
+        value: MembershipRepository(api),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: MembershipHistory(companyId: 'company', membershipId: 'member', suspended: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Lý do tạm ngưng và lịch sử'), findsOneWidget);
+    expect(find.textContaining('Lý do: Cần xác minh thông tin'), findsOneWidget);
+    expect(find.text('SUSPENDED'), findsNothing);
+  });
   testWidgets('BO loads more associations and selects one without entering an ID', (tester) async {
     const company = '11111111-1111-4111-8111-111111111111';
     const tenant = '22222222-2222-4222-8222-222222222222';
     var calls = 0;
     final adapter = FakeHttpAdapter({
+      'GET /company-membership/api/companies/$company/association-relationships': (_) => (
+        200,
+        [
+          {'tenantId': company, 'membershipId': tenant, 'membershipStatus': 'ACTIVE'},
+        ],
+      ),
       'GET $associationDirectoryApi': (_) {
         calls++;
         return (
@@ -80,6 +121,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('First association'), findsOneWidget);
     expect(find.text('Mã hiệp hội'), findsNothing);
+    expect(find.text('Đang hoạt động'), findsOneWidget);
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'First association')).enabled,
+      isFalse,
+    );
     await tester.tap(find.text('Tải thêm hiệp hội'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Later association'));

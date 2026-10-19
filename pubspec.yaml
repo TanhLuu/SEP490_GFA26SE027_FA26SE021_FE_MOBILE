@@ -63,6 +63,23 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Be Vietnam Pro (SIL OFL, assets/fonts/bevietnampro/OFL.txt), Latin + Vietnamese subset: UI text.
+  fonts:
+    - family: Be Vietnam Pro
+      fonts:
+        - asset: assets/fonts/bevietnampro/BeVietnamPro-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/bevietnampro/BeVietnamPro-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/bevietnampro/BeVietnamPro-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/bevietnampro/BeVietnamPro-Bold.ttf
+          weight: 700
+    # Playfair Display (SIL OFL, assets/fonts/playfair/OFL.txt), Regular only: Web brand headings.
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/playfair/PlayfairDisplay-Regular.ttf
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

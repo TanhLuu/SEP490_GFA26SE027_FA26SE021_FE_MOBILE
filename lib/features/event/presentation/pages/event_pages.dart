@@ -1,7 +1,7 @@
+import '../../../payment/presentation/widgets/payos_facts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_spacing.dart';
@@ -19,10 +19,10 @@ import '../../../membership/presentation/pages/membership_page.dart';
 import '../../../payment/data/payment_repository.dart';
 import '../../data/event_repository.dart';
 import '../../domain/event_models.dart';
-import '../bloc/check_in_qr_cubit.dart';
 import '../bloc/event_cubits.dart';
 import '../bloc/event_fee_payment_cubit.dart';
 import '../bloc/venue_check_in_cubit.dart';
+import '../../../../app/router/business_shell.dart';
 
 const _registrationLabels = {
   RegistrationStatus.confirmed: 'Đã xác nhận',
@@ -45,7 +45,7 @@ class EventListPage extends StatelessWidget {
         (page) => context.read<EventRepository>().events(association.tenantId, page),
       )..refresh(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Sự kiện')),
+        appBar: businessAppBar(context, AppBar(title: const Text('Sự kiện'))),
         body: PagedListView<EventSummary>(
           copy: eventCopy,
           emptyTitle: 'Chưa có sự kiện',
@@ -219,12 +219,12 @@ class _RegistrationCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.s2),
             child: Text(
               state.attendance == null
-                  ? 'Điểm danh: chưa điểm danh. Tại sự kiện, quét mã QR ban tổ chức chiếu hoặc đưa mã QR của bạn để ban tổ chức quét.'
+                  ? 'Điểm danh: chưa điểm danh. Tại sự kiện, quét mã QR ban tổ chức chiếu để ghi nhận tham dự.'
                   : 'Điểm danh: đã điểm danh lúc ${when(state.attendance!.checkedInAt)} (${_methodLabels[state.attendance!.method] ?? state.attendance!.method}).',
             ),
           ),
         );
-        // No QR once attendance is recorded; only an eligible, unchecked registration gets one.
+        // Only a confirmed registration within the check-in window can open the venue scanner.
         if (state.attendance == null && registration.checkInEligibleFor(event, now)) {
           children.add(
             BlocProvider(
@@ -238,21 +238,10 @@ class _RegistrationCard extends StatelessWidget {
               child: const _VenueScanSection(),
             ),
           );
-          children.add(
-            BlocProvider(
-              key: ValueKey(registration.registrationId),
-              create: (_) => CheckInQrCubit(
-                context.read<EventRepository>(),
-                context.read<EventDetailCubit>().tenantId,
-                event.eventId,
-              ),
-              child: const _CheckInQrSection(),
-            ),
-          );
         } else if (state.attendance == null) {
           children.add(
-            const Text(
-              'Mã QR điểm danh không còn khả dụng cho sự kiện này.',
+            Text(
+              'Điểm danh mở từ ${when(event.startsAt)} đến ${when(event.endsAt)}.',
               style: AppTypography.caption,
             ),
           );
@@ -324,6 +313,8 @@ class _EventFeePaymentSection extends StatelessWidget {
       final cubit = context.read<EventFeePaymentCubit>();
       final payUrl = state.payUrl;
       final status = switch (state.intentStatus) {
+        'VOID' =>
+          'Thanh toán đã hủy. Đăng ký đang được cập nhật; bạn có thể đăng ký lại khi còn chỗ.',
         'SUCCEEDED' => 'Đã thanh toán. Đăng ký sẽ được xác nhận trong giây lát.',
         'PENDING' || 'CREATED' => 'Đang chờ cổng thanh toán xác nhận.',
         'FAILED' || 'CANCELLED' || 'EXPIRED' => 'Lần thanh toán trước không thành công.',
@@ -335,18 +326,27 @@ class _EventFeePaymentSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (status != null) Text(status, style: AppTypography.caption),
-            if (!state.paid && payUrl == null)
+            if (state.paymentStatus != null) PayOsFacts(status: state.paymentStatus!),
+            if (state.requiresReconciliation)
+              const Text('PayOS đã ghi nhận tiền. Khoản thanh toán đang chờ đối soát.'),
+            if (!state.paid && !state.closed && !state.requiresReconciliation && payUrl == null)
               LoadingButton(
                 label: 'Thanh toán phí tham dự',
                 loading: state.busy,
                 onPressed: cubit.pay,
               ),
-            if (payUrl != null && !state.paid)
+            if (payUrl != null && !state.paid && !state.closed && !state.requiresReconciliation)
               FilledButton(
-                onPressed: () => launchUrl(Uri.parse(payUrl), mode: LaunchMode.externalApplication),
+                onPressed: () async {
+                  await cubit.pay();
+                  final verified = cubit.state.payUrl;
+                  if (verified != null) {
+                    await launchUrl(Uri.parse(verified), mode: LaunchMode.externalApplication);
+                  }
+                },
                 child: const Text('Mở trang thanh toán'),
               ),
-            if (state.started && !state.paid)
+            if (state.started && !state.paid && !state.closed)
               TextButton(
                 onPressed: state.busy ? null : cubit.check,
                 child: const Text('Tôi đã thanh toán — kiểm tra lại'),
@@ -366,7 +366,7 @@ class _EventFeePaymentSection extends StatelessWidget {
 const _venueCopy = CommunityCopy(
   validation: 'Mã QR không đúng định dạng. Hãy quét mã ban tổ chức đang chiếu.',
   forbidden:
-      'Mã QR không hợp lệ hoặc đã hết hạn (mã đổi sau mỗi 30 giây). Hãy quét lại mã đang chiếu.',
+      'Mã QR không hợp lệ hoặc đã hết hạn (mã đổi sau mỗi 30 giây), hoặc doanh nghiệp/hội viên không còn đủ điều kiện. Hãy quét lại mã đang chiếu; nếu vẫn lỗi, liên hệ hiệp hội.',
   notFound: 'Không tìm thấy đăng ký của doanh nghiệp cho sự kiện này.',
   conflict: 'Chưa đến giờ sự kiện, sự kiện đã kết thúc hoặc đăng ký chưa đủ điều kiện điểm danh.',
   unavailable: 'Không thể điểm danh lúc này vì dịch vụ đang gián đoạn. Vui lòng thử lại sau.',
@@ -422,90 +422,6 @@ class _VenueScanSection extends StatelessWidget {
                 padding: const EdgeInsets.only(top: AppSpacing.s2),
                 child: InlineAlert(tone: message.$1, message: message.$2),
               ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
-const _checkInCopy = CommunityCopy(
-  forbidden: 'Tài khoản không có quyền nhận mã điểm danh cho đăng ký này.',
-  notFound: 'Không tìm thấy đăng ký của doanh nghiệp cho sự kiện này.',
-  conflict: 'Đăng ký chưa đủ điều kiện điểm danh hoặc sự kiện đã kết thúc. Kéo xuống để tải lại.',
-  unavailable:
-      'Không thể tạo mã điểm danh lúc này vì dịch vụ đang gián đoạn. Vui lòng thử lại sau.',
-);
-
-/// The participant's own event QR (a one-time secret). Issued only on request because issuing a
-/// new code revokes the previous one; the secret is rendered as a QR image, never as text.
-class _CheckInQrSection extends StatelessWidget {
-  const _CheckInQrSection();
-
-  @override
-  Widget build(BuildContext context) => BlocBuilder<CheckInQrCubit, CheckInQrState>(
-    builder: (context, state) {
-      final cubit = context.read<CheckInQrCubit>();
-      final token = state.token;
-      return Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.s3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('Mã QR điểm danh', style: AppTypography.bodySemiBold),
-            const Text(
-              'Xuất trình mã cho ban tổ chức khi đến sự kiện. Tạo mã mới sẽ vô hiệu hóa mã cũ.',
-              style: AppTypography.caption,
-            ),
-            if (token != null) ...[
-              const SizedBox(height: AppSpacing.s3),
-              Center(
-                child: Semantics(
-                  label: 'Mã QR điểm danh sự kiện',
-                  image: true,
-                  excludeSemantics: true,
-                  child: ColoredBox(
-                    color: Colors.white,
-                    child: QrImageView(
-                      key: const ValueKey('check-in-qr'),
-                      data: token.value,
-                      size: 220,
-                      padding: const EdgeInsets.all(AppSpacing.s3),
-                      backgroundColor: Colors.white,
-                      errorStateBuilder: (context, _) =>
-                          const Text('Không hiển thị được mã QR. Vui lòng tạo mã mới.'),
-                    ),
-                  ),
-                ),
-              ),
-              if (token.expiresAt != null)
-                Text(
-                  'Mã có hiệu lực đến ${when(token.expiresAt)}.',
-                  style: AppTypography.caption,
-                  textAlign: TextAlign.center,
-                ),
-            ],
-            if (state.unusable)
-              const InlineAlert(
-                tone: AlertTone.warning,
-                message: 'Chưa nhận được mã điểm danh hợp lệ. Vui lòng tạo lại mã.',
-              ),
-            if (state.failure != null)
-              InlineAlert(
-                tone: AlertTone.danger,
-                message: communityMessage(state.failure!, _checkInCopy),
-              ),
-            const SizedBox(height: AppSpacing.s2),
-            LoadingButton(
-              label: token == null ? 'Hiển thị mã QR điểm danh' : 'Tạo mã mới',
-              loading: state.loading,
-              variant: token == null ? LoadingButtonVariant.primary : LoadingButtonVariant.outline,
-              onPressed: cubit.issue,
-            ),
-            TextButton(
-              onPressed: () => context.read<EventDetailCubit>().load(),
-              child: const Text('Kiểm tra trạng thái điểm danh'),
-            ),
           ],
         ),
       );

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bizconnect_mobile/features/membership/presentation/workflow_messages.dart';
 import 'package:bizconnect_mobile/core/auth/access_context.dart';
 import 'package:bizconnect_mobile/core/network/api_client.dart';
 import 'package:bizconnect_mobile/core/network/json_readers.dart';
@@ -242,7 +243,7 @@ void main() {
     expect(cubit.state.editable, isFalse);
     await cubit.close();
   });
-  test('invitation acceptance exposes draft application without activating member', () async {
+  test('invitation acceptance exposes submitted application without activating member', () async {
     adapter.routes['POST /company-membership/api/companies/$companyId/membership-invitations/inv/accept'] =
         (_) => (200, {'application': view});
     final cubit = MembershipListCubit(MembershipRepository(api), companyId, invitations: true);
@@ -324,6 +325,37 @@ void main() {
     expect(adapter.callsTo('POST $memberPath/leave'), hasLength(1));
     await cubit.close();
   });
+  test('leaving after a pending purchase cancels it with the reason on a fresh version', () async {
+    adapter.routes['POST $memberPath/leave'] = (request) {
+      final body = jsonObject(request.body);
+      if (body['cancelPendingPurchase'] != true) {
+        member = {...member, 'version': 9};
+        return (409, {'code': 'MEMBERSHIP_PAYMENT_IN_PROGRESS'});
+      }
+      expect(body, {'version': 9, 'cancelPendingPurchase': true});
+      member = {...member, 'status': 'CANCELLED', 'version': 11};
+      return (200, member);
+    };
+    final cubit = MemberDetailCubit(MembershipRepository(api), companyId, 'member');
+    await cubit.load();
+    await cubit.leave();
+    expect(cubit.state.failure?.code, 'MEMBERSHIP_PAYMENT_IN_PROGRESS');
+    await cubit.leaveCancellingPending();
+    expect(cubit.state.member?['status'], 'CANCELLED');
+    expect(cubit.state.failure, isNull);
+    await cubit.close();
+  });
+  test('collected money keeps the membership and explains why', () async {
+    adapter.routes['POST $memberPath/leave'] = (_) =>
+        (409, {'code': 'PACKAGE_PAYMENT_ALREADY_COLLECTED'});
+    final cubit = MemberDetailCubit(MembershipRepository(api), companyId, 'member');
+    await cubit.load();
+    await cubit.leaveCancellingPending();
+    expect(cubit.state.failure?.code, 'PACKAGE_PAYMENT_ALREADY_COLLECTED');
+    expect(workflowFailure(cubit.state.failure!), contains('không thể hủy'));
+    expect(cubit.state.member?['status'], 'PENDING_FEE');
+    await cubit.close();
+  });
   test(
     'payment persists id before POST and sends only clientRequestId with IAM selector',
     () async {
@@ -374,6 +406,92 @@ void main() {
     expect(cubit.state.payUrl, isNull);
     await cubit.close();
   });
+  test('continuing a payment asks again with the same saved key and opens its link', () async {
+    attempts.value = {'clientRequestId': 'request', 'paymentIntentId': 'intent'};
+    final ids = <Object?>[];
+    adapter.routes['POST $bill/invoices/invoice/payment-intents'] = (r) {
+      ids.add(jsonObject(r.body)['clientRequestId']);
+      return (
+        200,
+        {
+          'intent': {'paymentIntentId': 'intent', 'status': 'PENDING'},
+          'payUrl': 'https://provider.invalid/pay',
+        },
+      );
+    };
+    final cubit = payment();
+    await cubit.load();
+    expect(cubit.state.canLaunch, isFalse);
+    expect(cubit.state.canResume, isTrue);
+    expect(await cubit.resume(), 'https://provider.invalid/pay');
+    expect(ids, ['request']);
+    expect(attempts.value?['clientRequestId'], 'request');
+    await cubit.close();
+  });
+  test('a link cancelled at PayOS is not opened and a new attempt uses a new key', () async {
+    attempts.value = {'clientRequestId': 'request', 'paymentIntentId': 'intent'};
+    var intentStatus = 'PENDING';
+    adapter.routes['GET $bill/payment-intents/intent'] = (_) => (
+      200,
+      {
+        'intent': {'status': intentStatus},
+        'invoice': {'status': 'ISSUED'},
+      },
+    );
+    final ids = <Object?>[];
+    adapter.routes['POST $bill/invoices/invoice/payment-intents'] = (r) {
+      final id = jsonObject(r.body)['clientRequestId'];
+      ids.add(id);
+      if (id == 'request') {
+        intentStatus = 'CANCELLED';
+        return (
+          200,
+          {
+            'intent': {'paymentIntentId': 'intent', 'status': 'CANCELLED'},
+          },
+        );
+      }
+      adapter.routes['GET $bill/payment-intents/next'] = (_) => (
+        200,
+        {
+          'intent': {'status': 'PENDING'},
+          'invoice': {'status': 'ISSUED'},
+        },
+      );
+      return (
+        200,
+        {
+          'intent': {'paymentIntentId': 'next', 'status': 'PENDING'},
+          'payUrl': 'https://provider.invalid/new',
+        },
+      );
+    };
+    final cubit = payment();
+    await cubit.load();
+    expect(await cubit.resume(), isNull);
+    expect(cubit.state.canResume, isFalse);
+    expect(cubit.state.canRestart, isTrue);
+    expect(await cubit.restart(), 'https://provider.invalid/new');
+    expect(ids.first, 'request');
+    expect(ids.last, isNot('request'));
+    expect(attempts.value?['paymentIntentId'], 'next');
+    await cubit.close();
+  });
+  test('a paid or void fee never offers another attempt', () async {
+    attempts.value = {'clientRequestId': 'request', 'paymentIntentId': 'intent'};
+    adapter.routes['GET $bill/payment-intents/intent'] = (_) => (
+      200,
+      {
+        'intent': {'status': 'EXPIRED'},
+        'invoice': {'status': 'VOID'},
+      },
+    );
+    final cubit = payment();
+    await cubit.load();
+    expect(cubit.state.canRestart, isFalse);
+    expect(cubit.state.canResume, isFalse);
+    await cubit.close();
+  });
   test('failed attempt persistence prevents provider launch', () async {
     attempts.failed = true;
     final cubit = payment();
@@ -406,6 +524,57 @@ void main() {
     await cubit.load();
     expect(cubit.state.receipts.single['objectKey'], isNull);
     expect(cubit.state.member?['status'], 'PENDING_FEE');
+    await cubit.close();
+  });
+  test('PayOS void reconciles pending package before clearing the old checkout', () async {
+    attempts.value = {'clientRequestId': 'request', 'paymentIntentId': 'intent'};
+    var reconciled = false;
+    adapter.routes['GET $memberPath/package-subscriptions'] = (_) => (
+      200,
+      [
+        {
+          'subscription': {
+            'subscriptionId': 'term',
+            'status': reconciled ? 'VOID' : 'PENDING',
+            'billingInvoiceId': 'invoice',
+          },
+        },
+      ],
+    );
+    adapter.routes['GET $bill/payment-intents/intent'] = (_) => (
+      200,
+      {
+        'intent': {'status': 'CANCELLED', 'providerAmountPaid': 0},
+        'invoice': {'status': 'VOID'},
+      },
+    );
+    adapter.routes['POST $memberPath/package-subscriptions/term/reconcile'] = (_) {
+      reconciled = true;
+      member = {...member, 'billingInvoiceId': null};
+      return (200, {});
+    };
+    final cubit = payment();
+    await cubit.load();
+    expect(cubit.state.failure, isNull);
+    expect(cubit.state.member?['paymentPending'], isFalse);
+    expect(cubit.state.member?['paymentInvoiceId'], isNull);
+    expect(cubit.state.canRestart, isFalse);
+    expect(adapter.callsTo('POST $memberPath/package-subscriptions/term/reconcile'), hasLength(1));
+    await cubit.close();
+  });
+  test('a cancelled provider attempt with money cannot offer another payment', () async {
+    attempts.value = {'clientRequestId': 'request', 'paymentIntentId': 'intent'};
+    adapter.routes['GET $bill/payment-intents/intent'] = (_) => (
+      200,
+      {
+        'intent': {'status': 'CANCELLED', 'providerAmountPaid': 1000},
+        'invoice': {'status': 'ISSUED'},
+      },
+    );
+    final cubit = payment();
+    await cubit.load();
+    expect(cubit.state.canRestart, isFalse);
+    expect(cubit.state.canLaunch, isFalse);
     await cubit.close();
   });
   test('payment without invoice does not call generic owner invoice API', () async {

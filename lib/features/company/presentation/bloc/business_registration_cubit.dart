@@ -72,6 +72,10 @@ final class BusinessRegistrationState {
   final AppFailure? failure;
   final String success;
   Json get registration => jsonObject(view?['registration'] ?? const <String, dynamic>{});
+  Json get documentChecklist => jsonObject(view?['documentChecklist'] ?? const <String, dynamic>{});
+  List<Json> get documentTypes => jsonRows(documentChecklist['types']);
+  List<Json> get missingDocumentTypes => jsonRows(documentChecklist['missingTypes']);
+  bool get documentsComplete => documentChecklist['isComplete'] == true;
   Json get company => jsonObject(view?['company'] ?? const <String, dynamic>{});
   bool get editable =>
       const ['DRAFT', 'NEED_MORE_INFO', 'REJECTED'].contains(registration['status']);
@@ -120,9 +124,28 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
   }
 
   Future<void> load() async {
-    if (id == null || state.loading || state.busy) return;
+    if (state.loading || state.busy) return;
     emit(_with(loading: true));
     try {
+      if (id == null) {
+        final mine = await repository.mine(1);
+        final exists = (mine['total'] as num) > 0 || jsonRows(mine['items']).isNotEmpty;
+        if (!isClosed) {
+          emit(
+            _with(
+              reloadRequired: exists,
+              failure: exists
+                  ? const AppFailure(
+                      FailureCategory.conflict,
+                      statusCode: 409,
+                      code: 'REGISTRATION_ALREADY_EXISTS',
+                    )
+                  : null,
+            ),
+          );
+        }
+        return;
+      }
       await _read();
     } catch (error) {
       if (!isClosed) emit(_with(reloadRequired: true, failure: _failure(error)));
@@ -141,7 +164,10 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
     } catch (error) {
       final failure = _failure(error);
       final uncertain =
-          failure.statusCode == null || failure.statusCode! >= 500 || failure.statusCode == 401;
+          failure.code == 'REGISTRATION_ALREADY_EXISTS' ||
+          failure.statusCode == null ||
+          failure.statusCode! >= 500 ||
+          failure.statusCode == 401;
       if (!isClosed) emit(_with(reloadRequired: uncertain, failure: failure));
       return null;
     }
@@ -158,6 +184,13 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
       return true;
     } catch (error) {
       final failure = _failure(error);
+      if (failure.code == 'REGISTRATION_DOCUMENTS_REQUIRED') {
+        try {
+          await _read();
+        } catch (_) {
+          /* Preserve the original failure; retry reads through load(). */
+        }
+      }
       if (!isClosed) {
         emit(
           _with(
@@ -181,9 +214,15 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
   }
 
   Future<bool> submit() {
+    if (!state.documentsComplete) return Future.value(false);
     final version = versionOf(state.registration);
     final resubmit = state.registration['status'] != 'DRAFT';
     return _write(() => repository.submit(id!, version, resubmit: resubmit));
+  }
+
+  Future<bool> deleteDocument(String documentId) {
+    final version = versionOf(state.registration);
+    return _write(() => repository.deleteDocument(id!, documentId, version));
   }
 
   Future<bool> upload(String type, String name, Uint8List bytes) {
