@@ -472,6 +472,42 @@ void main() {
     expect(find.text('Thử lại'), findsNothing);
   });
 
+  testWidgets('registration response exposes event payment without waiting for polling', (
+    tester,
+  ) async {
+    const invoice = '44444444-4444-4444-8444-444444444444';
+    final adapter = await pumpCommunity(tester, const EventDetailPage(eventId: id), {
+      'GET ${ce('/events/$id')}': (_) => (200, eventJson(paid: true)),
+      'GET ${ce('/events/$id/registrations/me')}': (_) => (404, {'status': 404}),
+      'POST ${ce('/events/$id/registrations')}': (_) =>
+          (200, {...registrationJson('PENDING_PAYMENT'), 'billingInvoiceId': invoice}),
+    }, withPayments: true);
+    await tester.tap(find.text('Đăng ký tham gia'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thanh toán phí tham dự'), findsOneWidget);
+    expect(adapter.callsTo('GET ${ce('/events/$id/registrations/me')}'), hasLength(1));
+    expect(
+      adapter.callsTo('POST /billing-payment/api/billing/invoices/$invoice/payment-intents'),
+      isEmpty,
+    );
+  });
+
+  testWidgets('pending invoice becomes payable on the two-second fallback refresh', (tester) async {
+    const invoice = '44444444-4444-4444-8444-444444444444';
+    final adapter = await pumpCommunity(tester, const EventDetailPage(eventId: id), {
+      'GET ${ce('/events/$id')}': (_) => (200, eventJson(paid: true)),
+      'GET ${ce('/events/$id/registrations/me')}': (_) =>
+          (200, registrationJson('PENDING_PAYMENT')),
+    }, withPayments: true);
+    expect(find.text('Thanh toán phí tham dự'), findsNothing);
+    adapter.routes['GET ${ce('/events/$id/registrations/me')}'] = (_) =>
+        (200, {...registrationJson('PENDING_PAYMENT'), 'billingInvoiceId': invoice});
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Thanh toán phí tham dự'), findsOneWidget);
+    expect(adapter.callsTo('GET ${ce('/events/$id/registrations/me')}'), hasLength(2));
+  });
+
   testWidgets('registers for a paid event and shows the factual pending-payment state', (
     tester,
   ) async {

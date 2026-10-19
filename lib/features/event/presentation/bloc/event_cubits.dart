@@ -41,7 +41,10 @@ class EventDetailCubit extends Cubit<EventDetailState> {
         state.registration?.status != RegistrationStatus.waitlisted) {
       return;
     }
-    _refresh = Timer(const Duration(seconds: 15), () {
+    final awaitingInvoice =
+        state.registration?.status == RegistrationStatus.pendingPayment &&
+        state.registration?.billingInvoiceId == null;
+    _refresh = Timer(Duration(seconds: awaitingInvoice ? 2 : 15), () {
       if (!isClosed && !state.busy && !state.loading) {
         unawaited(load());
       } else if (!isClosed) {

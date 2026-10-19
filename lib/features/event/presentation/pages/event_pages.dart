@@ -188,7 +188,7 @@ class _RegistrationCard extends StatelessWidget {
         if (invoiceId == null) {
           children.add(
             const Text(
-              'Hệ thống đang tạo hóa đơn phí tham dự. Kéo xuống để tải lại sau ít phút.',
+              'Hệ thống đang chuẩn bị hóa đơn phí tham dự. Phần thanh toán sẽ tự hiện khi sẵn sàng.',
               style: AppTypography.caption,
             ),
           );
