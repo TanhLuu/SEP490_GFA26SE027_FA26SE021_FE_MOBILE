@@ -30,6 +30,7 @@ class _MembershipHistoryState extends State<MembershipHistory> {
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
+    leading: const Icon(Icons.history_rounded),
     title: Text(widget.suspended ? 'Lý do tạm ngưng và lịch sử' : 'Lịch sử tham gia hiệp hội'),
     initiallyExpanded: widget.suspended,
     onExpansionChanged: (open) {

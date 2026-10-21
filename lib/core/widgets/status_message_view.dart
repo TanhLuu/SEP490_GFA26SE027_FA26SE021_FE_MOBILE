@@ -34,7 +34,7 @@ class StatusMessageView extends StatelessWidget {
                 const SizedBox(height: AppSpacing.s6),
                 Center(
                   child: DecoratedBox(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.primarySubtle,
                       shape: BoxShape.circle,
                     ),

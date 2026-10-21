@@ -92,7 +92,7 @@ class FadeSlideIn extends StatelessWidget {
   }
 }
 
-/// Content card: white, 22px radius, soft two-layer shadow, an optional header (title,
+/// Content card: surface, 22px radius, hairline border and a soft shadow, an optional header (title,
 /// description, trailing widget) above its children and actions.
 class AppPanel extends StatelessWidget {
   const AppPanel({
@@ -164,10 +164,11 @@ class AppPanel extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: AppRadius.xl,
-            boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
+            border: Border.all(color: AppColors.border),
+            boxShadow: [AppColors.cardShadow],
           ),
           child: Material(
             type: MaterialType.transparency,
@@ -262,7 +263,7 @@ class EmptyBlock extends StatelessWidget {
         Container(
           width: 52,
           height: 52,
-          decoration: const BoxDecoration(color: AppColors.subtle, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: AppColors.subtle, shape: BoxShape.circle),
           child: Icon(icon, size: 24, color: AppColors.primaryDeep),
         ),
         const SizedBox(height: AppSpacing.s3),
@@ -340,7 +341,7 @@ class NavRow extends StatelessWidget {
             trailing ??
                 (onTap == null
                     ? const SizedBox.shrink()
-                    : const Icon(Icons.chevron_right, color: AppColors.textPlaceholder)),
+                    : Icon(Icons.chevron_right, color: AppColors.textPlaceholder)),
           ],
         ),
       ),
@@ -348,7 +349,7 @@ class NavRow extends StatelessWidget {
   );
 }
 
-/// Pill-shaped choice used for sub-sections and filters (selected: navy fill).
+/// Pill-shaped choice used for sub-sections and filters (selected: soft cobalt fill).
 class PillChoice extends StatelessWidget {
   const PillChoice({super.key, required this.label, required this.selected, this.onTap});
   final String label;
@@ -360,10 +361,10 @@ class PillChoice extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: selected ? AppColors.primary : AppColors.surface,
+      color: selected ? AppColors.primarySubtle : AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.pill,
-        side: BorderSide(color: selected ? AppColors.primary : AppColors.borderStrong),
+        side: BorderSide(color: selected ? AppColors.primarySubtle : AppColors.border),
       ),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -372,13 +373,16 @@ class PillChoice extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: AppTypography.caption.copyWith(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? AppColors.onPrimary : AppColors.textStrong,
+          // Sized by its label, also inside a Wrap that offers the full width.
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: AppTypography.caption.copyWith(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? AppColors.primaryDeep : AppColors.textStrong,
+              ),
             ),
           ),
         ),
@@ -391,3 +395,273 @@ class PillChoice extends StatelessWidget {
 List<Widget> spaced(List<Widget> children, double gap) => [
   for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap), children[i]],
 ];
+
+/// Segmented control: equal-width options on a tinted track, the chosen one raised on a surface.
+class SegmentedChoice<T> extends StatelessWidget {
+  const SegmentedChoice({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.lg),
+    child: Row(
+      children: [
+        for (final (value, label) in options)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: value == selected,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: value == selected ? null : () => onChanged(value),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: value == selected
+                        ? (AppColors.isDark ? AppColors.primaryContainer : AppColors.surface)
+                        : Colors.transparent,
+                    borderRadius: AppRadius.md,
+                    boxShadow: value == selected ? [AppColors.cardShadow] : null,
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodySemiBold.copyWith(
+                      fontSize: 13.5,
+                      fontWeight: value == selected ? FontWeight.w700 : FontWeight.w500,
+                      color: value == selected ? AppColors.textPrimary : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// An active filter shown under the search field; tapping it removes the filter.
+typedef FilterToken = ({String label, VoidCallback onRemove});
+
+/// One compact row for searching and filtering a list: the page's own search field, a "Lọc"
+/// button showing how many filters are on, and the active filters as removable tokens.
+class FilterBar extends StatelessWidget {
+  const FilterBar({
+    super.key,
+    required this.search,
+    this.onOpenFilters,
+    this.tokens = const [],
+    this.onClearAll,
+  });
+
+  final Widget search;
+  final VoidCallback? onOpenFilters;
+  final List<FilterToken> tokens;
+  final VoidCallback? onClearAll;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        children: [
+          Expanded(child: search),
+          if (onOpenFilters != null) ...[
+            const SizedBox(width: AppSpacing.s2),
+            Semantics(
+              button: true,
+              label: tokens.isEmpty ? 'Bộ lọc' : 'Bộ lọc, ${tokens.length} đang bật',
+              excludeSemantics: true,
+              child: Material(
+                color: AppColors.textPrimary,
+                borderRadius: AppRadius.lg,
+                child: InkWell(
+                  borderRadius: AppRadius.lg,
+                  onTap: onOpenFilters,
+                  child: SizedBox(
+                    height: 50,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.tune_rounded, size: 19, color: AppColors.scaffold),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Lọc',
+                            style: AppTypography.bodySemiBold.copyWith(color: AppColors.scaffold),
+                          ),
+                          if (tokens.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            CountBadge(tokens.length),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+      if (tokens.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.s2),
+          child: Wrap(
+            spacing: AppSpacing.s2,
+            runSpacing: AppSpacing.s2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final token in tokens)
+                Semantics(
+                  button: true,
+                  label: 'Bỏ lọc ${token.label}',
+                  excludeSemantics: true,
+                  child: Material(
+                    color: AppColors.primarySubtle,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: token.onRemove,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              token.label,
+                              style: AppTypography.caption.copyWith(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryDeep,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.close_rounded, size: 16, color: AppColors.primaryDeep),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (onClearAll != null && tokens.length > 1)
+                TextButton(onPressed: onClearAll, child: const Text('Xóa lọc')),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+/// Saffron counter (unread items, active filters, pending tasks).
+class CountBadge extends StatelessWidget {
+  const CountBadge(this.count, {super.key});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 20),
+    height: 20,
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: AppColors.accent, borderRadius: AppRadius.pill),
+    child: Text(
+      count > 99 ? '99+' : '$count',
+      style: AppTypography.caption.copyWith(
+        fontSize: 11,
+        height: 1,
+        fontWeight: FontWeight.w700,
+        color: AppColors.onAccent,
+      ),
+    ),
+  );
+}
+
+/// Bottom sheet holding a list's filters: title with "Đặt lại", the filter controls, "Áp dụng".
+/// [builder] gets the sheet's `setState` so controls update while it is open. Returns whether
+/// the person applied the filters (false when the sheet was dismissed).
+Future<bool> showFilterSheet(
+  BuildContext context, {
+  required Widget Function(BuildContext context, StateSetter setState) builder,
+  VoidCallback? onReset,
+  String title = 'Bộ lọc',
+}) async {
+  final applied = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setState) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.s5,
+            0,
+            AppSpacing.s5,
+            AppSpacing.s5 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(title, style: AppTypography.titleLarge.copyWith(fontSize: 22)),
+                    ),
+                    if (onReset != null)
+                      TextButton(onPressed: () => setState(onReset), child: const Text('Đặt lại')),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s4),
+                builder(sheetContext, setState),
+                const SizedBox(height: AppSpacing.s2),
+                FilledButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                  child: const Text('Áp dụng'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  return applied ?? false;
+}
+
+/// Label above a group of controls inside a filter sheet.
+class FilterGroup extends StatelessWidget {
+  const FilterGroup({super.key, required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.s5),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: AppTypography.label.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: AppSpacing.s2),
+        child,
+      ],
+    ),
+  );
+}

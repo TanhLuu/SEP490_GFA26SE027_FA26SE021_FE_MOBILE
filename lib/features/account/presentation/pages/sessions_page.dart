@@ -147,8 +147,7 @@ class _SessionCard extends StatelessWidget {
               ),
               if (session.ipAddress != null)
                 Text('Địa chỉ IP: ${session.ipAddress}', style: AppTypography.caption),
-              if (session.mfaVerified)
-                const Text('Đã xác thực hai lớp', style: AppTypography.caption),
+              if (session.mfaVerified) Text('Đã xác thực hai lớp', style: AppTypography.caption),
               if (onRevoke != null) ...[
                 const SizedBox(height: AppSpacing.s2),
                 Align(
@@ -176,7 +175,7 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.pill),
+      decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.pill),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 2),
         child: Text(

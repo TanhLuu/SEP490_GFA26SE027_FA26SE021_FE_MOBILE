@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/appearance.dart';
+import '../../../../core/widgets/app_ui.dart';
 import '../../../../core/auth/access_context.dart';
 import '../../../networking/presentation/widgets/personal_business_card.dart';
 import '../../../../core/widgets/loading_button.dart';
@@ -76,6 +78,19 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ],
               ),
+            if (AppearanceScope.maybeOf(context) case final appearance?) ...[
+              const SettingsSectionLabel('Giao diện'),
+              SegmentedChoice<ThemeMode>(
+                options: const [
+                  (ThemeMode.system, 'Theo hệ thống'),
+                  (ThemeMode.light, 'Sáng'),
+                  (ThemeMode.dark, 'Tối'),
+                ],
+                selected: appearance.value,
+                onChanged: appearance.choose,
+              ),
+              const SizedBox(height: AppSpacing.s6),
+            ],
             const SettingsSectionLabel('Tài khoản'),
             SettingsGroup(
               children: [

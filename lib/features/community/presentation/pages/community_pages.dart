@@ -184,11 +184,7 @@ class NewsDetailPage extends StatelessWidget {
                         const SizedBox(height: 10),
                         Row(
                           children: [
-                            const Icon(
-                              Icons.schedule_rounded,
-                              size: 15,
-                              color: AppColors.textMuted,
-                            ),
+                            Icon(Icons.schedule_rounded, size: 15, color: AppColors.textMuted),
                             const SizedBox(width: 6),
                             Text(when(article.publishedAt), style: AppTypography.caption),
                           ],
@@ -197,7 +193,7 @@ class NewsDetailPage extends StatelessWidget {
                           const SizedBox(height: 18),
                           Container(
                             padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               border: Border(left: BorderSide(color: AppColors.accent, width: 3)),
                             ),
                             child: Text(
@@ -613,7 +609,7 @@ class _Results extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Kết quả đã công bố', style: AppTypography.titleSmall),
+          Text('Kết quả đã công bố', style: AppTypography.titleSmall),
           if (results.minimumTurnoutPercent != null)
             Text(
               'Tối thiểu ${results.requiredVotes} / ${results.totalEligible} phiếu (${results.minimumTurnoutPercent}%). '

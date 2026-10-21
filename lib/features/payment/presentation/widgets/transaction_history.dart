@@ -39,7 +39,7 @@ class TransactionHistory extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
-            const Text(
+            Text(
               'Xem các đơn thanh toán phí hội viên và sự kiện, kể cả khi bạn đã rời hiệp hội.',
               style: AppTypography.bodyMedium,
             ),
@@ -251,10 +251,10 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
             },
           ),
           const SizedBox(height: 12),
-          const Text('Giao dịch và biên nhận', style: AppTypography.bodySemiBold),
+          Text('Giao dịch và biên nhận', style: AppTypography.bodySemiBold),
           if (data.transactions.isEmpty && data.receipts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
               child: Text(
                 'Chưa có giao dịch được xác minh hoặc biên nhận.',
                 style: AppTypography.bodyMedium,
@@ -273,10 +273,10 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
               value: _when(receipt, 'issuedAt'),
             ),
           const SizedBox(height: 12),
-          const Text('Các lần thanh toán', style: AppTypography.bodySemiBold),
+          Text('Các lần thanh toán', style: AppTypography.bodySemiBold),
           if (data.attempts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
               child: Text('Chưa mở lần thanh toán nào.', style: AppTypography.bodyMedium),
             ),
           for (final attempt in data.attempts)

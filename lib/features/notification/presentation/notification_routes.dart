@@ -19,7 +19,7 @@ String? notificationTarget(InAppNotification notification) {
   return switch (notification.objectType) {
     'B2B_CONNECTION' => '/networking/connections/${Uri.encodeComponent(id)}',
     'B2B_MEETING' => '/networking/meetings/${Uri.encodeComponent(id)}',
-    'B2B_INTRODUCTION' => '/networking',
+    'B2B_INTRODUCTION' => '/networking/introductions',
     'COMPANY' => companyPath,
     'SUPPORT_REQUEST' => supportRequestPath(id),
     'MEMBERSHIP' => '/memberships/detail/${Uri.encodeComponent(id)}',

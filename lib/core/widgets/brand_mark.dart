@@ -25,12 +25,12 @@ class BrandMark extends StatelessWidget {
             decoration: BoxDecoration(
               color: inverse ? AppColors.surface : AppColors.primary,
               borderRadius: const BorderRadius.all(Radius.circular(12)),
-              boxShadow: inverse ? null : const [AppColors.cardShadow],
+              boxShadow: inverse ? null : [AppColors.cardShadow],
             ),
             child: Text(
               'BC',
               style: TextStyle(
-                fontFamily: AppTypography.serifFamily,
+                fontFamily: AppTypography.displayFamily,
                 fontSize: 12,
                 letterSpacing: 1,
                 color: inverse ? AppColors.primary : AppColors.onPrimary,

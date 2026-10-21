@@ -145,7 +145,7 @@ class _MeetingHistoryState extends State<MeetingHistory> {
           }
           final entries = snapshot.data ?? const [];
           if (entries.isEmpty) {
-            return const Text('Chưa có lịch sử.', style: AppTypography.bodyMedium);
+            return Text('Chưa có lịch sử.', style: AppTypography.bodyMedium);
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,10 +160,7 @@ class _MeetingHistoryState extends State<MeetingHistory> {
                         margin: const EdgeInsets.only(top: 6, right: 10),
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
+                        decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
                       ),
                       Expanded(
                         child: Column(

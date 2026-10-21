@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/access_context.dart';
+import '../../core/widgets/app_ui.dart';
 import '../../core/widgets/confirm_sheet.dart';
 import '../../features/community/presentation/community_routes.dart';
 import '../../features/community/data/community_repository.dart' show CommunityRepository;
@@ -57,13 +58,14 @@ const List<BusinessNavGroup> businessNavigation = [
     items: [(path: companyPath, label: 'Doanh nghiệp')],
   ),
   (
-    label: 'Hiệp hội',
+    label: 'Hiệp hội & gói',
     icon: Icons.groups_outlined,
     activeIcon: Icons.groups_rounded,
+    // The same three tabs as the "Hiệp hội & gói" page on BizConnect Web.
     items: [
-      (path: membershipsPath, label: 'Đã tham gia'),
+      (path: membershipsPath, label: 'Hiệp hội đã tham gia'),
       (path: applicationsPath, label: 'Yêu cầu đã gửi'),
-      (path: invitationsPath, label: 'Lời mời'),
+      (path: invitationsPath, label: 'Lời mời nhận được'),
     ],
   ),
   (
@@ -82,33 +84,36 @@ const List<BusinessNavGroup> businessNavigation = [
     label: 'Giao thương',
     icon: Icons.work_outline_rounded,
     activeIcon: Icons.work_rounded,
+    // As on BizConnect Web; partner suggestions open from the posts page, the directory and the
+    // business card from the connections page and the account page.
     items: [
-      (path: networkingNeedsPath, label: 'Bài đăng'),
-      (path: networkingRecommendationsPath, label: 'Gợi ý đối tác'),
+      (path: networkingNeedsPath, label: 'Bài đăng B2B'),
       (path: networkingConnectionsPath, label: 'Kết nối'),
-      (path: networkingCompaniesPath, label: 'Danh bạ'),
       (path: networkingMeetingsPath, label: 'Lịch hẹn'),
-      (path: networkingCardsPath, label: 'Danh thiếp'),
       (path: BusinessRoutePaths.assistant, label: 'Trợ lý AI'),
     ],
   ),
 ];
 
-/// Pages reached from the account menu or the bell, with their header eyebrow.
+/// Pages reached from the account menu or the bell.
 const _menuPages = {
-  BusinessRoutePaths.account: 'Cá nhân',
-  paymentsPath: 'Thanh toán',
-  supportPath: 'Hỗ trợ',
-  BusinessRoutePaths.notifications: 'Thông báo',
+  BusinessRoutePaths.account,
+  paymentsPath,
+  supportPath,
+  BusinessRoutePaths.notifications,
 };
 
-/// B2B post pages that belong to the "Bài đăng" pill.
+/// B2B post pages that belong to the "Bài đăng B2B" pill.
 const _postPages = {
   networkingPath,
   networkingMyPostsPath,
   networkingSavedPostsPath,
   networkingRecommendedPostsPath,
+  networkingRecommendationsPath,
 };
+
+/// Pages that belong to the "Kết nối" pill (Web marks "Kết nối" active for the directory too).
+const _connectionPages = {networkingCompaniesPath, networkingCardsPath};
 
 int _groupOf(String location) {
   if (location == communityPath || location.startsWith('$communityPath/')) return 3;
@@ -121,8 +126,9 @@ int _groupOf(String location) {
 
 /// A top-level page of a group or of the account menu (not a detail page with a back button).
 bool isShellRoot(String location) =>
-    _menuPages.containsKey(location) ||
+    _menuPages.contains(location) ||
     _postPages.contains(location) ||
+    _connectionPages.contains(location) ||
     businessNavigation.any((g) => g.items.any((i) => i.path == location));
 
 /// Where the current page sits in the Business navigation; read by [businessAppBar].
@@ -140,12 +146,14 @@ class ShellScope extends InheritedWidget {
   bool updateShouldNotify(ShellScope oldWidget) => oldWidget.location != location;
 }
 
-const _titleRowHeight = 64.0;
-const _associationHeight = 70.0;
-const _pillsHeight = 54.0;
+const _titleRowHeight = 60.0;
+const _associationHeight = 36.0;
+const _tabsHeight = 48.0;
+const _segmentsHeight = 60.0;
 
-/// The header of a top-level Business page: gold eyebrow, large title, the page's own actions,
-/// notifications and the account menu, then the association in view and the group's pills.
+/// The header of a top-level Business page: large display title, the page's own actions,
+/// notifications and the account menu; under it the association in view (one line) and the
+/// group's sections as underlined tabs (a segmented control for "Hiệp hội & gói").
 /// Outside the shell, or on a detail page, the page's [appBar] is returned unchanged, so every
 /// action and behaviour of the page stays as it was.
 PreferredSizeWidget businessAppBar(BuildContext context, AppBar appBar) {
@@ -155,23 +163,24 @@ PreferredSizeWidget businessAppBar(BuildContext context, AppBar appBar) {
   final group = scope.group;
   final pills = group >= 0 ? businessNavigation[group].items : const <BusinessNavItem>[];
   final showPills = pills.length > 1;
+  final segmented = group == 2;
   final showAssociation = group == 3 || group == 4;
-  final eyebrow = _menuPages[location] ?? (group >= 0 ? businessNavigation[group].label : '');
   final height =
       8 +
       _titleRowHeight +
       (showAssociation ? _associationHeight : 0) +
-      (showPills ? _pillsHeight : 0) +
-      8;
+      (showPills ? (segmented ? _segmentsHeight : _tabsHeight) : 0) +
+      (showPills ? 0 : 8);
   return PreferredSize(
     preferredSize: Size.fromHeight(height),
     child: _BusinessHeader(
-      eyebrow: eyebrow,
-      title: appBar.title,
+      // With section tabs the tab names the page, so the header names the group.
+      title: showPills ? Text(businessNavigation[group].label) : appBar.title,
       leading: appBar.leading,
       actions: appBar.actions ?? const [],
       location: location,
       pills: showPills ? pills : const [],
+      segmented: segmented,
       showAssociation: showAssociation,
     ),
   );
@@ -179,42 +188,45 @@ PreferredSizeWidget businessAppBar(BuildContext context, AppBar appBar) {
 
 class _BusinessHeader extends StatelessWidget {
   const _BusinessHeader({
-    required this.eyebrow,
     required this.title,
     required this.leading,
     required this.actions,
     required this.location,
     required this.pills,
+    required this.segmented,
     required this.showAssociation,
   });
 
-  final String eyebrow;
   final Widget? title;
   final Widget? leading;
   final List<Widget> actions;
   final String location;
   final List<BusinessNavItem> pills;
+  final bool segmented;
   final bool showAssociation;
 
   bool _active(BusinessNavItem item) =>
-      item.path == location || (item.path == networkingNeedsPath && _postPages.contains(location));
+      item.path == location ||
+      (item.path == networkingNeedsPath && _postPages.contains(location)) ||
+      (item.path == networkingConnectionsPath && _connectionPages.contains(location));
 
   @override
   Widget build(BuildContext context) {
-    final canPop = Navigator.of(context).canPop();
+    // The page's own route decides; a sheet or dialog opened above it must not add a Back button.
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
     return ColoredBox(
       color: AppColors.scaffold,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 8),
+          padding: EdgeInsets.only(top: 8, bottom: pills.isEmpty ? 8 : 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
                 height: _titleRowHeight,
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 20, right: 12),
+                  padding: const EdgeInsets.only(left: 20, right: 16),
                   child: Row(
                     children: [
                       if (leading != null || canPop) ...[
@@ -222,29 +234,25 @@ class _BusinessHeader extends StatelessWidget {
                         const SizedBox(width: 12),
                       ],
                       Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (eyebrow.isNotEmpty)
-                              Text(eyebrow.toUpperCase(), style: AppTypography.eyebrow),
-                            if (title != null)
-                              DefaultTextStyle(
-                                style: AppTypography.titleLarge,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                // Long titles shrink to fit rather than being cut off.
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Semantics(header: true, child: title!),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: title == null
+                              ? const SizedBox.shrink()
+                              : DefaultTextStyle(
+                                  style: AppTypography.screenTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  // Long titles shrink to fit rather than being cut off.
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Semantics(header: true, child: title!),
+                                  ),
                                 ),
-                              ),
-                          ],
                         ),
                       ),
                       IconTheme(
-                        data: const IconThemeData(color: AppColors.textPrimary),
+                        data: IconThemeData(color: AppColors.textPrimary),
                         child: Row(mainAxisSize: MainAxisSize.min, children: actions),
                       ),
                       const SizedBox(width: 4),
@@ -259,20 +267,40 @@ class _BusinessHeader extends StatelessWidget {
                 SizedBox(
                   height: _associationHeight,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                    child: BusinessAssociationBar(location: location),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: BusinessAssociationBar(location: location, compact: true),
+                    ),
                   ),
                 ),
-              if (pills.isNotEmpty)
+              if (pills.isNotEmpty && segmented)
                 SizedBox(
-                  height: _pillsHeight,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-                    itemCount: pills.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, i) =>
-                        _GroupPill(item: pills[i], active: _active(pills[i])),
+                  height: _segmentsHeight,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                    child: SegmentedChoice<String>(
+                      options: [for (final item in pills) (item.path, _shortLabel(item.label))],
+                      selected: pills.firstWhere(_active, orElse: () => pills.first).path,
+                      onChanged: context.go,
+                    ),
+                  ),
+                ),
+              if (pills.isNotEmpty && !segmented)
+                SizedBox(
+                  height: _tabsHeight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: AppColors.border)),
+                    ),
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: pills.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 22),
+                      itemBuilder: (context, i) =>
+                          _GroupTab(item: pills[i], active: _active(pills[i])),
+                    ),
                   ),
                 ),
             ],
@@ -283,19 +311,26 @@ class _BusinessHeader extends StatelessWidget {
   }
 }
 
-class _GroupPill extends StatefulWidget {
-  const _GroupPill({required this.item, required this.active});
+/// Segment labels of "Hiệp hội & gói" are shortened to fit three across a phone.
+String _shortLabel(String label) => switch (label) {
+  'Hiệp hội đã tham gia' => 'Đã tham gia',
+  'Lời mời nhận được' => 'Lời mời',
+  _ => label,
+};
+
+class _GroupTab extends StatefulWidget {
+  const _GroupTab({required this.item, required this.active});
   final BusinessNavItem item;
   final bool active;
   @override
-  State<_GroupPill> createState() => _GroupPillState();
+  State<_GroupTab> createState() => _GroupTabState();
 }
 
-class _GroupPillState extends State<_GroupPill> {
+class _GroupTabState extends State<_GroupTab> {
   @override
   void initState() {
     super.initState();
-    // Keeps the active pill on screen when the row is wider than the phone.
+    // Keeps the active tab on screen when the row is wider than the phone.
     if (widget.active) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) Scrollable.ensureVisible(context, alignment: 0.5);
@@ -307,25 +342,26 @@ class _GroupPillState extends State<_GroupPill> {
   Widget build(BuildContext context) => Semantics(
     selected: widget.active,
     button: true,
-    child: Material(
-      color: widget.active ? AppColors.primary : AppColors.surface,
-      shape: StadiumBorder(
-        side: BorderSide(color: widget.active ? AppColors.primary : AppColors.borderStrong),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: widget.active ? null : () => context.go(widget.item.path),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Center(
-            child: Text(
-              widget.item.label,
-              style: AppTypography.caption.copyWith(
-                fontSize: 13,
-                fontWeight: widget.active ? FontWeight.w600 : FontWeight.w500,
-                color: widget.active ? AppColors.onPrimary : AppColors.textStrong,
-              ),
+    child: InkWell(
+      onTap: widget.active ? null : () => context.go(widget.item.path),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: widget.active ? AppColors.primary : Colors.transparent,
+              width: 3,
             ),
+          ),
+        ),
+        child: Text(
+          widget.item.label,
+          style: AppTypography.bodySemiBold.copyWith(
+            fontSize: 14,
+            fontWeight: widget.active ? FontWeight.w700 : FontWeight.w500,
+            color: widget.active ? AppColors.textPrimary : AppColors.textSecondary,
           ),
         ),
       ),
@@ -429,17 +465,14 @@ class AccountMenuButton extends StatelessWidget {
         height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          borderRadius: AppRadius.lg,
           color: onDark ? AppColors.inverseRaised : AppColors.primary,
-          border: Border.all(
-            color: onDark ? AppColors.accent.withValues(alpha: 0.7) : AppColors.primary,
-            width: 1.5,
-          ),
+          border: onDark ? Border.all(color: AppColors.inverseBorder) : null,
         ),
         child: Text(
           _initials(account?.displayName),
           style: AppTypography.bodySemiBold.copyWith(
-            color: AppColors.textInverse,
+            color: onDark ? AppColors.textInverse : AppColors.onPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -525,7 +558,7 @@ class _BottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border(top: BorderSide(color: AppColors.border)),
     ),
@@ -550,6 +583,7 @@ class _BottomNavigation extends StatelessWidget {
   );
 }
 
+/// One group of the bottom bar; the active one gets a saffron mark on its top edge.
 class _BottomItem extends StatelessWidget {
   const _BottomItem({required this.group, required this.active, required this.onTap});
   final BusinessNavGroup group;
@@ -558,7 +592,7 @@ class _BottomItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.textPrimary : AppColors.textMuted;
+    final color = active ? AppColors.primaryDeep : AppColors.textMuted;
     return Semantics(
       selected: active,
       button: true,
@@ -568,29 +602,44 @@ class _BottomItem extends StatelessWidget {
         onTap: onTap,
         containedInkWell: true,
         highlightShape: BoxShape.rectangle,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              width: active ? 54 : 40,
-              height: 30,
-              decoration: BoxDecoration(
-                color: active ? AppColors.primarySubtle : Colors.transparent,
-                borderRadius: AppRadius.pill,
+            Align(
+              alignment: Alignment.topCenter,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                width: active ? 34 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3)),
+                ),
               ),
-              child: Icon(active ? group.activeIcon : group.icon, size: 22, color: color),
             ),
-            const SizedBox(height: 3),
-            Text(
-              group.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption.copyWith(
-                fontSize: 11,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: color,
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(active ? group.activeIcon : group.icon, size: 23, color: color),
+                    const SizedBox(height: 4),
+                    // Long group names ("Hiệp hội & gói") shrink rather than being cut.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        group.label,
+                        maxLines: 1,
+                        style: AppTypography.caption.copyWith(
+                          fontSize: 11,
+                          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

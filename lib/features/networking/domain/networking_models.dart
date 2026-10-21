@@ -51,6 +51,7 @@ final class RecommendedCompany {
     this.scoreKind = 'LEXICAL_FTS',
     this.firstRecommendedAt,
     this.relatedPost,
+    this.conditions = const [],
   });
 
   factory RecommendedCompany.fromJson(Map<String, dynamic> row) {
@@ -68,6 +69,10 @@ final class RecommendedCompany {
       relatedPost: row['relatedPost'] is Map
           ? RelatedPost.fromJson(_map(row['relatedPost']))
           : null,
+      conditions: [
+        for (final item in row['conditions'] is List ? row['conditions'] as List : const [])
+          if (item is Map) TradeCondition.fromJson(_map(item)),
+      ],
     );
   }
 
@@ -77,9 +82,24 @@ final class RecommendedCompany {
   final RelatedPost? relatedPost;
   final String scoreKind;
 
+  /// Trade terms compared with [relatedPost]; kept apart from [score].
+  final List<TradeCondition> conditions;
+
   /// Suggested for the need and not yet seen by the owner (stored need lists only).
   final bool isNew;
   final DateTime? firstRecommendedAt;
+}
+
+/// One trade term (PRICE, QUANTITY, TIME) compared with the partner's related post:
+/// MET, NOT_MET or UNKNOWN (missing or incomparable data), with a Vietnamese explanation.
+final class TradeCondition {
+  const TradeCondition(this.code, this.status, this.detail);
+  factory TradeCondition.fromJson(Map<String, dynamic> row) => TradeCondition(
+    '${row['code'] ?? ''}',
+    '${row['status'] ?? ''}',
+    row['detail'] is String ? row['detail'] as String : '',
+  );
+  final String code, status, detail;
 }
 
 final class RelatedPost {

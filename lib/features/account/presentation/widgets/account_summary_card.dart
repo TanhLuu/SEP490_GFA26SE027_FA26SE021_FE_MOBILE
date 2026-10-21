@@ -39,7 +39,7 @@ class AccountSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final statusColor = _statusColor(account.status);
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppRadius.lg,
         border: Border.fromBorderSide(BorderSide(color: AppColors.border)),

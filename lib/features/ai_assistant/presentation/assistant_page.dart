@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/widgets/inline_alert.dart';
-import '../../../core/network/json_readers.dart';
+import '../../../core/widgets/ai_markdown.dart';
 import '../../community/presentation/widgets/community_widgets.dart';
 import '../../networking/data/networking_repository.dart';
 import '../../networking/presentation/networking_routes.dart';
@@ -24,14 +24,15 @@ class AssistantPage extends StatelessWidget {
           identity.companyId,
           association.tenantId,
         )..loadPolicy(),
-        child: const _Chat(),
+        child: _Chat(associationName: association.name),
       );
     },
   );
 }
 
 class _Chat extends StatefulWidget {
-  const _Chat();
+  const _Chat({required this.associationName});
+  final String associationName;
   @override
   State<_Chat> createState() => _ChatState();
 }
@@ -65,6 +66,19 @@ class _ChatState extends State<_Chat> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
+          Text(
+            'Đang hỏi về ${widget.associationName}',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          const Text(
+            'Giải đáp từ tài liệu của hiệp hội đang chọn; kiểm tra gói và thời hạn hội viên của bạn.',
+          ),
+          const SizedBox(height: AppSpacing.s3),
+          if (state.messages.isEmpty)
+            const Text(
+              'Bạn có thể hỏi tiếp “chi tiết”, “bao nhiêu?” hoặc “đến khi nào?” về nội dung vừa trao đổi.',
+            ),
           if (state.disclaimer.isNotEmpty) Text(state.disclaimer),
           if (state.policyFailure != null)
             TextButton(
@@ -72,20 +86,18 @@ class _ChatState extends State<_Chat> {
               child: const Text('Tải lại thông báo của trợ lý'),
             ),
           if (state.failure != null)
-            const InlineAlert(
+            InlineAlert(
               tone: AlertTone.warning,
-              message:
-                  'Chưa thể trả lời. Kiểm tra quyền AI, hạn mức gói và dữ liệu hiệp hội. Nội dung đã nhập được giữ nguyên.',
+              message: state.failure?.code == 'AI_OUTPUT_TRUNCATED'
+                  ? 'AI chưa trả lời trọn vẹn trong giới hạn hiện tại. Hãy chia câu hỏi thành từng ý hoặc yêu cầu tóm tắt ngắn hơn. Nội dung đã nhập được giữ nguyên.'
+                  : state.failure?.code == 'AI_TOKEN_BUDGET_EXCEEDED'
+                  ? 'Hiệp hội đã dùng hết hạn mức token AI trong kỳ. Vui lòng liên hệ quản trị hiệp hội. Nội dung đã nhập được giữ nguyên.'
+                  : 'Chưa thể trả lời. Kiểm tra quyền AI, hạn mức gói và dữ liệu hiệp hội. Nội dung đã nhập được giữ nguyên.',
             ),
           for (final message in state.messages) AssistantMessageCard(message: message),
           if (state.pendingQuestion case final question?) ...[
             AssistantMessageCard(message: AssistantMessage('Bạn', question)),
-            AssistantMessageCard(
-              message: AssistantMessage(
-                'Trợ lý AI',
-                state.pendingText.isEmpty ? 'Đang soạn câu trả lời…' : state.pendingText,
-              ),
-            ),
+            const AssistantMessageCard(message: AssistantMessage('Trợ lý AI', 'Đang trả lời')),
           ],
           const SizedBox(height: AppSpacing.s3),
           TextField(
@@ -94,13 +106,17 @@ class _ChatState extends State<_Chat> {
             maxLength: 8000,
             minLines: 2,
             maxLines: 6,
-            decoration: const InputDecoration(labelText: 'Câu hỏi', border: OutlineInputBorder()),
+            decoration: const InputDecoration(
+              labelText: 'Câu hỏi',
+              hintText: 'Hỏi về tài liệu, gói hoặc thời hạn hội viên…',
+              border: OutlineInputBorder(),
+            ),
           ),
           FilledButton(
             onPressed: state.busy
                 ? null
                 : () => context.read<AssistantCubit>().send(controller.text),
-            child: Text(state.busy ? 'Đang trả lời…' : 'Gửi câu hỏi'),
+            child: Text(state.busy ? 'Đang trả lời' : 'Gửi câu hỏi'),
           ),
         ],
       ),
@@ -119,35 +135,10 @@ class AssistantMessageCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(message.role, style: const TextStyle(fontWeight: FontWeight.bold)),
-          SelectableText(message.text),
-          for (var index = 0; index < message.citations.length; index++)
-            TextButton(
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (context) => SafeArea(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.screen),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          textOf(message.citations[index], 'title'),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        SelectableText(textOf(message.citations[index], 'excerpt')),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Đóng'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              child: Text('[${index + 1}] ${textOf(message.citations[index], 'title')}'),
-            ),
+          if (message.role == 'Trợ lý AI')
+            AiMarkdown(data: message.text)
+          else
+            SelectableText(message.text),
           if (message.disclaimer.isNotEmpty)
             Text(message.disclaimer, style: Theme.of(context).textTheme.bodySmall),
         ],

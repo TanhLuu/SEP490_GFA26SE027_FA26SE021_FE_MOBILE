@@ -5,8 +5,8 @@ import 'app_radius.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// Light theme assembled from the BizConnect tokens: navy on a soft cool-white ground, generous
-/// radii, quiet shadows and a soft fade-and-slide page transition. Dark mode is out of scope.
+/// Theme assembled from the BizConnect tokens: cobalt on a cool paper ground (or deep ink in dark
+/// mode), generous radii, quiet shadows and a soft fade-and-slide page transition.
 abstract final class AppTheme {
   /// Buttons take only the room they need; lists still stretch them to the screen width. A
   /// full-width minimum would demand infinite width inside a Row.
@@ -14,9 +14,14 @@ abstract final class AppTheme {
   static const _buttonPadding = EdgeInsets.symmetric(horizontal: 20);
   static const _buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.lg);
 
-  static ThemeData light() {
+  static ThemeData light() => forBrightness(Brightness.light);
+
+  /// Switches [AppColors] to the palette of [brightness] and builds the matching theme.
+  static ThemeData forBrightness(Brightness brightness) {
+    AppColors.use(brightness);
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
+      brightness: brightness,
       primary: AppColors.primary,
       onPrimary: AppColors.onPrimary,
       primaryContainer: AppColors.primaryContainer,
@@ -33,11 +38,11 @@ abstract final class AppTheme {
       outlineVariant: AppColors.border,
       error: AppColors.danger,
     );
-    const inputBorder = OutlineInputBorder(
+    final inputBorder = OutlineInputBorder(
       borderRadius: AppRadius.lg,
       borderSide: BorderSide(color: AppColors.borderStrong),
     );
-    const textTheme = TextTheme(
+    final textTheme = TextTheme(
       displaySmall: AppTypography.display,
       headlineMedium: AppTypography.display,
       headlineSmall: AppTypography.titleLarge,
@@ -54,6 +59,7 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       fontFamily: AppTypography.family,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.scaffold,
@@ -68,7 +74,7 @@ abstract final class AppTheme {
           TargetPlatform.macOS: FadeSlidePageTransitionsBuilder(),
         },
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.scaffold,
         foregroundColor: AppColors.textPrimary,
         surfaceTintColor: Colors.transparent,
@@ -97,15 +103,13 @@ abstract final class AppTheme {
         suffixIconColor: AppColors.textMuted,
         border: inputBorder,
         enabledBorder: inputBorder,
-        disabledBorder: inputBorder.copyWith(borderSide: const BorderSide(color: AppColors.border)),
+        disabledBorder: inputBorder.copyWith(borderSide: BorderSide(color: AppColors.border)),
         focusedBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(color: AppColors.link, width: 1.6),
+          borderSide: BorderSide(color: AppColors.link, width: 1.6),
         ),
-        errorBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(color: AppColors.dangerAction),
-        ),
+        errorBorder: inputBorder.copyWith(borderSide: BorderSide(color: AppColors.dangerAction)),
         focusedErrorBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(color: AppColors.dangerAction, width: 1.6),
+          borderSide: BorderSide(color: AppColors.dangerAction, width: 1.6),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -129,7 +133,7 @@ abstract final class AppTheme {
           foregroundColor: AppColors.textPrimary,
           disabledForegroundColor: AppColors.textPlaceholder,
           textStyle: AppTypography.button,
-          side: const BorderSide(color: AppColors.borderStrong),
+          side: BorderSide(color: AppColors.borderStrong),
           shape: _buttonShape,
         ),
       ),
@@ -160,34 +164,42 @@ abstract final class AppTheme {
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
         ),
       ),
-      cardTheme: const CardThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
+        elevation: 4,
+        highlightElevation: 6,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
+        extendedTextStyle: AppTypography.button.copyWith(fontWeight: FontWeight.w700),
+      ),
+      cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        margin: EdgeInsets.only(bottom: AppSpacing.s3),
+        margin: const EdgeInsets.only(bottom: AppSpacing.s3),
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.xl,
           side: BorderSide(color: AppColors.border),
         ),
       ),
-      listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
         minVerticalPadding: AppSpacing.s3,
         iconColor: AppColors.primaryDeep,
         titleTextStyle: AppTypography.bodySemiBold,
         subtitleTextStyle: AppTypography.caption,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.lg),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
       ),
-      expansionTileTheme: const ExpansionTileThemeData(
-        shape: Border(),
-        collapsedShape: Border(),
+      expansionTileTheme: ExpansionTileThemeData(
+        shape: const Border(),
+        collapsedShape: const Border(),
         iconColor: AppColors.textSecondary,
         collapsedIconColor: AppColors.textSecondary,
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.borderStrong),
+        side: BorderSide(color: AppColors.borderStrong),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.pill),
         labelStyle: AppTypography.bodySemiBold.copyWith(
           fontSize: 13,
@@ -201,7 +213,7 @@ abstract final class AppTheme {
         checkmarkColor: AppColors.onPrimary,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 6),
       ),
-      tabBarTheme: const TabBarThemeData(
+      tabBarTheme: TabBarThemeData(
         labelColor: AppColors.textPrimary,
         unselectedLabelColor: AppColors.textMuted,
         labelStyle: AppTypography.bodySemiBold,
@@ -211,29 +223,29 @@ abstract final class AppTheme {
         dividerColor: AppColors.border,
         tabAlignment: TabAlignment.start,
       ),
-      dividerTheme: const DividerThemeData(color: Color(0xFFEEF1F6), space: 1, thickness: 1),
-      dialogTheme: const DialogThemeData(
+      dividerTheme: DividerThemeData(color: AppColors.border, space: 1, thickness: 1),
+      dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.xl),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
         titleTextStyle: AppTypography.titleMedium,
         contentTextStyle: AppTypography.bodyMedium,
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: AppColors.borderStrong,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
-      popupMenuTheme: const PopupMenuThemeData(
+      popupMenuTheme: PopupMenuThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 10,
-        shadowColor: Color(0x330E2347),
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.xl),
+        shadowColor: AppColors.palette.shadow.withValues(alpha: 0.2),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
         textStyle: AppTypography.bodySemiBold,
       ),
       snackBarTheme: SnackBarThemeData(
@@ -242,14 +254,14 @@ abstract final class AppTheme {
         contentTextStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textInverse),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.primary,
         linearTrackColor: AppColors.primarySubtle,
         linearMinHeight: 3,
       ),
       checkboxTheme: CheckboxThemeData(
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(5))),
-        side: const BorderSide(color: AppColors.borderStrong, width: 1.5),
+        side: BorderSide(color: AppColors.borderStrong, width: 1.5),
         fillColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected) ? AppColors.primary : null,
         ),
@@ -265,13 +277,10 @@ abstract final class AppTheme {
           (states) =>
               states.contains(WidgetState.selected) ? AppColors.primary : AppColors.secondary,
         ),
-        thumbColor: const WidgetStatePropertyAll(AppColors.surface),
+        thumbColor: WidgetStatePropertyAll(AppColors.surface),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
-      badgeTheme: const BadgeThemeData(
-        backgroundColor: AppColors.accent,
-        textColor: AppColors.textPrimary,
-      ),
+      badgeTheme: BadgeThemeData(backgroundColor: AppColors.accent, textColor: AppColors.onAccent),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,

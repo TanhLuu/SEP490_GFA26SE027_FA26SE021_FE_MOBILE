@@ -45,7 +45,7 @@ class _RecoveryCodesViewState extends State<RecoveryCodesView> {
         ),
         const SizedBox(height: AppSpacing.s4),
         DecoratedBox(
-          decoration: const BoxDecoration(color: AppColors.inputFill, borderRadius: AppRadius.md),
+          decoration: BoxDecoration(color: AppColors.inputFill, borderRadius: AppRadius.md),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s4),
             child: Wrap(
@@ -73,11 +73,11 @@ class _RecoveryCodesViewState extends State<RecoveryCodesView> {
           controlAffinity: ListTileControlAffinity.leading,
           value: _saved,
           onChanged: (value) => setState(() => _saved = value ?? false),
-          title: const Text('Tôi đã lưu các mã khôi phục', style: AppTypography.bodyMedium),
+          title: Text('Tôi đã lưu các mã khôi phục', style: AppTypography.bodyMedium),
         ),
         if (reauth)
-          const Padding(
-            padding: EdgeInsets.only(bottom: AppSpacing.s3),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s3),
             child: Text(
               'Xác thực hai lớp đã bật. Mọi phiên đăng nhập đã kết thúc, bạn cần đăng nhập lại.',
               style: AppTypography.caption,

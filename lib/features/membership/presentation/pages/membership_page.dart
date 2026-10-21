@@ -6,7 +6,11 @@ import '../membership_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../widgets/membership_pass.dart';
 import '../../../../core/auth/access_context.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
@@ -67,12 +71,6 @@ class _MembershipList extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
-              FilledButton.icon(
-                onPressed: () => context.push(intakePath),
-                icon: const Icon(Icons.add),
-                label: const Text('Tìm hiệp hội để tham gia'),
-              ),
-              const SizedBox(height: AppSpacing.s4),
               if (state.loading || state.busy) const LinearProgressIndicator(),
               if (state.failure != null)
                 RecordError(
@@ -122,6 +120,8 @@ class _MembershipList extends StatelessWidget {
                   onPressed: state.loading || state.busy ? null : () => cubit.load(more: true),
                   child: const Text('Tải thêm'),
                 ),
+              const SizedBox(height: AppSpacing.s2),
+              const _FindAssociationTile(),
             ],
           ),
         ),
@@ -142,6 +142,35 @@ class _MemberRow extends StatelessWidget {
     final id = textOf(row, invitation ? 'invitationId' : 'membershipId');
     final writable = !state.busy && !state.loading && !state.reloadRequired && status == 'PENDING';
     final cubit = context.read<MembershipListCubit>();
+    if (!invitation) {
+      return MembershipPass(
+        associationName: textOf(row, 'tenantName'),
+        statusLabel: membershipStatusLabels[status] ?? status,
+        active: status == 'ACTIVE',
+        stub: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 2, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AssociationAvailabilityNotice(tenantId: textOf(row, 'tenantId')),
+              RecordFacts(
+                row: row,
+                fields: const {
+                  'packageName': 'Gói hội viên',
+                  'startsAt': 'Bắt đầu',
+                  'endsAt': 'Kết thúc',
+                },
+              ),
+              const SizedBox(height: AppSpacing.s3),
+              FilledButton(
+                onPressed: () => context.push('/memberships/detail/$id'),
+                child: Text(membershipNextSteps[status] ?? 'Xem chi tiết'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return RecordCard(
       title: textOf(row, 'tenantName'),
       status: invitation
@@ -367,5 +396,49 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
         ),
       );
     },
+  );
+}
+
+/// Dashed tile at the end of the list: find an association and send a join request.
+class _FindAssociationTile extends StatelessWidget {
+  const _FindAssociationTile();
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    shape: RoundedRectangleBorder(
+      borderRadius: AppRadius.xl,
+      side: BorderSide(color: AppColors.borderStrong, width: 1.5),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => context.push(intakePath),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.md),
+              child: Icon(Icons.add_rounded, color: AppColors.primaryDeep),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Tìm hiệp hội để tham gia', style: AppTypography.bodySemiBold),
+                  Text(
+                    'Tìm hiệp hội phù hợp và gửi yêu cầu gia nhập.',
+                    style: AppTypography.caption,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }

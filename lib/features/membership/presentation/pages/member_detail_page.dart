@@ -5,7 +5,11 @@ import '../widgets/membership_history.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/date_format.dart';
+import '../widgets/membership_pass.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/record_widgets.dart';
@@ -62,46 +66,22 @@ class _DetailView extends StatelessWidget {
                 message: workflowFailure(state.failure!),
               ),
             if (state.member != null) ...[
-              RecordCard(
-                title: textOf(state.member!, 'tenantName'),
-                status:
-                    membershipStatusLabels[textOf(state.member!, 'status')] ??
-                    textOf(state.member!, 'status'),
-                children: [
-                  RecordFacts(
-                    row: state.member!,
-                    fields: const {
-                      'tenantName': 'Hiệp hội',
-                      'packageName': 'Gói hội viên',
-                      'startsAt': 'Bắt đầu',
-                      'endsAt': 'Kết thúc',
-                      'activatedAt': 'Kích hoạt',
-                    },
-                  ),
-                  if (state.member!['status'] == 'PENDING_FEE')
-                    const Text(
-                      'Hiệp hội đã chấp nhận. Chọn gói và thanh toán để kích hoạt quyền hội viên.',
-                    ),
-                  if (state.member!['billingInvoiceId'] != null)
-                    FilledButton(
-                      onPressed: () => context.push('/payments/membership/${cubit.id}'),
-                      child: const Text('Xem khoản phí / thanh toán'),
-                    ),
-                ],
-              ),
+              _Pass(member: state.member!, membershipId: cubit.id),
               MembershipPackagePanel(
                 key: ValueKey(state.member!['version']),
                 companyId: cubit.companyId,
                 member: state.member!,
+                historyFooter: MembershipHistory(
+                  companyId: cubit.companyId,
+                  membershipId: cubit.id,
+                  key: ValueKey('history-${state.member!['version']}'),
+                  suspended: state.member!['status'] == 'SUSPENDED',
+                ),
               ),
-              MembershipHistory(
-                companyId: cubit.companyId,
-                membershipId: cubit.id,
-                key: ValueKey('history-${state.member!['version']}'),
-                suspended: state.member!['status'] == 'SUSPENDED',
-              ),
+              const SizedBox(height: AppSpacing.s6),
               if (state.member!['status'] != 'CANCELLED')
-                OutlinedButton(
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: AppColors.dangerAction),
                   onPressed: !state.writable
                       ? null
                       : () async {
@@ -130,4 +110,54 @@ class _DetailView extends StatelessWidget {
       );
     },
   );
+}
+
+/// The membership as a pass: association and status on the band; package and term underneath.
+class _Pass extends StatelessWidget {
+  const _Pass({required this.member, required this.membershipId});
+  final Json member;
+  final String membershipId;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = textOf(member, 'status');
+    final package = textOf(member, 'packageName');
+    String day(String key) =>
+        formatDateTime(DateTime.tryParse(textOf(member, key)))?.split(' ').first ?? '—';
+    return MembershipPass(
+      associationName: textOf(member, 'tenantName'),
+      statusLabel: membershipStatusLabels[status] ?? status,
+      active: status == 'ACTIVE',
+      band: [
+        PassFacts([
+          ('Gói hội viên', package.isEmpty ? 'Chưa chọn gói' : package),
+          if (member['endsAt'] != null) ('Hiệu lực', '${day('startsAt')} – ${day('endsAt')}'),
+        ]),
+      ],
+      stub: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (status == 'PENDING_FEE')
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+                child: Text(
+                  'Hiệp hội đã chấp nhận. Chọn gói và thanh toán để kích hoạt quyền hội viên.',
+                  style: AppTypography.bodyMedium,
+                ),
+              ),
+            if (member['billingInvoiceId'] != null)
+              OutlinedButton.icon(
+                onPressed: () => context.push('/payments/membership/$membershipId'),
+                icon: const Icon(Icons.receipt_long_outlined, size: 19),
+                label: const Text('Xem khoản phí / thanh toán'),
+              )
+            else
+              Text('Kích hoạt ${day('activatedAt')}', style: AppTypography.caption),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -165,7 +165,8 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
       return;
     }
     try {
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
+      // PayOS opens in a Custom Tab over the app; closing it returns here and the status re-syncs.
+      if (!await launchUrl(uri, mode: LaunchMode.inAppBrowserView) && mounted) {
         setState(() => _launchError = 'Không thể mở ứng dụng thanh toán.');
       }
     } catch (_) {
@@ -376,13 +377,13 @@ class _AmountHero extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: AppColors.heroGradient,
           ),
-          borderRadius: BorderRadius.all(Radius.circular(24)),
+          borderRadius: const BorderRadius.all(Radius.circular(24)),
           boxShadow: [AppColors.overlayShadow],
         ),
         child: Padding(
@@ -403,7 +404,7 @@ class _AmountHero extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const Divider(height: 1, color: AppColors.inverseBorder),
+              Divider(height: 1, color: AppColors.inverseBorder),
               const SizedBox(height: 12),
               Row(
                 children: [

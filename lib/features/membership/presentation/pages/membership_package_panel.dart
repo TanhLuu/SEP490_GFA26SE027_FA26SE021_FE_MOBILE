@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
+import '../../../../core/utils/date_format.dart' show formatDateTime;
+import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../../payment/data/payment_repository.dart';
 import '../../data/membership_repository.dart';
@@ -89,10 +95,21 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
   }
 }
 
+/// Package area of a membership: benefits in use, the bill waiting to be paid, packages to buy or
+/// renew, and every past term grouped in one history list (a row each; tap for its details).
 class MembershipPackagePanel extends StatelessWidget {
-  const MembershipPackagePanel({super.key, required this.companyId, required this.member});
+  const MembershipPackagePanel({
+    super.key,
+    required this.companyId,
+    required this.member,
+    this.historyFooter,
+  });
   final String companyId;
   final Json member;
+
+  /// Extra last row of the history card (the association membership history).
+  final Widget? historyFooter;
+
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
@@ -113,27 +130,28 @@ class MembershipPackagePanel extends StatelessWidget {
       builder: (context, state) {
         final cubit = context.read<PackagePurchaseCubit>();
         final benefits = context.watch<MembershipBenefitsCubit>().state;
-        final pending = state.terms.any(
-          (r) => jsonObject(r['subscription'])['status'] == 'PENDING',
-        );
+        bool isPending(Json r) => jsonObject(r['subscription'])['status'] == 'PENDING';
+        final pendingTerms = state.terms.where(isPending).toList();
+        final pastTerms = state.terms.where((r) => !isPending(r)).toList();
         final canBuy = const ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].contains(member['status']);
         final end = DateTime.tryParse(textOf(member, 'endsAt'));
         final paidTermOpen =
             member['status'] == 'ACTIVE' && end != null && end.isAfter(DateTime.now());
-        return RecordCard(
-          title: 'Gói hội viên',
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Chọn gói sau khi hồ sơ được duyệt. Kỳ đã thanh toán giữ nguyên quyền lợi; gia hạn tạo kỳ mới.',
-            ),
-            if (benefits.busy) const LinearProgressIndicator(),
-            if (benefits.failure != null)
-              RecordError(
-                failure: benefits.failure!,
-                reload: context.read<MembershipBenefitsCubit>().load,
-                message: workflowFailure(benefits.failure!),
-              ),
-            if (benefits.usage.isNotEmpty) MembershipBenefitUsageList(usage: benefits.usage),
+            if (benefits.busy || benefits.failure != null || benefits.usage.isNotEmpty) ...[
+              const SectionTitle('Quyền lợi đang dùng'),
+              if (benefits.busy) const LinearProgressIndicator(),
+              if (benefits.failure != null)
+                RecordError(
+                  failure: benefits.failure!,
+                  reload: context.read<MembershipBenefitsCubit>().load,
+                  message: workflowFailure(benefits.failure!),
+                ),
+              if (benefits.usage.isNotEmpty) MembershipBenefitUsageList(usage: benefits.usage),
+              const SizedBox(height: AppSpacing.s5),
+            ],
             if (state.busy) const LinearProgressIndicator(),
             if (state.failure != null)
               RecordError(
@@ -141,47 +159,41 @@ class MembershipPackagePanel extends StatelessWidget {
                 reload: cubit.load,
                 message: workflowFailure(state.failure!),
               ),
-            if (state.notice != null) Text(state.notice!),
-            if (!state.busy && state.offers.isEmpty)
-              const Text('Hiệp hội chưa mở bán gói hội viên.'),
-            if (canBuy && !pending)
-              for (final offer in state.offers)
-                RecordCard(
-                  title: textOf(offer, 'name'),
-                  children: [
-                    RecordFacts(
-                      row: offer,
-                      fields: const {
-                        'price': 'Giá mỗi kỳ',
-                        'billingCycle': 'Chu kỳ',
-                        'description': 'Mô tả',
-                      },
-                    ),
-                    ...packageBenefitWidgets(offer['benefitLimits'], benefits.definitions),
-                    PackagePromotionNote(
-                      package: offer,
-                      renewal:
-                          member['packageId'] == offer['packageId'] && member['endsAt'] != null,
-                    ),
-                    FilledButton(
-                      onPressed:
-                          state.busy ||
-                              state.failure != null ||
-                              (paidTermOpen && member['packageId'] != offer['packageId'])
-                          ? null
-                          : () => cubit.purchase(textOf(offer, 'currentVersionId')),
-                      child: Text(
-                        paidTermOpen && member['packageId'] != offer['packageId']
-                            ? 'Đổi gói sau khi hết kỳ hiện tại'
-                            : paidTermOpen
-                            ? 'Gia hạn gói'
-                            : 'Chọn gói và tạo hóa đơn',
-                      ),
-                    ),
-                  ],
+            if (state.notice != null) InlineAlert(tone: AlertTone.warning, message: state.notice!),
+            for (final item in pendingTerms)
+              _PendingTerm(item: item, busy: state.busy, id: cubit.id),
+            if (canBuy && pendingTerms.isEmpty) ...[
+              SectionTitle(paidTermOpen ? 'Gia hạn gói' : 'Chọn gói hội viên'),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+                child: Text(
+                  'Chọn gói sau khi hồ sơ được duyệt. Kỳ đã thanh toán giữ nguyên quyền lợi; gia hạn tạo kỳ mới.',
+                  style: AppTypography.caption,
                 ),
-            for (final item in state.terms)
-              _PackageTerm(item: item, busy: state.busy, id: cubit.id),
+              ),
+              if (!state.busy && state.offers.isEmpty)
+                const EmptyBlock(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'Hiệp hội chưa mở bán gói hội viên.',
+                ),
+              for (final offer in state.offers)
+                _OfferCard(
+                  offer: offer,
+                  definitions: benefits.definitions,
+                  current: member['packageId'] == offer['packageId'],
+                  renewal: member['packageId'] == offer['packageId'] && member['endsAt'] != null,
+                  locked: paidTermOpen && member['packageId'] != offer['packageId'],
+                  paidTermOpen: paidTermOpen,
+                  enabled: !state.busy && state.failure == null,
+                  onBuy: () => cubit.purchase(textOf(offer, 'currentVersionId')),
+                ),
+            ] else if (!state.busy && state.offers.isEmpty && pendingTerms.isEmpty)
+              Text('Hiệp hội chưa mở bán gói hội viên.', style: AppTypography.caption),
+            if (pastTerms.isNotEmpty || historyFooter != null) ...[
+              const SizedBox(height: AppSpacing.s3),
+              const SectionTitle('Lịch sử gói & thanh toán'),
+              _TermHistory(terms: pastTerms, busy: state.busy, id: cubit.id, footer: historyFooter),
+            ],
           ],
         );
       },
@@ -189,26 +201,321 @@ class MembershipPackagePanel extends StatelessWidget {
   );
 }
 
-class _PackageTerm extends StatelessWidget {
-  const _PackageTerm({required this.item, required this.busy, required this.id});
+String _cycle(Object? value) => const {'MONTHLY': 'tháng', 'YEARLY': 'năm'}[value] ?? '$value';
+
+String _day(Object? value) =>
+    formatDateTime(DateTime.tryParse(value is String ? value : ''))?.split(' ').first ?? '—';
+
+/// A package that can be bought or renewed: name, price per cycle, what it includes, the action.
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({
+    required this.offer,
+    required this.definitions,
+    required this.current,
+    required this.renewal,
+    required this.locked,
+    required this.paidTermOpen,
+    required this.enabled,
+    required this.onBuy,
+  });
+  final Json offer;
+  final List<Json> definitions;
+  final bool current, renewal, locked, paidTermOpen, enabled;
+  final VoidCallback onBuy;
+
+  @override
+  Widget build(BuildContext context) {
+    final price = num.tryParse('${offer['price']}');
+    final description = textOf(offer, 'description');
+    final cycle = offer['billingCycle'];
+    return AppPanel(
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(textOf(offer, 'name'), style: AppTypography.titleSmall)),
+            if (current) const StatusBadge(label: 'Gói hiện tại', tone: StatusTone.info),
+          ],
+        ),
+        if (price != null)
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: formatMoney(price),
+                  style: AppTypography.titleLarge.copyWith(fontSize: 24),
+                ),
+                if (cycle != null)
+                  TextSpan(text: ' / ${_cycle(cycle)}', style: AppTypography.bodyMedium),
+              ],
+            ),
+          ),
+        if (description.isNotEmpty) Text(description, style: AppTypography.bodyMedium),
+        ...packageBenefitWidgets(offer['benefitLimits'], definitions),
+        PackagePromotionNote(package: offer, renewal: renewal),
+        FilledButton(
+          onPressed: !enabled || locked ? null : onBuy,
+          child: Text(
+            locked
+                ? 'Đổi gói sau khi hết kỳ hiện tại'
+                : paidTermOpen
+                ? 'Gia hạn gói'
+                : 'Chọn gói và tạo hóa đơn',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The bill of a term not paid yet, kept above everything else with its action.
+class _PendingTerm extends StatelessWidget {
+  const _PendingTerm({required this.item, required this.busy, required this.id});
   final Json item;
   final bool busy;
   final String id;
+
   @override
   Widget build(BuildContext context) {
     final term = jsonObject(item['subscription']);
     final offer = jsonObject(item['packageVersion']);
-    final definitions = context.watch<MembershipBenefitsCubit>().state.definitions;
-    return RecordCard(
-      title: '${textOf(offer, 'name')} · Phiên bản ${offer['version']}',
-      status: textOf(term, 'status'),
-      children: [
-        ...packageBenefitWidgets(offer['benefitLimits'], definitions),
-        RecordFacts(
-          row: offer,
-          fields: const {'description': 'Mô tả', 'price': 'Giá đã chọn', 'billingCycle': 'Chu kỳ'},
+    final price = num.tryParse('${offer['price']}') ?? 0;
+    final discount = num.tryParse('${term['discountAmount'] ?? 0}') ?? 0;
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.s4),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.accentSurface,
+        borderRadius: AppRadius.xl,
+        border: Border.all(color: AppColors.warningBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'KHOẢN CHỜ THANH TOÁN',
+            style: AppTypography.eyebrow.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(textOf(offer, 'name'), style: AppTypography.titleSmall),
+          const SizedBox(height: 2),
+          Text(
+            '${formatMoney(price - discount)} · Hạn ${_day(term['dueAt'])}',
+            style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: AppSpacing.s3),
+          _TermActions(term: term, busy: busy, id: id),
+          TextButton(
+            onPressed: () => _showTerm(context, item, busy: busy, id: id),
+            child: const Text('Xem chi tiết'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Thanh toán gói" or "Thử tạo lại hóa đơn" for a pending term; nothing for other terms.
+class _TermActions extends StatelessWidget {
+  const _TermActions({required this.term, required this.busy, required this.id});
+  final Json term;
+  final bool busy;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    if (term['status'] != 'PENDING') return const SizedBox.shrink();
+    return term['billingInvoiceId'] != null
+        ? FilledButton(
+            onPressed: busy ? null : () => context.push('/payments/membership/$id'),
+            child: const Text('Thanh toán gói'),
+          )
+        : OutlinedButton(
+            onPressed: busy
+                ? null
+                : () => context.read<PackagePurchaseCubit>().retry(textOf(term, 'subscriptionId')),
+            child: const Text('Thử tạo lại hóa đơn'),
+          );
+  }
+}
+
+/// Past terms, one compact row each; the first three show, the rest behind "Xem tất cả".
+class _TermHistory extends StatefulWidget {
+  const _TermHistory({required this.terms, required this.busy, required this.id, this.footer});
+  final List<Json> terms;
+  final bool busy;
+  final String id;
+  final Widget? footer;
+
+  @override
+  State<_TermHistory> createState() => _TermHistoryState();
+}
+
+class _TermHistoryState extends State<_TermHistory> {
+  static const _preview = 3;
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _all ? widget.terms : widget.terms.take(_preview).toList();
+    final rows = <Widget>[
+      for (final item in shown)
+        _TermRow(
+          item: item,
+          onTap: () => _showTerm(context, item, busy: widget.busy, id: widget.id),
         ),
-        PurchaseDiscountNote(term: term, price: num.tryParse('${offer['price']}') ?? 0),
+      if (widget.terms.length > _preview)
+        TextButton(
+          onPressed: () => setState(() => _all = !_all),
+          child: Text(_all ? 'Thu gọn' : 'Xem tất cả ${widget.terms.length} kỳ'),
+        ),
+      ?widget.footer,
+    ];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.xl,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: AppRadius.xl,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) Divider(height: 1, color: AppColors.border),
+              rows[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One term: package, period and amount on the left, its status on the right.
+class _TermRow extends StatelessWidget {
+  const _TermRow({required this.item, required this.onTap});
+  final Json item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final term = jsonObject(item['subscription']);
+    final offer = jsonObject(item['packageVersion']);
+    final status = textOf(term, 'status');
+    final price = num.tryParse('${offer['price']}') ?? 0;
+    final discount = num.tryParse('${term['discountAmount'] ?? 0}') ?? 0;
+    final kind = const {'RENEWAL': 'Gia hạn', 'NEW_PURCHASE': 'Mua mới'}[term['purchaseKind']];
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    kind == null ? textOf(offer, 'name') : '${textOf(offer, 'name')} · $kind',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySemiBold,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    term['startsAt'] == null
+                        ? formatMoney(price - discount)
+                        : '${_day(term['startsAt'])} – ${_day(term['endsAt'])} · ${formatMoney(price - discount)}',
+                    style: AppTypography.caption,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            StatusBadge(label: statusLabel(status), tone: statusToneOf(status)),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textPlaceholder),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Everything about one term, in a bottom sheet: benefits, price, discount, dates and action.
+Future<void> _showTerm(BuildContext context, Json item, {required bool busy, required String id}) {
+  final purchase = context.read<PackagePurchaseCubit>();
+  final benefits = context.read<MembershipBenefitsCubit>();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: purchase),
+        BlocProvider.value(value: benefits),
+      ],
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        maxChildSize: 0.92,
+        builder: (sheet, scroll) => _TermDetail(item: item, busy: busy, id: id, scroll: scroll),
+      ),
+    ),
+  );
+}
+
+class _TermDetail extends StatelessWidget {
+  const _TermDetail({
+    required this.item,
+    required this.busy,
+    required this.id,
+    required this.scroll,
+  });
+  final Json item;
+  final bool busy;
+  final String id;
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    final term = jsonObject(item['subscription']);
+    final offer = jsonObject(item['packageVersion']);
+    final status = textOf(term, 'status');
+    final definitions = context.watch<MembershipBenefitsCubit>().state.definitions;
+    final price = num.tryParse('${offer['price']}') ?? 0;
+    final paid = price - (num.tryParse('${term['discountAmount'] ?? 0}') ?? 0);
+    final benefitLines = packageBenefitWidgets(offer['benefitLimits'], definitions);
+    return ListView(
+      controller: scroll,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${textOf(offer, 'name')} · Phiên bản ${offer['version']}',
+                style: AppTypography.titleMedium,
+              ),
+            ),
+            StatusBadge(label: statusLabel(status), tone: statusToneOf(status)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s4),
+        Text(status == 'PAID' ? 'Đã thanh toán' : 'Số tiền', style: AppTypography.caption),
+        Text(formatMoney(paid), style: AppTypography.titleLarge.copyWith(fontSize: 26)),
+        Text(
+          'Giá gói ${formatMoney(price)}${offer['billingCycle'] == null ? '' : ' / ${_cycle(offer['billingCycle'])}'}',
+          style: AppTypography.bodyMedium,
+        ),
+        PurchaseDiscountNote(term: term, price: price),
+        if (textOf(offer, 'description').isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.s2),
+          Text(textOf(offer, 'description'), style: AppTypography.caption),
+        ],
+        const SizedBox(height: AppSpacing.s3),
         RecordFacts(
           row: term,
           fields: const {
@@ -217,18 +524,14 @@ class _PackageTerm extends StatelessWidget {
             'dueAt': 'Hạn thanh toán',
           },
         ),
-        if (term['status'] == 'PENDING' && term['billingInvoiceId'] != null)
-          FilledButton(
-            onPressed: busy ? null : () => context.push('/payments/membership/$id'),
-            child: const Text('Thanh toán gói'),
-          ),
-        if (term['status'] == 'PENDING' && term['billingInvoiceId'] == null)
-          OutlinedButton(
-            onPressed: busy
-                ? null
-                : () => context.read<PackagePurchaseCubit>().retry(textOf(term, 'subscriptionId')),
-            child: const Text('Thử tạo lại hóa đơn'),
-          ),
+        if (benefitLines.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.s4),
+          Text('Quyền lợi trong gói', style: AppTypography.bodySemiBold),
+          const SizedBox(height: AppSpacing.s2),
+          ...benefitLines,
+        ],
+        const SizedBox(height: AppSpacing.s4),
+        _TermActions(term: term, busy: busy, id: id),
       ],
     );
   }

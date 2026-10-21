@@ -39,6 +39,7 @@ dependencies:
   mobile_scanner: ^7.4.2
   firebase_core: ^5.0.0
   firebase_messaging: ^17.0.0
+  flutter_markdown_plus: ^1.0.12
 
 dev_dependencies:
   flutter_test:
@@ -75,10 +76,15 @@ flutter:
           weight: 600
         - asset: assets/fonts/bevietnampro/BeVietnamPro-Bold.ttf
           weight: 700
-    # Playfair Display (SIL OFL, assets/fonts/playfair/OFL.txt), Regular only: Web brand headings.
-    - family: Playfair Display
+    # Bricolage Grotesque (SIL OFL, assets/fonts/bricolage/OFL.txt), Latin + Vietnamese: display titles.
+    - family: Bricolage Grotesque
       fonts:
-        - asset: assets/fonts/playfair/PlayfairDisplay-Regular.ttf
+        - asset: assets/fonts/bricolage/BricolageGrotesque-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/bricolage/BricolageGrotesque-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/bricolage/BricolageGrotesque-ExtraBold.ttf
+          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:

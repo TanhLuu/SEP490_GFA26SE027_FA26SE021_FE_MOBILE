@@ -47,7 +47,7 @@ class FormScreen extends StatelessWidget {
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
                   child: DecoratedBox(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -87,7 +87,7 @@ class FormScreen extends StatelessWidget {
                                           color: Color(0x14FFFFFF),
                                           borderRadius: AppRadius.lg,
                                         ),
-                                        child: const BackButton(color: AppColors.textInverse),
+                                        child: BackButton(color: AppColors.textInverse),
                                       ),
                                     if (canPop && appBarTitle != null) const SizedBox(width: 12),
                                     if (appBarTitle != null)
@@ -128,12 +128,12 @@ class FormScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             DecoratedBox(
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: AppColors.surface,
-                                borderRadius: BorderRadius.all(Radius.circular(24)),
+                                borderRadius: const BorderRadius.all(Radius.circular(24)),
                                 boxShadow: [
                                   AppColors.cardShadow,
-                                  BoxShadow(
+                                  const BoxShadow(
                                     color: Color(0x140B1B33),
                                     blurRadius: 32,
                                     offset: Offset(0, 12),

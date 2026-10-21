@@ -80,8 +80,8 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Mở danh thiếp của doanh nghiệp khác', style: AppTypography.titleSmall),
-              const Text(
+              Text('Mở danh thiếp của doanh nghiệp khác', style: AppTypography.titleSmall),
+              Text(
                 'Quét mã QR trên danh thiếp số của doanh nghiệp khác, hoặc dán mã nhận được.',
                 style: AppTypography.caption,
               ),
@@ -121,10 +121,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
                 if (preview.positionTitle != null) Text(preview.positionTitle!),
                 Text(preview.companyDisplayName),
                 if (own)
-                  const Text(
-                    'Đây là danh thiếp của doanh nghiệp bạn.',
-                    style: AppTypography.caption,
-                  )
+                  Text('Đây là danh thiếp của doanh nghiệp bạn.', style: AppTypography.caption)
                 else ...[
                   TextField(
                     controller: _reason,

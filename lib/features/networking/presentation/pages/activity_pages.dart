@@ -235,7 +235,7 @@ class _Party extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => id.toLowerCase() == own
-      ? const Text('Doanh nghiệp của bạn', style: AppTypography.bodySemiBold)
+      ? Text('Doanh nghiệp của bạn', style: AppTypography.bodySemiBold)
       : CompanyName(
           tenantId: tenantId,
           companyId: id,
@@ -314,9 +314,9 @@ class _SendIntroductionState extends State<_SendIntroduction> {
       shrinkWrap: true,
       padding: const EdgeInsets.all(AppSpacing.screen),
       children: [
-        const Text('Giới thiệu hai doanh nghiệp', style: AppTypography.titleMedium),
+        Text('Giới thiệu hai doanh nghiệp', style: AppTypography.titleMedium),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Doanh nghiệp hội viên có thể giới thiệu hai doanh nghiệp trong cùng hiệp hội khi hiệp hội bật tính năng giới thiệu hội viên.',
           style: AppTypography.bodyMedium,
         ),
@@ -446,8 +446,8 @@ class _DirectoryPickerState extends State<_DirectoryPicker> {
               }
               final items = snapshot.data ?? const [];
               if (items.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.only(top: 8),
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text('Không tìm thấy doanh nghiệp.', style: AppTypography.caption),
                 );
               }

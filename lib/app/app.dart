@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/auth/access_context.dart';
 import '../features/notification/presentation/mobile_push_cubit.dart';
 import '../features/notification/presentation/notification_routes.dart';
@@ -22,7 +23,9 @@ import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/support/data/support_repository.dart';
 import 'router/app_router.dart';
+import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
+import 'theme/appearance.dart';
 
 /// Root widget. Dependencies are injected so tests can substitute fakes for IAM.
 class BizConnectApp extends StatefulWidget {
@@ -39,6 +42,7 @@ class BizConnectApp extends StatefulWidget {
     this.networkingRepository,
     this.notificationRepository,
     this.mobilePush,
+    this.appearance,
   });
 
   final AuthRepository authRepository;
@@ -53,6 +57,9 @@ class BizConnectApp extends StatefulWidget {
   final NotificationRepository? notificationRepository;
   final MobilePushCubit? mobilePush;
 
+  /// Light/dark choice; tests leave it out and get the system setting, without storage.
+  final AppearanceController? appearance;
+
   @override
   State<BizConnectApp> createState() => _BizConnectAppState();
 }
@@ -66,10 +73,14 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
 
   StreamSubscription<AuthState>? _pushAuth;
   StreamSubscription<dynamic>? _pushOpens;
+  late final AppearanceController _appearance = widget.appearance ?? AppearanceController();
+  Brightness? _builtBrightness;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _appearance.addListener(_restyle);
     _pushAuth = _authBloc.stream.listen((state) {
       final push = widget.mobilePush;
       if (push == null) return;
@@ -84,11 +95,12 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
     });
     _pushOpens = widget.mobilePush?.opens.listen((notification) {
       if (_authBloc.state.access case ResolvedAccess(role: SystemRole.businessOwner)) {
-        _router.go(
-          notification == null
-              ? notificationsPath
-              : notificationTarget(notification) ?? notificationsPath,
-        );
+        final target = notification == null ? null : notificationTarget(notification);
+        // The inbox stays underneath the opened item, so Back returns to it instead of leaving.
+        _router.go(notificationsPath);
+        if (target != null && target != notificationsPath) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _router.push(target));
+        }
       }
     });
   }
@@ -101,7 +113,30 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
   }
 
   @override
+  void didChangePlatformBrightness() => _restyle();
+
+  /// Colors are read while building, so a palette change rebuilds every element in place (state,
+  /// scroll positions and the navigation stack are kept).
+  void _restyle() {
+    if (!mounted) return;
+    void mark(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(mark);
+    }
+
+    (context as Element).visitChildren(mark);
+    setState(() {});
+  }
+
+  Brightness _brightness() => switch (_appearance.value) {
+    ThemeMode.light => Brightness.light,
+    ThemeMode.dark => Brightness.dark,
+    ThemeMode.system => WidgetsBinding.instance.platformDispatcher.platformBrightness,
+  };
+
+  @override
   void dispose() {
+    _appearance.removeListener(_restyle);
     WidgetsBinding.instance.removeObserver(this);
     _pushAuth?.cancel();
     _pushOpens?.cancel();
@@ -113,6 +148,10 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
+    final brightness = _brightness();
+    // Built before any page so the pages below read the new palette.
+    final theme = AppTheme.forBrightness(brightness);
+    _builtBrightness = brightness;
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<AuthRepository>.value(value: widget.authRepository),
@@ -143,14 +182,33 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
       ],
       child: BlocProvider<AuthBloc>.value(
         value: _authBloc,
-        child: MaterialApp.router(
-          title: 'BizConnect',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          routerConfig: _router,
-          builder: (context, child) => widget.mobilePush == null
-              ? child!
-              : BlocProvider<MobilePushCubit>.value(value: widget.mobilePush!, child: child!),
+        child: AppearanceScope(
+          controller: _appearance,
+          child: MaterialApp.router(
+            title: 'BizConnect',
+            debugShowCheckedModeBanner: false,
+            theme: theme,
+            routerConfig: _router,
+            builder: (context, child) {
+              final page = AnnotatedRegion<SystemUiOverlayStyle>(
+                value: _builtBrightness == Brightness.dark
+                    ? SystemUiOverlayStyle.light.copyWith(
+                        statusBarColor: Colors.transparent,
+                        systemNavigationBarColor: AppColors.surface,
+                        systemNavigationBarIconBrightness: Brightness.light,
+                      )
+                    : SystemUiOverlayStyle.dark.copyWith(
+                        statusBarColor: Colors.transparent,
+                        systemNavigationBarColor: AppColors.surface,
+                        systemNavigationBarIconBrightness: Brightness.dark,
+                      ),
+                child: child!,
+              );
+              return widget.mobilePush == null
+                  ? page
+                  : BlocProvider<MobilePushCubit>.value(value: widget.mobilePush!, child: page);
+            },
+          ),
         ),
       ),
     );

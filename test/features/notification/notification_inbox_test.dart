@@ -71,6 +71,7 @@ void main() {
       '/memberships/applications/$_membership',
     );
     expect(notificationTarget(of('EVENT')), '/community/events/$_membership');
+    expect(notificationTarget(of('B2B_INTRODUCTION')), '/networking/introductions');
     expect(notificationTarget(of('OTHER')), isNull);
   });
 

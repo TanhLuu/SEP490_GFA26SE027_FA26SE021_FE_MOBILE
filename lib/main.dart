@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app/app.dart';
 import 'app/config/app_config.dart';
+import 'app/theme/appearance.dart';
 import 'core/auth/access_context.dart';
 import 'core/auth/session_gateway.dart';
 import 'core/auth/session_token_manager.dart';
@@ -21,7 +23,7 @@ import 'features/notification/data/push_device_storage.dart';
 import 'features/notification/presentation/mobile_push_cubit.dart';
 import 'features/payment/data/payment_repository.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final config = AppConfig.fromEnvironment();
@@ -59,8 +61,12 @@ void main() {
     FirebaseNativeMobilePush(),
     const SecurePushDeviceStorage(),
   );
+  // The saved light/dark choice is read first so the first frame already has the right colors.
+  final appearance = AppearanceController(storage: const FlutterSecureStorage());
+  await appearance.load();
   runApp(
     BizConnectApp(
+      appearance: appearance,
       authRepository: IamAuthRepository(api),
       accountRepository: IamAccountRepository(api),
       companyRepository: CompanyRepository(api),

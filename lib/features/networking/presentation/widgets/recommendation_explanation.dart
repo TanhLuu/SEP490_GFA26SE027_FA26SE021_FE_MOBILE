@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/request_id.dart';
+import '../../../../core/widgets/ai_markdown.dart';
 import '../../data/networking_repository.dart';
 
 // Weakly scoped to the repository, bounded in size/time, and keyed by company + snapshot.
@@ -152,7 +153,7 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
         _text == null ? 'Nhận xét đối chiếu nội dung' : 'Nhận xét AI',
         style: Theme.of(context).textTheme.labelLarge,
       ),
-      Text(_text ?? widget.fallback),
+      AiMarkdown(data: _text ?? widget.fallback),
       if (_busy) const Text('Đang bổ sung nhận xét AI…'),
       if (_failed)
         TextButton(onPressed: _busy ? null : _load, child: const Text('Thử lại nhận xét AI')),

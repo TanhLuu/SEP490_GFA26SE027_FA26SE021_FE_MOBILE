@@ -188,7 +188,7 @@ class _TwoFactorViewState extends State<_TwoFactorView> {
 
   List<Widget> _enableStep(TwoFactorState state, TwoFactorCubit cubit) => [
     const SettingsSectionLabel('Bật xác thực hai lớp'),
-    const Text(
+    Text(
       'Nhập mật khẩu để bắt đầu. Bạn cần một ứng dụng xác thực (ví dụ Google Authenticator hoặc '
       'Microsoft Authenticator).',
       style: AppTypography.bodyMedium,
@@ -205,13 +205,13 @@ class _TwoFactorViewState extends State<_TwoFactorView> {
 
   List<Widget> _setupStep(TotpSetup setup, TwoFactorState state, TwoFactorCubit cubit) => [
     const SettingsSectionLabel('Thêm tài khoản vào ứng dụng xác thực'),
-    const Text(
+    Text(
       'Trong ứng dụng xác thực, chọn nhập khóa thủ công và dùng khóa bên dưới.',
       style: AppTypography.bodyMedium,
     ),
     const SizedBox(height: AppSpacing.s4),
     DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.inputFill, borderRadius: AppRadius.md),
+      decoration: BoxDecoration(color: AppColors.inputFill, borderRadius: AppRadius.md),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s4),
         child: Column(
@@ -284,7 +284,7 @@ class _TwoFactorViewState extends State<_TwoFactorView> {
       onPressed: () => _withPassword(cubit.startReset),
     ),
     const SizedBox(height: AppSpacing.s3),
-    const Text(
+    Text(
       'Ứng dụng cũ vẫn có hiệu lực đến khi xác nhận ứng dụng mới. Sau đó bạn cần đăng nhập lại.',
       style: AppTypography.caption,
     ),

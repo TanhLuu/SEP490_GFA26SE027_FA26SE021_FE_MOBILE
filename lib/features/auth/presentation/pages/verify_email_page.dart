@@ -156,7 +156,7 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
               children: [
                 Semantics(
                   header: true,
-                  child: const Text('Chưa nhận được email?', style: AppTypography.titleSmall),
+                  child: Text('Chưa nhận được email?', style: AppTypography.titleSmall),
                 ),
                 const SizedBox(height: AppSpacing.s3),
                 if (resend.status == SubmissionStatus.success) ...[

@@ -27,7 +27,7 @@ class PersonalBusinessCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Danh thiếp của tôi', style: AppTypography.titleSmall),
+                Text('Danh thiếp của tôi', style: AppTypography.titleSmall),
                 const SizedBox(height: AppSpacing.s2),
                 if (state.busy) const LinearProgressIndicator(),
                 if (state.failure != null)

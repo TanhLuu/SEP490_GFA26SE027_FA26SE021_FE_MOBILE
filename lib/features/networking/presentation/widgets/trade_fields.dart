@@ -145,7 +145,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: widget.buying ? 'Ngân sách dự kiến (VNĐ)' : 'Giá tham khảo (VNĐ)',
+              labelText: widget.buying ? 'Ngân sách tối đa (VNĐ)' : 'Giá bán tham khảo (VNĐ)',
               helperText: 'Để trống nếu cần trao đổi giá với đối tác.',
             ),
           ),
@@ -160,7 +160,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
               onChanged: enabled ? (v) => setState(() => _basis = v ?? 'TOTAL') : null,
             ),
           ],
-          _numberField(widget.buying ? 'Số lượng cần mua' : 'Khả năng cung cấp', _quantity),
+          _numberField(widget.buying ? 'Số lượng cần mua' : 'Số lượng có thể cung cấp', _quantity),
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Đơn vị tính'),
@@ -183,7 +183,10 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
             controller: _location,
             enabled: enabled,
             maxLength: 300,
-            decoration: const InputDecoration(labelText: 'Địa điểm giao/triển khai'),
+            decoration: const InputDecoration(
+              labelText: 'Địa điểm giao/triển khai',
+              helperText: 'Thông tin giao nhận, không dùng để ghép đối tác.',
+            ),
           ),
           Text(
             widget.buying

@@ -259,7 +259,7 @@ class ArticleCoverImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const placeholder = DecoratedBox(
+    final placeholder = DecoratedBox(
       decoration: BoxDecoration(color: AppColors.primarySubtle),
       child: Center(child: Icon(Icons.image_outlined, size: 32, color: AppColors.textMuted)),
     );

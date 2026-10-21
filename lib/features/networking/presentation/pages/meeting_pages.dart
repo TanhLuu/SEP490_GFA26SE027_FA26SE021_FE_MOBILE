@@ -98,7 +98,7 @@ class MeetingDetailPage extends StatelessWidget {
                     Text('Địa điểm: ${meeting.locationText}'),
                   if (meeting.description != null) Text(meeting.description!),
                   const SizedBox(height: AppSpacing.s3),
-                  const Text('Người tham gia', style: AppTypography.titleSmall),
+                  Text('Người tham gia', style: AppTypography.titleSmall),
                   for (final participant in meeting.participants)
                     ListTile(
                       dense: true,

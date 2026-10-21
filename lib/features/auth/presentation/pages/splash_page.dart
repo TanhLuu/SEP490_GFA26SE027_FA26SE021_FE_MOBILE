@@ -15,11 +15,11 @@ class SplashPage extends StatelessWidget {
         child: Semantics(
           liveRegion: true,
           label: 'Đang khôi phục phiên đăng nhập',
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('BizConnect', style: AppTypography.titleLarge),
-              SizedBox(height: AppSpacing.s6),
+              const SizedBox(height: AppSpacing.s6),
               SizedBox.square(
                 dimension: 28,
                 child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.primary),

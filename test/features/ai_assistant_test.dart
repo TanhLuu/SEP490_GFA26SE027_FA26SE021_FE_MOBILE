@@ -3,9 +3,16 @@ import 'package:bizconnect_mobile/core/network/api_client.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_repository.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_cubit.dart';
 import 'package:bizconnect_mobile/features/networking/data/networking_repository.dart';
+import 'package:bizconnect_mobile/features/networking/presentation/networking_paths.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_page.dart';
+import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
+import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
 import '../helpers/fake_http_adapter.dart';
+import '../helpers/fakes.dart';
 
 class _Tokens implements AccessTokenSource {
   @override
@@ -21,6 +28,53 @@ void main() {
   const tenant = '22222222-2222-4222-8222-222222222222';
   const conversation = '33333333-3333-4333-8333-333333333333';
   const base = '/company-membership/api/companies/$company/tenants/$tenant/ai/conversations';
+  testWidgets('assistant follows selected association and clears its previous draft', (
+    tester,
+  ) async {
+    const other = '44444444-4444-4444-8444-444444444444';
+    final fake = FakeHttpAdapter({
+      'GET /company-membership/api/companies/$company/tenants/$tenant/ai/policy': (_) =>
+          (200, {'disclaimer': ''}),
+      'GET /company-membership/api/companies/$company/tenants/$other/ai/policy': (_) =>
+          (200, {'disclaimer': ''}),
+    });
+    final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
+    final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
+    final scope = CommunityScopeCubit(
+      FakeCommunityRepository(
+        values: const [
+          CommunityAssociation(tenantId: tenant, name: 'Hiệp hội A', membershipStatus: 'ACTIVE'),
+          CommunityAssociation(tenantId: other, name: 'Hiệp hội B', membershipStatus: 'ACTIVE'),
+        ],
+      ),
+      company,
+    );
+    await scope.load();
+    await tester.pumpWidget(
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider.value(value: const NetworkingIdentity(companyId: company)),
+          RepositoryProvider.value(value: NetworkingRepository(api)),
+        ],
+        child: BlocProvider.value(
+          value: scope,
+          child: const MaterialApp(home: AssistantPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Đang hỏi về Hiệp hội A'), findsOneWidget);
+    expect(find.textContaining('Giải đáp từ tài liệu của hiệp hội đang chọn'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Nội dung riêng của A');
+    scope.select(other);
+    await tester.pumpAndSettle();
+    expect(find.text('Đang hỏi về Hiệp hội B'), findsOneWidget);
+    expect(find.text('Đang hỏi về Hiệp hội A'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(fake.callsTo('POST $base'), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await scope.close();
+  });
   test(
     'assistant retry retains clientRequestId, creates once and resets only after success',
     () async {
@@ -88,7 +142,7 @@ void main() {
       await cubit.close();
     },
   );
-  test('streamed answer shows text while written, then keeps only the validated answer', () async {
+  test('streamed deltas stay hidden and only the validated answer is retained', () async {
     final fake = FakeHttpAdapter({
       'POST $base': (_) => (200, {'conversationId': conversation}),
       'POST $base/$conversation/messages/stream': (_) => (
@@ -103,12 +157,13 @@ void main() {
     final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
     final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
     final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
-    final seen = <String>[];
-    final watch = cubit.stream.listen((state) => seen.add(state.pendingText));
+    final seen = <String?>[];
+    final watch = cubit.stream.listen((state) => seen.add(state.pendingQuestion));
     await cubit.send('question');
     await Future<void>.delayed(Duration.zero);
     await watch.cancel();
-    expect(seen, containsAllInOrder(['Phí ', 'Phí hội viên']));
+    expect(seen, containsAllInOrder(['question', null]));
+    expect(seen, isNot(contains('Phí ')));
     expect(cubit.state.pendingQuestion, isNull);
     expect(cubit.state.messages.map((m) => m.text), ['question', 'Phí hội viên [1]']);
     await cubit.close();

@@ -10,11 +10,19 @@ import '../../../membership/presentation/membership_routes.dart';
 import '../bloc/community_cubits.dart';
 
 class BusinessAssociationBar extends StatefulWidget {
-  const BusinessAssociationBar({super.key, required this.location, this.onDark = false});
+  const BusinessAssociationBar({
+    super.key,
+    required this.location,
+    this.onDark = false,
+    this.compact = false,
+  });
   final String location;
 
   /// Translucent variant for the navy hero of the home page.
   final bool onDark;
+
+  /// One text line under a screen title; tapping it lists the associations in a bottom sheet.
+  final bool compact;
   @override
   State<BusinessAssociationBar> createState() => _BusinessAssociationBarState();
 }
@@ -44,12 +52,74 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
     if (oldWidget.location != widget.location) context.read<CommunityScopeCubit>().load();
   }
 
+  /// Switches the association in view; a sub-page of Community or B2B returns to its section root
+  /// because its records belong to the previous association.
+  void _select(String tenantId) {
+    final cubit = context.read<CommunityScopeCubit>();
+    if (tenantId == cubit.state.current?.tenantId) return;
+    cubit.select(tenantId);
+    if (widget.location.startsWith('/community/') || widget.location.startsWith('/networking/')) {
+      context.go(widget.location.split('/').take(3).join('/'));
+    }
+  }
+
+  Future<void> _pick(CommunityScopeState scope) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Hiệp hội đang xem', style: AppTypography.titleMedium),
+            ),
+            for (final item in scope.associations)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                minTileHeight: 60,
+                title: Text(item.name),
+                subtitle: Text(_status(item.membershipStatus)),
+                trailing: item.tenantId == scope.current?.tenantId
+                    ? Icon(Icons.check_rounded, color: AppColors.primary)
+                    : null,
+                onTap: () => Navigator.of(sheet).pop(item.tenantId),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) _select(picked);
+  }
+
   @override
   Widget build(BuildContext context) => BlocBuilder<CommunityScopeCubit, CommunityScopeState>(
     builder: (context, scope) {
       final current = scope.current;
       final cubit = context.read<CommunityScopeCubit>();
       final onDark = widget.onDark;
+      if (widget.compact) {
+        return _Line(
+          label: scope.failure != null
+              ? 'Chưa tải được hiệp hội · Thử lại'
+              : current?.name ??
+                    (scope.loading
+                        ? 'Đang tải hiệp hội…'
+                        : 'Chưa tham gia hiệp hội · Tìm hiệp hội'),
+          active: current?.membershipStatus == 'ACTIVE',
+          canPick: current != null && scope.associations.length > 1,
+          onTap: scope.failure != null
+              ? cubit.load
+              : current == null
+              ? (scope.loading ? null : () => context.go(intakePath))
+              : scope.associations.length > 1
+              ? () => _pick(scope)
+              : null,
+        );
+      }
       final band = scope.failure != null
           ? _Band(
               label: 'Chưa tải được hiệp hội',
@@ -100,7 +170,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
                 initialValue: current.tenantId,
                 isExpanded: true,
                 isDense: true,
-                icon: const Icon(Icons.unfold_more_rounded, color: AppColors.textSecondary),
+                icon: Icon(Icons.unfold_more_rounded, color: AppColors.textSecondary),
                 decoration: const InputDecoration(
                   labelText: 'Hiệp hội đang xem',
                   isDense: true,
@@ -118,12 +188,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
                     ),
                 ],
                 onChanged: (value) {
-                  if (value == null || value == current.tenantId) return;
-                  cubit.select(value);
-                  if (widget.location.startsWith('/community/') ||
-                      widget.location.startsWith('/networking/')) {
-                    context.go(widget.location.split('/').take(3).join('/'));
-                  }
+                  if (value != null) _select(value);
                 },
               ),
             );
@@ -197,6 +262,58 @@ class _Band extends StatelessWidget {
         ],
         ?trailing,
       ],
+    ),
+  );
+}
+
+/// The association in view as one line: status dot, name and, with several associations, a chevron.
+class _Line extends StatelessWidget {
+  const _Line({required this.label, required this.active, required this.canPick, this.onTap});
+  final String label;
+  final bool active;
+  final bool canPick;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null,
+    label: canPick ? 'Hiệp hội đang xem: $label. Đổi hiệp hội' : 'Hiệp hội đang xem: $label',
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.sm,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: active ? AppColors.accent : AppColors.textPlaceholder,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodyMedium.copyWith(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            if (canPick) ...[
+              const SizedBox(width: 2),
+              Icon(Icons.expand_more_rounded, size: 18, color: AppColors.textSecondary),
+            ],
+          ],
+        ),
+      ),
     ),
   );
 }

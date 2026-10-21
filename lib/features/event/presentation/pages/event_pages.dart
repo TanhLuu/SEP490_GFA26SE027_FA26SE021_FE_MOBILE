@@ -141,7 +141,7 @@ class _RegistrationCard extends StatelessWidget {
     final registration = state.registration;
     final now = DateTime.now();
     final children = <Widget>[
-      const Text('Đăng ký của doanh nghiệp', style: AppTypography.titleSmall),
+      Text('Đăng ký của doanh nghiệp', style: AppTypography.titleSmall),
       const SizedBox(height: AppSpacing.s2),
     ];
     if (registration == null || !registration.active) {
@@ -166,7 +166,7 @@ class _RegistrationCard extends StatelessWidget {
           LoadingButton(label: 'Đăng ký tham gia', loading: state.busy, onPressed: cubit.register),
         );
       } else if (!open) {
-        children.add(const Text('Sự kiện hiện không nhận đăng ký.', style: AppTypography.caption));
+        children.add(Text('Sự kiện hiện không nhận đăng ký.', style: AppTypography.caption));
       }
     } else {
       children
@@ -187,7 +187,7 @@ class _RegistrationCard extends StatelessWidget {
         final invoiceId = registration.billingInvoiceId;
         if (invoiceId == null) {
           children.add(
-            const Text(
+            Text(
               'Hệ thống đang chuẩn bị hóa đơn phí tham dự. Phần thanh toán sẽ tự hiện khi sẵn sàng.',
               style: AppTypography.caption,
             ),
@@ -341,7 +341,8 @@ class _EventFeePaymentSection extends StatelessWidget {
                   await cubit.pay();
                   final verified = cubit.state.payUrl;
                   if (verified != null) {
-                    await launchUrl(Uri.parse(verified), mode: LaunchMode.externalApplication);
+                    // PayOS opens in a Custom Tab over the app, like membership payments.
+                    await launchUrl(Uri.parse(verified), mode: LaunchMode.inAppBrowserView);
                   }
                 },
                 child: const Text('Mở trang thanh toán'),
@@ -477,9 +478,9 @@ class _EventFacts extends StatelessWidget {
           subtitle: Text(event.capacity == null ? 'Không giới hạn chỗ' : '${event.capacity} chỗ'),
         ),
         const SizedBox(height: AppSpacing.s2),
-        const Text('Chương trình', style: AppTypography.titleSmall),
+        Text('Chương trình', style: AppTypography.titleSmall),
         if (event.schedule.isEmpty)
-          const Text('Chưa có chương trình chi tiết.', style: AppTypography.caption),
+          Text('Chưa có chương trình chi tiết.', style: AppTypography.caption),
         for (final item in event.schedule)
           ListTile(
             contentPadding: EdgeInsets.zero,

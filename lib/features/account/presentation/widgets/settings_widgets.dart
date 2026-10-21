@@ -39,14 +39,11 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     // The surface is a Material (not a colored DecoratedBox) so ListTile ink ripples stay visible.
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        borderRadius: AppRadius.lg,
-        boxShadow: [AppColors.cardShadow],
-      ),
+      decoration: BoxDecoration(borderRadius: AppRadius.lg, boxShadow: [AppColors.cardShadow]),
       child: Material(
         color: AppColors.surface,
         clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: AppRadius.lg,
           side: BorderSide(color: AppColors.border),
         ),
@@ -84,7 +81,7 @@ class SettingsTile extends StatelessWidget {
       minTileHeight: 56,
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
       leading: DecoratedBox(
-        decoration: const BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.md),
+        decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.md),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s2),
           child: Icon(icon, size: 20, color: AppColors.primary),
@@ -92,7 +89,7 @@ class SettingsTile extends StatelessWidget {
       ),
       title: Text(title, style: AppTypography.bodySemiBold),
       subtitle: subtitle == null ? null : Text(subtitle!, style: AppTypography.caption),
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right, color: AppColors.textMuted),
+      trailing: onTap == null ? null : Icon(Icons.chevron_right, color: AppColors.textMuted),
       onTap: onTap,
     );
   }

@@ -5,37 +5,23 @@ import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_p
 import 'package:bizconnect_mobile/features/membership/presentation/pages/membership_benefit_widgets.dart';
 
 void main() {
-  testWidgets('answer displays database disclaimer and opens actual evidence excerpt', (
-    tester,
-  ) async {
+  testWidgets('answer displays policy without any source controls', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
           body: AssistantMessageCard(
             message: AssistantMessage(
               'AI',
-              'Answer [1]',
+              'Câu trả lời',
               disclaimer: 'Policy configured by association',
-              citations: [
-                {
-                  'title': 'Document title from API',
-                  'excerpt': 'Approved retrieved evidence',
-                  'score': 0.8,
-                },
-              ],
             ),
           ),
         ),
       ),
     );
+    expect(find.text('Câu trả lời'), findsOneWidget);
     expect(find.text('Policy configured by association'), findsOneWidget);
-    expect(find.text('Approved retrieved evidence'), findsNothing);
-    await tester.tap(find.text('[1] Document title from API'));
-    await tester.pumpAndSettle();
-    expect(find.text('Approved retrieved evidence'), findsOneWidget);
-    await tester.tap(find.text('Đóng'));
-    await tester.pumpAndSettle();
-    expect(find.text('Approved retrieved evidence'), findsNothing);
+    expect(find.byType(TextButton), findsNothing);
   });
   testWidgets('benefit names units usage and unlimited limits come from API', (tester) async {
     await tester.pumpWidget(

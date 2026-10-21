@@ -4,9 +4,8 @@ import '../data/assistant_repository.dart';
 import '../../../core/network/json_readers.dart';
 
 class AssistantMessage {
-  const AssistantMessage(this.role, this.text, {this.citations = const [], this.disclaimer = ''});
+  const AssistantMessage(this.role, this.text, {this.disclaimer = ''});
   final String role, text, disclaimer;
-  final List<Json> citations;
 }
 
 class AssistantState {
@@ -18,13 +17,11 @@ class AssistantState {
     this.disclaimer = '',
     this.policyFailure,
     this.pendingQuestion,
-    this.pendingText = '',
   });
   final List<AssistantMessage> messages;
 
-  /// Question being answered and the provisional text received so far.
+  /// Question being answered; unvalidated provider deltas are never shown.
   final String? pendingQuestion;
-  final String pendingText;
   final String disclaimer;
   final AppFailure? policyFailure;
   final bool busy;
@@ -95,20 +92,8 @@ class AssistantCubit extends Cubit<AssistantState> {
         _conversation!,
         message,
         _attemptId!,
-        onDelta: (piece) {
-          if (isClosed) return;
-          emit(
-            AssistantState(
-              messages: state.messages,
-              busy: true,
-              completed: state.completed,
-              disclaimer: state.disclaimer,
-              policyFailure: state.policyFailure,
-              pendingQuestion: message,
-              pendingText: state.pendingText + piece,
-            ),
-          );
-        },
+        // Publish only the validated final answer, including during backend upgrades.
+        onDelta: (_) {},
       );
       if (isClosed) return;
       if (answer['status'] == 'FAILED' || answer['status'] == 'CANCELLED') {
@@ -130,7 +115,6 @@ class AssistantCubit extends Cubit<AssistantState> {
             AssistantMessage(
               'Trợ lý AI',
               answer['content'] as String,
-              citations: jsonRows(answer['citations'] ?? const []),
               disclaimer: textOf(answer, 'disclaimer'),
             ),
           ],
@@ -146,6 +130,8 @@ class AssistantCubit extends Cubit<AssistantState> {
             'MEMBERSHIP_BENEFIT_NOT_INCLUDED',
             'MEMBERSHIP_NOT_ACTIVE',
             'ACTIVE_COMPANY_REQUIRED',
+            'AI_ASSISTANT_INVALID_RESPONSE',
+            'AI_OUTPUT_TRUNCATED',
           }.contains(error.code)) {
         _attemptText = null;
         _attemptId = null;

@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/app_ui.dart';
 import '../../data/community_repository.dart';
 import '../../domain/community_models.dart';
 import '../../domain/community_messages.dart';
@@ -79,6 +80,82 @@ class _NewsBrowserState extends State<NewsBrowser> {
     );
   }
 
+  void reset() {
+    search.clear();
+    setState(() {
+      category = null;
+      from = null;
+      to = null;
+      applied = {};
+    });
+  }
+
+  /// Category and date range live in a bottom sheet; the search field stays on the page.
+  Future<void> openFilters(List<Map<String, String>> categories) async {
+    final applyNow = await showFilterSheet(
+      context,
+      onReset: () {
+        category = null;
+        from = null;
+        to = null;
+      },
+      builder: (sheet, setSheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilterGroup(
+            label: 'Danh mục',
+            child: Wrap(
+              spacing: AppSpacing.s2,
+              runSpacing: AppSpacing.s2,
+              children: [
+                PillChoice(
+                  label: 'Tất cả',
+                  selected: category == null,
+                  onTap: () => setSheet(() => category = null),
+                ),
+                for (final row in categories)
+                  PillChoice(
+                    label: row['name'] ?? 'Danh mục',
+                    selected: category == row['categoryId'],
+                    onTap: () => setSheet(() => category = row['categoryId']),
+                  ),
+              ],
+            ),
+          ),
+          FilterGroup(
+            label: 'Ngày đăng (UTC)',
+            child: Row(
+              children: [
+                Expanded(
+                  child: _DateChip(
+                    label: from == null ? 'Từ ngày' : 'Từ ${when(from)}',
+                    active: from != null,
+                    onTap: () async {
+                      await date(true);
+                      setSheet(() {});
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _DateChip(
+                    label: to == null ? 'Đến ngày' : 'Đến ${when(to)}',
+                    active: to != null,
+                    onTap: () async {
+                      await date(false);
+                      setSheet(() {});
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (mounted) applyNow ? apply() : setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => LoadCubit<List<Map<String, String>>>(
@@ -89,103 +166,62 @@ class _NewsBrowserState extends State<NewsBrowser> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 12),
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.all(Radius.circular(22)),
-                boxShadow: [AppColors.cardShadowSoft],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: search,
-                      maxLength: 200,
-                      decoration: const InputDecoration(
-                        labelText: 'Tìm tiêu đề',
-                        counterText: '',
-                        prefixIcon: Icon(Icons.search_rounded),
-                      ),
-                      onSubmitted: (_) => apply(),
-                    ),
-                    const SizedBox(height: 10),
-                    BlocBuilder<
-                      LoadCubit<List<Map<String, String>>>,
-                      LoadState<List<Map<String, String>>>
-                    >(
-                      builder: (context, state) => DropdownButtonFormField<String>(
-                        initialValue: category,
+            padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 12, AppSpacing.screen, 8),
+            child:
+                BlocBuilder<
+                  LoadCubit<List<Map<String, String>>>,
+                  LoadState<List<Map<String, String>>>
+                >(
+                  builder: (context, state) {
+                    final categories = state.data ?? <Map<String, String>>[];
+                    final categoryName = categories
+                        .where((row) => row['categoryId'] == applied['categoryId'])
+                        .map((row) => row['name'] ?? 'Danh mục')
+                        .firstOrNull;
+                    return FilterBar(
+                      search: TextField(
+                        controller: search,
+                        maxLength: 200,
+                        textInputAction: TextInputAction.search,
                         decoration: const InputDecoration(
-                          labelText: 'Danh mục',
-                          prefixIcon: Icon(Icons.sell_outlined),
+                          hintText: 'Tìm tiêu đề',
+                          counterText: '',
+                          prefixIcon: Icon(Icons.search_rounded),
+                          contentPadding: EdgeInsets.symmetric(vertical: 14),
                         ),
-                        items: [
-                          const DropdownMenuItem(value: '', child: Text('Tất cả')),
-                          for (final row in state.data ?? <Map<String, String>>[])
-                            DropdownMenuItem(
-                              value: row['categoryId'],
-                              child: Text(row['name'] ?? 'Danh mục'),
-                            ),
-                        ],
-                        onChanged: (value) => setState(() => category = value == '' ? null : value),
+                        onSubmitted: (_) => apply(),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _DateChip(
-                            label: from == null ? 'Từ ngày (UTC)' : 'Từ ${when(from)}',
-                            active: from != null,
-                            onTap: () => date(true),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _DateChip(
-                            label: to == null ? 'Đến ngày (UTC)' : 'Đến ${when(to)}',
-                            active: to != null,
-                            onTap: () => date(false),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        // The theme gives filled buttons full width; inside a Row they must share it.
-                        Expanded(
-                          flex: 3,
-                          child: FilledButton.icon(
-                            onPressed: apply,
-                            icon: const Icon(Icons.tune_rounded, size: 18),
-                            label: const Text('Tìm'),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s3),
-                        Expanded(
-                          flex: 2,
-                          child: TextButton(
-                            onPressed: () {
-                              search.clear();
-                              setState(() {
-                                category = null;
-                                from = null;
-                                to = null;
-                                applied = {};
-                              });
+                      onOpenFilters: () => openFilters(categories),
+                      onClearAll: reset,
+                      tokens: [
+                        if (applied['categoryId'] != null)
+                          (
+                            label: categoryName ?? 'Danh mục',
+                            onRemove: () {
+                              category = null;
+                              apply();
                             },
-                            child: const Text('Đặt lại'),
                           ),
-                        ),
+                        if (from != null && applied['publishedFrom'] != null)
+                          (
+                            label: 'Từ ${when(from)}',
+                            onRemove: () {
+                              from = null;
+                              apply();
+                            },
+                          ),
+                        if (to != null && applied['publishedTo'] != null)
+                          (
+                            label: 'Đến ${when(to)}',
+                            onRemove: () {
+                              to = null;
+                              apply();
+                            },
+                          ),
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 ),
-              ),
-            ),
           ),
           Expanded(
             child: BlocProvider(
@@ -275,8 +311,8 @@ class _ArticleCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: AppColors.surface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
           side: BorderSide(color: AppColors.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -326,7 +362,7 @@ class _ArticleCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        const Icon(Icons.schedule_rounded, size: 14, color: AppColors.textMuted),
+                        Icon(Icons.schedule_rounded, size: 14, color: AppColors.textMuted),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -334,7 +370,7 @@ class _ArticleCard extends StatelessWidget {
                             style: AppTypography.caption.copyWith(color: AppColors.textMuted),
                           ),
                         ),
-                        const Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.primary),
+                        Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.primary),
                       ],
                     ),
                   ],

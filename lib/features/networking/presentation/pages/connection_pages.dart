@@ -320,7 +320,7 @@ class _OverviewState extends State<_Overview> {
             label: const Text('Hồ sơ đối tác'),
           ),
           const SizedBox(height: AppSpacing.s3),
-          const Text(
+          Text(
             'Nội dung tin nhắn chỉ dành cho người đại diện của hai doanh nghiệp.',
             style: AppTypography.caption,
           ),
@@ -958,7 +958,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
           if (state.loading) const LinearProgressIndicator(),
-          const Text(
+          Text(
             'Bạn được tự động thêm vào lịch hẹn. Lịch hẹn được xác nhận khi đại diện cả hai doanh nghiệp đồng ý.',
             style: AppTypography.caption,
           ),
@@ -998,7 +998,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
             onChanged: (value) => setState(() => _length = Duration(minutes: value ?? 60)),
           ),
           const SizedBox(height: AppSpacing.s3),
-          const Text('Mời đại diện đối tác', style: AppTypography.bodySemiBold),
+          Text('Mời đại diện đối tác', style: AppTypography.bodySemiBold),
           if (!state.loading && state.candidates.isEmpty)
             const InlineAlert(
               tone: AlertTone.warning,

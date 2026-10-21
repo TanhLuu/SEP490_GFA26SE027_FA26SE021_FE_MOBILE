@@ -1447,7 +1447,7 @@ void main() {
       expect(adapter.callsTo('POST $explanation'), hasLength(1));
       expect(find.text('Nhận xét AI'), findsOneWidget);
       expect(find.textContaining('Bài liên quan: Bán hộp giấy'), findsOneWidget);
-      expect(find.textContaining('Điểm tương đồng: 0,800 / 1'), findsOneWidget);
+      expect(find.textContaining('Độ liên quan nội dung: 0,800 / 1'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await captureNetworking(tester, 'trade-recommendations');
     },
@@ -1560,12 +1560,28 @@ void main() {
     });
     expect(
       find.text(
-        'Không kết nối được dịch vụ AI. Vui lòng thử lại sau. Đang hiển thị gợi ý gần nhất.',
+        'Không kết nối được dịch vụ AI. Vui lòng thử lại sau. Đang hiển thị gợi ý gần nhất còn hợp lệ.',
       ),
       findsOneWidget,
     );
     expect(find.text('1. Công ty Đối Tác'), findsOneWidget);
     // Leave no polling timer behind.
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('an incomplete matching index is not displayed as a completed empty search', (
+    tester,
+  ) async {
+    await pumpNetworking(tester, const NeedDetailPage(needId: id), {
+      'GET ${b2bTenant('/needs/$id')}': (_) => (200, needJson()),
+      'GET ${recommendations()}': (_) => (
+        200,
+        stored(refreshing: true, lastErrorCode: 'AI_MATCHING_INDEXING_IN_PROGRESS', items: []),
+      ),
+    });
+    expect(find.textContaining('Đang chuẩn bị dữ liệu bài đăng để ghép đối tác'), findsOneWidget);
+    expect(find.textContaining('Chưa tìm thấy bài đăng mua/bán đối ứng'), findsNothing);
+    expect(find.textContaining('Đang hiển thị gợi ý gần nhất'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

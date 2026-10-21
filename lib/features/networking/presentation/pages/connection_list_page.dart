@@ -173,10 +173,10 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
                 ),
                 _section(state, tab == 0 ? ConnectionSection.messages : ConnectionSection.contacts),
               ] else ...[
-                const Text('Cần bạn phản hồi', style: AppTypography.titleSmall),
+                Text('Cần bạn phản hồi', style: AppTypography.titleSmall),
                 _section(state, ConnectionSection.received),
                 const SizedBox(height: AppSpacing.s6),
-                const Text('Bạn đã gửi', style: AppTypography.titleSmall),
+                Text('Bạn đã gửi', style: AppTypography.titleSmall),
                 _section(state, ConnectionSection.sent),
               ],
             ],
@@ -365,8 +365,8 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
               ),
             const SizedBox(height: AppSpacing.s3),
             if (!canInteract && section != ConnectionSection.messages)
-              const Padding(
-                padding: EdgeInsets.only(bottom: AppSpacing.s2),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s2),
                 child: Text(
                   'Hiện chỉ xem thông tin. Cần tư cách hội viên đang hoạt động để tiếp tục giao thương.',
                   style: AppTypography.caption,

@@ -1,124 +1,284 @@
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart' show Brightness;
 
-/// BizConnect primitive palette: deep navy for text and primary actions on a soft cool-white
-/// ground, a royal-blue link color and a restrained champagne-gold accent. Widgets use the
-/// semantic members of [AppColors], never these.
-abstract final class _Palette {
-  static const navy950 = Color(0xFF0A1A36);
-  static const navy900 = Color(0xFF0E2347);
-  static const navy800 = Color(0xFF14306B);
-  static const navy700 = Color(0xFF1B3358);
-  static const navy600 = Color(0xFF26375A);
-  static const slate500 = Color(0xFF5B6B82);
-  static const slate400 = Color(0xFF6A7891);
-  static const slate300 = Color(0xFF9AA6BA);
-  static const mist = Color(0xFFAFC0DB);
-  static const ground = Color(0xFFF4F6FA);
-  static const tile = Color(0xFFEEF2FA);
-  static const chip = Color(0xFFE8EDF7);
-  static const well = Color(0xFFE8ECF3);
-  static const hairline = Color(0xFFE3E8F0);
-  static const line = Color(0xFFD6DDE8);
-  static const field = Color(0xFFFAFBFD);
-  static const royal = Color(0xFF2F5BEA);
-  static const royalSurface = Color(0xFFEEF3FF);
-  static const navyContainer = Color(0xFFDCE4F3);
-  static const gold500 = Color(0xFFC8A15A);
-  static const gold600 = Color(0xFFB08A44);
-  static const gold300 = Color(0xFFE5CB94);
-  static const gold50 = Color(0xFFFBF4E6);
-  static const green600 = Color(0xFF1F9D6B);
-  static const green700 = Color(0xFF146C4A);
-  static const green50 = Color(0xFFE7F6EF);
-  static const amber600 = Color(0xFFC27C0E);
-  static const amber700 = Color(0xFF8A5A06);
-  static const amber50 = Color(0xFFFDF4E3);
-  static const amber200 = Color(0xFFF1D9A8);
-  static const red600 = Color(0xFFD14343);
-  static const red700 = Color(0xFFB42318);
-  static const red50 = Color(0xFFFDECEC);
-  static const white = Color(0xFFFFFFFF);
+/// One complete set of BizConnect colors. [light] is a bright cobalt on a cool paper ground with a
+/// saffron accent; [dark] keeps the same hues on deep ink, lifted so text and actions stay legible.
+class AppPalette {
+  const AppPalette({
+    required this.brightness,
+    required this.scaffold,
+    required this.surface,
+    required this.subtle,
+    required this.inputFill,
+    required this.textPrimary,
+    required this.textStrong,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.textPlaceholder,
+    required this.onPrimary,
+    required this.border,
+    required this.borderStrong,
+    required this.primary,
+    required this.primaryPressed,
+    required this.primaryDeep,
+    required this.primarySubtle,
+    required this.primaryContainer,
+    required this.link,
+    required this.secondary,
+    required this.secondaryBorder,
+    required this.secondaryText,
+    required this.success,
+    required this.successSurface,
+    required this.successText,
+    required this.warning,
+    required this.warningSurface,
+    required this.warningBorder,
+    required this.warningText,
+    required this.danger,
+    required this.dangerAction,
+    required this.dangerSurface,
+    required this.inverse,
+    required this.inverseRaised,
+    required this.inverseDeep,
+    required this.textInverse,
+    required this.textInverseMuted,
+    required this.accent,
+    required this.onAccent,
+    required this.accentStrong,
+    required this.accentOnDark,
+    required this.accentSurface,
+    required this.shadow,
+  });
+
+  final Brightness brightness;
+  final Color scaffold;
+  final Color surface;
+  final Color subtle;
+  final Color inputFill;
+  final Color textPrimary;
+  final Color textStrong;
+  final Color textSecondary;
+  final Color textMuted;
+  final Color textPlaceholder;
+  final Color onPrimary;
+  final Color border;
+  final Color borderStrong;
+  final Color primary;
+  final Color primaryPressed;
+  final Color primaryDeep;
+  final Color primarySubtle;
+  final Color primaryContainer;
+  final Color link;
+  final Color secondary;
+  final Color secondaryBorder;
+  final Color secondaryText;
+  final Color success;
+  final Color successSurface;
+  final Color successText;
+  final Color warning;
+  final Color warningSurface;
+  final Color warningBorder;
+  final Color warningText;
+  final Color danger;
+  final Color dangerAction;
+  final Color dangerSurface;
+  final Color inverse;
+  final Color inverseRaised;
+  final Color inverseDeep;
+  final Color textInverse;
+  final Color textInverseMuted;
+  final Color accent;
+  final Color onAccent;
+  final Color accentStrong;
+  final Color accentOnDark;
+  final Color accentSurface;
+
+  /// Base color of card and overlay shadows.
+  final Color shadow;
+
+  static const light = AppPalette(
+    brightness: Brightness.light,
+    scaffold: Color(0xFFF4F6FB),
+    surface: Color(0xFFFFFFFF),
+    subtle: Color(0xFFE9EEFB),
+    inputFill: Color(0xFFFAFBFE),
+    textPrimary: Color(0xFF0F1529),
+    textStrong: Color(0xFF263049),
+    textSecondary: Color(0xFF4B556F),
+    textMuted: Color(0xFF5E6883),
+    textPlaceholder: Color(0xFF8A93AB),
+    onPrimary: Color(0xFFFFFFFF),
+    border: Color(0xFFDCE2F0),
+    borderStrong: Color(0xFFC9D2E6),
+    primary: Color(0xFF2450E0),
+    primaryPressed: Color(0xFF1B3DB5),
+    primaryDeep: Color(0xFF1B3DB5),
+    primarySubtle: Color(0xFFE5EBFF),
+    primaryContainer: Color(0xFFD6E0FF),
+    link: Color(0xFF2450E0),
+    secondary: Color(0xFFE9EEFB),
+    secondaryBorder: Color(0xFFC9D2E6),
+    secondaryText: Color(0xFF263049),
+    success: Color(0xFF0E7A4E),
+    successSurface: Color(0xFFDCF4E7),
+    successText: Color(0xFF0B6340),
+    warning: Color(0xFFB86E00),
+    warningSurface: Color(0xFFFFF0D3),
+    warningBorder: Color(0xFFF5D49A),
+    warningText: Color(0xFF8A5200),
+    danger: Color(0xFFD33A3A),
+    dangerAction: Color(0xFFB42318),
+    dangerSurface: Color(0xFFFDECEC),
+    inverse: Color(0xFF2450E0),
+    inverseRaised: Color(0xFF3A63EA),
+    inverseDeep: Color(0xFF1B3DB5),
+    textInverse: Color(0xFFFFFFFF),
+    textInverseMuted: Color(0xFFD5DEFF),
+    accent: Color(0xFFF2A22B),
+    onAccent: Color(0xFF2A1A00),
+    accentStrong: Color(0xFF8A5200),
+    accentOnDark: Color(0xFFFFC163),
+    accentSurface: Color(0xFFFFF0D3),
+    shadow: Color(0xFF0F1529),
+  );
+
+  static const dark = AppPalette(
+    brightness: Brightness.dark,
+    scaffold: Color(0xFF0A0E1A),
+    surface: Color(0xFF131929),
+    subtle: Color(0xFF1B2338),
+    inputFill: Color(0xFF10172A),
+    textPrimary: Color(0xFFEDF0F9),
+    textStrong: Color(0xFFD4DAEA),
+    textSecondary: Color(0xFFA3ACC5),
+    textMuted: Color(0xFF8E98B3),
+    textPlaceholder: Color(0xFF6B7592),
+    onPrimary: Color(0xFF0A0E1A),
+    border: Color(0xFF29324B),
+    borderStrong: Color(0xFF364062),
+    primary: Color(0xFF7D9CFF),
+    primaryPressed: Color(0xFF9BB3FF),
+    primaryDeep: Color(0xFFAFC1FF),
+    primarySubtle: Color(0xFF1C2850),
+    primaryContainer: Color(0xFF22305E),
+    link: Color(0xFF93AEFF),
+    secondary: Color(0xFF1B2338),
+    secondaryBorder: Color(0xFF364062),
+    secondaryText: Color(0xFFD4DAEA),
+    success: Color(0xFF5ED39C),
+    successSurface: Color(0xFF123022),
+    successText: Color(0xFF7FE0B2),
+    warning: Color(0xFFFFC163),
+    warningSurface: Color(0xFF36290F),
+    warningBorder: Color(0xFF5A4318),
+    warningText: Color(0xFFFFD08A),
+    danger: Color(0xFFFF7B7B),
+    dangerAction: Color(0xFFFF8A80),
+    dangerSurface: Color(0xFF3A1618),
+    inverse: Color(0xFF22389A),
+    inverseRaised: Color(0xFF2C46B0),
+    inverseDeep: Color(0xFF1A2D7E),
+    textInverse: Color(0xFFFFFFFF),
+    textInverseMuted: Color(0xFFC7D2FF),
+    accent: Color(0xFFFFC163),
+    onAccent: Color(0xFF2A1A00),
+    accentStrong: Color(0xFFFFD08A),
+    accentOnDark: Color(0xFFFFC163),
+    accentSurface: Color(0xFF36290F),
+    shadow: Color(0xFF000000),
+  );
 }
 
-/// Semantic color tokens.
+/// Semantic color tokens of the palette in use. [AppTheme] switches the palette before the app
+/// is rebuilt, so widgets read these while building and never keep them in constants.
 abstract final class AppColors {
-  static const scaffold = _Palette.ground;
-  static const surface = _Palette.white;
+  static AppPalette _palette = AppPalette.light;
 
-  /// Soft navy-tinted fill for icon tiles and quiet surfaces.
-  static const subtle = _Palette.tile;
-  static const inputFill = _Palette.field;
-  static const textPrimary = _Palette.navy900;
-  static const textStrong = _Palette.navy600;
-  static const textSecondary = _Palette.slate500;
-  static const textMuted = _Palette.slate400;
-  static const textPlaceholder = _Palette.slate300;
-  static const onPrimary = _Palette.white;
-  static const border = _Palette.hairline;
-  static const borderStrong = _Palette.line;
+  static AppPalette get palette => _palette;
+  static bool get isDark => _palette.brightness == Brightness.dark;
+  static void use(Brightness brightness) =>
+      _palette = brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
 
-  /// Primary actions and the brand surface: deep navy.
-  static const primary = _Palette.navy900;
-  static const primaryPressed = _Palette.navy950;
-  static const primaryDeep = _Palette.navy800;
-  static const primarySubtle = _Palette.chip;
-  static const primaryContainer = _Palette.navyContainer;
+  static Color get scaffold => _palette.scaffold;
+  static Color get surface => _palette.surface;
+
+  /// Quiet tinted fill for icon tiles, segmented tracks and secondary surfaces.
+  static Color get subtle => _palette.subtle;
+  static Color get inputFill => _palette.inputFill;
+  static Color get textPrimary => _palette.textPrimary;
+  static Color get textStrong => _palette.textStrong;
+  static Color get textSecondary => _palette.textSecondary;
+  static Color get textMuted => _palette.textMuted;
+  static Color get textPlaceholder => _palette.textPlaceholder;
+  static Color get onPrimary => _palette.onPrimary;
+  static Color get border => _palette.border;
+  static Color get borderStrong => _palette.borderStrong;
+
+  /// Primary actions and the brand surface: cobalt.
+  static Color get primary => _palette.primary;
+  static Color get primaryPressed => _palette.primaryPressed;
+  static Color get primaryDeep => _palette.primaryDeep;
+  static Color get primarySubtle => _palette.primarySubtle;
+  static Color get primaryContainer => _palette.primaryContainer;
 
   /// Links, focus and inline text actions.
-  static const link = _Palette.royal;
-  static const focus = _Palette.royal;
+  static Color get link => _palette.link;
+  static Color get focus => _palette.link;
 
   /// Secondary and outline buttons.
-  static const secondary = _Palette.well;
-  static const secondaryBorder = _Palette.line;
-  static const secondaryText = _Palette.navy600;
+  static Color get secondary => _palette.secondary;
+  static Color get secondaryBorder => _palette.secondaryBorder;
+  static Color get secondaryText => _palette.secondaryText;
 
-  static const success = _Palette.green600;
-  static const successSurface = _Palette.green50;
-  static const successText = _Palette.green700;
-  static const warning = _Palette.amber600;
-  static const warningSurface = _Palette.amber50;
-  static const warningBorder = _Palette.amber200;
-  static const warningText = _Palette.amber700;
-  static const danger = _Palette.red600;
-  static const dangerAction = _Palette.red700;
-  static const dangerSurface = _Palette.red50;
-  static const info = _Palette.royal;
-  static const infoSurface = _Palette.royalSurface;
+  static Color get success => _palette.success;
+  static Color get successSurface => _palette.successSurface;
+  static Color get successText => _palette.successText;
+  static Color get warning => _palette.warning;
+  static Color get warningSurface => _palette.warningSurface;
+  static Color get warningBorder => _palette.warningBorder;
+  static Color get warningText => _palette.warningText;
+  static Color get danger => _palette.danger;
+  static Color get dangerAction => _palette.dangerAction;
+  static Color get dangerSurface => _palette.dangerSurface;
+  static Color get info => _palette.link;
+  static Color get infoSurface => _palette.primarySubtle;
 
-  /// Dark brand surfaces (hero blocks, membership card).
-  static const inverse = _Palette.navy900;
-  static const inverseRaised = _Palette.navy700;
-  static const inverseDeep = _Palette.navy950;
-  static const textInverse = _Palette.white;
-  static const textInverseMuted = _Palette.mist;
-  static const inverseBorder = Color(0x24FFFFFF);
+  /// Brand surfaces with light text (membership pass, hero blocks).
+  static Color get inverse => _palette.inverse;
+  static Color get inverseRaised => _palette.inverseRaised;
+  static Color get inverseDeep => _palette.inverseDeep;
+  static Color get textInverse => _palette.textInverse;
+  static Color get textInverseMuted => _palette.textInverseMuted;
+  static Color get inverseBorder => const Color(0x33FFFFFF);
 
-  /// Champagne gold: eyebrows, membership details, notification dots. Never for actions.
-  static const accent = _Palette.gold500;
-  static const accentStrong = _Palette.gold600;
-  static const accentOnDark = _Palette.gold300;
-  static const accentSurface = _Palette.gold50;
+  /// Saffron: counters, the active-tab mark, event dates. Text on it uses [onAccent].
+  static Color get accent => _palette.accent;
+  static Color get onAccent => _palette.onAccent;
 
-  /// Brand gradient of hero blocks and the membership card.
-  static const heroGradient = [_Palette.navy800, _Palette.navy900, _Palette.navy950];
+  /// Saffron dark enough for text on light surfaces.
+  static Color get accentStrong => _palette.accentStrong;
+  static Color get accentOnDark => _palette.accentOnDark;
+  static Color get accentSurface => _palette.accentSurface;
 
-  /// Soft two-layer card elevation.
-  static const cardShadow = BoxShadow(
-    color: Color(0x0A0B1B33),
+  /// Brand surfaces are flat cobalt; kept as a list for the widgets that paint a gradient.
+  static List<Color> get heroGradient => [_palette.inverse, _palette.inverse];
+
+  /// Soft two-layer card elevation (nearly invisible in dark mode, where borders carry it).
+  static BoxShadow get cardShadow => BoxShadow(
+    color: _palette.shadow.withValues(alpha: isDark ? 0 : 0.04),
     blurRadius: 2,
-    offset: Offset(0, 1),
+    offset: const Offset(0, 1),
   );
-  static const cardShadowSoft = BoxShadow(
-    color: Color(0x0F0B1B33),
+  static BoxShadow get cardShadowSoft => BoxShadow(
+    color: _palette.shadow.withValues(alpha: isDark ? 0 : 0.06),
     blurRadius: 28,
-    offset: Offset(0, 10),
+    offset: const Offset(0, 10),
   );
 
   /// Floating elements (menus, sheets, floating buttons).
-  static const overlayShadow = BoxShadow(
-    color: Color(0x380E2347),
+  static BoxShadow get overlayShadow => BoxShadow(
+    color: _palette.shadow.withValues(alpha: isDark ? 0.5 : 0.18),
     blurRadius: 28,
-    offset: Offset(0, 12),
+    offset: const Offset(0, 12),
   );
 }

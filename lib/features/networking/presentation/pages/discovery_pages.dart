@@ -1,3 +1,4 @@
+import '../widgets/trade_conditions.dart';
 import '../widgets/trade_details.dart';
 import 'dart:async';
 import '../widgets/recommendation_explanation.dart';
@@ -6,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
@@ -95,9 +98,11 @@ class _SearchHeaderState extends State<_SearchHeader> {
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         labelText: widget.label,
+        floatingLabelBehavior: FloatingLabelBehavior.never,
+        prefixIcon: const Icon(Icons.search_rounded),
         suffixIcon: IconButton(
           tooltip: 'Tìm',
-          icon: const Icon(Icons.search),
+          icon: const Icon(Icons.arrow_forward_rounded),
           onPressed: () => widget.onSearch(_controller.text),
         ),
       ),
@@ -411,7 +416,7 @@ class _ConnectRequestCardState extends State<ConnectRequestCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Kết nối', style: AppTypography.titleSmall),
+                Text('Kết nối', style: AppTypography.titleSmall),
                 const SizedBox(height: AppSpacing.s2),
                 if (sent != null) ...[
                   StatusChip(connectionStatusLabels[sent.status] ?? sent.status),
@@ -519,39 +524,54 @@ class _NeedListPageState extends State<NeedListPage> {
         (page) => context.read<NetworkingRepository>().needs(association.tenantId, page, _keyword),
       )..refresh(),
       child: Scaffold(
-        appBar: businessAppBar(
-          context,
-          AppBar(
-            title: const Text('Bài đăng B2B'),
-            actions: [
-              PopupMenuButton<String>(
-                onSelected: (path) => context.push(path),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: networkingMyPostsPath, child: Text('Bài của tôi')),
-                  PopupMenuItem(value: networkingSavedPostsPath, child: Text('Đã lưu')),
-                  PopupMenuItem(value: '$networkingMyPostsPath/new', child: Text('Đăng bài')),
-                ],
-              ),
-            ],
-          ),
+        appBar: businessAppBar(context, AppBar(title: const Text('Bài đăng B2B'))),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.push('$networkingMyPostsPath/new'),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Đăng nhu cầu'),
         ),
         body: PagedListView<BusinessNeed>(
           copy: networkingCopy,
           describe: networkingMessage,
-          header: _SearchHeader(
-            label: 'Tiêu đề, mô tả',
-            onSearch: (value) => setState(() => _keyword = value.trim()),
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SearchHeader(
+                label: 'Tìm tiêu đề, mô tả',
+                onSearch: (value) => setState(() => _keyword = value.trim()),
+              ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+                child: Row(
+                  children: [
+                    for (final (path, icon, label) in const [
+                      (networkingMyPostsPath, Icons.person_outline_rounded, 'Bài của tôi'),
+                      (networkingSavedPostsPath, Icons.bookmark_outline_rounded, 'Đã lưu'),
+                      (
+                        networkingRecommendedPostsPath,
+                        Icons.auto_awesome_outlined,
+                        'Phù hợp với bạn',
+                      ),
+                    ]) ...[
+                      ActionChip(
+                        avatar: Icon(icon, size: 17, color: AppColors.primaryDeep),
+                        label: Text(label),
+                        onPressed: () => context.push(path),
+                      ),
+                      const SizedBox(width: AppSpacing.s2),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
           emptyTitle: 'Chưa có bài đăng phù hợp',
           emptyMessage:
               'Bài đăng đang hiển thị với doanh nghiệp trong hiệp hội sẽ xuất hiện tại đây.',
-          itemBuilder: (context, need) => Card(
-            child: ListTile(
-              title: Text(need.title),
-              subtitle: Text(needTypeLabels[need.needType] ?? need.needType),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(networkingNeedPath(need.businessNeedId)),
-            ),
+          itemBuilder: (context, need) => NeedCard(
+            need: need,
+            onTap: () => context.push(networkingNeedPath(need.businessNeedId)),
           ),
         ),
       ),
@@ -594,10 +614,7 @@ class NeedDetailPage extends StatelessWidget {
                   BusinessTradeDetails(need: need),
                   const SizedBox(height: AppSpacing.s4),
                   if (own) ...[
-                    const Text(
-                      'Đây là bài đăng của doanh nghiệp bạn.',
-                      style: AppTypography.caption,
-                    ),
+                    Text('Đây là bài đăng của doanh nghiệp bạn.', style: AppTypography.caption),
                     const SizedBox(height: AppSpacing.s3),
                     NeedRecommendationsCard(
                       tenantId: association.tenantId,
@@ -823,9 +840,9 @@ class NeedRecommendationsCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Gợi ý đối tác bằng AI', style: AppTypography.titleSmall),
+                Text('Gợi ý đối tác bằng AI', style: AppTypography.titleSmall),
                 const SizedBox(height: AppSpacing.s2),
-                const Text(
+                Text(
                   'Doanh nghiệp hội viên có hồ sơ phù hợp với bài đăng này, tự cập nhật khi bài đăng '
                   'hoặc hội viên thay đổi.',
                   style: AppTypography.caption,
@@ -845,19 +862,24 @@ class NeedRecommendationsCard extends StatelessWidget {
                 if (data?.lastErrorCode case final code?)
                   InlineAlert(
                     tone: AlertTone.warning,
-                    message: '${networkingCodeMessage(code)} Đang hiển thị gợi ý gần nhất.',
+                    message:
+                        '${networkingCodeMessage(code)}${items.isNotEmpty ? ' Đang hiển thị gợi ý gần nhất còn hợp lệ.' : ''}',
                   ),
                 if (data != null && !data.pending && data.refreshing && data.lastErrorCode == null)
-                  const Padding(
-                    padding: EdgeInsets.only(top: AppSpacing.s2),
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.s2),
                     child: Text('Đang cập nhật gợi ý mới…', style: AppTypography.caption),
                   ),
-                if (data != null && !data.pending && items.isEmpty)
+                if (data != null &&
+                    !data.pending &&
+                    !data.refreshing &&
+                    data.lastErrorCode == null &&
+                    items.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: AppSpacing.s2),
                     child: Text(
-                      'Chưa tìm thấy doanh nghiệp phù hợp. Thử bổ sung từ khóa về sản phẩm, dịch vụ '
-                      'hoặc ngành nghề trong mô tả.',
+                      'Chưa tìm thấy bài đăng mua/bán đối ứng phù hợp trong hiệp hội. '
+                      'Bạn có thể bổ sung thông tin sản phẩm hoặc quay lại khi có bài đăng mới.',
                     ),
                   ),
                 for (final item in items)
@@ -882,7 +904,7 @@ class NeedRecommendationsCard extends StatelessWidget {
                                 context.push(networkingCompanyPath(item.company.companyId)),
                           ),
                           Text(
-                            '${item.scoreKind == 'EMBEDDING_COSINE' ? 'Điểm tương đồng' : 'Điểm liên quan từ khóa'}: ${item.score.toStringAsFixed(3).replaceAll('.', ',')}${item.scoreKind == 'EMBEDDING_COSINE' ? ' / 1' : ''}',
+                            '${item.scoreKind == 'EMBEDDING_COSINE' ? 'Độ liên quan nội dung' : 'Điểm liên quan từ khóa'}: ${item.score.toStringAsFixed(3).replaceAll('.', ',')}${item.scoreKind == 'EMBEDDING_COSINE' ? ' / 1' : ''}',
                           ),
                           if (item.relatedPost != null)
                             TextButton(
@@ -890,6 +912,7 @@ class NeedRecommendationsCard extends StatelessWidget {
                                   context.push(networkingNeedPath(item.relatedPost!.id)),
                               child: Text('Bài liên quan: ${item.relatedPost!.title}'),
                             ),
+                          TradeConditionList(conditions: item.conditions),
                           RecommendationExplanation(
                             key: ValueKey('${item.company.companyId}:${data?.generatedAt}'),
                             company: ownCompanyId(context),
@@ -913,8 +936,8 @@ class NeedRecommendationsCard extends StatelessWidget {
                   onPressed: data == null ? null : cubit.recompute,
                 ),
                 if (data != null && !data.pending)
-                  const Padding(
-                    padding: EdgeInsets.only(top: AppSpacing.s2),
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.s2),
                     child: Text(
                       'Xếp hạng bằng embedding nếu gói hỗ trợ, hoặc mức trùng khớp từ khóa với hồ sơ doanh nghiệp. '
                       'Đây là gợi ý tham khảo.',
@@ -965,4 +988,75 @@ class RecommendedPostsPage extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A B2B post in a list: its type as a small stamp, the title, and an arrow to open it.
+class NeedCard extends StatelessWidget {
+  const NeedCard({super.key, required this.need, required this.onTap});
+  final BusinessNeed need;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final selling = need.needType == 'SELL';
+    final label = (needTypeLabels[need.needType] ?? need.needType).toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.xl,
+          side: BorderSide(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: selling ? AppColors.accentSurface : AppColors.primarySubtle,
+                          borderRadius: AppRadius.xs,
+                        ),
+                        child: Text(
+                          label,
+                          style: AppTypography.caption.copyWith(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                            color: selling ? AppColors.accentStrong : AppColors.primaryDeep,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      Text(
+                        need.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySemiBold.copyWith(fontSize: 15.5, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s3),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.md),
+                  child: Icon(Icons.arrow_forward_rounded, size: 20, color: AppColors.textPrimary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
