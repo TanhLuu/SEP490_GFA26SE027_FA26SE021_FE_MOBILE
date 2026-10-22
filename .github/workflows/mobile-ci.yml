@@ -2,7 +2,7 @@ name: Mobile CI
 
 on:
   push:
-    branches: [main, develop, "feature/implementation_BusinessMembershipExperience"]
+    branches: [main, develop, "feature/implementation_BusinessMembershipExperience", "feature/capstone-completion"]
   pull_request:
   workflow_dispatch:
 

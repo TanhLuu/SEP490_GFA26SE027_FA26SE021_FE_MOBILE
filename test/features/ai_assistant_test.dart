@@ -204,4 +204,67 @@ void main() {
     );
     expect(fake.requests.single.body, {'tenantId': tenant, 'clientRequestId': conversation});
   });
+
+  test('assistant parses citations from BE response and stores in AssistantMessage', () async {
+    final fake = FakeHttpAdapter({
+      'POST $base': (_) => (200, {'conversationId': conversation}),
+      'POST $base/$conversation/messages/stream': (_) => (
+        200,
+        {
+          'status': 'SUCCEEDED',
+          'content': 'Quy định hội viên',
+          'citations': [
+            {
+              'title': 'Điều lệ Hiệp hội 2026',
+              'excerpt': 'Hội viên chính thức được tham gia biểu quyết.',
+              'sourceType': 'ASSOCIATION_DOCUMENT',
+              'externalDocumentId': 'doc-123',
+              'score': 0.95,
+              'sourceVersion': '1',
+            },
+          ],
+          'disclaimer': 'Nội dung chỉ để tham khảo, không phải tư vấn pháp lý',
+        },
+      ),
+    });
+    final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
+    final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
+    final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
+    await cubit.send('Quyền lợi hội viên?');
+    expect(cubit.state.messages, hasLength(2));
+    final aiMessage = cubit.state.messages.last;
+    expect(aiMessage.role, 'Trợ lý AI');
+    expect(aiMessage.text, 'Quy định hội viên');
+    expect(aiMessage.disclaimer, 'Nội dung chỉ để tham khảo, không phải tư vấn pháp lý');
+    expect(aiMessage.citations, hasLength(1));
+    expect(aiMessage.citations.first.title, 'Điều lệ Hiệp hội 2026');
+    expect(aiMessage.citations.first.excerpt, 'Hội viên chính thức được tham gia biểu quyết.');
+    expect(aiMessage.citations.first.score, 0.95);
+    await cubit.close();
+  });
+
+  testWidgets('AssistantMessageCard displays Nguồn section when citations are present', (
+    tester,
+  ) async {
+    const citation = AssistantCitation(
+      title: 'Quy chế tài chính',
+      excerpt: 'Đóng hội phí đúng hạn trước ngày 31/12.',
+    );
+    const message = AssistantMessage(
+      'Trợ lý AI',
+      'Thông tin về hội phí',
+      citations: [citation],
+      disclaimer: 'Tham khảo',
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AssistantMessageCard(message: message)),
+      ),
+    );
+    expect(find.text('Trợ lý AI'), findsOneWidget);
+    expect(find.text('Nguồn:'), findsOneWidget);
+    expect(find.text('Quy chế tài chính'), findsOneWidget);
+    expect(find.text('Đóng hội phí đúng hạn trước ngày 31/12.'), findsOneWidget);
+    expect(find.text('Tham khảo'), findsOneWidget);
+  });
 }

@@ -59,6 +59,14 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
 
   Future<void> purchase(String versionId) async {
     if (state.busy) return;
+    if (state.terms.any((item) {
+      final term = jsonObject(item['subscription']);
+      final starts = DateTime.tryParse(textOf(term, 'startsAt'));
+      return term['status'] == 'PENDING' ||
+          term['status'] == 'PAID' && starts != null && starts.isAfter(DateTime.now());
+    })) {
+      return;
+    }
     if (_request != null && _request!['packageVersionId'] != versionId) {
       return;
     }
@@ -132,7 +140,14 @@ class MembershipPackagePanel extends StatelessWidget {
         final benefits = context.watch<MembershipBenefitsCubit>().state;
         bool isPending(Json r) => jsonObject(r['subscription'])['status'] == 'PENDING';
         final pendingTerms = state.terms.where(isPending).toList();
-        final pastTerms = state.terms.where((r) => !isPending(r)).toList();
+        bool isScheduled(Json r) {
+          final term = jsonObject(r['subscription']);
+          final starts = DateTime.tryParse(textOf(term, 'startsAt'));
+          return term['status'] == 'PAID' && starts != null && starts.isAfter(DateTime.now());
+        }
+
+        final scheduledTerms = state.terms.where(isScheduled).toList();
+        final pastTerms = state.terms.where((r) => !isPending(r) && !isScheduled(r)).toList();
         final canBuy = const ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].contains(member['status']);
         final end = DateTime.tryParse(textOf(member, 'endsAt'));
         final paidTermOpen =
@@ -162,12 +177,25 @@ class MembershipPackagePanel extends StatelessWidget {
             if (state.notice != null) InlineAlert(tone: AlertTone.warning, message: state.notice!),
             for (final item in pendingTerms)
               _PendingTerm(item: item, busy: state.busy, id: cubit.id),
-            if (canBuy && pendingTerms.isEmpty) ...[
-              SectionTitle(paidTermOpen ? 'Gia hạn gói' : 'Chọn gói hội viên'),
+            for (final item in scheduledTerms)
+              AppPanel(
+                children: [
+                  const StatusBadge(label: 'Đã thanh toán kỳ tiếp theo', tone: StatusTone.success),
+                  Text(
+                    textOf(jsonObject(item['packageVersion']), 'name'),
+                    style: AppTypography.titleSmall,
+                  ),
+                  Text(
+                    'Bắt đầu từ ${_day(jsonObject(item['subscription'])['startsAt'])}. Quyền lợi hiện tại được giữ đến thời điểm đó.',
+                  ),
+                ],
+              ),
+            if (canBuy && pendingTerms.isEmpty && scheduledTerms.isEmpty) ...[
+              SectionTitle(paidTermOpen ? 'Chọn gói cho kỳ tiếp theo' : 'Chọn gói hội viên'),
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.s3),
                 child: Text(
-                  'Chọn gói sau khi hồ sơ được duyệt. Kỳ đã thanh toán giữ nguyên quyền lợi; gia hạn tạo kỳ mới.',
+                  'Có thể trả trước để gia hạn hoặc chọn gói khác. Gói mới nối tiếp kỳ đang dùng; không hoàn tiền hoặc quy đổi thời gian còn lại.',
                   style: AppTypography.caption,
                 ),
               ),
@@ -182,7 +210,6 @@ class MembershipPackagePanel extends StatelessWidget {
                   definitions: benefits.definitions,
                   current: member['packageId'] == offer['packageId'],
                   renewal: member['packageId'] == offer['packageId'] && member['endsAt'] != null,
-                  locked: paidTermOpen && member['packageId'] != offer['packageId'],
                   paidTermOpen: paidTermOpen,
                   enabled: !state.busy && state.failure == null,
                   onBuy: () => cubit.purchase(textOf(offer, 'currentVersionId')),
@@ -213,14 +240,13 @@ class _OfferCard extends StatelessWidget {
     required this.definitions,
     required this.current,
     required this.renewal,
-    required this.locked,
     required this.paidTermOpen,
     required this.enabled,
     required this.onBuy,
   });
   final Json offer;
   final List<Json> definitions;
-  final bool current, renewal, locked, paidTermOpen, enabled;
+  final bool current, renewal, paidTermOpen, enabled;
   final VoidCallback onBuy;
 
   @override
@@ -253,14 +279,8 @@ class _OfferCard extends StatelessWidget {
         ...packageBenefitWidgets(offer['benefitLimits'], definitions),
         PackagePromotionNote(package: offer, renewal: renewal),
         FilledButton(
-          onPressed: !enabled || locked ? null : onBuy,
-          child: Text(
-            locked
-                ? 'Đổi gói sau khi hết kỳ hiện tại'
-                : paidTermOpen
-                ? 'Gia hạn gói'
-                : 'Chọn gói và tạo hóa đơn',
-          ),
+          onPressed: enabled ? onBuy : null,
+          child: Text(paidTermOpen ? 'Đặt gói cho kỳ tiếp theo' : 'Chọn gói và tạo hóa đơn'),
         ),
       ],
     );

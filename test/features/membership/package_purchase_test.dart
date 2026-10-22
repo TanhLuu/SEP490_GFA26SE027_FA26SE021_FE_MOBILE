@@ -111,4 +111,20 @@ void main() {
     expect(adapter.callsTo('POST $base'), isEmpty);
     expect(adapter.callsTo('POST $base/purchase/billing-invoice/retry'), hasLength(1));
   });
+  test('a prepaid future term prevents another purchase without a new API call', () async {
+    terms = [
+      {
+        'subscription': {
+          'subscriptionId': 'next',
+          'status': 'PAID',
+          'startsAt': '2099-01-01T00:00:00Z',
+        },
+        'packageVersion': offer,
+      },
+    ];
+    await cubit.load();
+    await cubit.purchase('different-version');
+    expect(cubit.state.failure, isNull);
+    expect(adapter.callsTo('POST $base'), isEmpty);
+  });
 }

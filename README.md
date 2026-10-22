@@ -41,7 +41,10 @@ flutter pub get
 flutter analyze
 flutter test
 # The API Gateway origin is required at build time (no host is hard-coded):
-flutter run --dart-define=API_GATEWAY_URL=http://10.0.2.2:5000   # Android emulator → local Gateway
+flutter run --dart-define=API_GATEWAY_URL=http://10.0.2.2:5001   # Android emulator → local Gateway
+
+# Build Release APK (requires android/key.properties for production signing):
+flutter build apk --release --dart-define=API_GATEWAY_URL=https://api.bizconnect.vn
 ```
 
 ---

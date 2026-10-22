@@ -4,8 +4,9 @@ import '../data/assistant_repository.dart';
 import '../../../core/network/json_readers.dart';
 
 class AssistantMessage {
-  const AssistantMessage(this.role, this.text, {this.disclaimer = ''});
+  const AssistantMessage(this.role, this.text, {this.disclaimer = '', this.citations = const []});
   final String role, text, disclaimer;
+  final List<AssistantCitation> citations;
 }
 
 class AssistantState {
@@ -107,6 +108,7 @@ class AssistantCubit extends Cubit<AssistantState> {
       }
       _attemptText = null;
       _attemptId = null;
+      final citations = AssistantCitation.listFromJson(answer['citations']);
       emit(
         AssistantState(
           messages: [
@@ -116,6 +118,7 @@ class AssistantCubit extends Cubit<AssistantState> {
               'Trợ lý AI',
               answer['content'] as String,
               disclaimer: textOf(answer, 'disclaimer'),
+              citations: citations,
             ),
           ],
           completed: state.completed + 1,

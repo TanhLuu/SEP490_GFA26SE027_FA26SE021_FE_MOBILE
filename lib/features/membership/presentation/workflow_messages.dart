@@ -42,8 +42,8 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
   'INVALID_MEMBERSHIP_TRANSITION' => 'Trạng thái hội viên đã thay đổi. Hãy tải lại.',
   'CONCURRENCY_CONFLICT' =>
     'Dữ liệu đã được cập nhật. Tải lại, kiểm tra và thực hiện lại thao tác.',
-  'PACKAGE_CHANGE_REQUIRES_TERM_END' =>
-    'Chỉ đổi sang gói khác khi kỳ hội viên hiện tại đã kết thúc.',
+  'SCHEDULED_PACKAGE_PURCHASE_EXISTS' =>
+    'Bạn đã thanh toán kỳ tiếp theo. Chờ kỳ đó bắt đầu trước khi mua thêm.',
   'MEMBERSHIP_APPLICATION_ALREADY_EXISTS' =>
     'Đã có yêu cầu gia nhập. Mở Yêu cầu đã gửi để theo dõi.',
   'MEMBERSHIP_ALREADY_EXISTS' => 'Doanh nghiệp đã tham gia hiệp hội. Xem gói hiện tại để tiếp tục.',

@@ -8,6 +8,16 @@ import '../../data/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/trade_details.dart';
 
+Future<MeasurementUnit?> chooseMeasurementUnit(
+  BuildContext context,
+  NetworkingRepository repository,
+) => showModalBottomSheet<MeasurementUnit>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => _UnitSheet(repository),
+);
+
 class BusinessTradeFields extends StatefulWidget {
   const BusinessTradeFields({
     super.key,
@@ -75,12 +85,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
 
   Future<void> _unit() async {
     final repository = context.read<NetworkingRepository>();
-    final unit = await showModalBottomSheet<MeasurementUnit>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _UnitSheet(repository),
-    );
+    final unit = await chooseMeasurementUnit(context, repository);
     if (unit != null && mounted) {
       setState(() {
         _unitId = unit.id;

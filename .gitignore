@@ -40,5 +40,8 @@ coverage/
 .externalNativeBuild/
 local.properties
 key.properties
+**/key.properties
 *.keystore
+**/*.keystore
 *.jks
+**/*.jks

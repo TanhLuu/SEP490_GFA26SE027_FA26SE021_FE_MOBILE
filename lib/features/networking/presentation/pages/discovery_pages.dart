@@ -1,5 +1,6 @@
 import '../widgets/trade_conditions.dart';
 import '../widgets/trade_details.dart';
+import '../widgets/company_catalog.dart';
 import 'dart:async';
 import '../widgets/recommendation_explanation.dart';
 
@@ -320,6 +321,16 @@ class CompanyProfilePage extends StatelessWidget {
                   ),
                 if (company != null) ...[
                   if (company.description != null) Text(company.description!),
+                  CompanyCatalogSection(
+                    key: ValueKey('catalog:${association.tenantId}:$companyId'),
+                    companyId: companyId,
+                    tenantId: association.tenantId,
+                  ),
+                  CompanyBusinessPosts(
+                    key: ValueKey('posts:${association.tenantId}:$companyId'),
+                    companyId: companyId,
+                    tenantId: association.tenantId,
+                  ),
                   const SizedBox(height: AppSpacing.s3),
                   if (company.industries.isNotEmpty)
                     Text('Ngành nghề: ${company.industries.join(', ')}'),

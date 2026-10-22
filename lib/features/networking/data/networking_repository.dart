@@ -7,6 +7,7 @@ import '../../../core/network/realtime_hub.dart';
 import '../../community/domain/community_models.dart';
 import '../domain/networking_models.dart';
 import '../domain/trade_details.dart';
+import '../domain/company_catalog.dart';
 
 const _b2b = '/b2b-networking/api';
 String _company(String companyId) => '$_b2b/companies/${Uri.encodeComponent(companyId)}/b2b';
@@ -17,6 +18,40 @@ String _id(String value) => Uri.encodeComponent(value);
 /// company-access; the tenant is only a selector among the Company's own memberships. B2B
 /// commands are never replayed after a session refresh (the Backend does not deduplicate them).
 class NetworkingRepository {
+  Future<CommunityPage<CompanyCatalogItem>> catalog(
+    String companyId,
+    int page, {
+    String? tenantId,
+  }) => _page(
+    tenantId == null
+        ? '${_company(companyId)}/catalog'
+        : '${_tenant(tenantId)}/companies/${_id(companyId)}/catalog',
+    page,
+    CompanyCatalogItem.fromJson,
+  );
+
+  Future<void> saveCatalog(String companyId, Map<String, Object?> input, {String? itemId}) async {
+    final path = '${_company(companyId)}/catalog';
+    if (itemId == null) {
+      await _post(path, input);
+    } else {
+      await api.put(
+        '$path/${_id(itemId)}',
+        body: input,
+        authenticated: true,
+        replayOnUnauthorized: false,
+      );
+    }
+  }
+
+  Future<CommunityPage<BusinessNeed>> companyPosts(String tenantId, String companyId, int page) =>
+      _page(
+        '${_tenant(tenantId)}/needs',
+        page,
+        BusinessNeed.fromJson,
+        query: {'companyId': companyId},
+      );
+
   const NetworkingRepository(this.api, {this.hub});
   final ApiClient api;
   Future<CommunityPage<MeasurementUnit>> measurementUnits(int page, {String search = ''}) => _page(

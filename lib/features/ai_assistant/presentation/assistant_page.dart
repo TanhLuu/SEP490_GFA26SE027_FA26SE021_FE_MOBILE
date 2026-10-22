@@ -139,8 +139,50 @@ class AssistantMessageCard extends StatelessWidget {
             AiMarkdown(data: message.text)
           else
             SelectableText(message.text),
+          if (message.citations.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s2),
+            Text(
+              'Nguồn:',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: AppSpacing.s1),
+            for (final citation in message.citations)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s1),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('• '),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (citation.title != null && citation.title!.isNotEmpty)
+                            Text(
+                              citation.title!,
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          if (citation.excerpt.isNotEmpty)
+                            Text(
+                              citation.excerpt,
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
           if (message.disclaimer.isNotEmpty)
-            Text(message.disclaimer, style: Theme.of(context).textTheme.bodySmall),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.s2),
+              child: Text(message.disclaimer, style: Theme.of(context).textTheme.bodySmall),
+            ),
         ],
       ),
     ),

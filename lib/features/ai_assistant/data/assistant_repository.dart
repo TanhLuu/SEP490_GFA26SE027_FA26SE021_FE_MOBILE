@@ -2,6 +2,41 @@ export '../../../core/network/request_id.dart' show newClientRequestId;
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
 
+class AssistantCitation {
+  const AssistantCitation({
+    this.title,
+    this.excerpt = '',
+    this.sourceType = '',
+    this.externalDocumentId = '',
+    this.score,
+    this.sourceVersion = '',
+  });
+
+  final String? title;
+  final String excerpt;
+  final String sourceType;
+  final String externalDocumentId;
+  final double? score;
+  final String sourceVersion;
+
+  factory AssistantCitation.fromJson(Map<String, dynamic> json) => AssistantCitation(
+    title: json['title'] as String?,
+    excerpt: (json['excerpt'] as String?) ?? '',
+    sourceType: (json['sourceType'] as String?) ?? '',
+    externalDocumentId: (json['externalDocumentId'] as String?) ?? '',
+    score: (json['score'] as num?)?.toDouble(),
+    sourceVersion: (json['sourceVersion'] as String?) ?? '',
+  );
+
+  static List<AssistantCitation> listFromJson(dynamic list) {
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((e) => AssistantCitation.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
+  }
+}
+
 class AssistantRepository {
   const AssistantRepository(this.api);
   final ApiClient api;

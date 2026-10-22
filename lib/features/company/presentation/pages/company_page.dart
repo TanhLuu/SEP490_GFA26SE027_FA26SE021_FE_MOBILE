@@ -19,6 +19,7 @@ import '../widgets/company_standing.dart';
 import '../widgets/industry_selector.dart';
 import '../widgets/public_profile_settings.dart';
 import '../../../../app/router/business_shell.dart';
+import '../../../networking/presentation/widgets/company_catalog.dart';
 
 class CompanyPage extends StatelessWidget {
   const CompanyPage({super.key});
@@ -66,6 +67,16 @@ class _CompanyView extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
+              if (state.profile != null)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.inventory_2_outlined),
+                  label: const Text('Sản phẩm & dịch vụ'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CompanyCatalogPage(companyId: cubit.companyId),
+                    ),
+                  ),
+                ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
