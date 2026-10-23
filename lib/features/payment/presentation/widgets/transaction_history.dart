@@ -10,6 +10,7 @@ import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../data/payment_repository.dart';
 import '../bloc/invoice_history_cubit.dart';
+import 'continue_invoice_payment.dart';
 
 const _statuses = {
   '': 'Tất cả trạng thái',
@@ -158,6 +159,7 @@ class _InvoiceCardState extends State<_InvoiceCard> {
           alignment: Alignment.topCenter,
           child: _open
               ? _InvoiceDetails(
+                  key: ValueKey('${textOf(invoice, 'invoiceId')}:${textOf(invoice, 'status')}'),
                   invoiceId: textOf(invoice, 'invoiceId'),
                   companyId: widget.companyId,
                 )
@@ -170,7 +172,7 @@ class _InvoiceCardState extends State<_InvoiceCard> {
 
 /// Checkout summary, verified transactions and receipts, and every payment attempt of an invoice.
 class _InvoiceDetails extends StatefulWidget {
-  const _InvoiceDetails({required this.invoiceId, required this.companyId});
+  const _InvoiceDetails({super.key, required this.invoiceId, required this.companyId});
   final String invoiceId;
   final String companyId;
 
@@ -251,6 +253,17 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
             },
           ),
           const SizedBox(height: 12),
+          if (summary['status'] == 'ISSUED' &&
+              (summary['remainingAmount'] as num? ?? 0) > 0 &&
+              (summary['paidAmount'] as num? ?? 0) == 0)
+            ContinueInvoicePayment(
+              invoiceId: widget.invoiceId,
+              companyId: widget.companyId,
+              onUpdated: () {
+                setState(() => _load = _read());
+                context.read<InvoiceHistoryCubit>().load();
+              },
+            ),
           Text('Giao dịch và biên nhận', style: AppTypography.bodySemiBold),
           if (data.transactions.isEmpty && data.receipts.isEmpty)
             Padding(
