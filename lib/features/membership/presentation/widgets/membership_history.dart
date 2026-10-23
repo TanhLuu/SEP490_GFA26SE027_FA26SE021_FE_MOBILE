@@ -1,3 +1,4 @@
+import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/json_readers.dart';
@@ -55,7 +56,8 @@ class _MembershipHistoryState extends State<MembershipHistory> {
             if (items.isEmpty) return const ListTile(title: Text('Chưa có lịch sử.'));
             return Column(
               children: items.map((item) {
-                final at = DateTime.tryParse(textOf(item, 'occurredAt'))?.toLocal();
+                final instant = DateTime.tryParse(textOf(item, 'occurredAt'));
+                final at = instant == null ? null : vietnamWallTime(instant);
                 final date = at == null
                     ? 'Chưa có thời điểm'
                     : '${at.day}/${at.month}/${at.year} ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';

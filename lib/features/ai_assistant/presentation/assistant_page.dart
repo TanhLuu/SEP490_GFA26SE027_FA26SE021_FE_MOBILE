@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/widgets/inline_alert.dart';
@@ -40,7 +41,18 @@ class _Chat extends StatefulWidget {
 class _ChatState extends State<_Chat> {
   final controller = TextEditingController();
   @override
+  void initState() {
+    super.initState();
+    controller.addListener(_inputChanged);
+  }
+
+  void _inputChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    controller.removeListener(_inputChanged);
     controller.dispose();
     super.dispose();
   }
@@ -57,7 +69,16 @@ class _ChatState extends State<_Chat> {
           actions: [
             IconButton(
               tooltip: 'Cuộc trò chuyện mới',
-              onPressed: state.busy ? null : context.read<AssistantCubit>().reset,
+              onPressed:
+                  state.busy ||
+                      state.allowance == null ||
+                      state.policyFailure != null ||
+                      !state.allowance!.included ||
+                      state.allowance!.remaining == 0 ||
+                      controller.text.trim().isEmpty ||
+                      controller.text.length > state.allowance!.maximumChars
+                  ? null
+                  : context.read<AssistantCubit>().reset,
               icon: const Icon(Icons.add_comment_outlined),
             ),
           ],
@@ -90,8 +111,14 @@ class _ChatState extends State<_Chat> {
               tone: AlertTone.warning,
               message: state.failure?.code == 'AI_OUTPUT_TRUNCATED'
                   ? 'AI chưa trả lời trọn vẹn trong giới hạn hiện tại. Hãy chia câu hỏi thành từng ý hoặc yêu cầu tóm tắt ngắn hơn. Nội dung đã nhập được giữ nguyên.'
-                  : state.failure?.code == 'AI_TOKEN_BUDGET_EXCEEDED'
-                  ? 'Hiệp hội đã dùng hết hạn mức token AI trong kỳ. Vui lòng liên hệ quản trị hiệp hội. Nội dung đã nhập được giữ nguyên.'
+                  : state.failure?.code == 'AI_QUESTION_TOO_LONG'
+                  ? 'Câu hỏi tối đa ${state.allowance?.maximumChars} ký tự, vui lòng viết ngắn hơn.'
+                  : state.failure?.code == 'MEMBERSHIP_BENEFIT_LIMIT_REACHED'
+                  ? 'Bạn đã dùng hết lượt hỏi AI trong tháng này.'
+                  : state.failure?.code == 'AI_BUSY'
+                  ? 'Hệ thống AI đang bận, vui lòng thử lại sau.'
+                  : state.failure?.code == 'AI_RATE_LIMITED'
+                  ? 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.'
                   : 'Chưa thể trả lời. Kiểm tra quyền AI, hạn mức gói và dữ liệu hiệp hội. Nội dung đã nhập được giữ nguyên.',
             ),
           for (final message in state.messages) AssistantMessageCard(message: message),
@@ -100,20 +127,34 @@ class _ChatState extends State<_Chat> {
             const AssistantMessageCard(message: AssistantMessage('Trợ lý AI', 'Đang trả lời')),
           ],
           const SizedBox(height: AppSpacing.s3),
+          if (state.allowance case final allowance?)
+            Text('Còn ${allowance.remaining}/${allowance.limit} lượt hỏi tháng này'),
           TextField(
             controller: controller,
             enabled: !state.busy,
-            maxLength: 8000,
+            maxLength: state.allowance?.maximumChars,
+            maxLengthEnforcement: MaxLengthEnforcement.none,
             minLines: 2,
             maxLines: 6,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
+              errorText:
+                  state.allowance != null && controller.text.length > state.allowance!.maximumChars
+                  ? 'Câu hỏi tối đa ${state.allowance!.maximumChars} ký tự, vui lòng viết ngắn hơn.'
+                  : null,
               labelText: 'Câu hỏi',
               hintText: 'Hỏi về tài liệu, gói hoặc thời hạn hội viên…',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           FilledButton(
-            onPressed: state.busy
+            onPressed:
+                state.busy ||
+                    state.allowance == null ||
+                    state.policyFailure != null ||
+                    !state.allowance!.included ||
+                    state.allowance!.remaining == 0 ||
+                    controller.text.trim().isEmpty ||
+                    controller.text.length > state.allowance!.maximumChars
                 ? null
                 : () => context.read<AssistantCubit>().send(controller.text),
             child: Text(state.busy ? 'Đang trả lời' : 'Gửi câu hỏi'),

@@ -1,3 +1,4 @@
+import '../../../../core/utils/date_format.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -768,20 +769,20 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
 
 bool _sameDay(DateTime? a, DateTime? b) {
   if (a == null || b == null) return a == b;
-  final left = a.toLocal();
-  final right = b.toLocal();
+  final left = vietnamWallTime(a);
+  final right = vietnamWallTime(b);
   return left.year == right.year && left.month == right.month && left.day == right.day;
 }
 
 String _chatDate(DateTime? value) {
   if (value == null) return '';
-  final day = value.toLocal();
+  final day = vietnamWallTime(value);
   return '${day.day} tháng ${day.month}, ${day.year}';
 }
 
 String _chatTime(DateTime? value) {
   if (value == null) return '';
-  final time = value.toLocal();
+  final time = vietnamWallTime(value);
   return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 }
 
@@ -899,12 +900,12 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
   }
 
   Future<void> _pickStart() async {
-    final now = DateTime.now();
+    final now = vietnamWallTime(DateTime.now());
     final date = await showDatePicker(
       context: context,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
-      initialDate: _start ?? now.add(const Duration(days: 1)),
+      initialDate: _start == null ? now.add(const Duration(days: 1)) : vietnamWallTime(_start!),
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
@@ -912,7 +913,9 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
       initialTime: const TimeOfDay(hour: 9, minute: 0),
     );
     if (time == null) return;
-    setState(() => _start = DateTime(date.year, date.month, date.day, time.hour, time.minute));
+    setState(
+      () => _start = vietnamInstant(date.year, date.month, date.day, time.hour, time.minute),
+    );
   }
 
   void _submit(List<String> candidates) {

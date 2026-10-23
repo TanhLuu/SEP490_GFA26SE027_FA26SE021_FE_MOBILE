@@ -83,8 +83,8 @@ const _codeMessages = {
   'AI_MATCHING_UNAVAILABLE': 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
   'AI_MATCHING_INDEXING_IN_PROGRESS':
       'Đang chuẩn bị dữ liệu bài đăng để ghép đối tác. Kết quả sẽ tự cập nhật khi hoàn tất.',
-  'AI_TOKEN_BUDGET_EXCEEDED':
-      'Hiệp hội đã dùng hết hạn mức AI. Vui lòng liên hệ quản trị hiệp hội.',
+  'AI_BUSY': 'Hệ thống AI đang bận, vui lòng thử lại sau.',
+  'AI_RATE_LIMITED': 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.',
   'AI_OUTPUT_TRUNCATED':
       'AI chưa trả lời trọn vẹn trong giới hạn hiện tại. Hãy chia câu hỏi thành từng ý hoặc yêu cầu tóm tắt ngắn hơn.',
   'AI_MATCHING_TIMEOUT': 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',

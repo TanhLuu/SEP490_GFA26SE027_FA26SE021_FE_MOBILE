@@ -37,6 +37,28 @@ class AssistantCitation {
   }
 }
 
+class AssistantAllowance {
+  const AssistantAllowance(this.maximumChars, this.limit, this.remaining, this.included);
+  final int maximumChars, limit, remaining;
+  final bool included;
+  factory AssistantAllowance.fromJson(Json value) {
+    final maximum = value['maxQuestionChars'];
+    final benefits = value['allowances'];
+    if (maximum is! int || maximum <= 0 || benefits is! List) {
+      throw const FormatException('Invalid AI allowance');
+    }
+    final benefit = benefits
+        .whereType<Map>()
+        .where((b) => b['fieldName'] == 'aiQuestionsPerMonth')
+        .single;
+    final limit = benefit['limit'], remaining = benefit['remaining'];
+    if (limit is! int || remaining is! int || limit < 0 || remaining < 0) {
+      throw const FormatException('Invalid AI allowance');
+    }
+    return AssistantAllowance(maximum, limit, remaining, limit > 0);
+  }
+}
+
 class AssistantRepository {
   const AssistantRepository(this.api);
   final ApiClient api;
@@ -55,6 +77,17 @@ class AssistantRepository {
     await api.get(
       '/company-membership/api/companies/${Uri.encodeComponent(company)}/tenants/${Uri.encodeComponent(tenant)}/ai/policy',
       authenticated: true,
+    ),
+  );
+  Future<AssistantAllowance> allowance(
+    String company,
+    String tenant,
+  ) async => AssistantAllowance.fromJson(
+    jsonObject(
+      await api.get(
+        '/company-membership/api/companies/${Uri.encodeComponent(company)}/tenants/${Uri.encodeComponent(tenant)}/membership-allowances',
+        authenticated: true,
+      ),
     ),
   );
   Future<String> create(String company, String tenant) async =>

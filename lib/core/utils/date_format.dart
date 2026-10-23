@@ -1,7 +1,23 @@
-/// `dd/MM/yyyy HH:mm` in local time; null for missing values.
+/// Business calendars use Vietnam time independently of the device timezone.
+const vietnamOffset = Duration(hours: 7);
+
+DateTime vietnamWallTime(DateTime instant) => instant.toUtc().add(vietnamOffset);
+
+/// Interprets picked calendar fields as Vietnam wall time and returns the UTC instant.
+DateTime vietnamInstant(
+  int year,
+  int month,
+  int day, [
+  int hour = 0,
+  int minute = 0,
+  int second = 0,
+  int millisecond = 0,
+]) => DateTime.utc(year, month, day, hour, minute, second, millisecond).subtract(vietnamOffset);
+
+/// `dd/MM/yyyy HH:mm` in Vietnam time; null for missing values.
 String? formatDateTime(DateTime? value) {
   if (value == null) return null;
-  final local = value.toLocal();
+  final local = vietnamWallTime(value);
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(local.day)}/${two(local.month)}/${local.year} ${two(local.hour)}:${two(local.minute)}';
 }

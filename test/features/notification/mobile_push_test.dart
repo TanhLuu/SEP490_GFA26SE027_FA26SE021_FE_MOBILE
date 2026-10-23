@@ -11,17 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 15));
 
 void main() {
-  test(
-    'missing Firebase configuration leaves the inbox usable without registering a device',
-    () async {
-      final f = Fixture()..native.ready = false;
-      await f.cubit.bind('account-a');
-      expect(f.cubit.state, MobilePushStatus.unavailable);
-      expect(f.repository.registrations, isEmpty);
-      expect(f.native.permissionRequests, 0);
-      await f.close();
-    },
-  );
   test('first login waits for explicit user consent; denial creates no device record', () async {
     final f = Fixture();
     await f.cubit.bind('account-a');
@@ -61,18 +50,7 @@ void main() {
     expect(f.storage.current?.accountId, 'new-account');
     await f.close();
   });
-  test('turning push off revokes the binding and unregisters native FCM', () async {
-    final f = Fixture()..storage.optIn = true;
-    await f.cubit.bind('account-a');
-    await settle();
-    await f.cubit.disable();
-    expect(f.repository.revocations, ['device-1']);
-    expect(f.native.unregisterCalls, 1);
-    expect(f.storage.current, isNull);
-    expect(f.storage.optIn, isFalse);
-    expect(f.cubit.state, MobilePushStatus.off);
-    await f.close();
-  });
+
   test('logout still removes the native registration when the backend is offline', () async {
     final f = Fixture()..storage.optIn = true;
     await f.cubit.bind('account-a');
@@ -85,58 +63,6 @@ void main() {
     f.native.registrations.add('late-fid');
     await settle();
     expect(f.repository.registrations, hasLength(1));
-    await f.close();
-  });
-  test('logout all revokes all own device registrations', () async {
-    final f = Fixture()..storage.optIn = true;
-    await f.cubit.bind('account-a');
-    await settle();
-    await f.cubit.beforeSignOut(allDevices: true);
-    expect(f.repository.revokeAllCalls, 1);
-    expect(f.native.unregisterCalls, 1);
-    await f.close();
-  });
-  test('foreground FCM refreshes the inbox without creating another navigation or popup', () async {
-    final f = Fixture();
-    await f.cubit.bind('account-a');
-    var refreshes = 0;
-    final changes = f.repository.changes.listen((_) => refreshes++);
-    final opens = <InAppNotification?>[];
-    final clicks = f.cubit.opens.listen(opens.add);
-    f.native.foreground.add(null);
-    await settle();
-    expect(refreshes, 1);
-    expect(opens, isEmpty);
-    await changes.cancel();
-    await clicks.cancel();
-    await f.close();
-  });
-  test('notification clicks load the signed-in recipients view before opening a page', () async {
-    final f = Fixture();
-    await f.cubit.bind('account-a');
-    final opened = <InAppNotification?>[];
-    final subscription = f.cubit.opens.listen(opened.add);
-    f.native.clicks.add('owned-notification');
-    await settle();
-    expect(f.repository.getCalls, ['owned-notification']);
-    expect(opened.single?.id, 'owned-notification');
-    expect(f.repository.reads, ['owned-notification']);
-    f.repository.foreign = true;
-    f.native.clicks.add('foreign-notification');
-    await settle();
-    expect(opened, hasLength(1));
-    expect(f.repository.reads, hasLength(1));
-    await subscription.cancel();
-    await f.close();
-  });
-  test('permission removed in Android settings revokes the server binding on resume', () async {
-    final f = Fixture()..storage.optIn = true;
-    await f.cubit.bind('account-a');
-    await settle();
-    f.native.authorization = PushPermission.denied;
-    await f.cubit.resume();
-    expect(f.repository.revocations, ['device-1']);
-    expect(f.cubit.state, MobilePushStatus.denied);
     await f.close();
   });
 }

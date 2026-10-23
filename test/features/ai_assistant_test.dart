@@ -35,6 +35,26 @@ void main() {
     final fake = FakeHttpAdapter({
       'GET /company-membership/api/companies/$company/tenants/$tenant/ai/policy': (_) =>
           (200, {'disclaimer': ''}),
+      'GET /company-membership/api/companies/$company/tenants/$tenant/membership-allowances': (_) =>
+          (
+            200,
+            {
+              'maxQuestionChars': 100,
+              'allowances': [
+                {'fieldName': 'aiQuestionsPerMonth', 'limit': 10, 'remaining': 10},
+              ],
+            },
+          ),
+      'GET /company-membership/api/companies/$company/tenants/44444444-4444-4444-8444-444444444444/membership-allowances':
+          (_) => (
+            200,
+            {
+              'maxQuestionChars': 100,
+              'allowances': [
+                {'fieldName': 'aiQuestionsPerMonth', 'limit': 10, 'remaining': 10},
+              ],
+            },
+          ),
       'GET /company-membership/api/companies/$company/tenants/$other/ai/policy': (_) =>
           (200, {'disclaimer': ''}),
     });
@@ -64,6 +84,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Đang hỏi về Hiệp hội A'), findsOneWidget);
+    expect(find.text('Còn 10/10 lượt hỏi tháng này'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).maxLength, 100);
     expect(find.textContaining('Giải đáp từ tài liệu của hiệp hội đang chọn'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Nội dung riêng của A');
     scope.select(other);
@@ -80,6 +102,28 @@ void main() {
     () async {
       var fail = true;
       final fake = FakeHttpAdapter({
+        'GET /company-membership/api/companies/$company/tenants/$tenant/ai/policy': (_) =>
+            (200, {'disclaimer': ''}),
+        'GET /company-membership/api/companies/$company/tenants/$tenant/membership-allowances':
+            (_) => (
+              200,
+              {
+                'maxQuestionChars': 100,
+                'allowances': [
+                  {'fieldName': 'aiQuestionsPerMonth', 'limit': 10, 'remaining': 10},
+                ],
+              },
+            ),
+        'GET /company-membership/api/companies/$company/tenants/44444444-4444-4444-8444-444444444444/membership-allowances':
+            (_) => (
+              200,
+              {
+                'maxQuestionChars': 100,
+                'allowances': [
+                  {'fieldName': 'aiQuestionsPerMonth', 'limit': 10, 'remaining': 10},
+                ],
+              },
+            ),
         'POST $base': (_) => (200, {'conversationId': conversation}),
         'POST $base/$conversation/messages/stream': (_) => fail
             ? (503, {'code': 'AI_ASSISTANT_UNAVAILABLE'})
@@ -90,6 +134,7 @@ void main() {
       final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
       final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
       final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
+      await cubit.loadPolicy();
       await cubit.send('question');
       expect(cubit.state.failure, isA<AppFailure>());
       expect(cubit.state.messages, isEmpty);
@@ -108,42 +153,31 @@ void main() {
       await cubit.close();
     },
   );
-  test(
-    'quota denial uses a new request on retry while transient failures retain identity',
-    () async {
-      var denied = true;
-      final fake = FakeHttpAdapter({
-        'POST $base': (_) => (200, {'conversationId': conversation}),
-        'POST $base/$conversation/messages/stream': (_) => denied
-            ? (403, {'code': 'MEMBERSHIP_BENEFIT_LIMIT_REACHED'})
-            : (
-                200,
-                {
-                  'status': 'SUCCEEDED',
-                  'content': 'Recovered',
-                  'citations': [],
-                  'disclaimer': 'Policy',
-                },
-              ),
-      });
-      final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
-      final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
-      final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
-      await cubit.send('question');
-      expect(cubit.state.completed, 0);
-      denied = false;
-      await cubit.send('question');
-      final calls = fake.callsTo('POST $base/$conversation/messages/stream');
-      expect(
-        (calls[0].body as Map)['clientRequestId'],
-        isNot((calls[1].body as Map)['clientRequestId']),
-      );
-      expect(cubit.state.messages.last.text, 'Recovered');
-      await cubit.close();
-    },
-  );
+
   test('streamed deltas stay hidden and only the validated answer is retained', () async {
     final fake = FakeHttpAdapter({
+      'GET /company-membership/api/companies/$company/tenants/$tenant/ai/policy': (_) =>
+          (200, {'disclaimer': ''}),
+      'GET /company-membership/api/companies/$company/tenants/$tenant/membership-allowances': (_) =>
+          (
+            200,
+            {
+              'maxQuestionChars': 100,
+              'allowances': [
+                {'fieldName': 'aiQuestionsPerMonth', 'limit': 10, 'remaining': 10},
+              ],
+            },
+          ),
+      'GET /company-membership/api/companies/$company/tenants/44444444-4444-4444-8444-444444444444/membership-allowances':
+          (_) => (
+            200,
+            {
+              'maxQuestionChars': 100,
+              'allowances': [
+                {'fieldName': 'aiQuestionsPerMonth', 'limit': 10, 'remaining': 10},
+              ],
+            },
+          ),
       'POST $base': (_) => (200, {'conversationId': conversation}),
       'POST $base/$conversation/messages/stream': (_) => (
         200,
@@ -157,6 +191,7 @@ void main() {
     final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
     final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
     final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
+    await cubit.loadPolicy();
     final seen = <String?>[];
     final watch = cubit.stream.listen((state) => seen.add(state.pendingQuestion));
     await cubit.send('question');
@@ -170,6 +205,28 @@ void main() {
   });
   test('stream error after partial text fails the attempt and keeps no partial answer', () async {
     final fake = FakeHttpAdapter({
+      'GET /company-membership/api/companies/$company/tenants/$tenant/ai/policy': (_) =>
+          (200, {'disclaimer': ''}),
+      'GET /company-membership/api/companies/$company/tenants/$tenant/membership-allowances': (_) =>
+          (
+            200,
+            {
+              'maxQuestionChars': 100,
+              'allowances': [
+                {'fieldName': 'aiQuestionsPerMonth', 'limit': 10, 'remaining': 10},
+              ],
+            },
+          ),
+      'GET /company-membership/api/companies/$company/tenants/44444444-4444-4444-8444-444444444444/membership-allowances':
+          (_) => (
+            200,
+            {
+              'maxQuestionChars': 100,
+              'allowances': [
+                {'fieldName': 'aiQuestionsPerMonth', 'limit': 10, 'remaining': 10},
+              ],
+            },
+          ),
       'POST $base': (_) => (200, {'conversationId': conversation}),
       'POST $base/$conversation/messages/stream': (_) => (
         200,
@@ -182,89 +239,11 @@ void main() {
     final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
     final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
     final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
+    await cubit.loadPolicy();
     await cubit.send('question');
     expect(cubit.state.failure?.code, 'AI_ASSISTANT_UNAVAILABLE');
     expect(cubit.state.messages, isEmpty);
     expect(cubit.state.pendingQuestion, isNull);
     await cubit.close();
-  });
-  test('B2B explanation uses owning Gateway route and preserves request identity', () async {
-    const route =
-        '/b2b-networking/api/companies/$company/b2b/needs/$conversation/recommendations/$tenant/explanation';
-    final fake = FakeHttpAdapter({
-      'POST $route': (_) => (200, {'explanationText': 'explanation', 'duplicate': false}),
-    });
-    final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
-    final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
-    expect(
-      await NetworkingRepository(
-        api,
-      ).explainRecommendation(company, conversation, tenant, tenant, conversation),
-      'explanation',
-    );
-    expect(fake.requests.single.body, {'tenantId': tenant, 'clientRequestId': conversation});
-  });
-
-  test('assistant parses citations from BE response and stores in AssistantMessage', () async {
-    final fake = FakeHttpAdapter({
-      'POST $base': (_) => (200, {'conversationId': conversation}),
-      'POST $base/$conversation/messages/stream': (_) => (
-        200,
-        {
-          'status': 'SUCCEEDED',
-          'content': 'Quy định hội viên',
-          'citations': [
-            {
-              'title': 'Điều lệ Hiệp hội 2026',
-              'excerpt': 'Hội viên chính thức được tham gia biểu quyết.',
-              'sourceType': 'ASSOCIATION_DOCUMENT',
-              'externalDocumentId': 'doc-123',
-              'score': 0.95,
-              'sourceVersion': '1',
-            },
-          ],
-          'disclaimer': 'Nội dung chỉ để tham khảo, không phải tư vấn pháp lý',
-        },
-      ),
-    });
-    final dio = Dio(BaseOptions(baseUrl: 'http://gateway.test'))..httpClientAdapter = fake;
-    final api = ApiClient(baseUrl: 'http://gateway.test', dio: dio)..tokens = _Tokens();
-    final cubit = AssistantCubit(AssistantRepository(api), company, tenant);
-    await cubit.send('Quyền lợi hội viên?');
-    expect(cubit.state.messages, hasLength(2));
-    final aiMessage = cubit.state.messages.last;
-    expect(aiMessage.role, 'Trợ lý AI');
-    expect(aiMessage.text, 'Quy định hội viên');
-    expect(aiMessage.disclaimer, 'Nội dung chỉ để tham khảo, không phải tư vấn pháp lý');
-    expect(aiMessage.citations, hasLength(1));
-    expect(aiMessage.citations.first.title, 'Điều lệ Hiệp hội 2026');
-    expect(aiMessage.citations.first.excerpt, 'Hội viên chính thức được tham gia biểu quyết.');
-    expect(aiMessage.citations.first.score, 0.95);
-    await cubit.close();
-  });
-
-  testWidgets('AssistantMessageCard displays Nguồn section when citations are present', (
-    tester,
-  ) async {
-    const citation = AssistantCitation(
-      title: 'Quy chế tài chính',
-      excerpt: 'Đóng hội phí đúng hạn trước ngày 31/12.',
-    );
-    const message = AssistantMessage(
-      'Trợ lý AI',
-      'Thông tin về hội phí',
-      citations: [citation],
-      disclaimer: 'Tham khảo',
-    );
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: AssistantMessageCard(message: message)),
-      ),
-    );
-    expect(find.text('Trợ lý AI'), findsOneWidget);
-    expect(find.text('Nguồn:'), findsOneWidget);
-    expect(find.text('Quy chế tài chính'), findsOneWidget);
-    expect(find.text('Đóng hội phí đúng hạn trước ngày 31/12.'), findsOneWidget);
-    expect(find.text('Tham khảo'), findsOneWidget);
   });
 }

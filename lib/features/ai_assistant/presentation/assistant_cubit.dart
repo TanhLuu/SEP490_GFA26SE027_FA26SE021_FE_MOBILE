@@ -18,16 +18,34 @@ class AssistantState {
     this.disclaimer = '',
     this.policyFailure,
     this.pendingQuestion,
+    this.allowance,
   });
   final List<AssistantMessage> messages;
-
-  /// Question being answered; unvalidated provider deltas are never shown.
   final String? pendingQuestion;
   final String disclaimer;
-  final AppFailure? policyFailure;
+  final AppFailure? policyFailure, failure;
   final bool busy;
-  final AppFailure? failure;
   final int completed;
+  final AssistantAllowance? allowance;
+  AssistantState copy({
+    List<AssistantMessage>? messages,
+    bool? busy,
+    AppFailure? failure,
+    int? completed,
+    String? disclaimer,
+    AppFailure? policyFailure,
+    String? pendingQuestion,
+    AssistantAllowance? allowance,
+  }) => AssistantState(
+    messages: messages ?? this.messages,
+    busy: busy ?? this.busy,
+    failure: failure,
+    completed: completed ?? this.completed,
+    disclaimer: disclaimer ?? this.disclaimer,
+    policyFailure: policyFailure,
+    pendingQuestion: pendingQuestion,
+    allowance: allowance ?? this.allowance,
+  );
 }
 
 class AssistantCubit extends Cubit<AssistantState> {
@@ -35,29 +53,53 @@ class AssistantCubit extends Cubit<AssistantState> {
   final AssistantRepository repository;
   final String company, tenant;
   String? _conversation, _attemptText, _attemptId;
+
   Future<void> loadPolicy() async {
     try {
       final policy = await repository.policy(company, tenant);
+      final allowance = await repository.allowance(company, tenant);
       if (!isClosed) {
         emit(
-          AssistantState(
-            messages: state.messages,
-            busy: state.busy,
-            completed: state.completed,
-            failure: state.failure,
+          state.copy(
             disclaimer: textOf(policy, 'disclaimer'),
+            allowance: allowance,
+            failure: state.failure,
+            pendingQuestion: state.pendingQuestion,
           ),
         );
       }
     } catch (error) {
       if (!isClosed) {
         emit(
-          AssistantState(
-            messages: state.messages,
-            busy: state.busy,
-            completed: state.completed,
+          state.copy(
             failure: state.failure,
-            disclaimer: state.disclaimer,
+            pendingQuestion: state.pendingQuestion,
+            policyFailure: error is AppFailure
+                ? error
+                : const AppFailure(FailureCategory.unexpected),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _reloadAllowance() async {
+    try {
+      final allowance = await repository.allowance(company, tenant);
+      if (!isClosed) {
+        emit(
+          state.copy(
+            allowance: allowance,
+            failure: state.failure,
+            policyFailure: state.policyFailure,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!isClosed) {
+        emit(
+          state.copy(
+            failure: state.failure,
             policyFailure: error is AppFailure
                 ? error
                 : const AppFailure(FailureCategory.unexpected),
@@ -68,22 +110,32 @@ class AssistantCubit extends Cubit<AssistantState> {
   }
 
   Future<void> send(String input) async {
-    final message = input.trim();
-    if (state.busy || message.isEmpty || message.length > 8000) return;
+    final message = input.trim(), allowance = state.allowance;
+    if (state.busy || message.isEmpty || allowance == null || state.policyFailure != null) return;
+    if (message.length > allowance.maximumChars) {
+      emit(
+        state.copy(
+          failure: const AppFailure(FailureCategory.validation, code: 'AI_QUESTION_TOO_LONG'),
+        ),
+      );
+      return;
+    }
+    if (!allowance.included || allowance.remaining == 0) {
+      emit(
+        state.copy(
+          failure: const AppFailure(
+            FailureCategory.validation,
+            code: 'MEMBERSHIP_BENEFIT_LIMIT_REACHED',
+          ),
+        ),
+      );
+      return;
+    }
     if (_attemptText != message) {
       _attemptText = message;
       _attemptId = newClientRequestId();
     }
-    emit(
-      AssistantState(
-        messages: state.messages,
-        busy: true,
-        completed: state.completed,
-        disclaimer: state.disclaimer,
-        policyFailure: state.policyFailure,
-        pendingQuestion: message,
-      ),
-    );
+    emit(state.copy(busy: true, pendingQuestion: message));
     try {
       _conversation ??= await repository.create(company, tenant);
       if (isClosed) return;
@@ -93,7 +145,6 @@ class AssistantCubit extends Cubit<AssistantState> {
         _conversation!,
         message,
         _attemptId!,
-        // Publish only the validated final answer, including during backend upgrades.
         onDelta: (_) {},
       );
       if (isClosed) return;
@@ -108,9 +159,10 @@ class AssistantCubit extends Cubit<AssistantState> {
       }
       _attemptText = null;
       _attemptId = null;
-      final citations = AssistantCitation.listFromJson(answer['citations']);
       emit(
-        AssistantState(
+        state.copy(
+          busy: false,
+          completed: state.completed + 1,
           messages: [
             ...state.messages,
             AssistantMessage('Bạn', message),
@@ -118,12 +170,9 @@ class AssistantCubit extends Cubit<AssistantState> {
               'Trợ lý AI',
               answer['content'] as String,
               disclaimer: textOf(answer, 'disclaimer'),
-              citations: citations,
+              citations: AssistantCitation.listFromJson(answer['citations']),
             ),
           ],
-          completed: state.completed + 1,
-          disclaimer: state.disclaimer,
-          policyFailure: state.policyFailure,
         ),
       );
     } catch (error) {
@@ -135,56 +184,41 @@ class AssistantCubit extends Cubit<AssistantState> {
             'ACTIVE_COMPANY_REQUIRED',
             'AI_ASSISTANT_INVALID_RESPONSE',
             'AI_OUTPUT_TRUNCATED',
+            'AI_QUESTION_TOO_LONG',
+            'AI_RATE_LIMITED',
+            'AI_BUSY',
           }.contains(error.code)) {
         _attemptText = null;
         _attemptId = null;
       }
       if (!isClosed) {
         emit(
-          AssistantState(
-            messages: state.messages,
-            completed: state.completed,
-            disclaimer: state.disclaimer,
-            policyFailure: state.policyFailure,
+          state.copy(
+            busy: false,
             failure: error is AppFailure ? error : const AppFailure(FailureCategory.unexpected),
           ),
         );
       }
+    } finally {
+      if (!isClosed) await _reloadAllowance();
     }
   }
 
   Future<void> reset() async {
     if (state.busy) return;
-    emit(
-      AssistantState(
-        messages: state.messages,
-        busy: true,
-        completed: state.completed,
-        disclaimer: state.disclaimer,
-        policyFailure: state.policyFailure,
-      ),
-    );
+    emit(state.copy(busy: true));
     try {
       if (_conversation != null) await repository.deactivate(company, tenant, _conversation!);
       if (isClosed) return;
       _conversation = null;
       _attemptText = null;
       _attemptId = null;
-      emit(
-        AssistantState(
-          completed: state.completed + 1,
-          disclaimer: state.disclaimer,
-          policyFailure: state.policyFailure,
-        ),
-      );
+      emit(state.copy(busy: false, messages: [], completed: state.completed + 1));
     } catch (error) {
       if (!isClosed) {
         emit(
-          AssistantState(
-            messages: state.messages,
-            completed: state.completed,
-            disclaimer: state.disclaimer,
-            policyFailure: state.policyFailure,
+          state.copy(
+            busy: false,
             failure: error is AppFailure ? error : const AppFailure(FailureCategory.unexpected),
           ),
         );

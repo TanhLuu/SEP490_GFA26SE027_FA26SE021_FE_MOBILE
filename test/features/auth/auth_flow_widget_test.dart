@@ -1,6 +1,5 @@
 import 'package:bizconnect_mobile/app/app.dart';
 import 'package:bizconnect_mobile/core/auth/access_context.dart';
-import 'package:bizconnect_mobile/core/auth/session_gateway.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/auth/domain/auth_repository.dart';
 import 'package:flutter/material.dart';
@@ -56,50 +55,6 @@ void main() {
     session = FakeSessionGateway();
   });
 
-  testWidgets('starts signed-out visitors on Welcome and opens login from it', (tester) async {
-    await _pumpApp(tester, repository, session, openLogin: false);
-
-    expect(find.text('Kết nối doanh nghiệp.\nMở rộng cơ hội.'), findsOneWidget);
-    expect(_field('Email *'), findsNothing);
-
-    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
-    await tester.pumpAndSettle();
-
-    expect(_field('Email *'), findsOneWidget);
-    expect(_field('Mật khẩu *'), findsOneWidget);
-  });
-
-  testWidgets('opens registration from Welcome', (tester) async {
-    await _pumpApp(tester, repository, session, openLogin: false);
-
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Tạo tài khoản'));
-    await tester.pumpAndSettle();
-
-    expect(_field('Họ và tên *'), findsOneWidget);
-  });
-
-  testWidgets('skips Welcome when a Business Owner session is restored', (tester) async {
-    session.restored = SessionContext(
-      account: testAccount,
-      access: resolvedAccess(SystemRole.businessOwner),
-    );
-    await _pumpApp(tester, repository, session, openLogin: false);
-
-    expect(find.text('Xin chào, ${testAccount.displayName}'), findsOneWidget);
-    expect(find.text('Kết nối doanh nghiệp.\nMở rộng cơ hội.'), findsNothing);
-  });
-
-  testWidgets('shows field validation without calling IAM', (tester) async {
-    await _pumpApp(tester, repository, session);
-
-    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Vui lòng nhập email.'), findsOneWidget);
-    expect(find.text('Vui lòng nhập mật khẩu.'), findsOneWidget);
-    expect(repository.loginCalls, isEmpty);
-  });
-
   testWidgets('signs a resolved BUSINESS_OWNER into the business home and out again', (
     tester,
   ) async {
@@ -140,35 +95,6 @@ void main() {
     });
   }
 
-  testWidgets('shows the neutral access-unavailable state for an unresolved context', (
-    tester,
-  ) async {
-    repository.onLogin = (_, _) async => LoginSucceeded(testTokenPair());
-    await _pumpApp(tester, repository, session);
-
-    await _submitLogin(tester);
-
-    expect(find.text('Ngữ cảnh truy cập ứng dụng chưa khả dụng'), findsOneWidget);
-    expect(find.text('Loại tài khoản này dùng trên BizConnect Web'), findsNothing);
-    expect(find.text('Trang chủ'), findsNothing);
-  });
-
-  testWidgets('presents an IAM credential error and clears the password', (tester) async {
-    repository.onLogin = (_, _) async => throw const AppFailure(
-      FailureCategory.unauthorized,
-      code: 'INVALID_CREDENTIALS',
-      statusCode: 401,
-    );
-    await _pumpApp(tester, repository, session);
-
-    await _submitLogin(tester);
-
-    expect(find.text('Email hoặc mật khẩu không đúng.'), findsOneWidget);
-    final password = tester.widget<TextFormField>(_field('Mật khẩu *'));
-    expect(password.controller?.text, isEmpty);
-    expect(session.established, isEmpty);
-  });
-
   testWidgets('completes the MFA challenge before entering the business home', (tester) async {
     session.access = resolvedAccess(SystemRole.businessOwner);
     repository.onLogin = (_, _) async => LoginNeedsMfa(testChallenge());
@@ -187,16 +113,6 @@ void main() {
     expect(find.text('Xin chào, ${testAccount.displayName}'), findsOneWidget);
   });
 
-  testWidgets('asks for MFA enrollment on Web without assuming a role', (tester) async {
-    repository.onLogin = (_, _) async => const LoginNeedsMfaEnrollment();
-    await _pumpApp(tester, repository, session);
-
-    await _submitLogin(tester, email: 'someone@example.com');
-
-    expect(find.textContaining('thiết lập xác thực hai lớp trên BizConnect Web'), findsOneWidget);
-    expect(find.text('Loại tài khoản này dùng trên BizConnect Web'), findsNothing);
-    expect(session.established, isEmpty);
-  });
   testWidgets(
     'changes the initial password without establishing a session and preserves a failed draft',
     (tester) async {

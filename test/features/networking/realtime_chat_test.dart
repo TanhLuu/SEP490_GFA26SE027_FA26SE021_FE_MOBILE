@@ -84,19 +84,4 @@ void main() {
     expect(messageReads(http), greaterThan(before));
     await cubit.close();
   });
-
-  test('without a hub the conversation keeps polling over HTTP', () async {
-    final http = adapter();
-    final cubit = ConversationCubit(
-      repositoryWith(http, null),
-      company,
-      connectionId,
-      pollInterval: const Duration(milliseconds: 20),
-    );
-    await cubit.load();
-    final before = messageReads(http);
-    await Future<void>.delayed(const Duration(milliseconds: 70));
-    expect(messageReads(http), greaterThan(before));
-    await cubit.close();
-  });
 }

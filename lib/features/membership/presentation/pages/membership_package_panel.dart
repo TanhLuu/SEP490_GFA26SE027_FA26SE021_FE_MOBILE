@@ -13,8 +13,8 @@ import '../../../../core/widgets/record_widgets.dart';
 import '../../../payment/data/payment_repository.dart';
 import '../../data/membership_repository.dart';
 import '../workflow_messages.dart';
-import '../bloc/membership_benefits_cubit.dart';
-import 'membership_benefit_widgets.dart';
+import '../bloc/membership_allowances_cubit.dart';
+import 'membership_allowance_widgets.dart';
 import 'package_promotion.dart';
 
 class PackagePurchaseState {
@@ -126,7 +126,7 @@ class MembershipPackagePanel extends StatelessWidget {
             PackagePurchaseCubit(context.read<MembershipRepository>(), companyId, member)..load(),
       ),
       BlocProvider(
-        create: (_) => MembershipBenefitsCubit(
+        create: (_) => MembershipAllowancesCubit(
           context.read<MembershipRepository>(),
           companyId,
           textOf(member, 'tenantId'),
@@ -137,7 +137,7 @@ class MembershipPackagePanel extends StatelessWidget {
     child: BlocBuilder<PackagePurchaseCubit, PackagePurchaseState>(
       builder: (context, state) {
         final cubit = context.read<PackagePurchaseCubit>();
-        final benefits = context.watch<MembershipBenefitsCubit>().state;
+        final benefits = context.watch<MembershipAllowancesCubit>().state;
         bool isPending(Json r) => jsonObject(r['subscription'])['status'] == 'PENDING';
         final pendingTerms = state.terms.where(isPending).toList();
         bool isScheduled(Json r) {
@@ -161,10 +161,10 @@ class MembershipPackagePanel extends StatelessWidget {
               if (benefits.failure != null)
                 RecordError(
                   failure: benefits.failure!,
-                  reload: context.read<MembershipBenefitsCubit>().load,
+                  reload: context.read<MembershipAllowancesCubit>().load,
                   message: workflowFailure(benefits.failure!),
                 ),
-              if (benefits.usage.isNotEmpty) MembershipBenefitUsageList(usage: benefits.usage),
+              if (benefits.usage.isNotEmpty) MembershipAllowanceUsageList(usage: benefits.usage),
               const SizedBox(height: AppSpacing.s5),
             ],
             if (state.busy) const LinearProgressIndicator(),
@@ -207,7 +207,7 @@ class MembershipPackagePanel extends StatelessWidget {
               for (final offer in state.offers)
                 _OfferCard(
                   offer: offer,
-                  definitions: benefits.definitions,
+                  fields: benefits.fields,
                   current: member['packageId'] == offer['packageId'],
                   renewal: member['packageId'] == offer['packageId'] && member['endsAt'] != null,
                   paidTermOpen: paidTermOpen,
@@ -237,7 +237,7 @@ String _day(Object? value) =>
 class _OfferCard extends StatelessWidget {
   const _OfferCard({
     required this.offer,
-    required this.definitions,
+    required this.fields,
     required this.current,
     required this.renewal,
     required this.paidTermOpen,
@@ -245,7 +245,7 @@ class _OfferCard extends StatelessWidget {
     required this.onBuy,
   });
   final Json offer;
-  final List<Json> definitions;
+  final List<Json> fields;
   final bool current, renewal, paidTermOpen, enabled;
   final VoidCallback onBuy;
 
@@ -276,7 +276,7 @@ class _OfferCard extends StatelessWidget {
             ),
           ),
         if (description.isNotEmpty) Text(description, style: AppTypography.bodyMedium),
-        ...packageBenefitWidgets(offer['benefitLimits'], definitions),
+        ...packageAllowanceWidgets(offer, fields),
         PackagePromotionNote(package: offer, renewal: renewal),
         FilledButton(
           onPressed: enabled ? onBuy : null,
@@ -467,7 +467,7 @@ class _TermRow extends StatelessWidget {
 /// Everything about one term, in a bottom sheet: benefits, price, discount, dates and action.
 Future<void> _showTerm(BuildContext context, Json item, {required bool busy, required String id}) {
   final purchase = context.read<PackagePurchaseCubit>();
-  final benefits = context.read<MembershipBenefitsCubit>();
+  final benefits = context.read<MembershipAllowancesCubit>();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -504,10 +504,10 @@ class _TermDetail extends StatelessWidget {
     final term = jsonObject(item['subscription']);
     final offer = jsonObject(item['packageVersion']);
     final status = textOf(term, 'status');
-    final definitions = context.watch<MembershipBenefitsCubit>().state.definitions;
+    final fields = context.watch<MembershipAllowancesCubit>().state.fields;
     final price = num.tryParse('${offer['price']}') ?? 0;
     final paid = price - (num.tryParse('${term['discountAmount'] ?? 0}') ?? 0);
-    final benefitLines = packageBenefitWidgets(offer['benefitLimits'], definitions);
+    final benefitLines = packageAllowanceWidgets(offer, fields);
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),

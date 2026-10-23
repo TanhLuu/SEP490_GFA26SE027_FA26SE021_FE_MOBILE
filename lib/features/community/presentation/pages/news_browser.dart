@@ -1,3 +1,4 @@
+import '../../../../core/utils/date_format.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,7 +39,7 @@ class _NewsBrowserState extends State<NewsBrowser> {
   Future<void> date(bool first) async {
     final selected = await showDatePicker(
       context: context,
-      initialDate: (first ? from : to) ?? DateTime.now(),
+      initialDate: (first ? from : to) ?? vietnamWallTime(DateTime.now()),
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
@@ -65,9 +66,9 @@ class _NewsBrowserState extends State<NewsBrowser> {
         if (search.text.trim().isNotEmpty) 'search': search.text.trim(),
         'categoryId': ?category,
         if (from != null)
-          'publishedFrom': DateTime.utc(from!.year, from!.month, from!.day).toIso8601String(),
+          'publishedFrom': vietnamInstant(from!.year, from!.month, from!.day).toIso8601String(),
         if (to != null)
-          'publishedTo': DateTime.utc(
+          'publishedTo': vietnamInstant(
             to!.year,
             to!.month,
             to!.day,
@@ -123,7 +124,7 @@ class _NewsBrowserState extends State<NewsBrowser> {
             ),
           ),
           FilterGroup(
-            label: 'Ngày đăng (UTC)',
+            label: 'Ngày đăng (giờ Việt Nam)',
             child: Row(
               children: [
                 Expanded(

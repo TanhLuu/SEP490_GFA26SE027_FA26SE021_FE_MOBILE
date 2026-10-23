@@ -14,11 +14,11 @@ class MembershipRepository {
       authenticated: true,
     ),
   );
-  Future<List<Json>> benefitDefinitions() async =>
-      jsonRows(await api.get('$companyApi/membership-benefit-definitions', authenticated: true));
-  Future<Json> benefitUsage(String companyId, String tenantId) async => jsonObject(
+  Future<List<Json>> allowanceFields() async =>
+      jsonRows(await api.get('$companyApi/membership-allowance-fields', authenticated: true));
+  Future<Json> allowanceUsage(String companyId, String tenantId) async => jsonObject(
     await api.get(
-      '${company(companyId)}/tenants/${Uri.encodeComponent(tenantId)}/membership-benefits',
+      '${company(companyId)}/tenants/${Uri.encodeComponent(tenantId)}/membership-allowances',
       authenticated: true,
     ),
   );

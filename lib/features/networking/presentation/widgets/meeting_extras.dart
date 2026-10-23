@@ -1,3 +1,4 @@
+import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -33,15 +34,14 @@ class MeetingReschedule extends StatefulWidget {
 }
 
 class _MeetingRescheduleState extends State<MeetingReschedule> {
-  late DateTime? _start = widget.meeting.startsAt?.toLocal();
-  late DateTime? _end = widget.meeting.endsAt?.toLocal();
+  late DateTime? _start = widget.meeting.startsAt;
+  late DateTime? _end = widget.meeting.endsAt;
   String? _error;
 
   Future<DateTime?> _pick(DateTime? current) async {
-    final now = DateTime.now();
-    final initial = current != null && current.isAfter(now)
-        ? current
-        : now.add(const Duration(days: 1));
+    final now = vietnamWallTime(DateTime.now());
+    final wall = current == null ? null : vietnamWallTime(current);
+    final initial = wall != null && wall.isAfter(now) ? wall : now.add(const Duration(days: 1));
     final date = await showDatePicker(
       context: context,
       firstDate: DateTime(now.year, now.month, now.day),
@@ -54,7 +54,7 @@ class _MeetingRescheduleState extends State<MeetingReschedule> {
       initialTime: TimeOfDay.fromDateTime(initial),
     );
     if (time == null) return null;
-    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    return vietnamInstant(date.year, date.month, date.day, time.hour, time.minute);
   }
 
   Future<void> _submit() async {

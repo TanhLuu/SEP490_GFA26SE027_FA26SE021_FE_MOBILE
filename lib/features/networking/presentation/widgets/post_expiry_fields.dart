@@ -1,3 +1,4 @@
+import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -16,7 +17,7 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
   @override
   bool get wantKeepAlive => true;
   late bool _custom = widget.initial != null;
-  late DateTime? _date = widget.initial?.toLocal();
+  late DateTime? _date = widget.initial;
   late Future<int> _policy = context.read<NetworkingRepository>().postDisplayLifetime();
   String? _error;
   Map<String, Object?>? readInput() {
@@ -29,12 +30,11 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
   }
 
   Future<void> _pick() async {
-    final now = DateTime.now();
+    final now = vietnamWallTime(DateTime.now());
     final today = DateUtils.dateOnly(now);
     final last = DateTime(now.year + 10);
-    final initial = _date == null || _date!.isBefore(today) || _date!.isAfter(last)
-        ? today
-        : _date!;
+    final wall = _date == null ? null : vietnamWallTime(_date!);
+    final initial = wall == null || wall.isBefore(today) || wall.isAfter(last) ? today : wall;
     final day = await showDatePicker(
       context: context,
       initialDate: initial,
@@ -44,11 +44,11 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
     if (day == null || !mounted) return;
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(_date ?? now),
+      initialTime: TimeOfDay.fromDateTime(_date == null ? now : vietnamWallTime(_date!)),
     );
     if (time == null || !mounted) return;
     setState(() {
-      _date = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+      _date = vietnamInstant(day.year, day.month, day.day, time.hour, time.minute);
       _error = null;
     });
   }

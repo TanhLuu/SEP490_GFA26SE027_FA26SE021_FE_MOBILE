@@ -1,3 +1,4 @@
+import '../../../../core/utils/date_format.dart';
 import '../../../payment/presentation/widgets/payos_facts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -437,7 +438,7 @@ class _EventFacts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String time(DateTime value) {
-      final local = value.toLocal();
+      final local = vietnamWallTime(value);
       return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
     }
 

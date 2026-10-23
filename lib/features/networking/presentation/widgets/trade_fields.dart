@@ -1,3 +1,4 @@
+import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -42,8 +43,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
   late final _location = TextEditingController(text: widget.initial.location);
   late String _basis = widget.initial.priceBasis;
   late String? _unitId = widget.initial.unitId, _unitName = widget.unitName;
-  late DateTime? _from = widget.initial.requiredFrom?.toLocal(),
-      _until = widget.initial.requiredUntil?.toLocal();
+  late DateTime? _from = widget.initial.requiredFrom, _until = widget.initial.requiredUntil;
   late bool _expanded = widget.initial.hasDetails;
   String? _error;
   @override
@@ -95,21 +95,23 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
   }
 
   Future<void> _date(bool from) async {
-    final now = DateTime.now();
+    final now = vietnamWallTime(DateTime.now());
     final current = from ? _from : _until;
     final day = await showDatePicker(
       context: context,
-      initialDate: current ?? now,
+      initialDate: current == null ? now : vietnamWallTime(current),
       firstDate: DateTime(2020),
       lastDate: DateTime(now.year + 10),
     );
     if (day == null || !mounted) return;
     final time = await showTimePicker(
       context: context,
-      initialTime: current == null ? TimeOfDay.now() : TimeOfDay.fromDateTime(current),
+      initialTime: current == null
+          ? TimeOfDay.fromDateTime(now)
+          : TimeOfDay.fromDateTime(vietnamWallTime(current)),
     );
     if (time == null || !mounted) return;
-    final picked = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    final picked = vietnamInstant(day.year, day.month, day.day, time.hour, time.minute);
     setState(() {
       if (from) {
         _from = picked;
