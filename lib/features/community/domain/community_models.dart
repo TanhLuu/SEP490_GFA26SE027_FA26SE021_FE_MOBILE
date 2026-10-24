@@ -79,7 +79,6 @@ final class ArticleSummary {
     required this.articleId,
     required this.title,
     this.summary,
-    this.categoryName,
     this.publishedAt,
     this.coverObjectKey,
   });
@@ -88,7 +87,6 @@ final class ArticleSummary {
     articleId: _string(row, 'articleId'),
     title: _string(row, 'title'),
     summary: _optional(row, 'summary'),
-    categoryName: _optional(row, 'categoryName'),
     publishedAt: _date(row, 'publishedAt'),
     coverObjectKey: _optional(row, 'coverObjectKey'),
   );
@@ -96,7 +94,6 @@ final class ArticleSummary {
   final String articleId;
   final String title;
   final String? summary;
-  final String? categoryName;
   final DateTime? publishedAt;
 
   /// Stored image chosen as the cover; the feed shows it as the card's thumbnail.
@@ -131,14 +128,12 @@ final class Article {
     this.bodyFormat = "TEXT",
     this.coverObjectKey,
     this.summary,
-    this.categoryName,
     this.publishedAt,
     this.media = const [],
   });
 
   factory Article.fromJson(Object? value) {
     final row = _map(value);
-    final category = row['category'];
     return Article(
       articleId: _string(row, 'articleId'),
       title: _string(row, 'title'),
@@ -146,7 +141,6 @@ final class Article {
       bodyFormat: _optional(row, 'bodyFormat') ?? 'TEXT',
       coverObjectKey: _optional(row, 'coverObjectKey'),
       summary: _optional(row, 'summary'),
-      categoryName: category is Map ? _optional(_map(category), 'name') : null,
       publishedAt: _date(row, 'publishedAt'),
       media: _list(row['media'] ?? const []).map(ArticleMedia.fromJson).toList(),
     );
@@ -158,7 +152,6 @@ final class Article {
   final String bodyFormat;
   final String? coverObjectKey;
   final String? summary;
-  final String? categoryName;
   final DateTime? publishedAt;
   final List<ArticleMedia> media;
 }

@@ -26,7 +26,6 @@ class NewsBrowser extends StatefulWidget {
 
 class _NewsBrowserState extends State<NewsBrowser> {
   final search = TextEditingController();
-  String? category;
   DateTime? from;
   DateTime? to;
   Map<String, String> applied = {};
@@ -64,7 +63,6 @@ class _NewsBrowserState extends State<NewsBrowser> {
     setState(
       () => applied = {
         if (search.text.trim().isNotEmpty) 'search': search.text.trim(),
-        'categoryId': ?category,
         if (from != null)
           'publishedFrom': vietnamInstant(from!.year, from!.month, from!.day).toIso8601String(),
         if (to != null)
@@ -84,45 +82,23 @@ class _NewsBrowserState extends State<NewsBrowser> {
   void reset() {
     search.clear();
     setState(() {
-      category = null;
       from = null;
       to = null;
       applied = {};
     });
   }
 
-  /// Category and date range live in a bottom sheet; the search field stays on the page.
-  Future<void> openFilters(List<Map<String, String>> categories) async {
+  /// Date range lives in a bottom sheet; the search field stays on the page.
+  Future<void> openFilters() async {
     final applyNow = await showFilterSheet(
       context,
       onReset: () {
-        category = null;
         from = null;
         to = null;
       },
       builder: (sheet, setSheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilterGroup(
-            label: 'Danh mục',
-            child: Wrap(
-              spacing: AppSpacing.s2,
-              runSpacing: AppSpacing.s2,
-              children: [
-                PillChoice(
-                  label: 'Tất cả',
-                  selected: category == null,
-                  onTap: () => setSheet(() => category = null),
-                ),
-                for (final row in categories)
-                  PillChoice(
-                    label: row['name'] ?? 'Danh mục',
-                    selected: category == row['categoryId'],
-                    onTap: () => setSheet(() => category = row['categoryId']),
-                  ),
-              ],
-            ),
-          ),
           FilterGroup(
             label: 'Ngày đăng (giờ Việt Nam)',
             child: Row(
@@ -158,100 +134,74 @@ class _NewsBrowserState extends State<NewsBrowser> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => LoadCubit<List<Map<String, String>>>(
-      () => context.read<CommunityRepository>().newsCategories(widget.tenantId),
-    )..load(),
-    child: Scaffold(
-      appBar: businessAppBar(context, AppBar(title: const Text('Tin tức'))),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 12, AppSpacing.screen, 8),
-            child:
-                BlocBuilder<
-                  LoadCubit<List<Map<String, String>>>,
-                  LoadState<List<Map<String, String>>>
-                >(
-                  builder: (context, state) {
-                    final categories = state.data ?? <Map<String, String>>[];
-                    final categoryName = categories
-                        .where((row) => row['categoryId'] == applied['categoryId'])
-                        .map((row) => row['name'] ?? 'Danh mục')
-                        .firstOrNull;
-                    return FilterBar(
-                      search: TextField(
-                        controller: search,
-                        maxLength: 200,
-                        textInputAction: TextInputAction.search,
-                        decoration: const InputDecoration(
-                          hintText: 'Tìm tiêu đề',
-                          counterText: '',
-                          prefixIcon: Icon(Icons.search_rounded),
-                          contentPadding: EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        onSubmitted: (_) => apply(),
-                      ),
-                      onOpenFilters: () => openFilters(categories),
-                      onClearAll: reset,
-                      tokens: [
-                        if (applied['categoryId'] != null)
-                          (
-                            label: categoryName ?? 'Danh mục',
-                            onRemove: () {
-                              category = null;
-                              apply();
-                            },
-                          ),
-                        if (from != null && applied['publishedFrom'] != null)
-                          (
-                            label: 'Từ ${when(from)}',
-                            onRemove: () {
-                              from = null;
-                              apply();
-                            },
-                          ),
-                        if (to != null && applied['publishedTo'] != null)
-                          (
-                            label: 'Đến ${when(to)}',
-                            onRemove: () {
-                              to = null;
-                              apply();
-                            },
-                          ),
-                      ],
-                    );
+  Widget build(BuildContext context) => Scaffold(
+    appBar: businessAppBar(context, AppBar(title: const Text('Tin tức'))),
+    body: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 12, AppSpacing.screen, 8),
+          child: FilterBar(
+            search: TextField(
+              controller: search,
+              maxLength: 200,
+              textInputAction: TextInputAction.search,
+              decoration: const InputDecoration(
+                hintText: 'Tìm tiêu đề',
+                counterText: '',
+                prefixIcon: Icon(Icons.search_rounded),
+                contentPadding: EdgeInsets.symmetric(vertical: 14),
+              ),
+              onSubmitted: (_) => apply(),
+            ),
+            onOpenFilters: openFilters,
+            onClearAll: reset,
+            tokens: [
+              if (from != null && applied['publishedFrom'] != null)
+                (
+                  label: 'Từ ${when(from)}',
+                  onRemove: () {
+                    from = null;
+                    apply();
                   },
                 ),
+              if (to != null && applied['publishedTo'] != null)
+                (
+                  label: 'Đến ${when(to)}',
+                  onRemove: () {
+                    to = null;
+                    apply();
+                  },
+                ),
+            ],
           ),
-          Expanded(
-            child: BlocProvider(
-              key: ValueKey('${widget.tenantId}:${jsonEncode(applied)}'),
-              create: (_) => PagedCubit<ArticleSummary>(
-                (page) => applied.isEmpty
-                    ? context.read<CommunityRepository>().feed(widget.tenantId, page)
-                    : context.read<CommunityRepository>().filteredFeed(
-                        widget.tenantId,
-                        page,
-                        applied,
-                      ),
-              )..refresh(),
-              child: PagedListView<ArticleSummary>(
-                copy: readerCopy,
-                emptyTitle: 'Chưa có tin tức',
-                emptyMessage: 'Không có bài viết phù hợp với phạm vi đọc và bộ lọc hiện tại.',
-                itemBuilder: (context, article) => _ArticleCard(
-                  article: article,
-                  tenantId: widget.tenantId,
-                  onTap: () => context.push(
-                    '${communityArticlePath(article.articleId)}?tenantId=${Uri.encodeComponent(widget.tenantId)}',
-                  ),
+        ),
+        Expanded(
+          child: BlocProvider(
+            key: ValueKey('${widget.tenantId}:${jsonEncode(applied)}'),
+            create: (_) => PagedCubit<ArticleSummary>(
+              (page) => applied.isEmpty
+                  ? context.read<CommunityRepository>().feed(widget.tenantId, page)
+                  : context.read<CommunityRepository>().filteredFeed(
+                      widget.tenantId,
+                      page,
+                      applied,
+                    ),
+            )..refresh(),
+            child: PagedListView<ArticleSummary>(
+              copy: readerCopy,
+              emptyTitle: 'Chưa có tin tức',
+              emptyMessage: 'Không có bài viết phù hợp với phạm vi đọc và bộ lọc hiện tại.',
+              itemBuilder: (context, article) => _ArticleCard(
+                article: article,
+                tenantId: widget.tenantId,
+                onTap: () => context.push(
+                  '${communityArticlePath(article.articleId)}?tenantId=${Uri.encodeComponent(widget.tenantId)}',
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
@@ -297,7 +247,7 @@ class _DateChip extends StatelessWidget {
   );
 }
 
-/// One article in the feed: category eyebrow, title, summary and publish time.
+/// One article in the feed: title, summary and publish time.
 class _ArticleCard extends StatelessWidget {
   const _ArticleCard({required this.article, required this.tenantId, required this.onTap});
   final ArticleSummary article;
@@ -306,7 +256,6 @@ class _ArticleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final category = article.categoryName;
     final summary = article.summary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -336,15 +285,6 @@ class _ArticleCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (category != null && category.isNotEmpty) ...[
-                      Text(
-                        category.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.eyebrow.copyWith(color: AppColors.accentStrong),
-                      ),
-                      const SizedBox(height: 6),
-                    ],
                     Text(
                       article.title,
                       maxLines: 2,

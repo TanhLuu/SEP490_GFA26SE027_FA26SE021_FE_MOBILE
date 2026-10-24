@@ -109,17 +109,6 @@ class CommunityRepository {
     ),
     ArticleSummary.fromJson,
   );
-  Future<List<Map<String, String>>> newsCategories(String tenant) async {
-    final result = await api.get(
-      communityPath(tenant, '/content/feed/categories'),
-      authenticated: true,
-    );
-    if (result is! List) throw const AppFailure(FailureCategory.unexpected);
-    return result
-        .map((row) => {'categoryId': row['categoryId'].toString(), 'name': row['name'].toString()})
-        .toList();
-  }
-
   Future<Article> article(String tenantId, String articleId) async => Article.fromJson(
     await api.get(communityPath(tenantId, '/content/feed/$articleId'), authenticated: true),
   );
