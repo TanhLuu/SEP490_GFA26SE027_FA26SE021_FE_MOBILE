@@ -167,13 +167,6 @@ class NewsDetailPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 20),
                         ],
-                        if (article.categoryName != null && article.categoryName!.isNotEmpty) ...[
-                          Text(
-                            article.categoryName!.toUpperCase(),
-                            style: AppTypography.eyebrow.copyWith(color: AppColors.accentStrong),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
                         Semantics(
                           header: true,
                           child: Text(

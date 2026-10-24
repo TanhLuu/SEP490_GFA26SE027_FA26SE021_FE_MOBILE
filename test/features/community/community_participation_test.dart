@@ -6,6 +6,7 @@ import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart
 import 'package:bizconnect_mobile/features/community/data/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
 import 'package:bizconnect_mobile/features/community/presentation/pages/community_pages.dart';
+import 'package:bizconnect_mobile/features/community/presentation/pages/news_browser.dart';
 import 'package:bizconnect_mobile/features/event/data/event_repository.dart';
 import 'package:bizconnect_mobile/features/event/presentation/pages/event_pages.dart';
 import 'package:bizconnect_mobile/features/payment/data/payment_repository.dart';
@@ -179,6 +180,30 @@ Future<FakeHttpAdapter> pumpCommunity(
 }
 
 void main() {
+  testWidgets('news loads and searches without requesting categories', (tester) async {
+    final adapter = await pumpCommunity(tester, const NewsBrowser(tenantId: tenant), {
+      'GET ${ce('/content/feed')}': (_) => (
+        200,
+        page([
+          {
+            'articleId': id,
+            'title': 'Tin hiệp hội',
+            'summary': 'Nội dung tóm tắt',
+            'publishedAt': future(-1),
+          },
+        ]),
+      ),
+    });
+    expect(find.text('Tin hiệp hội'), findsOneWidget);
+    expect(adapter.requests.where((r) => r.path.endsWith('/categories')), isEmpty);
+    await tester.enterText(find.byType(TextField), 'hội viên');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    final query = adapter.callsTo('GET ${ce('/content/feed')}').last.query;
+    expect(query['search'], 'hội viên');
+    expect(query.containsKey('categoryId'), isFalse);
+  });
+
   testWidgets('survey validates required answers, keeps input and submits typed answers', (
     tester,
   ) async {
