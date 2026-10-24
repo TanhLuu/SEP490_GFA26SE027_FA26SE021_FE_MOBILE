@@ -189,11 +189,7 @@ class _MemberRow extends StatelessWidget {
         RecordFacts(
           row: row,
           fields: invitation
-              ? const {
-                  'proposedPackageName': 'Gói đề xuất',
-                  'expiresAt': 'Hết hạn',
-                  'createdAt': 'Ngày mời',
-                }
+              ? const {'expiresAt': 'Hết hạn', 'createdAt': 'Ngày mời'}
               : const {'packageName': 'Gói hội viên', 'startsAt': 'Bắt đầu', 'endsAt': 'Kết thúc'},
         ),
         if (!invitation)

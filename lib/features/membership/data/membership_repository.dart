@@ -98,7 +98,6 @@ class MembershipRepository {
           'invitation': await _displayNames({
             ...jsonObject(item['invitation']),
             'companyName': item['companyName'],
-            'proposedPackageName': item['proposedPackageName'],
           }, names: names),
         },
       ),

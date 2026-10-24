@@ -67,10 +67,17 @@ Từ chối gia nhập vẫn cần lý do; không đổi kết quả SA duyệt 
 ## Display identities (2026-10-13)
 
 Owner membership GET list/detail retains IDs and adds nullable `companyName` / `packageName`.
-Invitation GET envelopes add `companyName` / `proposedPackageName` next to `invitation` / `effectiveStatus`.
+Invitation GET envelopes add `companyName` next to `invitation` / `effectiveStatus`.
 The existing authenticated Platform ACTIVE association `/api/associations/{tenantId}/colors` GET now also supplies `displayName`.
 Membership repository enriches display-only `tenantName`; unavailable names never replace IDs in requests or change membership authorization.
 
 B2B participant/history/message read contracts add optional `accountName`, `companyName`, `changedByAccountName`, `senderName`. Mobile maps them for representative selection and meeting labels, retaining UUIDs only for requests. Company names are fetched within the current account/tenant context without cross-account caching.
 
 Quy ước và API hạn mức 23/10/2026: xem [hợp đồng hạn mức](membership-benefits-knowledge.md). Không còn API danh mục SA. Payload cũ bị từ chối, không được dùng để ghi gói sau nâng cấp.
+
+## Lời mời hội viên không đề xuất gói (24/10/2026)
+
+- AA tạo lời mời với `{clientRequestId?,companyId,expiresAt?}`; không nhận `proposedPackageId`. Trường cũ được BE từ chối như thuộc tính không hỗ trợ.
+- GET giữ `{invitation,effectiveStatus,companyName}`; không trả ID/tên gói đề xuất. Không truy vấn gói khi tạo/hiển thị lời mời. Web bỏ ô/cột/nhãn này; Mobile Business bỏ phần hiển thị tương ứng.
+- Nhận lời mời chỉ tạo hồ sơ gia nhập SUBMITTED. Sau khi AA duyệt, doanh nghiệp tự chọn gói đang bán và thanh toán; không tự mua gói, không kế thừa một gói từ lời mời.
+- Migration public Company `20261024181000_RemoveInvitationPackage` và association `20261024181010_RemoveInvitationPackage` bỏ `MembershipInvitation.proposed_package_id`, FK và index liên quan. Áp cho public/các schema hiệp hội hiện có; schema tạo mới cũng dùng hợp đồng mới. Lịch sử/trạng thái/ID/hạn phản hồi lời mời giữ nguyên. Down phục hồi cột nullable, không phục hồi gói từng được đề xuất.

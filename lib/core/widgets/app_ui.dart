@@ -182,44 +182,6 @@ class AppPanel extends StatelessWidget {
   }
 }
 
-/// Page title block: gold eyebrow, title, optional status, description and actions.
-class PageHeader extends StatelessWidget {
-  const PageHeader({
-    super.key,
-    required this.title,
-    this.eyebrow,
-    this.description,
-    this.meta,
-    this.actions = const [],
-  });
-
-  final String title;
-  final String? eyebrow;
-  final String? description;
-  final Widget? meta;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.s4),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (eyebrow != null) Text(eyebrow!.toUpperCase(), style: AppTypography.eyebrow),
-        Semantics(header: true, child: Text(title, style: AppTypography.titleLarge)),
-        if (meta != null) ...[const SizedBox(height: AppSpacing.s2), meta!],
-        if (description != null && description!.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.s1),
-          Text(description!, style: AppTypography.bodyMedium),
-        ],
-        if (actions.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.s3),
-          Wrap(spacing: AppSpacing.s2, runSpacing: AppSpacing.s2, children: actions),
-        ],
-      ],
-    ),
-  );
-}
 
 /// Section heading between cards.
 class SectionTitle extends StatelessWidget {

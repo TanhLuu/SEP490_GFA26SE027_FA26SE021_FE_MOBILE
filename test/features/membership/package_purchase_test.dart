@@ -76,4 +76,52 @@ void main() {
       expect(adapter.callsTo('POST $base'), hasLength(1));
     },
   );
+  test(
+    'membership invitation has no package suggestion and acceptance only submits a join request',
+    () async {
+      const invitations = '/company-membership/api/companies/company/membership-invitations';
+      adapter.routes['GET $invitations'] = (_) => (
+        200,
+        {
+          'items': [
+            {
+              'invitation': {'invitationId': 'invite', 'companyId': 'company', 'status': 'PENDING'},
+              'effectiveStatus': 'PENDING',
+              'companyName': 'Doanh nghiệp',
+            },
+          ],
+          'page': 1,
+          'total': 1,
+        },
+      );
+      adapter.routes['POST $invitations/invite/accept'] = (request) {
+        expect(request.body, isEmpty);
+        return (
+          200,
+          {
+            'application': {
+              'application': {'status': 'SUBMITTED'},
+            },
+          },
+        );
+      };
+      final api = ApiClient(
+        baseUrl: 'https://gateway.invalid',
+        dio: Dio()..httpClientAdapter = adapter,
+      )..tokens = _Tokens();
+      final repository = MembershipRepository(api);
+      final page = await repository.invitations('company', 1);
+      final invitation = page.items.single['invitation'] as Map<String, dynamic>;
+      expect(invitation.containsKey('proposedPackageName'), isFalse);
+      expect(invitation.containsKey('proposedPackageId'), isFalse);
+      final response = await repository.respondInvitation('company', 'invite', true);
+      expect(response['application']['application']['status'], 'SUBMITTED');
+      expect(
+        adapter.callsTo(
+          'GET /company-membership/api/companies/company/associations/tenant/membership-options',
+        ),
+        isEmpty,
+      );
+    },
+  );
 }
