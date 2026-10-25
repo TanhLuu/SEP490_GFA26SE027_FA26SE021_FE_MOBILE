@@ -223,7 +223,6 @@ abstract final class AppColors {
 
   /// Links, focus and inline text actions.
   static Color get link => _palette.link;
-  static Color get focus => _palette.link;
 
   /// Secondary and outline buttons.
   static Color get secondary => _palette.secondary;

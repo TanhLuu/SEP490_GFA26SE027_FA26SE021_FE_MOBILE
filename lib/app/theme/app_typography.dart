@@ -32,17 +32,6 @@ abstract final class AppTypography {
     color: AppColors.textPrimary,
   );
 
-  /// Section heading inside a screen ("Việc cần theo dõi").
-  static TextStyle get sectionTitle => TextStyle(
-    fontFamily: displayFamily,
-    fontFamilyFallback: const [family],
-    fontSize: 19,
-    height: 24 / 19,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.2,
-    color: AppColors.textPrimary,
-  );
-
   static TextStyle get display => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
