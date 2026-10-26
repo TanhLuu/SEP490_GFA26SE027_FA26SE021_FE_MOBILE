@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/form_screen.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../domain/auth_error_messages.dart';
@@ -16,6 +15,7 @@ import '../auth_route_paths.dart';
 import '../bloc/auth_form_cubits.dart';
 import '../bloc/submission_cubit.dart';
 import '../widgets/password_requirements.dart';
+import '../widgets/login_screen.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -49,9 +49,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
           if (state.status == SubmissionStatus.success) {
             // Same message for every address: IAM does not reveal whether an account exists.
-            return FormScreen(
-              appBarTitle: 'Quên mật khẩu',
+            return LoginScreen(
+              showConnectionHeader: false,
               title: 'Kiểm tra email của bạn',
+              footer: const _BackToLogin(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -62,19 +63,22 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         'điều kiện, hướng dẫn đặt lại mật khẩu sẽ được gửi tới email này.',
                   ),
                   const SizedBox(height: AppSpacing.s6),
-                  LoadingButton(
-                    label: 'Tôi đã có liên kết đặt lại',
-                    onPressed: () => context.pushReplacement(AuthRoutePaths.resetPassword),
+                  LoginActionSurface(
+                    child: LoadingButton(
+                      label: 'Tôi đã có liên kết đặt lại',
+                      onPressed: () => context.pushReplacement(AuthRoutePaths.resetPassword),
+                    ),
                   ),
                 ],
               ),
             );
           }
 
-          return FormScreen(
-            appBarTitle: 'Quên mật khẩu',
-            title: 'Đặt lại mật khẩu',
+          return LoginScreen(
+            showConnectionHeader: false,
+            title: 'Quên mật khẩu?',
             subtitle: 'Nhập email đăng ký để nhận hướng dẫn đặt lại mật khẩu.',
+            footer: _BackToLogin(enabled: !state.isSubmitting),
             child: Form(
               key: _formKey,
               child: Column(
@@ -99,10 +103,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     onFieldSubmitted: (_) => submit(),
                   ),
                   const SizedBox(height: AppSpacing.s6),
-                  LoadingButton(
-                    label: 'Gửi hướng dẫn',
-                    loading: state.isSubmitting,
-                    onPressed: submit,
+                  LoginActionSurface(
+                    child: LoadingButton(
+                      label: 'Gửi hướng dẫn',
+                      loading: state.isSubmitting,
+                      onPressed: submit,
+                    ),
                   ),
                 ],
               ),
@@ -181,8 +187,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               ? authFailureMessage(failure)
               : null;
 
-          return FormScreen(
-            appBarTitle: 'Đặt lại mật khẩu',
+          return LoginScreen(
+            showConnectionHeader: false,
             title: 'Tạo mật khẩu mới',
             subtitle: 'Mọi phiên đăng nhập hiện có của tài khoản sẽ bị đăng xuất.',
             child: AutofillGroup(
@@ -229,10 +235,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       onFieldSubmitted: (_) => submit(),
                     ),
                     const SizedBox(height: AppSpacing.s6),
-                    LoadingButton(
-                      label: 'Đặt lại mật khẩu',
-                      loading: state.isSubmitting,
-                      onPressed: submit,
+                    LoginActionSurface(
+                      child: LoadingButton(
+                        label: 'Đặt lại mật khẩu',
+                        loading: state.isSubmitting,
+                        onPressed: submit,
+                      ),
                     ),
                   ],
                 ),
@@ -243,4 +251,16 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       ),
     );
   }
+}
+
+class _BackToLogin extends StatelessWidget {
+  const _BackToLogin({this.enabled = true});
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: enabled ? () => context.go(AuthRoutePaths.login) : null,
+    icon: const Icon(Icons.arrow_back_rounded, size: 18),
+    label: const Text('Quay lại đăng nhập'),
+  );
 }

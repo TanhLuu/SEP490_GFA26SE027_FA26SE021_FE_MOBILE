@@ -8,6 +8,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/widgets/app_ui.dart';
+import '../../../../core/widgets/feature_showcase.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
@@ -68,6 +69,13 @@ class CommunityHomePage extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
+              const FeatureShowcase(
+                title: 'Cùng kết nối. Cùng phát triển.',
+                description:
+                    'Cập nhật câu chuyện mới, chia sẻ tiếng nói và gặp gỡ cộng đồng doanh nghiệp.',
+                icon: Icons.diversity_3_outlined,
+                eyebrow: 'Không gian cộng đồng',
+              ),
               if (scope.loading) const LinearProgressIndicator(),
               if (scope.failure != null)
                 FailureNotice(
@@ -87,13 +95,16 @@ class CommunityHomePage extends StatelessWidget {
                 ),
               ],
               if (current != null) ...[
-                for (final section in _sections)
-                  Card(
-                    child: ListTile(
-                      leading: Icon(section.icon),
-                      title: Text(section.title),
-                      subtitle: Text(section.subtitle),
-                      trailing: const Icon(Icons.chevron_right),
+                const SectionTitle('Khám phá cộng đồng'),
+                for (final (index, section) in _sections.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+                    child: FeatureLinkCard(
+                      icon: section.icon,
+                      title: section.title,
+                      description: section.subtitle,
+                      gold: index.isOdd,
+                      delay: Duration(milliseconds: 70 * index),
                       onTap: () => context.push(section.path),
                     ),
                   ),
@@ -233,6 +244,12 @@ class SurveyListPage extends StatelessWidget {
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Khảo sát'))),
         body: PagedListView<SurveySummary>(
+          header: const FeatureShowcase(
+            eyebrow: 'Tiếng nói hội viên',
+            title: 'Ý kiến của bạn có giá trị.',
+            description: 'Chia sẻ góc nhìn để cùng xây dựng cộng đồng doanh nghiệp tốt hơn.',
+            icon: Icons.fact_check_outlined,
+          ),
           copy: surveyCopy,
           emptyTitle: 'Không có khảo sát đang mở',
           emptyMessage: 'Khảo sát hiệp hội mở cho doanh nghiệp sẽ xuất hiện tại đây.',
@@ -453,6 +470,12 @@ class VotingListPage extends StatelessWidget {
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Biểu quyết'))),
         body: PagedListView<VotingSummary>(
+          header: const FeatureShowcase(
+            eyebrow: 'Cùng định hướng',
+            title: 'Góp tiếng nói. Tạo thay đổi.',
+            description: 'Theo dõi và tham gia các phiên biểu quyết dành cho doanh nghiệp.',
+            icon: Icons.how_to_vote_outlined,
+          ),
           copy: votingCopy,
           emptyTitle: 'Chưa có phiên biểu quyết',
           emptyMessage:

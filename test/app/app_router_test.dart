@@ -13,10 +13,10 @@ void main() {
 
     // Not yet known / signed out / challenged.
     expect(resolveRedirect(const AuthState.unknown(), '/home'), '/');
-    // Fresh start lands on Welcome; signed-out notices and a left MFA step return to login.
-    expect(resolveRedirect(const AuthState.unauthenticated(), '/'), '/welcome');
-    expect(resolveRedirect(const AuthState.unauthenticated(), '/home'), '/welcome');
-    expect(resolveRedirect(const AuthState.unauthenticated(), '/welcome'), isNull);
+    // Fresh starts and legacy welcome links go straight to login.
+    expect(resolveRedirect(const AuthState.unauthenticated(), '/'), '/login');
+    expect(resolveRedirect(const AuthState.unauthenticated(), '/home'), '/login');
+    expect(resolveRedirect(const AuthState.unauthenticated(), '/welcome'), '/login');
     expect(resolveRedirect(const AuthState.unauthenticated(), '/register'), isNull);
     expect(
       resolveRedirect(const AuthState.unauthenticated(SignedOutNotice.signedOut), '/home'),

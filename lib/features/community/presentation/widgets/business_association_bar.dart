@@ -197,6 +197,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
           color: onDark ? const Color(0x0FFFFFFF) : AppColors.surface,
           borderRadius: AppRadius.lg,
           border: Border.all(color: onDark ? AppColors.inverseBorder : AppColors.border),
+          boxShadow: onDark ? null : [AppColors.cardShadowSoft],
         ),
         child: band,
       );

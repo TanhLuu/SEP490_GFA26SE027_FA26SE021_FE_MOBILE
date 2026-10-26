@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_typography.dart';
 import '../../../../app/theme/appearance.dart';
 import '../../../../core/widgets/app_ui.dart';
 import '../../../../core/auth/access_context.dart';
@@ -57,9 +59,35 @@ class _AccountPageState extends State<AccountPage> {
               role: SystemRole.businessOwner,
               scopeType: 'COMPANY',
               scopeId: final String companyId,
-            ))
-              PersonalBusinessCard(key: ValueKey(account.displayName), companyId: companyId),
-            const SizedBox(height: AppSpacing.s6),
+            )) ...[
+              const SizedBox(height: AppSpacing.s4),
+              SettingsGroup(
+                children: [
+                  ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s4,
+                      vertical: AppSpacing.s2,
+                    ),
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    title: Text('Danh thiếp của tôi', style: AppTypography.bodySemiBold),
+                    subtitle: Text(
+                      'Mở mã QR để chia sẻ thông tin doanh nghiệp',
+                      style: AppTypography.caption,
+                    ),
+                    leading: const IconTile(Icons.qr_code_2_rounded, gold: true),
+                    iconColor: AppColors.primary,
+                    children: [
+                      PersonalBusinessCard(
+                        key: ValueKey(account.displayName),
+                        companyId: companyId,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpacing.s4),
             if (access is ResolvedAccess && access.role == SystemRole.businessOwner)
               SettingsGroup(
                 children: [
@@ -73,16 +101,23 @@ class _AccountPageState extends State<AccountPage> {
               ),
             if (AppearanceScope.maybeOf(context) case final appearance?) ...[
               const SettingsSectionLabel('Giao diện'),
-              SegmentedChoice<ThemeMode>(
-                options: const [
-                  (ThemeMode.system, 'Theo hệ thống'),
-                  (ThemeMode.light, 'Sáng'),
-                  (ThemeMode.dark, 'Tối'),
+              SettingsGroup(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s2),
+                    child: SegmentedChoice<ThemeMode>(
+                      options: const [
+                        (ThemeMode.system, 'Theo hệ thống'),
+                        (ThemeMode.light, 'Sáng'),
+                        (ThemeMode.dark, 'Tối'),
+                      ],
+                      selected: appearance.value,
+                      onChanged: appearance.choose,
+                    ),
+                  ),
                 ],
-                selected: appearance.value,
-                onChanged: appearance.choose,
               ),
-              const SizedBox(height: AppSpacing.s6),
+              const SizedBox(height: AppSpacing.s3),
             ],
             const SettingsSectionLabel('Tài khoản'),
             SettingsGroup(
@@ -95,7 +130,7 @@ class _AccountPageState extends State<AccountPage> {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.s6),
+            const SizedBox(height: AppSpacing.s3),
             const SettingsSectionLabel('Bảo mật'),
             SettingsGroup(
               children: [

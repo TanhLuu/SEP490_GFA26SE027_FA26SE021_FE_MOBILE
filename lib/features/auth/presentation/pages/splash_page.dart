@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/brand_mark.dart';
 
 /// Shown while the stored session is being restored.
 class SplashPage extends StatelessWidget {
@@ -18,7 +18,7 @@ class SplashPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('BizConnect', style: AppTypography.titleLarge),
+              const BrandMark(business: true),
               const SizedBox(height: AppSpacing.s6),
               SizedBox.square(
                 dimension: 28,

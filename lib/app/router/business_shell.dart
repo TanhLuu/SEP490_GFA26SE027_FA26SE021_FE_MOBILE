@@ -561,6 +561,7 @@ class _BottomNavigation extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border(top: BorderSide(color: AppColors.border)),
+      boxShadow: [AppColors.cardShadowSoft],
     ),
     child: SafeArea(
       top: false,
@@ -623,7 +624,41 @@ class _BottomItem extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(active ? group.activeIcon : group.icon, size: 23, color: color),
+                    AnimatedContainer(
+                      duration: Duration(
+                        milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 220,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s4,
+                        vertical: AppSpacing.s1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: active ? AppColors.primarySubtle : Colors.transparent,
+                        borderRadius: AppRadius.pill,
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: Duration(
+                          milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 260,
+                        ),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(begin: .72, end: 1).animate(
+                              CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+                            ),
+                            child: child,
+                          ),
+                        ),
+                        child: Icon(
+                          active ? group.activeIcon : group.icon,
+                          key: ValueKey(active),
+                          size: 23,
+                          color: color,
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     // Long group names ("Hiệp hội & gói") shrink rather than being cut.
                     FittedBox(

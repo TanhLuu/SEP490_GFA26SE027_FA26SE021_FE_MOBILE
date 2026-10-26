@@ -17,12 +17,16 @@ class SettingsSectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.s3, bottom: AppSpacing.s2),
       child: Semantics(
         header: true,
-        child: Text(
-          text,
-          style: AppTypography.caption.copyWith(
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
-          ),
+        child: Row(
+          children: [
+            Container(
+              width: AppSpacing.s1,
+              height: AppSpacing.s4,
+              decoration: BoxDecoration(color: AppColors.accent, borderRadius: AppRadius.pill),
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            Expanded(child: Text(text, style: AppTypography.bodySemiBold)),
+          ],
         ),
       ),
     );
@@ -39,18 +43,26 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     // The surface is a Material (not a colored DecoratedBox) so ListTile ink ripples stay visible.
     return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: AppRadius.lg, boxShadow: [AppColors.cardShadow]),
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.xl,
+        boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
+      ),
       child: Material(
         color: AppColors.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.lg,
+          borderRadius: AppRadius.xl,
           side: BorderSide(color: AppColors.border),
         ),
         child: Column(
           children: [
             for (final (index, child) in children.indexed) ...[
-              if (index > 0) const Divider(height: 1, indent: AppSpacing.s4),
+              if (index > 0)
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.s12 + AppSpacing.s5,
+                  endIndent: AppSpacing.s4,
+                ),
               child,
             ],
           ],
@@ -78,10 +90,19 @@ class SettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      minTileHeight: 56,
+      minTileHeight: AppSpacing.s12 + AppSpacing.s5,
+      minVerticalPadding: AppSpacing.s3,
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
       leading: DecoratedBox(
-        decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.md),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.subtle, AppColors.primaryContainer],
+          ),
+          border: Border.all(color: AppColors.border),
+          borderRadius: AppRadius.md,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s2),
           child: Icon(icon, size: 20, color: AppColors.primary),

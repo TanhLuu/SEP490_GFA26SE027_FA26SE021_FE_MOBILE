@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/form_screen.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../domain/auth_error_messages.dart';
@@ -14,6 +13,7 @@ import '../auth_route_paths.dart';
 import '../bloc/auth_form_cubits.dart';
 import '../bloc/submission_cubit.dart';
 import '../widgets/password_requirements.dart';
+import '../widgets/login_screen.dart';
 
 class RegisterPage extends StatelessWidget {
   const RegisterPage({super.key});
@@ -76,10 +76,21 @@ class _RegisterViewState extends State<_RegisterView> {
             field == target && failure != null ? authFailureMessage(failure) : null;
         final busy = state.isSubmitting;
 
-        return FormScreen(
-          appBarTitle: 'Đăng ký',
+        return LoginScreen(
+          showConnectionHeader: false,
           title: 'Tạo tài khoản',
           subtitle: 'Tài khoản cá nhân dùng để truy cập BizConnect.',
+          footer: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Đã có tài khoản?'),
+              TextButton(
+                onPressed: busy ? null : () => context.go(AuthRoutePaths.login),
+                child: const Text('Đăng nhập'),
+              ),
+            ],
+          ),
           child: AutofillGroup(
             child: Form(
               key: _formKey,
@@ -145,10 +156,12 @@ class _RegisterViewState extends State<_RegisterView> {
                     onFieldSubmitted: (_) => _submit(),
                   ),
                   const SizedBox(height: AppSpacing.s6),
-                  LoadingButton(
-                    label: busy ? 'Đang tạo tài khoản…' : 'Tạo tài khoản',
-                    loading: busy,
-                    onPressed: _submit,
+                  LoginActionSurface(
+                    child: LoadingButton(
+                      label: busy ? 'Đang tạo tài khoản…' : 'Tạo tài khoản',
+                      loading: busy,
+                      onPressed: _submit,
+                    ),
                   ),
                 ],
               ),
@@ -167,8 +180,8 @@ class _RegisteredView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FormScreen(
-      appBarTitle: 'Đăng ký',
+    return LoginScreen(
+      showConnectionHeader: false,
       title: 'Kiểm tra email của bạn',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,9 +193,11 @@ class _RegisteredView extends StatelessWidget {
                 'Vui lòng xác thực email trước khi đăng nhập.',
           ),
           const SizedBox(height: AppSpacing.s6),
-          LoadingButton(
-            label: 'Nhập mã xác thực',
-            onPressed: () => context.pushReplacement(AuthRoutePaths.verifyEmail, extra: email),
+          LoginActionSurface(
+            child: LoadingButton(
+              label: 'Nhập mã xác thực',
+              onPressed: () => context.pushReplacement(AuthRoutePaths.verifyEmail, extra: email),
+            ),
           ),
           const SizedBox(height: AppSpacing.s3),
           LoadingButton(

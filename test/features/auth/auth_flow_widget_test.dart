@@ -14,13 +14,17 @@ const _password = 'Sample#Pass2026';
 Future<void> _pumpApp(
   WidgetTester tester,
   FakeAuthRepository repository,
-  FakeSessionGateway session, {
-  bool openLogin = true,
-}) async {
+  FakeSessionGateway session,
+) async {
   // A small phone viewport: any layout overflow fails the test.
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // Restored business surfaces animate continuously; exercise auth with reduced motion.
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+    disableAnimations: true,
+  );
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
     BizConnectApp(
       authRepository: repository,
@@ -30,11 +34,7 @@ Future<void> _pumpApp(
     ),
   );
   await tester.pumpAndSettle();
-  // Signed-out start is the Welcome screen; most flows continue from its login action.
-  if (openLogin) {
-    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
-    await tester.pumpAndSettle();
-  }
+  // Signed-out starts open login directly.
 }
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);

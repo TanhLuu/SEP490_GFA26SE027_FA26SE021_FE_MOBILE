@@ -45,3 +45,9 @@ key.properties
 **/*.keystore
 *.jks
 **/*.jks
+
+# Flutter-generated iOS files (contain machine-local paths)
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+/ios/Flutter/ephemeral/
+/ios/Runner/GeneratedPluginRegistrant.*

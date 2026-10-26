@@ -8,6 +8,7 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_ui.dart';
+import '../../../../core/widgets/feature_showcase.dart';
 import '../../data/community_repository.dart';
 import '../../domain/community_models.dart';
 import '../../domain/community_messages.dart';
@@ -188,6 +189,13 @@ class _NewsBrowserState extends State<NewsBrowser> {
                     ),
             )..refresh(),
             child: PagedListView<ArticleSummary>(
+              header: const FeatureShowcase(
+                eyebrow: 'Bản tin hiệp hội',
+                title: 'Câu chuyện từ cộng đồng.',
+                description:
+                    'Theo dõi thông tin và những chia sẻ dành cho doanh nghiệp trong hiệp hội.',
+                icon: Icons.newspaper_outlined,
+              ),
               copy: readerCopy,
               emptyTitle: 'Chưa có tin tức',
               emptyMessage: 'Không có bài viết phù hợp với phạm vi đọc và bộ lọc hiện tại.',
@@ -259,65 +267,95 @@ class _ArticleCard extends StatelessWidget {
     final summary = article.summary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(20)),
-          side: BorderSide(color: AppColors.border),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: AppRadius.xl,
+          boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (ArticleCoverImage.canShow(article.coverObjectKey))
-                ArticleCoverImage(
-                  tenantId: tenantId,
-                  articleId: article.articleId,
-                  objectKey: article.coverObjectKey!,
-                  aspectRatio: 2,
-                  borderRadius: BorderRadius.zero,
-                  cacheWidth: 800,
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      article.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.titleSmall,
-                    ),
-                    if (summary != null && summary.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        summary,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodyMedium,
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(20)),
+            side: BorderSide(color: AppColors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (ArticleCoverImage.canShow(article.coverObjectKey))
+                  ArticleCoverImage(
+                    tenantId: tenantId,
+                    articleId: article.articleId,
+                    objectKey: article.coverObjectKey!,
+                    aspectRatio: 2,
+                    borderRadius: BorderRadius.zero,
+                    cacheWidth: 800,
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.s5),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [AppColors.primarySubtle, AppColors.subtle],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                    ],
-                    const SizedBox(height: 10),
-                    Row(
+                    ),
+                    child: Row(
                       children: [
-                        Icon(Icons.schedule_rounded, size: 14, color: AppColors.textMuted),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            when(article.publishedAt),
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                        Icon(Icons.article_outlined, color: AppColors.primaryDeep, size: 28),
+                        const SizedBox(width: AppSpacing.s3),
+                        Text(
+                          'TIN HIỆP HỘI',
+                          style: AppTypography.eyebrow.copyWith(
+                            color: AppColors.primaryDeep,
+                            letterSpacing: 1.2,
                           ),
                         ),
-                        Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.primary),
                       ],
                     ),
-                  ],
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        article.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleSmall,
+                      ),
+                      if (summary != null && summary.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          summary,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodyMedium,
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(Icons.schedule_rounded, size: 14, color: AppColors.textMuted),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              when(article.publishedAt),
+                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                            ),
+                          ),
+                          Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.primary),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

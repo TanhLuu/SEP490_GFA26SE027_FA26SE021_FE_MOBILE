@@ -20,7 +20,6 @@ import '../../features/auth/presentation/pages/password_recovery_pages.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/verify_email_page.dart';
-import '../../features/welcome/presentation/pages/welcome_page.dart';
 import '../../features/welcome/presentation/welcome_route_paths.dart';
 import '../../features/community/presentation/community_routes.dart';
 import '../../features/company/presentation/company_routes.dart';
@@ -50,13 +49,7 @@ String? resolveRedirect(AuthState state, String location) {
     case AuthStatus.unknown:
       return location == AuthRoutePaths.splash ? null : AuthRoutePaths.splash;
     case AuthStatus.unauthenticated:
-      if (location == WelcomeRoutePaths.welcome || AuthRoutePaths.signedOut.contains(location)) {
-        return null;
-      }
-      // Fresh start → welcome. Signing out, an expired session or leaving the MFA step returns to
-      // login, where the notice / next attempt belongs.
-      final backToLogin = state.notice != null || location == AuthRoutePaths.mfa;
-      return backToLogin ? AuthRoutePaths.login : WelcomeRoutePaths.welcome;
+      return AuthRoutePaths.signedOut.contains(location) ? null : AuthRoutePaths.login;
     case AuthStatus.mfaChallenge:
       return location == AuthRoutePaths.mfa ? null : AuthRoutePaths.mfa;
     case AuthStatus.authenticated:
@@ -104,7 +97,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
     redirect: (context, state) => resolveRedirect(authBloc.state, state.matchedLocation),
     routes: [
       GoRoute(path: AuthRoutePaths.splash, builder: (_, _) => const SplashPage()),
-      GoRoute(path: WelcomeRoutePaths.welcome, builder: (_, _) => const WelcomePage()),
+      GoRoute(path: WelcomeRoutePaths.welcome, redirect: (_, _) => AuthRoutePaths.login),
       GoRoute(
         path: AuthRoutePaths.login,
         builder: (_, state) =>

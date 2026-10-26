@@ -5,6 +5,7 @@ import 'app_colors.dart';
 /// Type scale: Be Vietnam Pro for the interface, Bricolage Grotesque for display lines (page and
 /// section titles, greetings, big figures). Styles are getters: their colors follow the palette.
 abstract final class AppTypography {
+  static const landingBrandFamily = 'serif';
   static const family = 'Be Vietnam Pro';
 
   /// Display face: page titles, section titles, hero lines.
