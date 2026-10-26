@@ -30,19 +30,28 @@ Future<Json?> showRecordForm(
   required List<RecordField> fields,
   Json initial = const {},
   String? note,
+  Widget? footer,
 }) => showModalBottomSheet<Json>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => _RecordForm(title: title, fields: fields, initial: initial, note: note),
+  builder: (_) =>
+      _RecordForm(title: title, fields: fields, initial: initial, note: note, footer: footer),
 );
 
 class _RecordForm extends StatefulWidget {
-  const _RecordForm({required this.title, required this.fields, required this.initial, this.note});
+  const _RecordForm({
+    required this.title,
+    required this.fields,
+    required this.initial,
+    this.note,
+    this.footer,
+  });
   final String title;
   final List<RecordField> fields;
   final Json initial;
   final String? note;
+  final Widget? footer;
   @override
   State<_RecordForm> createState() => _RecordFormState();
 }
@@ -184,6 +193,7 @@ class _RecordFormState extends State<_RecordForm> {
                 child: _field(field),
               ),
             const SizedBox(height: AppSpacing.s4),
+            if (widget.footer != null) widget.footer!,
             FilledButton(onPressed: _save, child: const Text('Lưu thông tin')),
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng')),
           ],

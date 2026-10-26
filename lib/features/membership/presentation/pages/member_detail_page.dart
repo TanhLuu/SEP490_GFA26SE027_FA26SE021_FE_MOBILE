@@ -68,12 +68,7 @@ class _DetailView extends StatelessWidget {
               ),
             if (state.member != null) ...[
               _Pass(member: state.member!, membershipId: cubit.id),
-              ReportSupportProblem(
-                category: 'MEMBERSHIP_RENEWAL',
-                relatedId: cubit.id,
-                tenantId: textOf(state.member!, 'tenantId'),
-                source: 'Chi tiết hội viên',
-              ),
+              ReportSupportProblem(tenantId: textOf(state.member!, 'tenantId')),
               MembershipPackagePanel(
                 key: ValueKey(state.member!['version']),
                 companyId: cubit.companyId,

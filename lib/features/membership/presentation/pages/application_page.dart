@@ -49,12 +49,7 @@ class _ApplicationView extends StatelessWidget {
                 message: workflowFailure(state.failure!),
               ),
             if (state.view != null) ...[
-              ReportSupportProblem(
-                category: 'MEMBERSHIP_APPLICATION',
-                relatedId: cubit.id,
-                tenantId: textOf(state.application, 'tenantId'),
-                source: 'Chi tiết đơn gia nhập',
-              ),
+              ReportSupportProblem(tenantId: textOf(state.application, 'tenantId')),
               RecordCard(
                 title: 'Thông tin yêu cầu',
                 status: textOf(state.application, 'status'),

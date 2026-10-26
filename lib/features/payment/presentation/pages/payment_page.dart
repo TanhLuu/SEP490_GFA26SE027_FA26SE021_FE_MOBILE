@@ -192,10 +192,7 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
             if (state.status != null) _AmountHero(invoice: jsonObject(state.status!['invoice'])),
             if (state.status != null)
               ReportSupportProblem(
-                category: 'MEMBERSHIP_FEE_PAYMENT',
-                relatedId: textOf(jsonObject(state.status!['invoice']), 'invoiceId'),
                 tenantId: textOf(jsonObject(state.status!['invoice']), 'tenantId'),
-                source: 'Thanh toán hội phí',
               ),
             if (state.failure != null)
               RecordError(

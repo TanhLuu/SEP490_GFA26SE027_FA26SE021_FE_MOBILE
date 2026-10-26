@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
+import '../../../core/error/app_failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
+import 'support_images.dart';
 export '../../../core/network/request_id.dart' show newClientRequestId;
 
-/// The business owner's support channel to the platform (`/platform-tenant/api/companies/{id}/support-requests`).
+/// The business owner's support channel to BizConnect or a related association.
 /// It stays available while the company is suspended, so the owner can ask for a review.
 class SupportRepository {
   const SupportRepository(this.api);
@@ -20,41 +24,49 @@ class SupportRepository {
   Future<List<Json>> recipients(String company) async =>
       jsonRows(await api.get('${_base(company)}/recipients', authenticated: true));
 
-  Future<List<Json>> options(String company) async =>
-      jsonRows(await api.get('${_base(company)}/options', authenticated: true));
+  Future<Json> create(
+    String company,
+    Json fields, {
+    List<SupportDraftImage> images = const [],
+  }) async {
+    final body = {
+      'subject': textOf(fields, 'subject').trim(),
+      'description': textOf(fields, 'description').trim(),
+      if (textOf(fields, 'recipientTenantId').isNotEmpty &&
+          textOf(fields, 'recipientTenantId') != 'PLATFORM')
+        'recipientTenantId': textOf(fields, 'recipientTenantId'),
+    };
+    if (images.isNotEmpty) {
+      if (images.length > 3 ||
+          images.any(
+            (image) => SupportDraftImage.validate(image.name, image.bytes.length) != null,
+          )) {
+        throw const AppFailure(
+          FailureCategory.validation,
+          code: 'INVALID_SUPPORT_IMAGES',
+          statusCode: 400,
+        );
+      }
+      final form = FormData.fromMap({
+        ...body,
+        'files': [
+          for (final image in images)
+            MultipartFile.fromBytes(
+              image.bytes,
+              filename: image.name,
+              contentType: DioMediaType.parse(image.contentType),
+            ),
+        ],
+      });
+      return jsonObject(await api.upload('${_base(company)}/with-files', form));
+    }
+    return jsonObject(
+      await api.post(_base(company), body: body, authenticated: true, replayOnUnauthorized: false),
+    );
+  }
 
-  Future<Json> targets(String company, String category, String? recipient, {int page = 1}) async =>
-      jsonObject(
-        await api.get(
-          '${_base(company)}/targets',
-          authenticated: true,
-          query: {
-            'category': category,
-            if (recipient != null && recipient.isNotEmpty) 'recipientTenantId': recipient,
-            'page': page,
-          },
-        ),
-      );
-
-  Future<Json> create(String company, Json fields) async => jsonObject(
-    await api.post(
-      _base(company),
-      body: {
-        'category': textOf(fields, 'category').trim(),
-        'subject': textOf(fields, 'subject').trim(),
-        'description': textOf(fields, 'description').trim(),
-        if (textOf(fields, 'relatedObjectId').isNotEmpty)
-          'relatedObjectId': textOf(fields, 'relatedObjectId'),
-        if (textOf(fields, 'sourceScreen').isNotEmpty)
-          'sourceScreen': textOf(fields, 'sourceScreen'),
-        if (textOf(fields, 'occurredAt').isNotEmpty) 'occurredAt': textOf(fields, 'occurredAt'),
-        if (textOf(fields, 'recipientTenantId').isNotEmpty &&
-            textOf(fields, 'recipientTenantId') != 'PLATFORM')
-          'recipientTenantId': textOf(fields, 'recipientTenantId'),
-      },
-      authenticated: true,
-      replayOnUnauthorized: false,
-    ),
+  Future<Uint8List> imageBytes(String company, String id, String attachmentId) => api.download(
+    '${_base(company)}/${Uri.encodeComponent(id)}/attachments/${Uri.encodeComponent(attachmentId)}/download',
   );
 
   Future<Json> detail(String company, String id) async => jsonObject(
@@ -71,7 +83,7 @@ class SupportRepository {
     )['items'],
   );
 
-  /// `messages` (reply), `reopen` or `confirm`. The client request id makes a retried send idempotent.
+  /// `messages` (reply) or `reopen`. The client request id makes a retried send idempotent.
   Future<Json> send(
     String company,
     String id,
@@ -82,19 +94,7 @@ class SupportRepository {
   ) async => jsonObject(
     await api.post(
       '${_base(company)}/${Uri.encodeComponent(id)}/$action',
-      body: {
-        'clientRequestId': clientRequestId,
-        'version': version,
-        if (action != 'confirm') 'body': body.trim(),
-      },
-      authenticated: true,
-      replayOnUnauthorized: false,
-    ),
-  );
-
-  Future<Json> cancel(String company, String id) async => jsonObject(
-    await api.post(
-      '${_base(company)}/${Uri.encodeComponent(id)}/cancel',
+      body: {'clientRequestId': clientRequestId, 'version': version, 'body': body.trim()},
       authenticated: true,
       replayOnUnauthorized: false,
     ),
