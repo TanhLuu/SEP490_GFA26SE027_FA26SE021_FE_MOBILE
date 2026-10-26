@@ -412,6 +412,14 @@ class NetworkingRepository {
     {'messageType': 'TEXT', 'content': content},
   );
 
+  Future<void> clearConversationHistory(
+    String companyId,
+    String conversationId,
+    String requestId,
+  ) => _post('${_company(companyId)}/conversations/${_id(conversationId)}/clear-history', {
+    'clientRequestId': requestId,
+  });
+
   Future<void> sendMessageFiles(
     String companyId,
     String conversationId,
@@ -539,23 +547,23 @@ class NetworkingRepository {
   );
 
   // ── Business cards
-  Future<IssuedCard> personalCard(String companyId, {bool rotate = false}) async =>
-      IssuedCard.fromJson(
-        await _post('${_company(companyId)}/business-cards/personal${rotate ? '/rotate' : ''}'),
+  Future<PersonalBusinessCardData> personalCard(String companyId) async =>
+      PersonalBusinessCardData.fromJson(
+        await api.get('${_company(companyId)}/business-cards/personal', authenticated: true),
       );
 
   /// The token travels in the body, never in the URL.
-  Future<CardPreview> resolveCard(String qrToken) async =>
-      CardPreview.fromJson(await _post('$_b2b/b2b/business-cards/resolve', {'qrToken': qrToken}));
+  Future<CardPreview> resolveCard(String qrData) async =>
+      CardPreview.fromJson(await _post('$_b2b/b2b/business-cards/resolve', {'qrData': qrData}));
   Future<Connection> connectFromCard(
     String companyId,
-    String qrToken,
+    String qrData,
     String tenantId,
     String? reason,
   ) async => Connection.fromJson(
     jsonObject(
       await _post('${_company(companyId)}/business-cards/connection-requests', {
-        'qrToken': qrToken,
+        'qrData': qrData,
         'tenantId': tenantId,
         'reason': reason,
       }),

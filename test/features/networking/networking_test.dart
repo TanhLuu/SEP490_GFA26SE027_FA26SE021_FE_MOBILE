@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:bizconnect_mobile/core/network/api_client.dart';
+import 'package:bizconnect_mobile/core/widgets/qr_scanner.dart';
 import 'package:bizconnect_mobile/features/community/data/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
 import 'package:bizconnect_mobile/features/networking/data/networking_repository.dart';
@@ -13,6 +14,7 @@ import 'package:bizconnect_mobile/features/networking/presentation/networking_pa
 import 'package:bizconnect_mobile/features/networking/presentation/pages/connection_pages.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/discovery_pages.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/post_pages.dart';
+import 'package:bizconnect_mobile/features/networking/presentation/pages/card_pages.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -120,10 +122,7 @@ Map<String, Object?> messageJson(String messageId, String senderCompany, String 
   'senderCompanyId': senderCompany,
   'messageType': 'TEXT',
   'content': content,
-  'replyToMessageId': null,
   'sentAt': hours(-1),
-  'editedAt': null,
-  'deletedAt': null,
   'attachments': [],
   'ownReceipt': null,
 };
@@ -257,6 +256,84 @@ class ChatTestPicker extends FilePickerPlatform {
 }
 
 void main() {
+  testWidgets(
+    'personal card loads only after tapping its button and opens closable details without rotation',
+    (tester) async {
+      final path = 'GET ${b2bCompany('/business-cards/personal')}';
+      final adapter = await pumpNetworking(tester, const BusinessCardsPage(), {
+        path: (_) => (
+          200,
+          {
+            'details': {
+              'companyId': company,
+              'representativeName': 'Đại diện của tôi',
+              'companyDisplayName': 'Doanh nghiệp của tôi',
+              'email': 'contact@example.test',
+              'phone': '0901234567',
+              'address': 'Địa chỉ doanh nghiệp',
+              'verified': true,
+              'industries': [
+                {'industryId': id, 'name': 'Cơ khí'},
+              ],
+            },
+            'qrData': 'bizconnect:company:v1:$company',
+          },
+        ),
+      });
+      expect(adapter.callsTo(path), isEmpty);
+      expect(find.widgetWithText(OutlinedButton, 'Danh thiếp của tôi'), findsOneWidget);
+      expect(find.text('Mã danh thiếp'), findsNothing);
+      expect(find.text('Xem danh thiếp'), findsNothing);
+      await tester.tap(find.text('Danh thiếp của tôi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đại diện của tôi'), findsOneWidget);
+      expect(find.text('Doanh nghiệp của tôi'), findsOneWidget);
+      expect(find.text('contact@example.test'), findsOneWidget);
+      expect(find.text('0901234567'), findsOneWidget);
+      expect(find.text('Cơ khí'), findsOneWidget);
+      expect(find.byKey(const ValueKey('business-card-qr')), findsOneWidget);
+      expect(find.text('Đổi mã QR'), findsNothing);
+      expect(find.text('bc1.synthetic-share'), findsNothing);
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đại diện của tôi'), findsNothing);
+      await tester.tap(find.text('Danh thiếp của tôi'));
+      await tester.pumpAndSettle();
+      expect(adapter.callsTo(path), hasLength(2));
+      expect(adapter.requests.where((request) => request.path.endsWith('/rotate')), isEmpty);
+    },
+  );
+
+  testWidgets('scanning a partner QR still opens their card and sends the connection request', (
+    tester,
+  ) async {
+    QrScanner.scan = (context, {required title, required hint}) async =>
+        'bizconnect:company:v1:$partner';
+    addTearDown(() => QrScanner.scan = QrScanner.camera);
+    final connectPath = 'POST ${b2bCompany('/business-cards/connection-requests')}';
+    final adapter = await pumpNetworking(tester, const BusinessCardsPage(), {
+      'POST /b2b-networking/api/b2b/business-cards/resolve': (_) => (
+        200,
+        {
+          'companyId': partner,
+          'representativeName': 'Đại diện đối tác',
+          'companyDisplayName': 'Doanh nghiệp đối tác',
+        },
+      ),
+      connectPath: (_) => (200, connectionJson()),
+    });
+    await tester.tap(find.text('Quét QR danh thiếp'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đại diện đối tác'), findsOneWidget);
+    expect(find.text('Doanh nghiệp đối tác'), findsOneWidget);
+    await tester.tap(find.text('Gửi lời mời kết nối'));
+    await tester.pumpAndSettle();
+    expect(
+      (adapter.callsTo(connectPath).single.body as Map)['qrData'],
+      'bizconnect:company:v1:$partner',
+    );
+    expect(find.text('opened /networking/connections/$connectionId'), findsOneWidget);
+  });
   testWidgets('trade details select server units, validate and retain the failed draft', (
     tester,
   ) async {
@@ -584,6 +661,42 @@ void main() {
       adapter.callsTo('POST ${b2bCompany('/conversations/$conversationId/messages/files')}'),
       hasLength(2),
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('clear history asks confirmation and clears only through the personal API', (
+    tester,
+  ) async {
+    var cleared = false;
+    final clearPath = 'POST ${b2bCompany('/conversations/$conversationId/clear-history')}';
+    final adapter = await pumpNetworking(
+      tester,
+      const ConnectionDetailPage(connectionId: connectionId),
+      {
+        ...connectionRoutes(connectionJson(status: 'CONNECTED')),
+        'GET ${b2bCompany('/connections/$connectionId/conversation')}': (_) => (
+          200,
+          {'conversationId': conversationId, 'connectionId': connectionId, 'status': 'ACTIVE'},
+        ),
+        'GET ${b2bCompany('/conversations/$conversationId/messages')}': (_) =>
+            (200, page(cleared ? [] : [messageJson(id, company, 'Lịch sử riêng cần xóa')])),
+        clearPath: (_) {
+          cleared = true;
+          return (200, {'conversationId': conversationId, 'clearedAt': hours(0)});
+        },
+      },
+    );
+    expect(find.text('Lịch sử riêng cần xóa'), findsOneWidget);
+    await tester.tap(find.text('Xóa lịch sử trò chuyện'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Đối tác vẫn giữ lịch sử'), findsOneWidget);
+    expect(adapter.callsTo(clearPath), isEmpty);
+    await tester.tap(find.text('Xóa lịch sử'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lịch sử riêng cần xóa'), findsNothing);
+    expect((adapter.callsTo(clearPath).single.body as Map)['clientRequestId'], isA<String>());
+    expect(find.widgetWithText(TextField, 'Tin nhắn'), findsOneWidget);
+    expect(adapter.callsTo('POST ${b2bCompany('/connections/$connectionId/close')}'), isEmpty);
     expect(tester.takeException(), isNull);
   });
 

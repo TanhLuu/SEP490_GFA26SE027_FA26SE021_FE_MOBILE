@@ -411,7 +411,6 @@ final class ChatMessage {
     required this.content,
     this.attachments = const [],
     this.sentAt,
-    this.deleted = false,
     this.readAt,
   });
 
@@ -427,7 +426,6 @@ final class ChatMessage {
           ? [for (final file in row['attachments'] as List) ChatAttachment.fromJson(_map(file))]
           : const [],
       sentAt: _date(row, 'sentAt'),
-      deleted: row['deletedAt'] != null,
       readAt: receipt is Map ? _date(_map(receipt), 'readAt') : null,
     );
   }
@@ -439,7 +437,6 @@ final class ChatMessage {
   final String content;
   final List<ChatAttachment> attachments;
   final DateTime? sentAt;
-  final bool deleted;
 
   /// The signed-in account's own read receipt (the partner's read state is not disclosed).
   final DateTime? readAt;
@@ -547,79 +544,62 @@ final class Meeting {
 
 // ── Business cards (distinct from the event check-in QR) ───────────────────────────────
 
-final class BusinessCard {
-  const BusinessCard({
-    required this.businessCardId,
-    required this.displayName,
-    required this.status,
-    this.positionTitle,
-    this.issuedAt,
-    this.expiresAt,
-  });
-
-  factory BusinessCard.fromJson(Map<String, dynamic> row) => BusinessCard(
-    businessCardId: _string(row, 'businessCardId'),
-    displayName: _string(row, 'displayName'),
-    status: _string(row, 'status'),
-    positionTitle: _optional(row, 'positionTitle'),
-    issuedAt: _date(row, 'issuedAt'),
-    expiresAt: _date(row, 'expiresAt'),
-  );
-
-  final String businessCardId;
-  final String displayName;
-  final String status;
-  final String? positionTitle;
-  final DateTime? issuedAt;
-  final DateTime? expiresAt;
-}
-
-/// A protected share code returned only to the current company owner.
-final class IssuedCard {
-  const IssuedCard(this.card, this._qrToken, [this.companyDisplayName = '']);
-
-  factory IssuedCard.fromJson(Object? value) {
+/// Company profile and a deterministic routing payload; no issued token is persisted.
+final class PersonalBusinessCardData {
+  const PersonalBusinessCardData(this.details, this.qrData);
+  factory PersonalBusinessCardData.fromJson(Object? value) {
     final row = _map(value);
-    return IssuedCard(
-      BusinessCard.fromJson(_map(row['card'])),
-      _optional(row, 'qrToken') ?? '',
-      _optional(row, 'companyDisplayName') ?? '',
-    );
+    return PersonalBusinessCardData(CardPreview.fromJson(row['details']), _string(row, 'qrData'));
   }
-
-  final BusinessCard card;
-  final String companyDisplayName;
-  final String _qrToken;
-
-  /// Rendered as a QR image only; never logged.
-  String get qrData => _qrToken;
-
-  @override
-  String toString() => 'IssuedCard(${card.businessCardId}, qrToken: <redacted>)';
+  final CardPreview details;
+  final String qrData;
 }
 
 final class CardPreview {
   const CardPreview({
     required this.companyId,
-    required this.displayName,
     required this.companyDisplayName,
-    this.positionTitle,
+    this.representativeName,
+    this.legalName,
+    this.taxId,
+    this.description,
+    this.email,
+    this.phone,
+    this.address,
+    this.foundedDate,
+    this.verified = false,
+    this.industries = const [],
   });
-
   factory CardPreview.fromJson(Object? value) {
     final row = _map(value);
     return CardPreview(
       companyId: _string(row, 'companyId'),
-      displayName: _string(row, 'displayName'),
-      companyDisplayName: _optional(row, 'companyDisplayName') ?? '',
-      positionTitle: _optional(row, 'positionTitle'),
+      companyDisplayName: _string(row, 'companyDisplayName'),
+      representativeName: _optional(row, 'representativeName'),
+      legalName: _optional(row, 'legalName'),
+      taxId: _optional(row, 'taxId'),
+      description: _optional(row, 'description'),
+      email: _optional(row, 'email'),
+      phone: _optional(row, 'phone'),
+      address: _optional(row, 'address'),
+      foundedDate: _optional(row, 'foundedDate'),
+      verified: row['verified'] == true,
+      industries: (row['industries'] as List? ?? const [])
+          .map((item) => _string(_map(item), 'name'))
+          .toList(),
     );
   }
-
-  final String companyId;
-  final String displayName;
-  final String companyDisplayName;
-  final String? positionTitle;
+  final String companyId, companyDisplayName;
+  final String? representativeName,
+      legalName,
+      taxId,
+      description,
+      email,
+      phone,
+      address,
+      foundedDate;
+  final bool verified;
+  final List<String> industries;
 }
 
 final class SavedPost {

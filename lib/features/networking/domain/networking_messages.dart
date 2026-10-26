@@ -75,8 +75,7 @@ const _codeMessages = {
   'DUPLICATE_SAVED_POST': 'Mục này đã có trong danh sách đã lưu.',
   'BUSINESS_CARD_PROFILE_UNAVAILABLE':
       'Chưa tải được thông tin danh thiếp từ tài khoản. Vui lòng thử lại.',
-  'BUSINESS_CARD_NOT_FOUND': 'Mã danh thiếp không hợp lệ, đã bị thu hồi hoặc đã hết hạn.',
-  'INVALID_BUSINESS_CARD_EXPIRY': 'Thời hạn danh thiếp phải ở tương lai.',
+  'BUSINESS_CARD_QR_NOT_FOUND': 'QR không hợp lệ hoặc doanh nghiệp hiện không khả dụng.',
   'EVENT_CONTEXT_PROOF_REQUIRED':
       'Không xác minh được bối cảnh sự kiện chung của hai doanh nghiệp.',
   'AI_MATCHING_NOT_CONFIGURED': 'Gợi ý đối tác bằng AI chưa được cấu hình trên hệ thống.',

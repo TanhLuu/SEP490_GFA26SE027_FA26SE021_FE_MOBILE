@@ -14,6 +14,7 @@ import '../../domain/networking_messages.dart';
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
 import '../widgets/personal_business_card.dart';
+import '../widgets/business_card_details.dart';
 import '../../../../app/router/business_shell.dart';
 
 class BusinessCardsPage extends StatelessWidget {
@@ -23,7 +24,7 @@ class BusinessCardsPage extends StatelessWidget {
     final own = ownCompanyId(context);
     final current = context.watch<CommunityScopeCubit>().state.current;
     return Scaffold(
-      appBar: businessAppBar(context, AppBar(title: const Text('Danh thiếp của tôi'))),
+      appBar: businessAppBar(context, AppBar(title: const Text('Danh thiếp'))),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
@@ -54,12 +55,10 @@ class _ResolveCardPanel extends StatefulWidget {
 }
 
 class _ResolveCardPanelState extends State<_ResolveCardPanel> {
-  final _token = TextEditingController();
   final _reason = TextEditingController();
 
   @override
   void dispose() {
-    _token.dispose();
     _reason.dispose();
     super.dispose();
   }
@@ -82,7 +81,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
             children: [
               Text('Mở danh thiếp của doanh nghiệp khác', style: AppTypography.titleSmall),
               Text(
-                'Quét mã QR trên danh thiếp số của doanh nghiệp khác, hoặc dán mã nhận được.',
+                'Quét mã QR trên danh thiếp số của doanh nghiệp khác để xem thông tin và kết nối.',
                 style: AppTypography.caption,
               ),
               Padding(
@@ -96,30 +95,16 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
                             title: 'Quét danh thiếp',
                             hint: 'Hướng camera vào mã QR danh thiếp số của đối tác.',
                           );
-                          if (scanned == null) return;
+                          if (scanned == null || !context.mounted) return;
                           await cubit.resolve(scanned);
                         },
                   icon: const Icon(Icons.qr_code_scanner),
                   label: const Text('Quét QR danh thiếp'),
                 ),
               ),
-              TextField(
-                controller: _token,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: const InputDecoration(labelText: 'Mã danh thiếp'),
-              ),
-              LoadingButton(
-                label: 'Xem danh thiếp',
-                loading: state.busy && preview == null,
-                variant: LoadingButtonVariant.outline,
-                onPressed: () => cubit.resolve(_token.text),
-              ),
               if (preview != null) ...[
                 const SizedBox(height: AppSpacing.s3),
-                Text(preview.displayName, style: AppTypography.bodySemiBold),
-                if (preview.positionTitle != null) Text(preview.positionTitle!),
-                Text(preview.companyDisplayName),
+                BusinessCardDetails(details: preview),
                 if (own)
                   Text('Đây là danh thiếp của doanh nghiệp bạn.', style: AppTypography.caption)
                 else ...[
@@ -141,7 +126,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
                   message: networkingMessage(
                     state.failure!,
                     const CommunityCopy(
-                      notFound: 'Mã danh thiếp không hợp lệ, đã bị thu hồi hoặc đã hết hạn.',
+                      notFound: 'QR không hợp lệ hoặc doanh nghiệp hiện không khả dụng.',
                     ),
                   ),
                 ),

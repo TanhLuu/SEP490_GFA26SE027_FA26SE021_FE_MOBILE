@@ -527,6 +527,26 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
           context.read<ConnectionDetailCubit>().transition(command, tenantId: tenant);
       return Column(
         children: [
+          if (state.conversation != null && state.messages.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Xóa lịch sử trò chuyện'),
+                onPressed: state.sending
+                    ? null
+                    : () async {
+                        final confirmed = await showConfirmSheet(
+                          context,
+                          title: 'Xóa lịch sử trò chuyện ở phía bạn?',
+                          message:
+                              'Toàn bộ lịch sử hiện có sẽ không còn hiển thị với tài khoản của bạn. Đối tác vẫn giữ lịch sử. Bạn vẫn kết nối và nhận tin nhắn mới.',
+                          confirmLabel: 'Xóa lịch sử',
+                        );
+                        if (confirmed && context.mounted) await cubit.clearHistory();
+                      },
+              ),
+            ),
           Expanded(
             child: ColoredBox(
               color: Theme.of(context).colorScheme.surfaceContainerLowest,
@@ -819,19 +839,15 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (message.deleted || message.content.isNotEmpty)
-              Text(
-                message.deleted ? 'Tin nhắn đã bị xóa.' : message.content,
-                style: AppTypography.bodyMedium.copyWith(color: foreground),
+            if (message.content.isNotEmpty)
+              Text(message.content, style: AppTypography.bodyMedium.copyWith(color: foreground)),
+            for (final file in message.attachments)
+              ChatReceivedFile(
+                key: ValueKey(file.id),
+                file: file,
+                foreground: foreground,
+                onImageLoaded: onImageLoaded,
               ),
-            if (!message.deleted)
-              for (final file in message.attachments)
-                ChatReceivedFile(
-                  key: ValueKey(file.id),
-                  file: file,
-                  foreground: foreground,
-                  onImageLoaded: onImageLoaded,
-                ),
             const SizedBox(height: 3),
             Text(
               _chatTime(message.sentAt),

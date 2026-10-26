@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/realtime_hub.dart';
+import '../../../../core/network/request_id.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
 import '../../data/networking_repository.dart';
 import '../../domain/networking_messages.dart';
@@ -161,6 +162,8 @@ class ConversationCubit extends Cubit<ConversationState> {
   final String _connectionId;
   final Duration pollInterval;
   final _acknowledged = <String>{};
+  String? _clearRequestId;
+  int _historyVersion = 0;
   Timer? _timer;
   RealtimeSubscription? _realtime;
   StreamSubscription<bool>? _connection;
@@ -198,9 +201,10 @@ class ConversationCubit extends Cubit<ConversationState> {
   Future<void> refreshMessages() async {
     final conversation = state.conversation;
     if (conversation == null) return;
+    final version = _historyVersion;
     try {
       final newestFirst = await _repository.messages(_companyId, conversation.conversationId);
-      if (isClosed) return;
+      if (isClosed || version != _historyVersion) return;
       emit(state.copy(messages: newestFirst.reversed.toList(), loading: false));
       _markPartnerMessagesRead(conversation, newestFirst);
     } catch (error) {
@@ -216,6 +220,30 @@ class ConversationCubit extends Cubit<ConversationState> {
       _repository
           .markRead(_companyId, conversation.conversationId, message.messageId)
           .catchError((Object _) => _acknowledged.remove(message.messageId));
+    }
+  }
+
+  Future<bool> clearHistory() async {
+    final conversation = state.conversation;
+    if (conversation == null || state.sending) return false;
+    _clearRequestId ??= newClientRequestId();
+    emit(state.copy(sending: true));
+    try {
+      await _repository.clearConversationHistory(
+        _companyId,
+        conversation.conversationId,
+        _clearRequestId!,
+      );
+      if (isClosed) return true;
+      _historyVersion++;
+      _clearRequestId = null;
+      _acknowledged.clear();
+      emit(state.copy(messages: const [], sending: false));
+      await refreshMessages();
+      return true;
+    } catch (error) {
+      if (!isClosed) emit(state.copy(sending: false, actionFailure: communityFailure(error)));
+      return false;
     }
   }
 
@@ -457,7 +485,7 @@ class MeetingCubit extends Cubit<MeetingState> {
 
 final class PersonalCardState {
   const PersonalCardState({this.card, this.busy = false, this.failure});
-  final IssuedCard? card;
+  final PersonalBusinessCardData? card;
   final bool busy;
   final AppFailure? failure;
 }
@@ -466,11 +494,11 @@ class PersonalCardCubit extends Cubit<PersonalCardState> {
   PersonalCardCubit(this._repository, this._companyId) : super(const PersonalCardState());
   final NetworkingRepository _repository;
   final String _companyId;
-  Future<void> load({bool rotate = false}) async {
+  Future<void> load() async {
     if (state.busy) return;
     emit(PersonalCardState(card: state.card, busy: true));
     try {
-      final card = await _repository.personalCard(_companyId, rotate: rotate);
+      final card = await _repository.personalCard(_companyId);
       if (!isClosed) emit(PersonalCardState(card: card));
     } catch (error) {
       if (!isClosed) emit(PersonalCardState(failure: communityFailure(error)));
@@ -486,7 +514,7 @@ final class CardResolveState {
   final Connection? connection;
 }
 
-/// A card token received from another company (typed or pasted: the app has no camera scanner).
+/// Resolves the QR scanned from another company; the token stays internal to the scan flow.
 class CardResolveCubit extends Cubit<CardResolveState> {
   CardResolveCubit(this._repository, this._companyId, this._tenantId)
     : super(const CardResolveState());

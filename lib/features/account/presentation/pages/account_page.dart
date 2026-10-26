@@ -58,14 +58,7 @@ class _AccountPageState extends State<AccountPage> {
               scopeType: 'COMPANY',
               scopeId: final String companyId,
             ))
-              ExpansionTile(
-                title: const Text('Danh thiếp của tôi'),
-                subtitle: const Text('Mở mã QR để chia sẻ thông tin doanh nghiệp'),
-                leading: const Icon(Icons.qr_code_2_outlined),
-                children: [
-                  PersonalBusinessCard(key: ValueKey(account.displayName), companyId: companyId),
-                ],
-              ),
+              PersonalBusinessCard(key: ValueKey(account.displayName), companyId: companyId),
             const SizedBox(height: AppSpacing.s6),
             if (access is ResolvedAccess && access.role == SystemRole.businessOwner)
               SettingsGroup(
