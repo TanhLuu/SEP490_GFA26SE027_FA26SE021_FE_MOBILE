@@ -22,8 +22,7 @@ const _historyLabels = {
   'EXPIRED': 'Tự hủy do quá giờ chưa xác nhận',
 };
 
-/// The creator moves a proposed or confirmed meeting; it returns to "proposed" so every side
-/// confirms the new time again (as on BizConnect Web).
+/// Either participant can propose a new time; the other side confirms again.
 class MeetingReschedule extends StatefulWidget {
   const MeetingReschedule({super.key, required this.meeting, required this.busy});
   final Meeting meeting;
@@ -85,7 +84,8 @@ class _MeetingRescheduleState extends State<MeetingReschedule> {
   @override
   Widget build(BuildContext context) => RecordCard(
     title: 'Đổi thời gian',
-    subtitle: 'Đổi thời gian sẽ đưa lịch hẹn về trạng thái đề xuất để các bên xác nhận lại.',
+    subtitle:
+        'Cả hai bên đều có thể đổi thời gian. Bên đổi đồng ý với giờ mới; bên còn lại cần xác nhận lại.',
     children: [
       _slot('Bắt đầu', _start, (value) {
         _start = value;

@@ -74,6 +74,9 @@ final class BusinessRegistrationState {
   Json get registration => jsonObject(view?['registration'] ?? const <String, dynamic>{});
   Json get documentChecklist => jsonObject(view?['documentChecklist'] ?? const <String, dynamic>{});
   List<Json> get documentTypes => jsonRows(documentChecklist['types']);
+  List<Json> get availableDocumentTypes => documentTypes
+      .where((type) => !documents.any((doc) => doc['documentType'] == type['code']))
+      .toList();
   List<Json> get missingDocumentTypes => jsonRows(documentChecklist['missingTypes']);
   bool get documentsComplete => documentChecklist['isComplete'] == true;
   Json get company => jsonObject(view?['company'] ?? const <String, dynamic>{});

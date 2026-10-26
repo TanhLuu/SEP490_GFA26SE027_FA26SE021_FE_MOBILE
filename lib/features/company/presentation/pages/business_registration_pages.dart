@@ -44,6 +44,8 @@ String? registrationFailure(AppFailure failure) => switch (failure.code) {
   'REGISTRATION_DOCUMENT_SIZE_INVALID' => 'Tệp trống hoặc vượt quá dung lượng cho phép.',
   'DOCUMENT_TYPE_NOT_ACTIVE' =>
     'Loại giấy tờ đã ngừng sử dụng. Tải lại danh mục và chọn loại khác.',
+  'DOCUMENT_TYPE_ALREADY_UPLOADED' =>
+    'Loại giấy tờ này đã có 1 file. Xóa file cũ trước khi tải lại.',
   'DOCUMENT_TYPE_CATALOG_UNAVAILABLE' =>
     'Chưa tải được danh mục loại giấy tờ. Vui lòng thử lại sau.',
   'REGISTRATION_DOCUMENT_COUNT_LIMIT' =>
@@ -380,7 +382,7 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                   if (state.documents.isEmpty) const Text('Chưa có giấy tờ.'),
                   if (state.editable) ...[
                     const Text(
-                      'PDF, PNG hoặc JPEG; tối đa ${RegistrationDocumentPolicy.maxBytes ~/ (1024 * 1024)} MB mỗi tệp. Tối đa 20 tệp, tổng 50 MB; PDF tối đa 200 trang, ảnh tối đa 20 triệu điểm ảnh.',
+                      'Mỗi loại giấy tờ chỉ tải 1 file. Xóa file cũ nếu muốn thay file. PDF, PNG hoặc JPEG; tối đa ${RegistrationDocumentPolicy.maxBytes ~/ (1024 * 1024)} MB mỗi tệp. Tối đa 20 tệp, tổng 50 MB; PDF tối đa 200 trang, ảnh tối đa 20 triệu điểm ảnh.',
                     ),
                     if (state.documentTypes.isEmpty)
                       const Text('Hiện không có loại giấy tờ đang sử dụng để tải tệp.')
@@ -409,44 +411,53 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       if (!state.documentsComplete)
                         const Text('Cần tải đủ từng loại giấy tờ bắt buộc trước khi nộp hồ sơ.'),
                       const SizedBox(height: AppSpacing.s3),
-                      DropdownButtonFormField<String>(
-                        key: ValueKey(
-                          state.documentTypes.any((x) => x['code'] == documentType)
+                      if (state.availableDocumentTypes.isEmpty)
+                        const Text(
+                          'Các loại giấy tờ hiện có đã được tải đủ. Xóa file cũ nếu muốn thay file.',
+                        )
+                      else ...[
+                        DropdownButtonFormField<String>(
+                          key: ValueKey(
+                            state.availableDocumentTypes.any((x) => x['code'] == documentType)
+                                ? documentType
+                                : state.availableDocumentTypes.first['code'],
+                          ),
+                          initialValue:
+                              state.availableDocumentTypes.any((x) => x['code'] == documentType)
                               ? documentType
-                              : state.documentTypes.first['code'],
-                        ),
-                        initialValue: state.documentTypes.any((x) => x['code'] == documentType)
-                            ? documentType
-                            : textOf(state.documentTypes.first, 'code'),
-                        decoration: const InputDecoration(labelText: 'Loại giấy tờ'),
-                        items: [
-                          for (final type in state.documentTypes)
-                            DropdownMenuItem(
-                              value: textOf(type, 'code'),
-                              child: Text(
-                                '${textOf(type, 'name')}${type['isRequired'] == true ? ' (bắt buộc)' : ''}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                              : textOf(state.availableDocumentTypes.first, 'code'),
+                          decoration: const InputDecoration(labelText: 'Loại giấy tờ'),
+                          items: [
+                            for (final type in state.availableDocumentTypes)
+                              DropdownMenuItem(
+                                value: textOf(type, 'code'),
+                                child: Text(
+                                  '${textOf(type, 'name')}${type['isRequired'] == true ? ' (bắt buộc)' : ''}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                        ],
-                        isExpanded: true,
-                        onChanged: state.writable
-                            ? (value) => setState(() => documentType = value)
-                            : null,
-                      ),
-                      OutlinedButton(
-                        onPressed: state.writable && state.documents.length < 20
-                            ? () {
-                                documentType =
-                                    state.documentTypes.any((x) => x['code'] == documentType)
-                                    ? documentType
-                                    : textOf(state.documentTypes.first, 'code');
-                                upload();
-                              }
-                            : null,
-                        child: const Text('Tải giấy tờ lên'),
-                      ),
+                          ],
+                          isExpanded: true,
+                          onChanged: state.writable
+                              ? (value) => setState(() => documentType = value)
+                              : null,
+                        ),
+                        OutlinedButton(
+                          onPressed: state.writable && state.documents.length < 20
+                              ? () {
+                                  documentType =
+                                      state.availableDocumentTypes.any(
+                                        (x) => x['code'] == documentType,
+                                      )
+                                      ? documentType
+                                      : textOf(state.availableDocumentTypes.first, 'code');
+                                  upload();
+                                }
+                              : null,
+                          child: const Text('Tải giấy tờ lên'),
+                        ),
+                      ],
                     ],
                     FilledButton(
                       onPressed: state.writable && !editing && state.documentsComplete

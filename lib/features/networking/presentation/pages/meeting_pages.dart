@@ -152,8 +152,7 @@ class MeetingDetailPage extends StatelessWidget {
                             },
                       child: const Text('Hủy lịch hẹn'),
                     ),
-                  if (account != null &&
-                      meeting.createdByAccountId.toLowerCase() == account.toLowerCase() &&
+                  if (mine != null &&
                       (meeting.status == 'PROPOSED' || meeting.status == 'CONFIRMED'))
                     MeetingReschedule(
                       key: ValueKey('reschedule-${meeting.version}'),

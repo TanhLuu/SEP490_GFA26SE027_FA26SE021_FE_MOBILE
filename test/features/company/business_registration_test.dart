@@ -87,6 +87,18 @@ void main() {
     addTearDown(onboardingAuth.close);
   });
 
+  test('one file occupies its document type until it is deleted', () {
+    final state = BusinessRegistrationState(
+      view: view('DRAFT'),
+      documents: [
+        {'documentId': 'existing', 'documentType': 'BUSINESS_REGISTRATION_CERTIFICATE'},
+      ],
+    );
+    expect(state.availableDocumentTypes.map((type) => type['code']), ['DOC_OPTIONAL']);
+    final afterDeletion = BusinessRegistrationState(view: view('DRAFT'), documents: const []);
+    expect(afterDeletion.availableDocumentTypes, hasLength(2));
+  });
+
   test('create sends profile only and uses backend ID without granting owner access', () async {
     final fields = {'taxId': 'MST-no-auto-format', 'legalName': 'Legal', 'displayName': 'Display'};
     adapter.routes['POST $base'] = (request) {

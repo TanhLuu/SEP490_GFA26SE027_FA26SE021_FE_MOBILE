@@ -70,6 +70,8 @@ const _failures = {
   'REQUESTED_DOCUMENTS_MISSING': 'Chưa nộp đủ các loại giấy tờ được yêu cầu.',
   'VERIFICATION_SUPPLEMENT_REQUIRED': 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
   'DOCUMENT_ALREADY_SUBMITTED': 'Giấy tờ đã nộp để xét duyệt được giữ lại làm bằng chứng.',
+  'DOCUMENT_TYPE_ALREADY_UPLOADED':
+      'Loại giấy tờ này đã có 1 file trong lần nộp hiện tại. Xóa file mới trước khi tải lại.',
   'DOCUMENT_TYPE_NOT_REQUESTED': 'Chỉ nộp các loại giấy tờ được yêu cầu.',
   'DOCUMENT_LIMIT_REACHED': 'Mỗi hồ sơ được tải tối đa 20 tệp.',
   'COMPANY_TAX_ID_IN_USE': 'Mã số thuế đã được đăng ký trên hệ thống.',
@@ -348,7 +350,13 @@ class _CaseCardState extends State<_CaseCard> {
     final status = caseStatus(view);
     final awaiting = status == 'AWAITING_OWNER';
     final documents = jsonRows(view['documents'] ?? []);
-    final uploadable = jsonRows(view['uploadableDocuments'] ?? []);
+    final uploadable = jsonRows(view['uploadableDocuments'] ?? [])
+        .where(
+          (type) => !documents.any(
+            (doc) => doc['submitted'] != true && doc['documentType'] == type['code'],
+          ),
+        )
+        .toList();
     final requested = jsonRows(view['requestedDocuments'] ?? []);
     final history = jsonRows(view['history'] ?? []);
     final selected = uploadable.any((x) => textOf(x, 'code') == documentType)
@@ -419,6 +427,10 @@ class _CaseCardState extends State<_CaseCard> {
                         : null,
                   )
                 : null,
+          ),
+        if (awaiting)
+          const Text(
+            'Mỗi loại giấy tờ chỉ được tải 1 file trong lần nộp hiện tại. Xóa file mới nếu muốn thay file; giấy tờ đã nộp được giữ trong lịch sử.',
           ),
         if (awaiting && uploadable.isNotEmpty) ...[
           DropdownButtonFormField<String>(

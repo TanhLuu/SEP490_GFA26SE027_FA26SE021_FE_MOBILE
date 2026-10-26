@@ -491,7 +491,7 @@ class NetworkingRepository {
     )['items'],
   );
 
-  /// Moves a meeting; it returns to PROPOSED so every side confirms the new time again.
+  /// Either side proposes a new time; the proposer accepts and the other side confirms again.
   Future<void> rescheduleMeeting(
     String companyId,
     Meeting meeting,

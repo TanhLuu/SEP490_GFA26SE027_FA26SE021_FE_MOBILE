@@ -15,6 +15,7 @@ import 'package:bizconnect_mobile/features/networking/presentation/pages/connect
 import 'package:bizconnect_mobile/features/networking/presentation/pages/discovery_pages.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/post_pages.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/card_pages.dart';
+import 'package:bizconnect_mobile/features/networking/presentation/pages/meeting_pages.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -256,6 +257,55 @@ class ChatTestPicker extends FilePickerPlatform {
 }
 
 void main() {
+  Map<String, Object?> meetingDetail({bool pending = false}) => {
+    'meeting': {
+      'meetingId': id,
+      'connectionId': connectionId,
+      'title': 'Meeting',
+      'meetingType': 'ONLINE',
+      'meetingUrl': 'https://meeting.test',
+      'status': pending ? 'PROPOSED' : 'CONFIRMED',
+      'version': 4,
+      'createdByAccountId': partnerAccount,
+      'startsAt': hours(2),
+      'endsAt': hours(3),
+    },
+    'participants': [
+      {'companyId': company, 'accountId': me, 'responseStatus': pending ? 'PENDING' : 'ACCEPTED'},
+      {'companyId': partner, 'accountId': partnerAccount, 'responseStatus': 'ACCEPTED'},
+    ],
+  };
+  testWidgets('invited partner can propose a new time and waits for the other company', (
+    tester,
+  ) async {
+    var detail = meetingDetail();
+    final fake = await pumpNetworking(tester, const MeetingDetailPage(meetingId: id), {
+      'GET ${b2bCompany('/meetings/$id')}': (_) => (200, detail),
+      'GET ${b2bCompany('/meetings/$id/history')}': (_) => (200, page([])),
+      'POST ${b2bCompany('/meetings/$id/reschedule')}': (request) {
+        expect((request.body as Map)['expectedVersion'], 4);
+        detail = {
+          'meeting': {
+            ...(detail['meeting']! as Map<String, Object?>),
+            'status': 'PROPOSED',
+            'version': 5,
+          },
+          'participants': [
+            {'companyId': company, 'accountId': me, 'responseStatus': 'ACCEPTED'},
+            {'companyId': partner, 'accountId': partnerAccount, 'responseStatus': 'PENDING'},
+          ],
+        };
+        return (200, detail['meeting']);
+      },
+    });
+    final button = find.widgetWithText(FilledButton, 'Đổi thời gian');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(fake.callsTo('POST ${b2bCompany('/meetings/$id/reschedule')}'), hasLength(1));
+    expect(find.text('Đề xuất'), findsOneWidget);
+    expect(find.text('Đồng ý tham gia'), findsNothing);
+  });
   testWidgets(
     'personal card loads only after tapping its button and opens closable details without rotation',
     (tester) async {
