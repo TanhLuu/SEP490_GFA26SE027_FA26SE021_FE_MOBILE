@@ -1,3 +1,4 @@
+import '../../../support/presentation/report_support_problem.dart';
 import 'package:file_picker/file_picker.dart';
 import '../workflow_messages.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,12 @@ class _ApplicationView extends StatelessWidget {
                 message: workflowFailure(state.failure!),
               ),
             if (state.view != null) ...[
+              ReportSupportProblem(
+                category: 'MEMBERSHIP_APPLICATION',
+                relatedId: cubit.id,
+                tenantId: textOf(state.application, 'tenantId'),
+                source: 'Chi tiết đơn gia nhập',
+              ),
               RecordCard(
                 title: 'Thông tin yêu cầu',
                 status: textOf(state.application, 'status'),

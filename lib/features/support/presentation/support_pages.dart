@@ -1,3 +1,4 @@
+import 'support_target_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +19,15 @@ const supportPath = '/support';
 String supportRequestPath(String id) => '$supportPath/${Uri.encodeComponent(id)}';
 
 List<RouteBase> supportRoutes() => [
-  GoRoute(path: supportPath, builder: (_, _) => const SupportListPage()),
+  GoRoute(
+    path: supportPath,
+    builder: (_, state) => SupportListPage(
+      initialCategory: state.uri.queryParameters['issue'],
+      initialRelatedId: state.uri.queryParameters['relatedId'],
+      initialTenantId: state.uri.queryParameters['associationId'],
+      sourceScreen: state.uri.queryParameters['source'],
+    ),
+  ),
   GoRoute(
     path: '$supportPath/:id',
     builder: (_, state) => SupportDetailPage(requestId: state.pathParameters['id']!),
@@ -35,12 +44,6 @@ const supportStatuses = {
 };
 
 const _requestFields = [
-  RecordField(
-    'category',
-    'Phân loại (ví dụ: Tài khoản, Thanh toán)',
-    required: true,
-    maxLength: 80,
-  ),
   RecordField('subject', 'Tiêu đề', required: true, maxLength: 200),
   RecordField('description', 'Mô tả', required: true, maxLength: 8000, kind: FieldKind.multiline),
 ];
@@ -55,14 +58,23 @@ String _message(Object error) =>
     error is AppFailure ? failureMessage(error) : 'Đã xảy ra lỗi. Vui lòng thử lại.';
 
 class SupportListPage extends StatefulWidget {
-  const SupportListPage({super.key});
+  const SupportListPage({
+    super.key,
+    this.initialCategory,
+    this.initialRelatedId,
+    this.initialTenantId,
+    this.sourceScreen,
+  });
+  final String? initialCategory;
+  final String? initialRelatedId;
+  final String? initialTenantId;
+  final String? sourceScreen;
   @override
   State<SupportListPage> createState() => _SupportListPageState();
 }
 
 class _SupportListPageState extends State<SupportListPage> {
   List<Json>? _items;
-  List<Json> _recipients = const [];
   String? _recipientError;
   bool _loadingRecipients = true;
   String? _error;
@@ -82,10 +94,9 @@ class _SupportListPageState extends State<SupportListPage> {
       return;
     }
     try {
-      final recipients = await context.read<SupportRepository>().recipients(company);
+      await context.read<SupportRepository>().recipients(company);
       if (mounted) {
         setState(() {
-          _recipients = recipients;
           _recipientError = null;
         });
       }
@@ -116,31 +127,101 @@ class _SupportListPageState extends State<SupportListPage> {
   Future<void> _create() async {
     final company = _ownerCompany(context);
     if (company == null || _busy) return;
-    final fields = await showRecordForm(
-      context,
-      title: 'Gửi yêu cầu hỗ trợ',
-      fields: [
-        RecordField(
-          'recipientTenantId',
-          'Nơi nhận hỗ trợ',
-          required: true,
-          options: {
-            'PLATFORM': 'BizConnect — Quản trị nền tảng',
-            for (final item in _recipients) textOf(item, 'tenantId'): textOf(item, 'displayName'),
-          },
-        ),
-        ..._requestFields,
-      ],
-      initial: const {'recipientTenantId': 'PLATFORM'},
-      note: 'BizConnect hỗ trợ lỗi nền tảng. Chọn hiệp hội để hỏi về hồ sơ, hội phí hoặc sự kiện.',
-    );
-    if (fields == null || !mounted) return;
-    setState(() => _busy = true);
+    final repository = context.read<SupportRepository>();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      final created = await context.read<SupportRepository>().create(company, fields);
+      final options = await repository.options(company);
+      if (!mounted) return;
+      final selection = await showRecordForm(
+        context,
+        title: 'Vấn đề cần hỗ trợ',
+        fields: [
+          RecordField(
+            'category',
+            'Loại vấn đề',
+            required: true,
+            options: {for (final item in options) textOf(item, 'code'): textOf(item, 'label')},
+          ),
+        ],
+        initial: {'category': widget.initialCategory},
+        note:
+            'Loại vấn đề quyết định bên chịu trách nhiệm. Hội phí, gia hạn và quyền lợi hội viên do hiệp hội xử lý.',
+      );
+      if (selection == null || !mounted) return;
+      final category = textOf(selection, 'category');
+      final issue = options.firstWhere((item) => textOf(item, 'code') == category);
+      final toAssociation = textOf(issue, 'channel') == 'BUSINESS_TO_AA';
+      String? recipient;
+      var recipientName = 'BizConnect — Quản trị nền tảng';
+      if (toAssociation) {
+        final recipients = await repository.recipients(company);
+        if (!mounted) return;
+        if (recipients.isEmpty) {
+          setState(
+            () => _error =
+                'Doanh nghiệp chưa có hồ sơ gia nhập hoặc lịch sử hội viên với hiệp hội để gửi loại yêu cầu này.',
+          );
+          return;
+        }
+        final chosen = await showRecordForm(
+          context,
+          title: 'Hiệp hội chịu trách nhiệm',
+          fields: [
+            RecordField(
+              'recipientTenantId',
+              'Hiệp hội liên quan',
+              required: true,
+              options: {
+                for (final item in recipients)
+                  textOf(item, 'tenantId'): textOf(item, 'displayName'),
+              },
+            ),
+          ],
+          initial: {'recipientTenantId': widget.initialTenantId},
+        );
+        if (chosen == null || !mounted) return;
+        recipient = textOf(chosen, 'recipientTenantId');
+        recipientName = textOf(
+          recipients.firstWhere((item) => textOf(item, 'tenantId') == recipient),
+          'displayName',
+        );
+      }
+      String? related;
+      if (!const ['NONE', 'ACCOUNT', 'TENANT', 'COMPANY'].contains(textOf(issue, 'objectType'))) {
+        related = await showModalBottomSheet<String>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => SupportTargetPicker(
+            repository: repository,
+            company: company,
+            category: category,
+            recipient: recipient,
+            initialId: category == widget.initialCategory ? widget.initialRelatedId : null,
+          ),
+        );
+        if (related == null || !mounted) return;
+      }
+      final fields = await showRecordForm(
+        context,
+        title: 'Nội dung yêu cầu hỗ trợ',
+        fields: _requestFields,
+        note:
+            '${textOf(issue, 'label')} → $recipientName${related?.isNotEmpty == true ? '. Đã gắn bản ghi liên quan.' : ''}',
+      );
+      if (fields == null || !mounted) return;
+      final created = await repository.create(company, {
+        ...fields,
+        'category': category,
+        'recipientTenantId': ?recipient,
+        if (related?.isNotEmpty == true) 'relatedObjectId': related,
+        if (widget.sourceScreen != null) 'sourceScreen': widget.sourceScreen,
+      });
       if (!mounted) return;
       await context.push(supportRequestPath(textOf(created, 'supportRequestId')));
-      await _load();
+      if (mounted) await _load();
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
     } finally {
@@ -181,7 +262,7 @@ class _SupportListPageState extends State<SupportListPage> {
               child: ListTile(
                 title: Text(textOf(item, 'subject')),
                 subtitle: Text(
-                  '${textOf(item, 'category')} · Nơi nhận: ${textOf(item, 'recipientTenantId').isEmpty ? 'BizConnect' : (textOf(item, 'recipientName').isEmpty ? 'Hiệp hội' : textOf(item, 'recipientName'))}',
+                  '${textOf(item, 'categoryLabel').isEmpty ? textOf(item, 'category') : textOf(item, 'categoryLabel')} · Nơi nhận: ${textOf(item, 'recipientTenantId').isEmpty ? 'BizConnect' : (textOf(item, 'recipientName').isEmpty ? 'Hiệp hội' : textOf(item, 'recipientName'))}',
                 ),
                 trailing: Text(supportStatuses[textOf(item, 'status')] ?? textOf(item, 'status')),
                 onTap: () async {
@@ -324,7 +405,11 @@ class _SupportDetailPageState extends State<SupportDetailPage> {
                   ),
                   RecordFacts(
                     row: request,
-                    fields: const {'category': 'Phân loại', 'description': 'Mô tả'},
+                    fields: {
+                      (textOf(request, 'categoryLabel').isEmpty ? 'category' : 'categoryLabel'):
+                          'Loại vấn đề',
+                      'description': 'Mô tả',
+                    },
                   ),
                   if (textOf(request, 'resolutionText').isNotEmpty)
                     RecordFacts(row: request, fields: const {'resolutionText': 'Kết quả xử lý'}),

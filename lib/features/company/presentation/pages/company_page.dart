@@ -13,6 +13,9 @@ import '../../../../core/widgets/record_widgets.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../data/company_repository.dart';
 import '../bloc/company_cubit.dart';
+import '../bloc/verification_cubit.dart';
+import '../../data/verification_repository.dart';
+import 'verification_page.dart';
 import '../company_fields.dart';
 import '../company_routes.dart';
 import '../widgets/company_standing.dart';
@@ -32,8 +35,16 @@ class CompanyPage extends StatelessWidget {
         access.scopeId == null) {
       return const Scaffold(body: Center(child: Text('Quyền chủ doanh nghiệp đang chờ xác minh.')));
     }
-    return BlocProvider(
-      create: (_) => CompanyCubit(context.read<CompanyRepository>(), access.scopeId!)..load(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => CompanyCubit(context.read<CompanyRepository>(), access.scopeId!)..load(),
+        ),
+        BlocProvider(
+          create: (_) =>
+              VerificationCubit(context.read<VerificationRepository>(), access.scopeId!)..load(),
+        ),
+      ],
       child: const _CompanyView(),
     );
   }
@@ -95,6 +106,12 @@ class _CompanyView extends StatelessWidget {
                 ),
               if (state.profile != null) ...[
                 _CompanyIdentity(name: textOf(company, 'displayName'), suspended: state.suspended),
+                BlocBuilder<VerificationCubit, VerificationState>(
+                  builder: (context, verification) => VerificationBanner(
+                    state: verification,
+                    onOpen: () => _openVerification(context),
+                  ),
+                ),
                 RecordCard(
                   title: 'Thông tin pháp lý & liên hệ',
                   children: [
@@ -124,19 +141,26 @@ class _CompanyView extends StatelessWidget {
                           ? () async {
                               final fields = await showRecordForm(
                                 context,
-                                title: 'Sửa thông tin doanh nghiệp',
-                                fields: profileFields,
+                                title: 'Sửa giới thiệu doanh nghiệp',
+                                fields: freeProfileFields,
                                 initial: company,
+                                note:
+                                    'Tên, mã số thuế, thông tin liên hệ và ngày thành lập được quản trị nền tảng xác minh. Muốn thay đổi, hãy gửi yêu cầu thay đổi thông tin.',
                               );
                               if (fields != null) {
                                 await cubit.save('', null, {
-                                  ...fields,
+                                  'description': fields['description'],
                                   'logoObjectKey': company['logoObjectKey'],
                                 });
                               }
                             }
                           : null,
-                      child: const Text('Sửa thông tin'),
+                      child: const Text('Sửa giới thiệu'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _openVerification(context),
+                      icon: const Icon(Icons.verified_user_outlined, size: 18),
+                      label: const Text('Xác minh & thay đổi thông tin'),
                     ),
                   ],
                 ),
@@ -199,6 +223,15 @@ class _CompanyView extends StatelessWidget {
       );
     },
   );
+}
+
+// Opens the verification page and refreshes the banner and profile on return.
+Future<void> _openVerification(BuildContext context) async {
+  final verification = context.read<VerificationCubit>();
+  final company = context.read<CompanyCubit>();
+  await context.push(companyVerificationPath);
+  await verification.load();
+  await company.load();
 }
 
 void _openPreview(BuildContext context, CompanyCubit cubit) => showModalBottomSheet<void>(

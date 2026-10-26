@@ -81,6 +81,7 @@ String? resolveRedirect(AuthState state, String location) {
       )) {
         if (id.isNotEmpty &&
             (location == companyPath ||
+                location == companyVerificationPath ||
                 isBusinessRegistrationLocation(location) ||
                 location == membershipsPath ||
                 location.startsWith('$membershipsPath/') ||

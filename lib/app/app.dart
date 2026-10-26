@@ -14,6 +14,7 @@ import '../features/account/domain/account_repository.dart';
 import '../features/community/data/community_repository.dart';
 import '../features/company/data/company_repository.dart';
 import '../features/company/data/business_registration_repository.dart';
+import '../features/company/data/verification_repository.dart';
 import '../features/membership/data/membership_repository.dart';
 import '../features/event/data/event_repository.dart';
 import '../features/networking/data/networking_repository.dart';
@@ -160,9 +161,12 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
         if (widget.companyRepository != null)
           RepositoryProvider<CompanyRepository>.value(value: widget.companyRepository!),
         if (widget.companyRepository != null)
-          RepositoryProvider<BusinessRegistrationRepository>(
-            create: (_) => BusinessRegistrationRepository(widget.companyRepository!.api),
+          RepositoryProvider<VerificationRepository>(
+            create: (_) => VerificationRepository(widget.companyRepository!.api),
           ),
+        RepositoryProvider<BusinessRegistrationRepository>(
+          create: (_) => BusinessRegistrationRepository(widget.companyRepository!.api),
+        ),
         if (widget.companyRepository != null)
           RepositoryProvider<SupportRepository>(
             create: (_) => SupportRepository(widget.companyRepository!.api),

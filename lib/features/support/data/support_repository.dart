@@ -20,6 +20,22 @@ class SupportRepository {
   Future<List<Json>> recipients(String company) async =>
       jsonRows(await api.get('${_base(company)}/recipients', authenticated: true));
 
+  Future<List<Json>> options(String company) async =>
+      jsonRows(await api.get('${_base(company)}/options', authenticated: true));
+
+  Future<Json> targets(String company, String category, String? recipient, {int page = 1}) async =>
+      jsonObject(
+        await api.get(
+          '${_base(company)}/targets',
+          authenticated: true,
+          query: {
+            'category': category,
+            if (recipient != null && recipient.isNotEmpty) 'recipientTenantId': recipient,
+            'page': page,
+          },
+        ),
+      );
+
   Future<Json> create(String company, Json fields) async => jsonObject(
     await api.post(
       _base(company),
@@ -27,6 +43,11 @@ class SupportRepository {
         'category': textOf(fields, 'category').trim(),
         'subject': textOf(fields, 'subject').trim(),
         'description': textOf(fields, 'description').trim(),
+        if (textOf(fields, 'relatedObjectId').isNotEmpty)
+          'relatedObjectId': textOf(fields, 'relatedObjectId'),
+        if (textOf(fields, 'sourceScreen').isNotEmpty)
+          'sourceScreen': textOf(fields, 'sourceScreen'),
+        if (textOf(fields, 'occurredAt').isNotEmpty) 'occurredAt': textOf(fields, 'occurredAt'),
         if (textOf(fields, 'recipientTenantId').isNotEmpty &&
             textOf(fields, 'recipientTenantId') != 'PLATFORM')
           'recipientTenantId': textOf(fields, 'recipientTenantId'),

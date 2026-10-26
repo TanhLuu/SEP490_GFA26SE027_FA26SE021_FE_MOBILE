@@ -21,6 +21,7 @@ String? notificationTarget(InAppNotification notification) {
     'B2B_MEETING' => '/networking/meetings/${Uri.encodeComponent(id)}',
     'B2B_INTRODUCTION' => '/networking/introductions',
     'COMPANY' => companyPath,
+    'COMPANY_VERIFICATION' => companyVerificationPath,
     'SUPPORT_REQUEST' => supportRequestPath(id),
     'MEMBERSHIP' => '/memberships/detail/${Uri.encodeComponent(id)}',
     'MEMBERSHIP_APPLICATION' => '/memberships/applications/${Uri.encodeComponent(id)}',

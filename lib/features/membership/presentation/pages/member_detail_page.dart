@@ -1,3 +1,4 @@
+import '../../../support/presentation/report_support_problem.dart';
 import 'membership_package_panel.dart';
 import '../workflow_messages.dart';
 import '../membership_presentation.dart';
@@ -67,6 +68,12 @@ class _DetailView extends StatelessWidget {
               ),
             if (state.member != null) ...[
               _Pass(member: state.member!, membershipId: cubit.id),
+              ReportSupportProblem(
+                category: 'MEMBERSHIP_RENEWAL',
+                relatedId: cubit.id,
+                tenantId: textOf(state.member!, 'tenantId'),
+                source: 'Chi tiết hội viên',
+              ),
               MembershipPackagePanel(
                 key: ValueKey(state.member!['version']),
                 companyId: cubit.companyId,

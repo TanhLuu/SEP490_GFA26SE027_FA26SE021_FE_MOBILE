@@ -54,3 +54,6 @@ String? validateCompanyDate(String? supplied) {
   }
   return null;
 }
+
+String? validateChangeReason(String? value) =>
+    _text(value, 'lý do thay đổi', 10, 2000, multiline: true);

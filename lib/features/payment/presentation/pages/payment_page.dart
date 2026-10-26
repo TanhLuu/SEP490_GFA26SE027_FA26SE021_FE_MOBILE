@@ -1,3 +1,4 @@
+import '../../../support/presentation/report_support_problem.dart';
 import '../../../membership/presentation/workflow_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -189,6 +190,13 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
           children: [
             if (state.loading || state.busy) const LinearProgressIndicator(),
             if (state.status != null) _AmountHero(invoice: jsonObject(state.status!['invoice'])),
+            if (state.status != null)
+              ReportSupportProblem(
+                category: 'MEMBERSHIP_FEE_PAYMENT',
+                relatedId: textOf(jsonObject(state.status!['invoice']), 'invoiceId'),
+                tenantId: textOf(jsonObject(state.status!['invoice']), 'tenantId'),
+                source: 'Thanh toán hội phí',
+              ),
             if (state.failure != null)
               RecordError(
                 failure: state.failure!,

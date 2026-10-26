@@ -1,0 +1,100 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
+import '../../../core/error/app_failure.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/json_readers.dart';
+import 'business_registration_repository.dart';
+import 'company_repository.dart';
+
+/// Verification cases of the owner's company: change requests the platform approves before any
+/// verified value changes, and the platform's requests for documents again (reverification).
+class VerificationRepository {
+  const VerificationRepository(this.api);
+  final ApiClient api;
+
+  String _company(String companyId) => '$companyApi/companies/${Uri.encodeComponent(companyId)}';
+  String _case(String companyId, String caseId) =>
+      '${_company(companyId)}/verification-cases/${Uri.encodeComponent(caseId)}';
+
+  /// Newest first; each item is a case view (`case`, `documents`, `history`, ...).
+  Future<List<Json>> cases(String companyId) async =>
+      jsonRows(await api.get('${_company(companyId)}/verification-cases', authenticated: true));
+
+  /// Only the values that change are sent, with the owner's reason.
+  Future<Json> createChangeRequest(String companyId, Json values) async => jsonObject(
+    await api.post(
+      '${_company(companyId)}/change-requests',
+      body: values,
+      authenticated: true,
+      replayOnUnauthorized: false,
+    ),
+  );
+
+  Future<void> updateChangeRequest(String companyId, String caseId, Json values, int version) =>
+      api.put(
+        '${_company(companyId)}/change-requests/${Uri.encodeComponent(caseId)}',
+        body: {...values, 'version': version},
+        authenticated: true,
+        replayOnUnauthorized: false,
+      );
+
+  Future<void> submit(String companyId, String caseId, int version) => api.post(
+    '${_case(companyId, caseId)}/submit',
+    body: {'version': version},
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
+
+  Future<void> cancel(String companyId, String caseId, int version) => api.post(
+    '${_case(companyId, caseId)}/cancel',
+    body: {'version': version},
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
+
+  /// Takes a submitted change request back to a draft so the owner can edit it.
+  Future<void> recall(String companyId, String caseId, int version) => api.post(
+    '${_case(companyId, caseId)}/recall',
+    body: {'version': version},
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
+
+  Future<void> upload(
+    String companyId,
+    String caseId,
+    int version,
+    String documentType,
+    String fileName,
+    Uint8List bytes,
+  ) async {
+    final invalid = RegistrationDocumentPolicy.validate(fileName, bytes.length);
+    if (invalid.isNotEmpty) {
+      throw AppFailure(FailureCategory.validation, code: invalid, statusCode: 400);
+    }
+    final form = FormData.fromMap({
+      'version': version.toString(),
+      'documentType': documentType,
+      'file': MultipartFile.fromBytes(
+        bytes,
+        filename: fileName,
+        contentType: DioMediaType.parse(
+          RegistrationDocumentPolicy.types[fileName.split('.').last.toLowerCase()]!,
+        ),
+      ),
+    });
+    await api.upload('${_case(companyId, caseId)}/documents/upload', form);
+  }
+
+  Future<void> deleteDocument(String companyId, String caseId, String documentId, int version) =>
+      api.delete(
+        '${_case(companyId, caseId)}/documents/${Uri.encodeComponent(documentId)}',
+        body: {'version': version},
+        authenticated: true,
+        replayOnUnauthorized: false,
+      );
+
+  /// Append-only record of changed profile values (newest first).
+  Future<List<Json>> profileChanges(String companyId) async =>
+      jsonRows(await api.get('${_company(companyId)}/profile-changes', authenticated: true));
+}
