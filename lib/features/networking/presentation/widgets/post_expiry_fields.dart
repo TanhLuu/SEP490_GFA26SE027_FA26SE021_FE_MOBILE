@@ -1,9 +1,10 @@
 import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../community/presentation/widgets/community_widgets.dart';
-import '../../data/networking_repository.dart';
+
+/// Matches `BusinessNeed.DefaultLifetimeDays` on the Backend.
+const defaultPostLifetimeDays = 30;
 
 class PostExpiryFields extends StatefulWidget {
   const PostExpiryFields({super.key, this.initial, required this.published, required this.enabled});
@@ -18,7 +19,6 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
   bool get wantKeepAlive => true;
   late bool _custom = widget.initial != null;
   late DateTime? _date = widget.initial;
-  late Future<int> _policy = context.read<NetworkingRepository>().postDisplayLifetime();
   String? _error;
   Map<String, Object?>? readInput() {
     if (_custom && (_date == null || !_date!.isAfter(DateTime.now()))) {
@@ -64,44 +64,20 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
           children: [
             Text('Thời hạn hiển thị', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.s3),
-            FutureBuilder<int>(
-              future: _policy,
-              builder: (context, state) => DropdownButtonFormField<bool>(
-                initialValue: _custom,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Bài đăng kết thúc khi nào?'),
-                items: [
-                  DropdownMenuItem(
-                    value: false,
-                    child: Text(
-                      state.hasData
-                          ? 'Theo mặc định (${state.data} ngày)'
-                          : 'Theo mặc định của hệ thống',
-                    ),
-                  ),
-                  const DropdownMenuItem(value: true, child: Text('Chọn ngày kết thúc')),
-                ],
-                onChanged: widget.enabled
-                    ? (value) => setState(() => _custom = value ?? false)
-                    : null,
-              ),
-            ),
-            FutureBuilder<int>(
-              future: _policy,
-              builder: (context, state) => state.hasError
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Chưa tải được thời hạn mặc định.'),
-                        TextButton(
-                          onPressed: () => setState(() {
-                            _policy = context.read<NetworkingRepository>().postDisplayLifetime();
-                          }),
-                          child: const Text('Thử lại'),
-                        ),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
+            DropdownButtonFormField<bool>(
+              initialValue: _custom,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Bài đăng kết thúc khi nào?'),
+              items: const [
+                DropdownMenuItem(
+                  value: false,
+                  child: Text('Theo mặc định ($defaultPostLifetimeDays ngày)'),
+                ),
+                DropdownMenuItem(value: true, child: Text('Chọn ngày kết thúc')),
+              ],
+              onChanged: widget.enabled
+                  ? (value) => setState(() => _custom = value ?? false)
+                  : null,
             ),
             const SizedBox(height: AppSpacing.s3),
             if (_custom)

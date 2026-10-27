@@ -479,41 +479,6 @@ class _ConnectRequestCardState extends State<ConnectRequestCard> {
   );
 }
 
-/// Saves a business post to the Company's shortlist.
-class SaveButton extends StatelessWidget {
-  const SaveButton({super.key, required this.businessNeedId});
-  final String businessNeedId;
-
-  @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => CommandCubit<bool>(),
-    child: BlocBuilder<CommandCubit<bool>, CommandState<bool>>(
-      builder: (context, state) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LoadingButton(
-            label: state.result == true ? 'Đã lưu' : 'Lưu lại',
-            loading: state.busy,
-            variant: LoadingButtonVariant.outline,
-            onPressed: state.result == true
-                ? null
-                : () {
-                    final companyId = ownCompanyId(context);
-                    final repository = context.read<NetworkingRepository>();
-                    context.read<CommandCubit<bool>>().run(() async {
-                      await repository.save(companyId, businessNeedId);
-                      return true;
-                    });
-                  },
-          ),
-          if (state.failure != null)
-            InlineAlert(tone: AlertTone.danger, message: networkingMessage(state.failure!)),
-        ],
-      ),
-    ),
-  );
-}
-
 // ── Needs ──────────────────────────────────────────────────────────────────────────────
 
 class NeedListPage extends StatefulWidget {
@@ -558,7 +523,6 @@ class _NeedListPageState extends State<NeedListPage> {
                   children: [
                     for (final (path, icon, label) in const [
                       (networkingMyPostsPath, Icons.person_outline_rounded, 'Bài của tôi'),
-                      (networkingSavedPostsPath, Icons.bookmark_outline_rounded, 'Đã lưu'),
                       (
                         networkingRecommendedPostsPath,
                         Icons.auto_awesome_outlined,
@@ -632,7 +596,6 @@ class NeedDetailPage extends StatelessWidget {
                       needId: need.businessNeedId,
                     ),
                   ] else ...[
-                    SaveButton(businessNeedId: need.businessNeedId),
                     TextButton(
                       onPressed: () => context.push(networkingCompanyPath(need.companyId)),
                       child: const Text('Xem hồ sơ doanh nghiệp đăng'),

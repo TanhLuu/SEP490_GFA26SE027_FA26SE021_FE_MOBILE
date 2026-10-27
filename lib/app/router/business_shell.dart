@@ -107,7 +107,6 @@ const _menuPages = {
 const _postPages = {
   networkingPath,
   networkingMyPostsPath,
-  networkingSavedPostsPath,
   networkingRecommendedPostsPath,
   networkingRecommendationsPath,
 };

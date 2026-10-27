@@ -145,15 +145,6 @@ class NetworkingRepository {
     jsonObject(await api.get('${_tenant(tenantId)}/needs/${_id(needId)}', authenticated: true)),
   );
 
-  Future<int> postDisplayLifetime() async {
-    final row = jsonObject(
-      await api.get('/b2b-networking/api/b2b/post-display-policy', authenticated: true),
-    );
-    final days = row['defaultLifetimeDays'];
-    if (days is! int || days < 1 || days > 365) throw const AppFailure(FailureCategory.unexpected);
-    return days;
-  }
-
   Future<BusinessNeed> changePostExpiry(String company, BusinessNeed post) async =>
       BusinessNeed.fromJson(
         jsonObject(
@@ -285,20 +276,6 @@ class NetworkingRepository {
           }),
         ),
       );
-  Future<void> save(String companyId, String businessNeedId) =>
-      _post('${_company(companyId)}/saved-posts', {'businessNeedId': businessNeedId});
-  Future<CommunityPage<SavedPost>> savedPosts(String companyId, int page, {String? tenantId}) =>
-      _page(
-        '${_company(companyId)}/saved-posts',
-        page,
-        SavedPost.fromJson,
-        query: {'tenantId': ?tenantId},
-      );
-  Future<void> unsavePost(String companyId, String id) => api.delete(
-    '${_company(companyId)}/saved-posts/${_id(id)}',
-    authenticated: true,
-    replayOnUnauthorized: false,
-  );
 
   // ── Connections
   Future<CommunityPage<Connection>> connections(

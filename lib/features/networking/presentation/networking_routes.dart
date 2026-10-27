@@ -40,7 +40,6 @@ List<RouteBase> networkingRoutes() => [
     path: '$networkingMyPostsPath/:id',
     builder: (_, s) => PostEditorPage(postId: s.pathParameters['id']!),
   ),
-  GoRoute(path: networkingSavedPostsPath, builder: (_, _) => const SavedPostsPage()),
   GoRoute(path: networkingConnectionsPath, builder: (_, _) => const ConnectionListPage()),
   GoRoute(path: networkingConnectionHistoryPath, redirect: (_, _) => networkingConnectionsPath),
   GoRoute(

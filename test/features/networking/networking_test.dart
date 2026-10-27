@@ -54,8 +54,6 @@ Map<String, Object?> page(List<Map<String, Object?>> items) => {
 };
 
 Map<String, FakeHandler> scopeRoutes() => {
-  'GET /b2b-networking/api/b2b/post-display-policy': (_) =>
-      (200, {'defaultLifetimeDays': 30, 'version': 0}),
   'GET /company-membership/api/companies/$company/memberships': (_) => (
     200,
     {

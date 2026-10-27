@@ -602,18 +602,6 @@ final class CardPreview {
   final List<String> industries;
 }
 
-final class SavedPost {
-  const SavedPost(this.savedPostId, this.businessNeedId, this.title, this.savedAt);
-  factory SavedPost.fromJson(Map<String, dynamic> row) => SavedPost(
-    _string(row, 'savedPostId'),
-    _string(row, 'businessNeedId'),
-    _string(row, 'title'),
-    _date(row, 'savedAt'),
-  );
-  final String savedPostId, businessNeedId, title;
-  final DateTime? savedAt;
-}
-
 class RecommendedPost {
   const RecommendedPost({
     required this.businessNeedId,
