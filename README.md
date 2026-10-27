@@ -24,7 +24,6 @@ are hosted exclusively on the Web platform.
 | Directory | Purpose |
 |-----------|---------|
 | `lib/` | Mobile application source (app, core, features) |
-| `test/` | Mobile test suites (core, features, helpers) |
 | `contracts/` | Backend API contract location (`openapi/`) |
 | `docs/` | Mobile frontend governance documentation |
 | `scripts/` | Repository helper scripts |
@@ -39,7 +38,6 @@ See [docs/AUTH-FLOW.md §6](docs/AUTH-FLOW.md) for the IAM integration and confi
 ```bash
 flutter pub get
 flutter analyze
-flutter test
 # The API Gateway origin is required at build time (no host is hard-coded):
 flutter run --dart-define=API_GATEWAY_URL=http://10.0.2.2:5001   # Android emulator → local Gateway
 
