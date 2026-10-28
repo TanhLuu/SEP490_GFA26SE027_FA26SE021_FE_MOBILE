@@ -10,6 +10,9 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/record_widgets.dart';
+import '../../../../core/widgets/brand_surface.dart';
+import '../../../../core/widgets/brand_mark.dart';
+import '../../../../core/widgets/surface_motion.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../community/presentation/community_routes.dart';
 import '../../../community/presentation/widgets/business_association_bar.dart';
@@ -86,9 +89,12 @@ class _HomeView extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, AppSpacing.s8),
                 children: [
-                  _Greeting(name: name),
+                  FadeSlideIn(child: _Greeting(name: name)),
                   const SizedBox(height: AppSpacing.s4),
-                  const BusinessAssociationBar(location: '/home'),
+                  const FadeSlideIn(
+                    delay: Duration(milliseconds: 80),
+                    child: BusinessAssociationBar(location: '/home'),
+                  ),
                   const SizedBox(height: AppSpacing.s5),
                   const CompanySuspensionNotice(),
                   if (state.loading && state.memberships.isEmpty)
@@ -117,7 +123,10 @@ class _HomeView extends StatelessWidget {
                       ],
                     ),
                   for (final member in state.memberships.take(2))
-                    FadeSlideIn(child: _HomePass(member: member)),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 160),
+                      child: _HomePass(member: member),
+                    ),
                   if (state.membershipTotal > 2)
                     Align(
                       alignment: Alignment.centerRight,
@@ -155,34 +164,43 @@ class _HomeView extends StatelessWidget {
                   ),
                   const SizedBox(height: 26),
                   const SectionTitle('Giao thương B2B'),
-                  GridView.count(
-                    crossAxisCount: 2,
+                  GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.62,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: AppSpacing.s3,
+                      crossAxisSpacing: AppSpacing.s3,
+                      mainAxisExtent:
+                          164 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.0),
+                    ),
                     children: [
                       _Tile(
                         icon: Icons.work_outline_rounded,
+                        delay: const Duration(milliseconds: 80),
                         title: 'Bài đăng B2B',
                         subtitle: 'Nhu cầu mua, bán và hợp tác',
                         onTap: () => context.go(networkingNeedsPath),
                       ),
                       _Tile(
                         icon: Icons.auto_awesome_outlined,
+                        delay: const Duration(milliseconds: 160),
+                        gold: true,
                         title: 'Gợi ý đối tác',
                         subtitle: 'Doanh nghiệp phù hợp với nhu cầu của bạn',
                         onTap: () => context.go(networkingRecommendationsPath),
                       ),
                       _Tile(
                         icon: Icons.link_rounded,
+                        delay: const Duration(milliseconds: 240),
                         title: 'Kết nối',
                         subtitle: 'Lời mời, trao đổi và kết quả',
                         onTap: () => context.go(networkingConnectionsPath),
                       ),
                       _Tile(
                         icon: Icons.qr_code_2_rounded,
+                        delay: const Duration(milliseconds: 320),
+                        gold: true,
                         title: 'Danh thiếp số',
                         subtitle: 'Chia sẻ và quét mã QR để kết nối',
                         onTap: () => context.go(networkingCardsPath),
@@ -239,26 +257,55 @@ class _Greeting extends StatelessWidget {
   final String? name;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              name == null || name!.isEmpty ? 'Xin chào' : 'Xin chào, $name',
-              style: AppTypography.brandTitle.copyWith(fontSize: 27, height: 1.15),
+  Widget build(BuildContext context) => BrandSurface(
+    padding: const EdgeInsets.all(AppSpacing.s5),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: BrandMark(inverse: true, business: true),
+              ),
             ),
-          ),
+            SizedBox(width: AppSpacing.s2),
+            HeaderFrame(onDark: true, child: NotificationBellButton()),
+            SizedBox(width: AppSpacing.s2),
+            AccountMenuButton(),
+          ],
         ),
-      ),
-      const SizedBox(width: AppSpacing.s3),
-      const HeaderFrame(child: NotificationBellButton()),
-      const SizedBox(width: 8),
-      const AccountMenuButton(),
-    ],
+        const SizedBox(height: AppSpacing.s4),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    name == null || name!.isEmpty ? 'Xin chào' : 'Xin chào, $name',
+                    style: AppTypography.brandTitle.copyWith(
+                      fontSize: 27,
+                      height: 1.2,
+                      color: AppColors.textInverse,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        Text(
+          'Kết nối doanh nghiệp. Mở rộng cơ hội.',
+          style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted, height: 1.5),
+        ),
+      ],
+    ),
   );
 }
 
@@ -297,11 +344,11 @@ class _HomePass extends StatelessWidget {
                 next ?? 'Xem gói và gia hạn',
                 style: AppTypography.bodySemiBold.copyWith(
                   fontSize: 13.5,
-                  color: AppColors.textInverse,
+                  color: AppColors.membershipInk,
                 ),
               ),
             ),
-            Icon(Icons.arrow_forward_rounded, size: 20, color: AppColors.textInverse),
+            Icon(Icons.arrow_forward_rounded, size: 20, color: AppColors.membershipInk),
             const SizedBox(width: 8),
           ],
         ),
@@ -323,6 +370,7 @@ class _Group extends StatelessWidget {
       color: AppColors.surface,
       borderRadius: AppRadius.xl,
       border: Border.all(color: AppColors.border),
+      boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
     ),
     child: Material(
       type: MaterialType.transparency,
@@ -406,89 +454,189 @@ class _Row extends StatelessWidget {
 }
 
 /// B2B shortcut tile: brand icon on top, title and description at the bottom.
-class _Tile extends StatelessWidget {
+class _Tile extends StatefulWidget {
   const _Tile({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.gold = false,
+    this.delay = Duration.zero,
   });
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final bool gold;
+  final Duration delay;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: AppRadius.xl,
-      side: BorderSide(color: AppColors.border),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Icon(icon, size: 24, color: AppColors.primary),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppTypography.bodySemiBold.copyWith(fontSize: 15)),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption.copyWith(fontSize: 12, height: 1.35),
-                ),
-              ],
+  State<_Tile> createState() => _TileState();
+}
+
+class _TileState extends State<_Tile> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = widget.gold ? AppColors.accentStrong : AppColors.primaryDeep;
+    final tint = widget.gold ? AppColors.accentSurface : AppColors.primarySubtle;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return FadeSlideIn(
+      delay: widget.delay,
+      child: TouchTilt(
+        child: AnimatedScale(
+          scale: _pressed && !reduceMotion ? .97 : 1,
+          duration: Duration(milliseconds: reduceMotion ? 0 : 160),
+          child: AnimatedContainer(
+            duration: Duration(milliseconds: reduceMotion ? 0 : 200),
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.xl,
+              boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft.scale(_pressed ? .55 : 1)],
             ),
-          ],
+            child: Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppRadius.xl,
+                side: BorderSide(color: AppColors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: widget.onTap,
+                onHighlightChanged: (value) => setState(() => _pressed = value),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: AppSpacing.s12,
+                            height: AppSpacing.s12,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [tint, tint.withValues(alpha: .45)],
+                              ),
+                              borderRadius: AppRadius.lg,
+                              border: Border.all(color: ink.withValues(alpha: .1)),
+                            ),
+                            child: AnimatedRotation(
+                              turns: _pressed && !reduceMotion ? -.035 : 0,
+                              duration: Duration(milliseconds: reduceMotion ? 0 : 200),
+                              child: Icon(widget.icon, size: 24, color: ink),
+                            ),
+                          ),
+                          const Spacer(),
+                          AnimatedSlide(
+                            offset: _pressed && !reduceMotion
+                                ? const Offset(.15, -.15)
+                                : Offset.zero,
+                            duration: Duration(milliseconds: reduceMotion ? 0 : 200),
+                            child: Icon(
+                              Icons.north_east_rounded,
+                              size: 16,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: AppTypography.bodySemiBold.copyWith(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption.copyWith(fontSize: 12, height: 1.35),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Association activity shortcut: icon on a tinted square, label below.
-class _Shortcut extends StatelessWidget {
+class _Shortcut extends StatefulWidget {
   const _Shortcut({required this.icon, required this.label, required this.onTap});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: AppRadius.lg,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
-      child: Column(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.lg),
-            child: Icon(icon, size: 23, color: AppColors.primaryDeep),
-          ),
-          const SizedBox(height: AppSpacing.s2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.caption.copyWith(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+  State<_Shortcut> createState() => _ShortcutState();
+}
+
+class _ShortcutState extends State<_Shortcut> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final duration = Duration(milliseconds: reduced ? 0 : 240);
+    return InkWell(
+      onTap: widget.onTap,
+      onHighlightChanged: (value) => setState(() => _pressed = value),
+      borderRadius: AppRadius.lg,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
+        child: Column(
+          children: [
+            AnimatedSlide(
+              offset: _pressed && !reduced ? const Offset(0, -.08) : Offset.zero,
+              duration: duration,
+              curve: Curves.easeOutBack,
+              child: AnimatedScale(
+                scale: _pressed && !reduced ? .9 : 1,
+                duration: duration,
+                curve: Curves.easeOutBack,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: AppRadius.lg,
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: [AppColors.cardShadowSoft],
+                  ),
+                  child: Icon(widget.icon, size: 23, color: AppColors.primaryDeep),
+                ),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.s2),
+            Text(
+              widget.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.caption.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

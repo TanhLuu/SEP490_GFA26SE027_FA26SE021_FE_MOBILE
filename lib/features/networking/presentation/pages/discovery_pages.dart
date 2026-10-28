@@ -13,6 +13,8 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/app_ui.dart';
+import '../../../../core/widgets/feature_showcase.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../community/domain/community_messages.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
@@ -52,17 +54,29 @@ class NetworkingHomePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
-          for (final section in _sections)
-            Card(
-              child: ListTile(
-                leading: Icon(section.icon),
-                title: Text(section.title),
+          const FeatureShowcase(
+            eyebrow: 'Mạng lưới doanh nghiệp',
+            title: 'Mỗi kết nối, một cơ hội.',
+            description:
+                'Khám phá nhu cầu mới, tìm đối tác phù hợp và phát triển quan hệ giao thương.',
+            icon: Icons.hub_outlined,
+          ),
+          const SectionTitle('Không gian giao thương'),
+          for (final (index, section) in _sections.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+              child: FeatureLinkCard(
+                icon: section.icon,
+                title: section.title,
+                description: _sectionDescription(section.path),
+                gold: index == 1 || index == 2,
+                delay: Duration(milliseconds: 60 * index),
                 trailing: section.path == networkingRecommendationsPath
                     ? _NewRecommendationsBadge(
                         key: ValueKey(association.tenantId),
                         tenantId: association.tenantId,
                       )
-                    : const Icon(Icons.chevron_right),
+                    : null,
                 onTap: () => context.push(section.path),
               ),
             ),
@@ -70,6 +84,16 @@ class NetworkingHomePage extends StatelessWidget {
       ),
     ),
   );
+
+  static String _sectionDescription(String path) => switch (path) {
+    networkingNeedsPath => 'Nhu cầu mua, bán và hợp tác trong hiệp hội',
+    networkingRecommendationsPath => 'Khám phá doanh nghiệp phù hợp với nhu cầu',
+    '/networking/ai-assistant' => 'Trao đổi và tìm thông tin cùng trợ lý',
+    networkingConnectionsPath => 'Quản lý quan hệ và tiếp tục cuộc trò chuyện',
+    networkingMeetingsPath => 'Sắp xếp những cuộc gặp có giá trị',
+    networkingIntroductionsPath => 'Mở rộng cơ hội qua lời giới thiệu',
+    _ => 'Theo dõi hành trình kết nối của doanh nghiệp',
+  };
 }
 
 /// Search box shared by the directory and need lists (keyword sent to the Backend as-is).
@@ -518,6 +542,13 @@ class _NeedListPageState extends State<NeedListPage> {
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const FeatureShowcase(
+                eyebrow: 'Cơ hội giao thương',
+                title: 'Kết nối đúng đối tác.',
+                description:
+                    'Tìm nhu cầu phù hợp trong hiệp hội hoặc chia sẻ cơ hội của doanh nghiệp bạn.',
+                icon: Icons.business_center_outlined,
+              ),
               _SearchHeader(
                 label: 'Tìm tiêu đề, mô tả',
                 onSearch: (value) => setState(() => _keyword = value.trim()),
@@ -551,6 +582,7 @@ class _NeedListPageState extends State<NeedListPage> {
                   ],
                 ),
               ),
+              const SectionTitle('Khám phá nhu cầu'),
             ],
           ),
           emptyTitle: 'Chưa có bài đăng phù hợp',
@@ -988,57 +1020,98 @@ class NeedCard extends StatelessWidget {
     final label = (needTypeLabels[need.needType] ?? need.needType).toUpperCase();
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.s3),
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: AppRadius.xl,
-          side: BorderSide(color: AppColors.border),
+          boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: selling ? AppColors.accentSurface : AppColors.primarySubtle,
-                          borderRadius: AppRadius.xs,
-                        ),
-                        child: Text(
-                          label,
-                          style: AppTypography.caption.copyWith(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                            color: selling ? AppColors.accentStrong : AppColors.primaryDeep,
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.xl,
+            side: BorderSide(color: AppColors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: selling ? AppColors.accentSurface : AppColors.primarySubtle,
+                            borderRadius: AppRadius.xs,
+                          ),
+                          child: Text(
+                            label,
+                            style: AppTypography.caption.copyWith(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                              color: selling ? AppColors.accentStrong : AppColors.primaryDeep,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      Text(
-                        need.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodySemiBold.copyWith(fontSize: 15.5, height: 1.4),
-                      ),
-                    ],
+                        const SizedBox(height: AppSpacing.s2),
+                        Text(
+                          need.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySemiBold.copyWith(
+                            fontSize: 18,
+                            height: 1.35,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (need.description.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.s2),
+                          Text(
+                            need.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption.copyWith(height: 1.5),
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.s3),
+                        Row(
+                          children: [
+                            Icon(
+                              selling ? Icons.local_offer_outlined : Icons.shopping_bag_outlined,
+                              size: 15,
+                              color: selling ? AppColors.accentStrong : AppColors.primaryDeep,
+                            ),
+                            const SizedBox(width: AppSpacing.s2),
+                            Text(
+                              'Xem cơ hội hợp tác',
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.link,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.s3),
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.md),
-                  child: Icon(Icons.arrow_forward_rounded, size: 20, color: AppColors.textPrimary),
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.s3),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.md),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 20,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

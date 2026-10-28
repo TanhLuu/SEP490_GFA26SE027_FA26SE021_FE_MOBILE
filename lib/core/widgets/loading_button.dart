@@ -21,7 +21,10 @@ class LoadingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = variant == LoadingButtonVariant.primary ? AppColors.onPrimary : AppColors.primary;
+    final color = variant == LoadingButtonVariant.primary
+        ? Theme.of(context).filledButtonTheme.style?.foregroundColor?.resolve({}) ??
+              AppColors.onPrimary
+        : AppColors.primary;
     final child = loading
         ? Row(
             mainAxisSize: MainAxisSize.min,

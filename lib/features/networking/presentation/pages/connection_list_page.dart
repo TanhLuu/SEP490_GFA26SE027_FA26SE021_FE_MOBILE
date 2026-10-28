@@ -6,6 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/feature_showcase.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
 import '../../../community/presentation/widgets/community_widgets.dart';
 import '../../data/networking_repository.dart';
@@ -100,6 +101,12 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
+              const FeatureShowcase(
+                eyebrow: 'Quan hệ doanh nghiệp',
+                title: 'Từ lời chào đến hợp tác.',
+                description: 'Tiếp tục cuộc trò chuyện, kết nối đối tác và mở ra những cơ hội mới.',
+                icon: Icons.handshake_outlined,
+              ),
               if (state.failure != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.s3),

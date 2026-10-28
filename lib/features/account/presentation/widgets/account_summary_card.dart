@@ -5,6 +5,7 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/auth/auth_models.dart';
+import '../../../../core/widgets/brand_surface.dart';
 
 const accountStatusLabels = {
   AccountStatus.pendingVerification: 'Chờ xác thực email',
@@ -38,75 +39,93 @@ class AccountSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusColor = _statusColor(account.status);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.lg,
-        border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
-        boxShadow: [AppColors.cardShadow],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s4),
-        child: Row(
-          children: [
-            ExcludeSemantics(
-              child: CircleAvatar(
-                radius: 26,
-                backgroundColor: AppColors.primarySubtle,
-                child: Text(
-                  _initials(account.displayName),
-                  style: AppTypography.titleSmall.copyWith(color: AppColors.primary),
+    return BrandSurface(
+      repeat: false,
+      padding: const EdgeInsets.all(AppSpacing.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'HỒ SƠ CỦA BẠN',
+            style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: Container(
+                  width: AppSpacing.s12 + AppSpacing.s4,
+                  height: AppSpacing.s12 + AppSpacing.s4,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.accentSurface, AppColors.accentOnDark],
+                    ),
+                    borderRadius: AppRadius.xl,
+                    border: Border.all(color: AppColors.inverseBorder),
+                    boxShadow: [AppColors.cardShadow],
+                  ),
+                  child: Text(
+                    _initials(account.displayName),
+                    style: AppTypography.titleLarge.copyWith(color: AppColors.inverseDeep),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    account.displayName,
-                    style: AppTypography.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: AppSpacing.s1),
-                  Text(
-                    account.email,
-                    style: AppTypography.bodyMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: AppSpacing.s2),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: AppRadius.pill,
-                      border: Border.all(color: statusColor),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      account.displayName,
+                      style: AppTypography.titleMedium.copyWith(color: AppColors.textInverse),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.circle, size: 8, color: statusColor),
-                          const SizedBox(width: AppSpacing.s1),
-                          // Label in body color keeps AA contrast; the color is only a cue.
-                          Text(
-                            accountStatusLabels[account.status]!,
-                            style: AppTypography.caption.copyWith(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: AppSpacing.s1),
+                    Text(
+                      account.email,
+                      style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s5),
+          Divider(height: 1, color: AppColors.inverseBorder),
+          const SizedBox(height: AppSpacing.s3),
+          DecoratedBox(
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: AppRadius.pill),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s3,
+                vertical: AppSpacing.s1,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.circle, size: 8, color: statusColor),
+                  const SizedBox(width: AppSpacing.s1),
+                  // Label in body color keeps AA contrast; the color is only a cue.
+                  Flexible(
+                    child: Text(
+                      accountStatusLabels[account.status]!,
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -4,8 +4,9 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/surface_motion.dart';
 
-/// A membership drawn as a pass: the association on a cobalt band, a perforated tear line with
+/// A membership drawn as a warm champagne pass, a perforated tear line with
 /// side notches, then the [stub] (facts and actions). With [onTap] the whole pass opens it.
 class MembershipPass extends StatelessWidget {
   const MembershipPass({
@@ -25,77 +26,86 @@ class MembershipPass extends StatelessWidget {
   /// An active membership shows its status on saffron; others on a quiet chip.
   final bool active;
 
-  /// Extra lines on the cobalt band under the association name.
+  /// Extra lines on the membership band under the association name.
   final List<Widget> band;
   final Widget stub;
 
-  /// The stub continues the cobalt band (home) instead of sitting on the card surface.
+  /// The stub uses the warm membership color (home) instead of the card surface.
   final bool stubOnBrand;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final brand = AppColors.inverse;
+    final brand = AppColors.membershipGradient.last;
     final pass = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          color: brand,
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'THẺ HỘI VIÊN',
-                      style: AppTypography.eyebrow.copyWith(
-                        color: AppColors.textInverseMuted,
-                        letterSpacing: 2,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: active ? AppColors.accent : AppColors.inverseBorder,
-                      borderRadius: AppRadius.pill,
-                    ),
-                    child: Text(
-                      statusLabel,
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: active ? AppColors.onAccent : AppColors.textInverse,
-                      ),
-                    ),
-                  ),
-                ],
+        SurfaceSheen(
+          strength: AppColors.isDark ? .14 : .28,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: AppColors.membershipGradient,
               ),
-              const SizedBox(height: AppSpacing.s3),
-              Text(
-                associationName,
-                style: AppTypography.titleLarge.copyWith(
-                  fontSize: 22,
-                  height: 1.2,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textInverse,
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'THẺ HỘI VIÊN',
+                        style: AppTypography.eyebrow.copyWith(
+                          color: AppColors.membershipMuted,
+                          letterSpacing: 2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: active ? AppColors.successSurface : AppColors.membershipBorder,
+                        borderRadius: AppRadius.pill,
+                      ),
+                      child: Text(
+                        statusLabel,
+                        style: AppTypography.caption.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: active ? AppColors.successText : AppColors.membershipInk,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              ...band,
-            ],
+                const SizedBox(height: AppSpacing.s3),
+                Text(
+                  associationName,
+                  style: AppTypography.titleLarge.copyWith(
+                    fontSize: 22,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.membershipInk,
+                  ),
+                ),
+                ...band,
+              ],
+            ),
           ),
         ),
-        _TearLine(top: brand, bottom: stubOnBrand ? brand : AppColors.surface),
+        _TearLine(top: brand, bottom: stubOnBrand ? AppColors.membershipFooter : AppColors.surface),
         if (stubOnBrand)
           ColoredBox(
-            color: brand,
+            color: AppColors.membershipFooter,
             child: DefaultTextStyle.merge(
-              style: TextStyle(color: AppColors.textInverse),
+              style: TextStyle(color: AppColors.membershipInk),
               child: IconTheme.merge(
-                data: IconThemeData(color: AppColors.textInverse),
+                data: IconThemeData(color: AppColors.membershipInk),
                 child: stub,
               ),
             ),
@@ -106,25 +116,49 @@ class MembershipPass extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: AppRadius.xl,
-          border: stubOnBrand ? null : Border.all(color: AppColors.border),
-          boxShadow: [AppColors.cardShadowSoft],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          borderRadius: AppRadius.xl,
-          clipBehavior: Clip.antiAlias,
-          child: onTap == null ? pass : InkWell(onTap: onTap, child: pass),
+      child: _PassEntrance(
+        child: TouchTilt(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: AppRadius.xl,
+              border: Border.all(color: AppColors.membershipBorder),
+              boxShadow: [AppColors.cardShadowSoft],
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: AppRadius.xl,
+              clipBehavior: Clip.antiAlias,
+              child: onTap == null ? pass : InkWell(onTap: onTap, child: pass),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Two facts side by side on the cobalt band ("Gói hội viên", "Hiệu lực đến").
+class _PassEntrance extends StatelessWidget {
+  const _PassEntrance({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 550),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (_, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(offset: Offset(0, 12 * (1 - value)), child: child),
+      ),
+    );
+  }
+}
+
+/// Two facts side by side on the membership band ("Gói hội viên", "Hiệu lực đến").
 class PassFacts extends StatelessWidget {
   const PassFacts(this.facts, {super.key});
   final List<(String label, String value)> facts;
@@ -142,14 +176,14 @@ class PassFacts extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
+                  style: AppTypography.caption.copyWith(color: AppColors.membershipMuted),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
                   style: AppTypography.bodySemiBold.copyWith(
                     fontSize: 15,
-                    color: AppColors.textInverse,
+                    color: AppColors.membershipInk,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -175,9 +209,7 @@ class _TearLine extends StatelessWidget {
         top: top,
         bottom: bottom,
         notch: AppColors.scaffold,
-        dash: bottom == top
-            ? AppColors.textInverse.withValues(alpha: 0.35)
-            : const Color(0x00000000),
+        dash: AppColors.membershipBorder,
       ),
     ),
   );

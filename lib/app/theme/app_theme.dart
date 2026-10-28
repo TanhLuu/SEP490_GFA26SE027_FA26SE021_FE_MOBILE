@@ -175,7 +175,8 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: AppColors.isDark ? 1 : 2,
+        shadowColor: AppColors.cardShadowSoft.color,
         margin: const EdgeInsets.only(bottom: AppSpacing.s3),
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.xl,

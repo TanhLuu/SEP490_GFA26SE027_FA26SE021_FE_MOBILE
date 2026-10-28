@@ -6,6 +6,9 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/app_ui.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';
@@ -103,10 +106,24 @@ class EmptyNotice extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+    padding: const EdgeInsets.all(AppSpacing.s6),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: AppRadius.xl,
+      border: Border.all(color: AppColors.border),
+      boxShadow: [AppColors.cardShadowSoft],
+    ),
     child: Column(
       children: [
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.xl),
+          child: Icon(Icons.explore_outlined, color: AppColors.primaryDeep, size: 30),
+        ),
+        const SizedBox(height: AppSpacing.s4),
         Semantics(
           header: true,
           child: Text(title, style: AppTypography.titleSmall, textAlign: TextAlign.center),
@@ -166,7 +183,11 @@ class PagedListView<T> extends StatelessWidget {
                 onRetry: cubit.refresh,
               ),
             if (state.isEmpty) EmptyNotice(title: emptyTitle, message: emptyMessage),
-            for (final item in state.items) itemBuilder(context, item),
+            for (final (index, item) in state.items.indexed)
+              FadeSlideIn(
+                delay: Duration(milliseconds: 55 * index.clamp(0, 5)),
+                child: itemBuilder(context, item),
+              ),
             if (state.hasMore)
               TextButton(
                 onPressed: state.loading ? null : cubit.loadMore,

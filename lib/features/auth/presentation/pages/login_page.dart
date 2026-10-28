@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/auth/session_gateway.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/form_screen.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../domain/auth_error_messages.dart';
@@ -16,6 +15,7 @@ import 'initial_password_form.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_form_cubits.dart';
 import '../bloc/submission_cubit.dart';
+import '../widgets/login_screen.dart';
 
 const _noticeMessages = {
   LoginNotice.registered: 'Đăng ký thành công. Vui lòng xác thực email trước khi đăng nhập.',
@@ -134,9 +134,9 @@ class _LoginViewState extends State<_LoginView> {
           );
         }
         final feedback = _feedback(state, auth);
-        return FormScreen(
+        return LoginScreen(
           title: 'Đăng nhập',
-          subtitle: 'Dành cho Chủ doanh nghiệp trên BizConnect.',
+          subtitle: 'Chào mừng trở lại. Tiếp tục kết nối cùng cộng đồng doanh nghiệp.',
           footer: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -185,10 +185,12 @@ class _LoginViewState extends State<_LoginView> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.s2),
-                  LoadingButton(
-                    label: state.isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập',
-                    loading: state.isSubmitting,
-                    onPressed: _submit,
+                  LoginActionSurface(
+                    child: LoadingButton(
+                      label: state.isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập',
+                      loading: state.isSubmitting,
+                      onPressed: _submit,
+                    ),
                   ),
                 ],
               ),

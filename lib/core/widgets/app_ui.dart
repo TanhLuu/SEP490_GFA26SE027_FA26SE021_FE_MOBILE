@@ -77,7 +77,7 @@ class FadeSlideIn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
-    final total = const Duration(milliseconds: 360) + delay;
+    final total = const Duration(milliseconds: 520) + delay;
     final start = delay.inMilliseconds / total.inMilliseconds;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
@@ -85,7 +85,10 @@ class FadeSlideIn extends StatelessWidget {
       curve: Interval(start, 1, curve: Curves.easeOutCubic),
       builder: (context, t, child) => Opacity(
         opacity: t,
-        child: Transform.translate(offset: Offset(0, 10 * (1 - t)), child: child),
+        child: Transform.translate(
+          offset: Offset(0, 20 * (1 - t)),
+          child: Transform.scale(scale: .975 + .025 * t, child: child),
+        ),
       ),
       child: child,
     );
@@ -168,7 +171,7 @@ class AppPanel extends StatelessWidget {
             color: AppColors.surface,
             borderRadius: AppRadius.xl,
             border: Border.all(color: AppColors.border),
-            boxShadow: [AppColors.cardShadow],
+            boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
           ),
           child: Material(
             type: MaterialType.transparency,
@@ -182,7 +185,6 @@ class AppPanel extends StatelessWidget {
   }
 }
 
-
 /// Section heading between cards.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key, this.trailing});
@@ -193,8 +195,25 @@ class SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppSpacing.s2, bottom: AppSpacing.s3),
     child: Row(
       children: [
+        Container(
+          width: AppSpacing.s1,
+          height: AppSpacing.s6,
+          decoration: BoxDecoration(color: AppColors.accent, borderRadius: AppRadius.pill),
+        ),
+        const SizedBox(width: AppSpacing.s3),
         Expanded(
-          child: Semantics(header: true, child: Text(title, style: AppTypography.titleMedium)),
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: AppTypography.titleMedium.copyWith(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.35,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
         ),
         ?trailing,
       ],
