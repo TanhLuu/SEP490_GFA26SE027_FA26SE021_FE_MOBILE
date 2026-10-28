@@ -155,9 +155,33 @@ class MembershipRepository {
     authenticated: true,
     replayOnUnauthorized: false,
   );
-  Future<Json> purchasePackage(String companyId, String id, Json input) async => jsonObject(
+  Future<Json> renewalPreview(String companyId, String id) async => jsonObject(
+    await api.get(
+      '${member(companyId, id)}/package-subscriptions/renewal-preview',
+      authenticated: true,
+    ),
+  );
+  Future<Json> activatePackageNow(String companyId, String id, String subscriptionId) async =>
+      jsonObject(
+        await api.post(
+          '${member(companyId, id)}/package-subscriptions/$subscriptionId/activate-now',
+          body: {'acceptRemainingTimeLoss': true},
+          authenticated: true,
+          replayOnUnauthorized: false,
+        ),
+      );
+  Future<Json> purchasePackage(
+    String companyId,
+    String id,
+    Json input, {
+    String operation = 'purchase',
+  }) async => jsonObject(
     await api.post(
-      '${member(companyId, id)}/package-subscriptions',
+      '${member(companyId, id)}/package-subscriptions${operation == 'renew'
+          ? '/renew'
+          : operation == 'change'
+          ? '/change-plan'
+          : ''}',
       body: input,
       authenticated: true,
       replayOnUnauthorized: false,

@@ -2,6 +2,9 @@ import '../../../core/error/app_failure.dart';
 import '../../../core/error/failure_messages.dart';
 
 String workflowFailure(AppFailure failure) => switch (failure.code) {
+  'PAYMENT_SOURCE_CHANGED' =>
+    'Yêu cầu thanh toán đã thay đổi. Tải lại gói hội viên trước khi tiếp tục.',
+  'PAYMENT_LINK_INVALID' => 'Chưa có đường dẫn PayOS hợp lệ. Thử lại cùng khoản thanh toán.',
   'MEMBERSHIP_BENEFIT_LIMIT_REACHED' =>
     'Đã hết hạn mức của gói trong hiệp hội này. Kiểm tra quyền lợi hoặc nâng gói để tiếp tục.',
   'MEMBERSHIP_BENEFIT_NOT_INCLUDED' =>
@@ -18,6 +21,17 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
     'Gói đã ngừng bán hoặc có phiên bản mới. Tải lại danh sách trước khi chọn.',
   'PENDING_PACKAGE_PURCHASE_EXISTS' =>
     'Đã có yêu cầu mua gói chờ thanh toán. Hoàn tất yêu cầu đó trước.',
+  'SCHEDULED_PACKAGE_PURCHASE_EXISTS' =>
+    'Đã có kỳ trả trước. Có thể áp dụng kỳ đã thanh toán ngay trước khi mua thêm.',
+  'RENEWAL_PREVIEW_CHANGED' =>
+    'Gói hoặc kỳ đăng ký đã thay đổi. Xem lại thông tin gia hạn trước khi xác nhận.',
+  'PACKAGE_RENEWAL_UNAVAILABLE' => 'Gói hiện tại đã ngừng bán. Chọn đổi gói khác.',
+  'PACKAGE_CHANGE_NOT_ALLOWED' =>
+    'Chỉ đổi ngay khi có kỳ hội viên đang hoạt động. Tải lại trạng thái.',
+  'EARLIEST_PREPAID_PACKAGE_REQUIRED' =>
+    'Áp dụng kỳ trả trước gần nhất trước; các kỳ sau được giữ đủ thời lượng.',
+  'PAID_PACKAGE_REQUIRED' => 'Chưa xác minh được kỳ gói đã thanh toán để áp dụng ngay.',
+  'USE_RENEWAL_OR_CHANGE_PLAN' => 'Chọn Gia hạn hoặc Đổi gói ngay cho kỳ đang sử dụng.',
   'EXISTING_MEMBERSHIP_INVOICE_REQUIRES_PAYMENT' =>
     'Hội viên còn hóa đơn cũ chưa thanh toán. Hoàn tất hóa đơn hiện có trước.',
   'INVALID_PACKAGE_PRICE' => 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
@@ -42,8 +56,6 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
   'INVALID_MEMBERSHIP_TRANSITION' => 'Trạng thái hội viên đã thay đổi. Hãy tải lại.',
   'CONCURRENCY_CONFLICT' =>
     'Dữ liệu đã được cập nhật. Tải lại, kiểm tra và thực hiện lại thao tác.',
-  'SCHEDULED_PACKAGE_PURCHASE_EXISTS' =>
-    'Bạn đã thanh toán kỳ tiếp theo. Chờ kỳ đó bắt đầu trước khi mua thêm.',
   'MEMBERSHIP_APPLICATION_ALREADY_EXISTS' =>
     'Đã có yêu cầu gia nhập. Mở Yêu cầu đã gửi để theo dõi.',
   'MEMBERSHIP_ALREADY_EXISTS' => 'Doanh nghiệp đã tham gia hiệp hội. Xem gói hiện tại để tiếp tục.',

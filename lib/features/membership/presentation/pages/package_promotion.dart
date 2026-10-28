@@ -11,6 +11,16 @@ String formatMoney(num value) {
   return '${value < 0 ? '-' : ''}$grouped đ';
 }
 
+num packagePayableAmount(Json package, {required bool renewal}) {
+  final price = num.tryParse('${package['price']}') ?? 0;
+  final promo = package['promotion'] is Map
+      ? jsonObject(package['promotion'])
+      : <String, dynamic>{};
+  final discount =
+      num.tryParse('${promo[renewal ? 'renewalDiscount' : 'newPurchaseDiscount'] ?? 0}') ?? 0;
+  return price - discount;
+}
+
 String describeDiscount(Json promo) {
   final value = num.tryParse('${promo['discountValue']}') ?? 0;
   final cap = num.tryParse('${promo['maxDiscountAmount'] ?? ''}');

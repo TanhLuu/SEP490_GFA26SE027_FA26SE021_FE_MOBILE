@@ -320,7 +320,7 @@ class _HomePass extends StatelessWidget {
     final status = textOf(member, 'status');
     final package = textOf(member, 'packageName');
     final tenant = textOf(member, 'tenantName');
-    final end = formatDateTime(DateTime.tryParse(textOf(member, 'endsAt')));
+    final end = formatDateTime(DateTime.tryParse(textOf(member, 'currentTermEndsAt')));
     final next = membershipNextSteps[status];
     void open() => context.push('/memberships/detail/${member['membershipId']}');
     return MembershipPass(
@@ -332,7 +332,7 @@ class _HomePass extends StatelessWidget {
       band: [
         PassFacts([
           ('Gói hội viên', package.isEmpty ? 'Chưa chọn gói' : package),
-          if (end != null) ('Hiệu lực đến', end.split(' ').first),
+          if (end != null) ('Kỳ hiện tại đến', end.split(' ').first),
         ]),
       ],
       stub: Padding(

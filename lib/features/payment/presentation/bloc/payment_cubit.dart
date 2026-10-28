@@ -3,6 +3,7 @@ import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../membership/data/membership_repository.dart';
 import '../../data/payment_repository.dart';
+import '../membership_checkout_request.dart';
 
 final class PaymentState {
   const PaymentState({
@@ -18,8 +19,15 @@ final class PaymentState {
     this.busy = false,
     this.failure,
     this.selectedRecord,
+    this.purchase,
+    this.package,
+    this.notice,
+    this.historyLoaded = false,
   });
   final Json? member, attempt, status, selectedRecord;
+  final Json? purchase, package;
+  final String? notice;
+  final bool historyLoaded;
   final String? payUrl;
   final List<Json> transactions, receipts;
   final int page, total;
@@ -34,8 +42,16 @@ final class PaymentState {
       failure == null;
 
   String? get intentStatus =>
-      status == null ? null : jsonObject(status!['intent'])['status'] as String?;
+      status == null ? null : jsonObject(status!['intent'] ?? {})['status'] as String?;
   bool get _idle => !busy && !loading && failure == null;
+  bool get hasUnsettledFunds =>
+      (jsonObject(status?['intent'] ?? {})['providerAmountPaid'] as num? ?? 0) > 0 ||
+      (jsonObject(status?['invoice'] ?? {})['paidAmount'] as num? ?? 0) > 0;
+  bool get canCheckout =>
+      _idle &&
+      _payable &&
+      !hasUnsettledFunds &&
+      jsonObject(status?['invoice'] ?? {})['status'] == 'ISSUED';
   bool get _payable =>
       member?['paymentInvoiceId'] != null &&
       member?['paymentPending'] == true &&
@@ -69,62 +85,119 @@ class PaymentCubit extends Cubit<PaymentState> {
   final PaymentRepository repository;
   final MembershipRepository memberships;
   final String accountId, companyId, membershipId;
-  Future<PaymentState> _snapshot({String? payUrl, bool reconcile = true}) async {
+  Future<PaymentState> _snapshot({String? payUrl, bool reconcile = true, String? notice}) async {
     final member = await memberships.membership(companyId, membershipId);
     final terms = await memberships.packageSubscriptions(companyId, membershipId);
     final pending = terms
-        .map((r) => jsonObject(r['subscription']))
-        .where((r) => r['status'] == 'PENDING')
+        .where((r) => jsonObject(r['subscription'])['status'] == 'PENDING')
         .firstOrNull;
-    final linked = terms
-        .map((r) => jsonObject(r['subscription']))
-        .any(
-          (r) =>
-              r['billingInvoiceId'] != null && r['billingInvoiceId'] == member['billingInvoiceId'],
-        );
+    final purchase = pending == null ? null : jsonObject(pending['subscription']);
+    final package = pending == null ? null : jsonObject(pending['packageVersion']);
+    final linked = terms.any(
+      (r) => jsonObject(r['subscription'])['billingInvoiceId'] == member['billingInvoiceId'],
+    );
     final invoiceId =
-        (pending?['billingInvoiceId'] ??
+        (purchase?['billingInvoiceId'] ??
                 (member['status'] == 'PENDING_FEE' && !linked ? member['billingInvoiceId'] : null))
             as String?;
     member['paymentInvoiceId'] = invoiceId;
     member['paymentPending'] = invoiceId != null;
-    member['pendingSubscriptionId'] = pending?['subscriptionId'];
-    if (invoiceId == null) return PaymentState(member: member);
+    member['pendingSubscriptionId'] = purchase?['subscriptionId'];
+    if (invoiceId == null) {
+      return PaymentState(
+        member: member,
+        purchase: purchase,
+        package: package,
+        notice: notice ?? state.notice,
+      );
+    }
     final attempt = await repository.attempts.read(accountId, invoiceId);
     final intentId = attempt?['paymentIntentId'] as String?;
-    final status = intentId == null ? null : await repository.status(companyId, intentId);
-    final intent = jsonObject(status?['intent'] ?? <String, Object?>{});
+    final result = intentId == null ? null : await repository.status(companyId, intentId);
+    final invoice = result == null
+        ? await repository.checkoutSummary(companyId, invoiceId)
+        : jsonObject(result['invoice']);
+    final intent = jsonObject(result?['intent'] ?? {});
     final terminal = const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent['status']);
     if (terminal && (intent['providerAmountPaid'] as num? ?? 0) == 0) {
       await repository.attempts.remove(accountId, invoiceId);
     }
     if (reconcile &&
-        jsonObject(status?['invoice'] ?? <String, Object?>{})['status'] == 'VOID' &&
-        pending?['subscriptionId'] is String) {
+        const ['PAID', 'VOID'].contains(invoice['status']) &&
+        purchase?['subscriptionId'] is String) {
       await memberships.reconcilePackage(
         companyId,
         membershipId,
-        pending!['subscriptionId'] as String,
+        purchase!['subscriptionId'] as String,
       );
-      return _snapshot(reconcile: false);
+      return _snapshot(
+        reconcile: false,
+        notice: invoice['status'] == 'PAID'
+            ? 'Đã xác nhận thanh toán. Kỳ gói được cập nhật theo thời gian đã đăng ký.'
+            : 'Yêu cầu thanh toán đã được hủy. Gói đang sử dụng được giữ nguyên.',
+      );
     }
-    if (const [
-      'VOID',
-      'PAID',
-    ].contains(jsonObject(status?['invoice'] ?? <String, Object?>{})['status'])) {
-      member['paymentPending'] = false;
-    }
-    final transactions = await repository.transactions(companyId, invoiceId, 1);
-    final receipts = await repository.receipts(companyId, invoiceId);
+    if (const ['PAID', 'VOID'].contains(invoice['status'])) member['paymentPending'] = false;
     return PaymentState(
       member: member,
+      purchase: purchase,
+      package: package,
       attempt: attempt,
-      status: status,
+      notice: notice,
+      status: {'invoice': invoice, 'intent': intent},
       payUrl: terminal || member['paymentPending'] != true ? null : payUrl,
-      transactions: transactions.items,
-      total: transactions.total,
-      receipts: receipts,
     );
+  }
+
+  Future<String?> checkout({MembershipCheckoutRequest? expected}) async {
+    if (!state.canCheckout) return null;
+    if (expected != null &&
+        (state.member?['paymentInvoiceId'] != expected.invoiceId ||
+            state.purchase?['subscriptionId'] != expected.subscriptionId)) {
+      emit(
+        _copy(failure: const AppFailure(FailureCategory.conflict, code: 'PAYMENT_SOURCE_CHANGED')),
+      );
+      return null;
+    }
+    final invoice = jsonObject(state.status?['invoice'] ?? {});
+    if (expected?.expectedAmount != null && invoice['totalAmount'] != expected!.expectedAmount) {
+      emit(
+        _copy(failure: const AppFailure(FailureCategory.conflict, code: 'PAYMENT_AMOUNT_CHANGED')),
+      );
+      return null;
+    }
+    if (state.canRestart) return restart();
+    if (state.canResume) return resume();
+    return launch(recover: state.attempt != null);
+  }
+
+  Future<void> loadHistory() async {
+    final invoiceId = state.member?['paymentInvoiceId'];
+    if (invoiceId is! String || state.busy || state.loading) return;
+    emit(_copy(busy: true));
+    try {
+      final transactions = await repository.transactions(companyId, invoiceId, 1);
+      final receipts = await repository.receipts(companyId, invoiceId);
+      if (!isClosed) {
+        emit(
+          PaymentState(
+            member: state.member,
+            purchase: state.purchase,
+            package: state.package,
+            attempt: state.attempt,
+            status: state.status,
+            payUrl: state.payUrl,
+            notice: state.notice,
+            transactions: transactions.items,
+            total: transactions.total,
+            receipts: receipts,
+            historyLoaded: true,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!isClosed) emit(_copy(failure: _asFailure(e)));
+    }
   }
 
   Future<void> load() async {
@@ -149,6 +222,10 @@ class PaymentCubit extends Cubit<PaymentState> {
     bool clearRecord = false,
   }) => PaymentState(
     selectedRecord: clearRecord ? null : selectedRecord ?? state.selectedRecord,
+    purchase: state.purchase,
+    package: state.package,
+    notice: state.notice,
+    historyLoaded: state.historyLoaded,
     member: state.member,
     attempt: attempt ?? state.attempt,
     status: state.status,
@@ -161,29 +238,26 @@ class PaymentCubit extends Cubit<PaymentState> {
     loading: loading,
     failure: failure,
   );
-  Future<void> launch({bool recover = false}) async {
+  Future<String?> launch({bool recover = false}) async {
     if (state.busy ||
         state.loading ||
         state.member?['paymentInvoiceId'] == null ||
         state.member?['paymentPending'] != true ||
         (!recover && !state.canLaunch)) {
-      return;
+      return null;
     }
     final invoiceId = state.member!['paymentInvoiceId'] as String;
     emit(_copy(busy: true));
     try {
       final known = await repository.attempts.read(accountId, invoiceId);
-      if (known != null && !recover) {
-        if (!isClosed) emit(_copy(attempt: known));
-        return;
-      }
       if (recover && known == null) {
         if (!isClosed) emit(_copy());
-        return;
+        return null;
       }
-      await _start(invoiceId, known ?? {'clientRequestId': newPaymentRequestId()});
+      return await _start(invoiceId, known ?? {'clientRequestId': newPaymentRequestId()});
     } catch (error) {
       if (!isClosed) emit(_copy(failure: _asFailure(error)));
+      return null;
     }
   }
 
@@ -231,10 +305,37 @@ class PaymentCubit extends Cubit<PaymentState> {
     };
     await repository.attempts.write(accountId, invoiceId, saved);
     final payUrl = result['payUrl'] as String?;
-    final open = intent['status'] == null || openIntentStatuses.contains(intent['status']);
-    final next = await _snapshot(payUrl: open ? payUrl : null);
-    if (!isClosed) emit(next);
-    return open ? payUrl : null;
+    final open = openIntentStatuses.contains(intent['status']);
+    final invoice = await repository.checkoutSummary(companyId, invoiceId);
+    final valid =
+        open &&
+        invoice['status'] == 'ISSUED' &&
+        (invoice['paidAmount'] as num? ?? 0) == 0 &&
+        (intent['providerAmountPaid'] as num? ?? 0) == 0;
+    if (!isClosed) {
+      emit(
+        PaymentState(
+          member: state.member,
+          purchase: state.purchase,
+          package: state.package,
+          attempt: saved,
+          status: {'invoice': invoice, 'intent': intent},
+          payUrl: valid ? payUrl : null,
+        ),
+      );
+    }
+    if (!valid) {
+      await load();
+      return null;
+    }
+    final uri = payUrl == null ? null : Uri.tryParse(payUrl);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.userInfo.isNotEmpty ||
+        !(uri.host == 'payos.vn' || uri.host.endsWith('.payos.vn'))) {
+      throw const AppFailure(FailureCategory.validation, code: 'PAYMENT_LINK_INVALID');
+    }
+    return payUrl;
   }
 
   Future<void> synchronize() => state.attempt?['paymentIntentId'] != null ? refresh() : load();
@@ -248,7 +349,17 @@ class PaymentCubit extends Cubit<PaymentState> {
       final invoiceId = state.member?['paymentInvoiceId'];
       if (invoiceId is String) await repository.attempts.remove(accountId, invoiceId);
       final next = await _snapshot();
-      if (!isClosed) emit(next);
+      if (!isClosed) {
+        emit(
+          PaymentState(
+            member: next.member,
+            purchase: next.purchase,
+            package: next.package,
+            status: next.status,
+            notice: 'Đã hủy yêu cầu chưa thanh toán. Gói đang sử dụng được giữ nguyên.',
+          ),
+        );
+      }
     } catch (error) {
       if (!isClosed) emit(_copy(failure: _asFailure(error)));
     }
@@ -295,6 +406,10 @@ class PaymentCubit extends Cubit<PaymentState> {
         emit(
           PaymentState(
             member: old.member,
+            purchase: old.purchase,
+            package: old.package,
+            notice: old.notice,
+            historyLoaded: true,
             attempt: old.attempt,
             status: old.status,
             payUrl: old.payUrl,

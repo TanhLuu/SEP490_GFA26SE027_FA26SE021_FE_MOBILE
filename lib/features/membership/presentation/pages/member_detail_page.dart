@@ -70,13 +70,14 @@ class _DetailView extends StatelessWidget {
               _Pass(member: state.member!, membershipId: cubit.id),
               ReportSupportProblem(tenantId: textOf(state.member!, 'tenantId')),
               MembershipPackagePanel(
-                key: ValueKey(state.member!['version']),
+                key: ObjectKey(state.member),
                 companyId: cubit.companyId,
                 member: state.member!,
+                onChanged: cubit.load,
                 historyFooter: MembershipHistory(
                   companyId: cubit.companyId,
                   membershipId: cubit.id,
-                  key: ValueKey('history-${state.member!['version']}'),
+                  key: ObjectKey(state.member),
                   suspended: state.member!['status'] == 'SUSPENDED',
                 ),
               ),
@@ -133,7 +134,8 @@ class _Pass extends StatelessWidget {
       band: [
         PassFacts([
           ('Gói hội viên', package.isEmpty ? 'Chưa chọn gói' : package),
-          if (member['endsAt'] != null) ('Hiệu lực', '${day('startsAt')} – ${day('endsAt')}'),
+          if (member['currentTermEndsAt'] != null)
+            ('Kỳ đang dùng', '${day('currentTermStartsAt')} – ${day('currentTermEndsAt')}'),
         ]),
       ],
       stub: Padding(
@@ -151,7 +153,10 @@ class _Pass extends StatelessWidget {
               ),
             if (member['billingInvoiceId'] != null)
               OutlinedButton.icon(
-                onPressed: () => context.push('/payments/membership/$membershipId'),
+                onPressed: () async {
+                  await context.push('/payments/membership/$membershipId');
+                  if (context.mounted) await context.read<MemberDetailCubit>().load();
+                },
                 icon: const Icon(Icons.receipt_long_outlined, size: 19),
                 label: const Text('Xem khoản phí / thanh toán'),
               )

@@ -157,8 +157,8 @@ class _MemberRow extends StatelessWidget {
                 row: row,
                 fields: const {
                   'packageName': 'Gói hội viên',
-                  'startsAt': 'Bắt đầu',
-                  'endsAt': 'Kết thúc',
+                  'currentTermStartsAt': 'Bắt đầu kỳ hiện tại',
+                  'currentTermEndsAt': 'Kết thúc kỳ hiện tại',
                 },
               ),
               const SizedBox(height: AppSpacing.s3),

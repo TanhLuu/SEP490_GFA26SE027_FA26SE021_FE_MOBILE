@@ -68,6 +68,7 @@ class _MembershipHistoryState extends State<MembershipHistory> {
                       'APPROVED_PENDING_FEE': 'Chấp nhận gia nhập',
                       'PACKAGE_PAID': 'Đã thanh toán gói',
                       'PACKAGE_TERM_STARTED': 'Bắt đầu kỳ gói đã trả trước',
+                      'PACKAGE_APPLIED_IMMEDIATELY': 'Áp dụng gói ngay, kết thúc sớm kỳ cũ',
                       'SUSPENDED': 'Tạm ngưng hội viên',
                       'RESTORED': 'Khôi phục hội viên',
                       'TERMINATED': 'Chấm dứt tư cách hội viên',
