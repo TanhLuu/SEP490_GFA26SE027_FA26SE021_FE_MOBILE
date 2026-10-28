@@ -85,7 +85,7 @@ class MeetingDetailPage extends StatelessWidget {
         final account = ownAccountId(context);
         final mine = meeting?.participantFor(account);
         return Scaffold(
-          appBar: AppBar(title: Text(meeting?.title ?? 'Lịch hẹn')),
+          appBar: AppBar(title: const Text('Chi tiết lịch hẹn')),
           body: RefreshIndicator(
             onRefresh: cubit.load,
             child: ListView(
@@ -100,6 +100,8 @@ class MeetingDetailPage extends StatelessWidget {
                     onRetry: cubit.load,
                   ),
                 if (meeting != null) ...[
+                  Text(meeting.title, style: AppTypography.titleLarge),
+                  const SizedBox(height: AppSpacing.s3),
                   StatusChip(meetingStatusLabels[meeting.status] ?? meeting.status),
                   Text('${when(meeting.startsAt)} – ${when(meeting.endsAt)}'),
                   if (meeting.meetingType == 'ONLINE' && meeting.meetingUrl != null)

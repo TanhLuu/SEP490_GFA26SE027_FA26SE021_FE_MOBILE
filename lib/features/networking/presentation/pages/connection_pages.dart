@@ -622,7 +622,10 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
                             ),
                           )
                         : const SizedBox.shrink(),
-                  if (state.conversation != null && state.messages.isEmpty && !state.loading)
+                  if (state.conversation != null &&
+                      state.messages.isEmpty &&
+                      !state.loading &&
+                      state.failure == null)
                     const EmptyNotice(
                       title: 'Chưa có tin nhắn',
                       message: 'Gửi lời chào để bắt đầu.',

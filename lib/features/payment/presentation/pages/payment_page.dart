@@ -42,6 +42,7 @@ class PaymentsPage extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 0),
               child: TabBar(
+                tabAlignment: TabAlignment.fill,
                 tabs: [
                   Tab(text: 'Lịch sử giao dịch'),
                   Tab(text: 'Theo hội viên'),

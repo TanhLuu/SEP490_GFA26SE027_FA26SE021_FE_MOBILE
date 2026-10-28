@@ -60,6 +60,22 @@ const _historyLabels = {
   'INDUSTRY': 'Ngành nghề',
   'PUBLIC_SETTINGS': 'Thông tin công khai',
 };
+
+String _historyValue(Json change, String key) {
+  final value = textOf(change, key);
+  if (value.isEmpty) return '—';
+  if (change['field'] == 'PUBLIC_SETTINGS') {
+    return value.split(',').map((field) => _historyLabels[field.trim()] ?? field.trim()).join(', ');
+  }
+  if (change['field'] == 'FOUNDED_DATE') {
+    final date = DateTime.tryParse(value);
+    if (date != null) {
+      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    }
+  }
+  return value;
+}
+
 const _failures = {
   'VERIFICATION_CASE_ALREADY_OPEN': 'Doanh nghiệp đang có một hồ sơ cùng loại chưa xử lý xong.',
   'VERIFICATION_CASE_NOT_EDITABLE': 'Hồ sơ đã được nộp hoặc đã đóng, không thể chỉnh sửa.',
@@ -282,7 +298,7 @@ class _VerificationView extends StatelessWidget {
                         subtitle: Text(
                           textOf(change, 'field') == 'DESCRIPTION'
                               ? 'Nội dung giới thiệu đã được cập nhật · ${_date(change['changedAt'])}'
-                              : '${textOf(change, 'oldValue').isEmpty ? '—' : textOf(change, 'oldValue')} → ${textOf(change, 'newValue').isEmpty ? '—' : textOf(change, 'newValue')} · ${_date(change['changedAt'])}',
+                              : '${_historyValue(change, 'oldValue')} → ${_historyValue(change, 'newValue')} · ${_date(change['changedAt'])}',
                         ),
                       ),
                   ],

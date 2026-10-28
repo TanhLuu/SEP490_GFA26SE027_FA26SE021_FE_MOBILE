@@ -3,8 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../../app/theme/appearance.dart';
 import '../../../../core/widgets/app_ui.dart';
 import '../../../../core/auth/access_context.dart';
@@ -63,26 +61,11 @@ class _AccountPageState extends State<AccountPage> {
               const SizedBox(height: AppSpacing.s4),
               SettingsGroup(
                 children: [
-                  ExpansionTile(
-                    tilePadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s4,
-                      vertical: AppSpacing.s2,
-                    ),
-                    shape: const Border(),
-                    collapsedShape: const Border(),
-                    title: Text('Danh thiếp của tôi', style: AppTypography.bodySemiBold),
-                    subtitle: Text(
-                      'Mở mã QR để chia sẻ thông tin doanh nghiệp',
-                      style: AppTypography.caption,
-                    ),
-                    leading: const IconTile(Icons.qr_code_2_rounded, gold: true),
-                    iconColor: AppColors.primary,
-                    children: [
-                      PersonalBusinessCard(
-                        key: ValueKey(account.displayName),
-                        companyId: companyId,
-                      ),
-                    ],
+                  SettingsTile(
+                    icon: Icons.qr_code_2_rounded,
+                    title: 'Danh thiếp của tôi',
+                    subtitle: 'Xem thông tin và mã QR của doanh nghiệp',
+                    onTap: () => showPersonalBusinessCard(context, companyId),
                   ),
                 ],
               ),

@@ -139,9 +139,14 @@ class _IntroductionTileState extends State<_IntroductionTile> {
     final involved = recipient || from.toLowerCase() == own;
     final status = textOf(item, 'status');
     final label = _introductionStatus[status];
-    final mine =
-        textOf(item, 'introducerType') == 'BUSINESS' &&
-        textOf(item, 'introducerId').toLowerCase() == own;
+    final introducer = textOf(item, 'introducerId');
+    final businessIntroducer = textOf(item, 'introducerType') == 'BUSINESS';
+    final mine = businessIntroducer && introducer.toLowerCase() == own;
+    final introducerName = introducer.toLowerCase() == from.toLowerCase()
+        ? item['fromCompanyName']
+        : introducer.toLowerCase() == to.toLowerCase()
+        ? item['toCompanyName']
+        : null;
     final repository = context.read<NetworkingRepository>();
     final cubit = context.read<PagedCubit<Json>>();
     return AppPanel(
@@ -168,10 +173,25 @@ class _IntroductionTileState extends State<_IntroductionTile> {
             StatusBadge(label: label?.$1 ?? status, tone: label?.$2 ?? StatusTone.neutral),
           ],
         ),
-        Text(
-          'Doanh nghiệp giới thiệu${mine ? ' (bạn giới thiệu)' : ''} · ${when(DateTime.tryParse(textOf(item, 'createdAt')))}',
-          style: AppTypography.caption,
+        Wrap(
+          spacing: AppSpacing.s1,
+          runSpacing: AppSpacing.s1,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('Giới thiệu bởi:', style: AppTypography.caption),
+            if (businessIntroducer && introducer.isNotEmpty)
+              CompanyName(
+                tenantId: widget.tenantId,
+                companyId: introducer,
+                name: introducerName is String ? introducerName : null,
+                style: AppTypography.bodySemiBold,
+              )
+            else
+              Text('Chưa có thông tin người giới thiệu', style: AppTypography.caption),
+            if (mine) Text('(bạn giới thiệu)', style: AppTypography.caption),
+          ],
         ),
+        Text(when(DateTime.tryParse(textOf(item, 'createdAt'))), style: AppTypography.caption),
         if (textOf(item, 'message').isNotEmpty)
           Text(textOf(item, 'message'), style: AppTypography.bodyMedium),
         if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),

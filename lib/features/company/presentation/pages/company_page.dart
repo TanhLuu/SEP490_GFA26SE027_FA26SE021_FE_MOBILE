@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/auth/access_context.dart';
@@ -60,43 +61,13 @@ class _CompanyView extends StatelessWidget {
       final industries = jsonRows(state.profile?['industries'] ?? []);
       final owner = context.watch<AuthBloc>().state.account;
       return Scaffold(
-        appBar: businessAppBar(
-          context,
-          AppBar(
-            title: const Text('Thông tin doanh nghiệp'),
-            actions: [
-              IconButton(
-                tooltip: 'Tải lại',
-                onPressed: state.busy ? null : cubit.load,
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-        ),
+        appBar: businessAppBar(context, AppBar(title: const Text('Doanh nghiệp'))),
         body: RefreshIndicator(
           onRefresh: cubit.load,
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
-              if (state.profile != null)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.inventory_2_outlined),
-                  label: const Text('Sản phẩm & dịch vụ'),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => CompanyCatalogPage(companyId: cubit.companyId),
-                    ),
-                  ),
-                ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push(businessRegistrationsPath),
-                  icon: const Icon(Icons.folder_open_outlined, size: 18),
-                  label: const Text('Hồ sơ đăng ký và giấy tờ'),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s3),
               if (state.loading || state.busy) const LinearProgressIndicator(),
               if (state.failure != null) RecordError(failure: state.failure!, reload: cubit.load),
               if (state.suspended)
@@ -112,13 +83,56 @@ class _CompanyView extends StatelessWidget {
                     onOpen: () => _openVerification(context),
                   ),
                 ),
-                RecordCard(
-                  title: 'Thông tin pháp lý & liên hệ',
+                AppPanel(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                   children: [
-                    RecordFacts(
+                    Column(
+                      children: [
+                        _CompanyShortcut(
+                          icon: Icons.inventory_2_outlined,
+                          title: 'Sản phẩm & dịch vụ',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => CompanyCatalogPage(companyId: cubit.companyId),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        _CompanyShortcut(
+                          icon: Icons.folder_open_outlined,
+                          title: 'Hồ sơ đăng ký & giấy tờ',
+                          onTap: () => context.push(businessRegistrationsPath),
+                        ),
+                        const Divider(height: 1),
+                        _CompanyShortcut(
+                          icon: Icons.verified_user_outlined,
+                          title: 'Xác minh & thay đổi thông tin',
+                          onTap: () => _openVerification(context),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                AppPanel(
+                  title: 'Thông tin doanh nghiệp',
+                  children: [
+                    _CompanyDetails(
+                      row: {...company, 'representativeName': owner?.displayName ?? 'Không có'},
+                      fields: const {
+                        'legalName': 'Tên pháp lý',
+                        'taxId': 'Mã số thuế',
+                        'representativeName': 'Người đại diện trên nền tảng',
+                        'foundedDate': 'Ngày thành lập',
+                      },
+                    ),
+                  ],
+                ),
+                AppPanel(
+                  title: 'Liên hệ',
+                  children: [
+                    _CompanyDetails(
                       row: {
                         ...company,
-                        'representativeName': owner?.displayName ?? 'Không có',
                         'email': textOf(company, 'email').isEmpty ? 'Không có' : company['email'],
                         'phone': textOf(company, 'phone').isEmpty ? 'Không có' : company['phone'],
                         'address': textOf(company, 'address').isEmpty
@@ -126,50 +140,65 @@ class _CompanyView extends StatelessWidget {
                             : company['address'],
                       },
                       fields: const {
-                        'legalName': 'Tên pháp lý',
-                        'taxId': 'Mã số thuế',
-                        'representativeName': 'Tên người đại diện',
                         'email': 'Email doanh nghiệp',
                         'phone': 'Số điện thoại doanh nghiệp',
                         'address': 'Địa chỉ doanh nghiệp',
-                        'foundedDate': 'Ngày thành lập',
-                        'description': 'Giới thiệu',
                       },
-                    ),
-                    FilledButton(
-                      onPressed: state.writable
-                          ? () async {
-                              final fields = await showRecordForm(
-                                context,
-                                title: 'Sửa giới thiệu doanh nghiệp',
-                                fields: freeProfileFields,
-                                initial: company,
-                                note:
-                                    'Tên, mã số thuế, thông tin liên hệ và ngày thành lập được quản trị nền tảng xác minh. Muốn thay đổi, hãy gửi yêu cầu thay đổi thông tin.',
-                              );
-                              if (fields != null) {
-                                await cubit.save('', null, {
-                                  'description': fields['description'],
-                                  'logoObjectKey': company['logoObjectKey'],
-                                });
-                              }
-                            }
-                          : null,
-                      child: const Text('Sửa giới thiệu'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => _openVerification(context),
-                      icon: const Icon(Icons.verified_user_outlined, size: 18),
-                      label: const Text('Xác minh & thay đổi thông tin'),
                     ),
                   ],
                 ),
-                RecordCard(
+                AppPanel(
+                  title: 'Giới thiệu',
+                  trailing: IconButton(
+                    tooltip: 'Sửa giới thiệu',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: state.writable
+                        ? () async {
+                            final fields = await showRecordForm(
+                              context,
+                              title: 'Sửa giới thiệu doanh nghiệp',
+                              fields: freeProfileFields,
+                              initial: company,
+                              note:
+                                  'Tên, mã số thuế, thông tin liên hệ và ngày thành lập được quản trị nền tảng xác minh. Muốn thay đổi, hãy gửi yêu cầu thay đổi thông tin.',
+                            );
+                            if (fields != null) {
+                              await cubit.save('', null, {
+                                'description': fields['description'],
+                                'logoObjectKey': company['logoObjectKey'],
+                              });
+                            }
+                          }
+                        : null,
+                  ),
+                  children: [
+                    SelectableText(
+                      textOf(company, 'description').isEmpty
+                          ? 'Chưa có giới thiệu doanh nghiệp.'
+                          : textOf(company, 'description'),
+                      style: AppTypography.bodyMedium,
+                    ),
+                  ],
+                ),
+                AppPanel(
                   title: 'Ngành nghề',
+                  trailing: IconButton(
+                    tooltip: 'Thêm ngành nghề',
+                    icon: const Icon(Icons.add),
+                    onPressed: state.writable
+                        ? () async {
+                            final industry = await showIndustrySelector(context);
+                            if (industry != null) {
+                              await cubit.save('industries', textOf(industry, 'industryId'), {});
+                            }
+                          }
+                        : null,
+                  ),
                   children: [
                     if (industries.isEmpty) const Text('Không có.'),
                     for (final industry in industries)
                       ListTile(
+                        contentPadding: EdgeInsets.zero,
                         title: Text(textOf(industry, 'name')),
                         trailing: IconButton(
                           tooltip: 'Bỏ ngành nghề',
@@ -192,36 +221,75 @@ class _CompanyView extends StatelessWidget {
                               : null,
                         ),
                       ),
-                    OutlinedButton(
-                      onPressed: state.writable
-                          ? () async {
-                              final industry = await showIndustrySelector(context);
-                              if (industry != null) {
-                                await cubit.save('industries', textOf(industry, 'industryId'), {});
-                              }
-                            }
-                          : null,
-                      child: const Text('Thêm ngành nghề'),
-                    ),
                   ],
                 ),
                 PublicProfileSettings(
                   key: ValueKey('public-${company['version']}'),
+                  collapsible: true,
                   company: company,
                   writable: state.writable,
                   onSave: cubit.savePublicSettings,
                   onPreview: () => _openPreview(context, cubit),
                 ),
-                TextButton(
-                  onPressed: () => _openPreview(context, cubit),
-                  child: const Text('Xem giới thiệu doanh nghiệp'),
-                ),
               ],
+              if (state.profile == null)
+                TextButton.icon(
+                  onPressed: () => context.push(businessRegistrationsPath),
+                  icon: const Icon(Icons.folder_open_outlined),
+                  label: const Text('Hồ sơ đăng ký & giấy tờ'),
+                ),
             ],
           ),
         ),
       );
     },
+  );
+}
+
+class _CompanyShortcut extends StatelessWidget {
+  const _CompanyShortcut({required this.icon, required this.title, required this.onTap});
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
+    leading: Icon(icon, color: AppColors.link),
+    title: Text(title, style: AppTypography.bodySemiBold),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: onTap,
+  );
+}
+
+/// Stack each value below its label so long contact details never compete for row width.
+class _CompanyDetails extends StatelessWidget {
+  const _CompanyDetails({required this.row, required this.fields});
+  final Json row;
+  final Map<String, String> fields;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final entry in fields.entries)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(entry.value, style: AppTypography.caption),
+              const SizedBox(height: AppSpacing.s1),
+              SelectableText(
+                textOf(row, entry.key).isEmpty
+                    ? 'Chưa cập nhật'
+                    : factValue(entry.key, row[entry.key]),
+                style: AppTypography.bodySemiBold,
+              ),
+            ],
+          ),
+        ),
+    ],
   );
 }
 
@@ -320,26 +388,25 @@ class _CompanyIdentity extends StatelessWidget {
         : words.take(2).map((w) => w.characters.first.toUpperCase()).join();
     return FadeSlideIn(
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(18),
+        margin: const EdgeInsets.only(bottom: AppSpacing.s4),
+        padding: const EdgeInsets.all(AppSpacing.s4),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: AppColors.heroGradient,
           ),
-          borderRadius: const BorderRadius.all(Radius.circular(24)),
-          boxShadow: [AppColors.overlayShadow],
+          borderRadius: AppRadius.xl,
         ),
         child: Row(
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: AppSpacing.s12,
+              height: AppSpacing.s12,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0x14FFFFFF),
-                borderRadius: const BorderRadius.all(Radius.circular(18)),
+                color: AppColors.textInverse.withValues(alpha: 0.08),
+                borderRadius: AppRadius.md,
                 border: Border.all(color: AppColors.accent.withValues(alpha: 0.6)),
               ),
               child: Text(
@@ -350,14 +417,14 @@ class _CompanyIdentity extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.s3),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'HỒ SƠ DOANH NGHIỆP',
-                    style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
+                    'Doanh nghiệp của bạn',
+                    style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
                   ),
                   const SizedBox(height: 4),
                   Text(

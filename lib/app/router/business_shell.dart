@@ -87,6 +87,7 @@ const List<BusinessNavGroup> businessNavigation = [
     // As on BizConnect Web; partner suggestions open from the posts page, the directory and the
     // business card from the connections page and the account page.
     items: [
+      (path: networkingPath, label: 'Tổng quan'),
       (path: networkingNeedsPath, label: 'Bài đăng B2B'),
       (path: networkingConnectionsPath, label: 'Kết nối'),
       (path: networkingMeetingsPath, label: 'Lịch hẹn'),
@@ -105,7 +106,6 @@ const _menuPages = {
 
 /// B2B post pages that belong to the "Bài đăng B2B" pill.
 const _postPages = {
-  networkingPath,
   networkingMyPostsPath,
   networkingRecommendedPostsPath,
   networkingRecommendationsPath,
@@ -329,6 +329,16 @@ class _GroupTabState extends State<_GroupTab> {
   @override
   void initState() {
     super.initState();
+    _revealActive();
+  }
+
+  @override
+  void didUpdateWidget(_GroupTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _revealActive();
+  }
+
+  void _revealActive() {
     // Keeps the active tab on screen when the row is wider than the phone.
     if (widget.active) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -519,16 +529,32 @@ class BusinessShell extends StatelessWidget {
     final state = context.read<AuthBloc>().state;
     final access = state.access as ResolvedAccess;
     final companyId = access.scopeId ?? '';
-    return RepositoryProvider.value(
-      value: NetworkingIdentity(companyId: companyId, accountId: state.account?.id),
-      child: BlocProvider(
-        key: ValueKey('${state.account?.id}:$companyId'),
-        create: (_) => CommunityScopeCubit(context.read<CommunityRepository>(), companyId)..load(),
-        child: ShellScope(
-          location: location,
-          child: _BusinessShellContent(location: location, child: child),
-        ),
-      ),
+    final delegate = GoRouter.of(context).routerDelegate;
+    return ListenableBuilder(
+      listenable: delegate,
+      builder: (context, _) {
+        final configuration = delegate.currentConfiguration;
+        final leaf = configuration.lastOrNull;
+        // A push keeps the base URI in the outer match list. Read the pushed
+        // match's own URI so menu pages never inherit the underlying group's tabs.
+        final visibleLocation = leaf is ImperativeRouteMatch
+            ? leaf.matches.uri.path
+            : configuration.isEmpty
+            ? location
+            : configuration.uri.path;
+        return RepositoryProvider.value(
+          value: NetworkingIdentity(companyId: companyId, accountId: state.account?.id),
+          child: BlocProvider(
+            key: ValueKey('${state.account?.id}:$companyId'),
+            create: (_) =>
+                CommunityScopeCubit(context.read<CommunityRepository>(), companyId)..load(),
+            child: ShellScope(
+              location: visibleLocation,
+              child: _BusinessShellContent(location: visibleLocation, child: child),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/date_format.dart' show displayValue;
 import '../../domain/networking_models.dart';
 
 class BusinessCardDetails extends StatelessWidget {
@@ -16,7 +17,7 @@ class BusinessCardDetails extends StatelessWidget {
       ('Email doanh nghiệp', details.email),
       ('Điện thoại doanh nghiệp', details.phone),
       ('Địa chỉ', details.address),
-      ('Ngày thành lập', details.foundedDate),
+      ('Ngày thành lập', details.foundedDate == null ? null : displayValue(details.foundedDate!)),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

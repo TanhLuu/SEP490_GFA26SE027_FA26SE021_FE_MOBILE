@@ -161,6 +161,8 @@ String statusLabel(String value) =>
     const {
       'DRAFT': 'Bản nháp',
       'SUBMITTED': 'Đã gửi',
+      'UNDER_REVIEW': 'Đang xem xét',
+      'AWAITING_OWNER': 'Chờ doanh nghiệp bổ sung',
       'NEED_MORE_INFO': 'Cần bổ sung',
       'APPROVED': 'Đã duyệt',
       'REJECTED': 'Từ chối',
@@ -172,6 +174,8 @@ String statusLabel(String value) =>
       'CANCELLED': 'Đã hủy',
       'PENDING': 'Đang chờ',
       'ACCEPTED': 'Đã chấp nhận',
+      'CONNECTED': 'Đã kết nối',
+      'BLOCKED': 'Đã chặn',
       'DECLINED': 'Đã từ chối',
       'ARCHIVED': 'Đã lưu trữ',
       'OPEN': 'Cần phản hồi',
@@ -198,10 +202,13 @@ StatusTone statusToneOf(String value) => switch (value) {
   'PAID' ||
   'SUCCEEDED' ||
   'ACCEPTED' ||
+  'CONNECTED' ||
   'RESPONDED' => StatusTone.success,
   'PENDING_FEE' ||
   'PENDING' ||
   'SUBMITTED' ||
+  'UNDER_REVIEW' ||
+  'AWAITING_OWNER' ||
   'NEED_MORE_INFO' ||
   'ISSUED' ||
   'OPEN' ||
@@ -214,6 +221,7 @@ StatusTone statusToneOf(String value) => switch (value) {
   'CANCELLED' ||
   'VOID' ||
   'DECLINED' ||
+  'BLOCKED' ||
   'EXPIRED' => StatusTone.danger,
   _ => StatusTone.neutral,
 };

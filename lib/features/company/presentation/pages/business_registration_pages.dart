@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
+import '../../../../core/utils/date_format.dart' show displayValue;
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_form.dart';
 import '../../../../core/widgets/record_widgets.dart';
@@ -480,7 +481,7 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       subtitle: Text(
                         [
                           textOf(entry, 'reason'),
-                          textOf(entry, 'changedAt'),
+                          displayValue(textOf(entry, 'changedAt')),
                         ].where((s) => s.isNotEmpty).join(' · '),
                       ),
                     ),

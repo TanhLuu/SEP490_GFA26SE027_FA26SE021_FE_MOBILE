@@ -335,7 +335,7 @@ class _SurveyForm extends StatelessWidget {
         );
       }
       return Scaffold(
-        appBar: AppBar(title: Text(survey?.title ?? 'Khảo sát')),
+        appBar: AppBar(title: const Text('Khảo sát')),
         body: SafeArea(
           child: ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -349,6 +349,8 @@ class _SurveyForm extends StatelessWidget {
                   onRetry: cubit.load,
                 ),
               if (survey != null) ...[
+                Text(survey.title, style: AppTypography.titleLarge),
+                const SizedBox(height: AppSpacing.s3),
                 if (survey.description != null)
                   Text(survey.description!, style: AppTypography.bodyMedium),
                 const SizedBox(height: AppSpacing.s2),
@@ -588,7 +590,7 @@ class _Ballot extends StatelessWidget {
       final ballot = state.ballot;
       final open = ballot != null && !ballot.hasVoted && ballot.acceptsVotesAt(DateTime.now());
       return Scaffold(
-        appBar: AppBar(title: Text(ballot?.title ?? 'Biểu quyết')),
+        appBar: AppBar(title: const Text('Biểu quyết')),
         body: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
@@ -600,6 +602,8 @@ class _Ballot extends StatelessWidget {
                 onRetry: cubit.load,
               ),
             if (ballot != null) ...[
+              Text(ballot.title, style: AppTypography.titleLarge),
+              const SizedBox(height: AppSpacing.s3),
               Text(
                 'Mở ${when(ballot.opensAt)} · Đóng ${when(ballot.closesAt)}',
                 style: AppTypography.caption,

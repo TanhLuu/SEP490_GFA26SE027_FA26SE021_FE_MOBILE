@@ -45,12 +45,14 @@ class PublicProfileSettings extends StatefulWidget {
     required this.writable,
     required this.onSave,
     required this.onPreview,
+    this.collapsible = false,
   });
 
   final Json company;
   final bool writable;
   final Future<bool> Function(Json values) onSave;
   final VoidCallback onPreview;
+  final bool collapsible;
 
   @override
   State<PublicProfileSettings> createState() => _PublicProfileSettingsState();
@@ -121,50 +123,76 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
   );
 
   @override
-  Widget build(BuildContext context) => RecordCard(
-    title: 'Thông tin công khai',
-    children: [
-      const InlineAlert(
-        message:
-            'Tên doanh nghiệp và ngành nghề luôn hiển thị để nhận diện. Chọn thêm những thông tin bạn đồng ý công khai cho khách chưa đăng nhập.',
-      ),
-      for (final f in _fields)
-        _toggle(
-          input: f.input,
-          label: 'Công khai ${f.label.toLowerCase()}',
-          hint: textOf(widget.company, f.field).isEmpty
-              ? 'Chưa có dữ liệu. Cập nhật thông tin doanh nghiệp trước khi bật.'
-              : 'Đã có dữ liệu trong hồ sơ.',
-          enabled: widget.writable && !_saving && textOf(widget.company, f.field).isNotEmpty,
+  Widget build(BuildContext context) {
+    if (!widget.collapsible) {
+      return RecordCard(title: 'Thông tin công khai', children: _content());
+    }
+    return AppPanel(
+      padding: EdgeInsets.zero,
+      children: [
+        ExpansionTile(
+          maintainState: true,
+          tilePadding: const EdgeInsets.all(AppSpacing.s4),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            AppSpacing.s4,
+            0,
+            AppSpacing.s4,
+            AppSpacing.s4,
+          ),
+          leading: const Icon(Icons.public_outlined),
+          title: Text('Thông tin công khai', style: AppTypography.bodySemiBold),
+          subtitle: Text('Chọn thông tin hiển thị và xem trước', style: AppTypography.caption),
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: spaced(_content(), AppSpacing.s3),
+            ),
+          ],
         ),
-      const Divider(height: 1),
+      ],
+    );
+  }
+
+  List<Widget> _content() => [
+    const InlineAlert(
+      message:
+          'Tên doanh nghiệp và ngành nghề luôn hiển thị để nhận diện. Chọn thêm những thông tin bạn đồng ý công khai cho khách chưa đăng nhập.',
+    ),
+    for (final f in _fields)
       _toggle(
-        input: 'showRepresentative',
-        label: 'Công khai tên người đại diện trên nền tảng',
-        hint:
-            'Chỉ hiện tên tài khoản đang đại diện doanh nghiệp do IAM xác nhận. Không công khai email hay số điện thoại tài khoản; đây không phải xác nhận đại diện pháp luật.',
-        enabled: widget.writable && !_saving,
+        input: f.input,
+        label: 'Công khai ${f.label.toLowerCase()}',
+        hint: textOf(widget.company, f.field).isEmpty
+            ? 'Chưa có dữ liệu. Cập nhật thông tin doanh nghiệp trước khi bật.'
+            : 'Đã có dữ liệu trong hồ sơ.',
+        enabled: widget.writable && !_saving && textOf(widget.company, f.field).isNotEmpty,
       ),
+    const Divider(height: 1),
+    _toggle(
+      input: 'showRepresentative',
+      label: 'Công khai tên người đại diện trên nền tảng',
+      hint:
+          'Chỉ hiện tên tài khoản đang đại diện doanh nghiệp do IAM xác nhận. Không công khai email hay số điện thoại tài khoản; đây không phải xác nhận đại diện pháp luật.',
+      enabled: widget.writable && !_saving,
+    ),
+    Text(
+      'Mã số thuế, tên pháp lý, email/số điện thoại tài khoản, giấy tờ và lịch sử xét duyệt luôn được giữ riêng tư.',
+      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+    ),
+    if (_changed)
       Text(
-        'Mã số thuế, tên pháp lý, email/số điện thoại tài khoản, giấy tờ và lịch sử xét duyệt luôn được giữ riêng tư.',
-        style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+        'Bạn có thay đổi chưa lưu. Bản xem trước dùng thiết lập đã lưu.',
+        style: AppTypography.caption.copyWith(color: AppColors.textMuted),
       ),
-      if (_changed)
-        Text(
-          'Bạn có thay đổi chưa lưu. Bản xem trước dùng thiết lập đã lưu.',
-          style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-        ),
-      if (_saved)
-        const InlineAlert(tone: AlertTone.success, message: 'Đã lưu thiết lập công khai.'),
-      const SizedBox(height: AppSpacing.s1),
-      FilledButton(
-        onPressed: widget.writable && _changed && !_saving ? _submit : null,
-        child: Text(_saving ? 'Đang lưu…' : 'Lưu thiết lập'),
-      ),
-      OutlinedButton(
-        onPressed: widget.writable && !_changed ? widget.onPreview : null,
-        child: const Text('Xem trước thông tin đã lưu'),
-      ),
-    ],
-  );
+    if (_saved) const InlineAlert(tone: AlertTone.success, message: 'Đã lưu thiết lập công khai.'),
+    const SizedBox(height: AppSpacing.s1),
+    FilledButton(
+      onPressed: widget.writable && _changed && !_saving ? _submit : null,
+      child: Text(_saving ? 'Đang lưu…' : 'Lưu thiết lập'),
+    ),
+    OutlinedButton(
+      onPressed: widget.writable && !_changed ? widget.onPreview : null,
+      child: const Text('Xem trước thông tin đã lưu'),
+    ),
+  ];
 }

@@ -222,7 +222,6 @@ abstract final class AppTheme {
         indicatorColor: AppColors.primary,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: AppColors.border,
-        tabAlignment: TabAlignment.start,
       ),
       dividerTheme: DividerThemeData(color: AppColors.border, space: 1, thickness: 1),
       dialogTheme: DialogThemeData(

@@ -108,7 +108,7 @@ class _EventDetail extends StatelessWidget {
       final cubit = context.read<EventDetailCubit>();
       final event = state.event;
       return Scaffold(
-        appBar: AppBar(title: Text(event?.title ?? 'Sự kiện')),
+        appBar: AppBar(title: const Text('Chi tiết sự kiện')),
         body: RefreshIndicator(
           onRefresh: cubit.load,
           child: ListView(
@@ -123,6 +123,8 @@ class _EventDetail extends StatelessWidget {
                   onRetry: cubit.load,
                 ),
               if (event != null) ...[
+                Text(event.title, style: AppTypography.titleLarge),
+                const SizedBox(height: AppSpacing.s3),
                 StatusChip(eventStatusLabels[event.status] ?? event.status),
                 _RegistrationCard(state: state, event: event),
                 _EventFacts(event: event),

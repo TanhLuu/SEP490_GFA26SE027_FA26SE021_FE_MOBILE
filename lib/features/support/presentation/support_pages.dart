@@ -138,6 +138,7 @@ class _SupportListPageState extends State<SupportListPage> {
       final selected = await showRecordForm(
         context,
         title: 'Gửi yêu cầu hỗ trợ',
+        submitLabel: 'Gửi yêu cầu',
         footer: SupportImagePicker(
           onChanged: (value) => images
             ..clear()

@@ -18,18 +18,20 @@ class PersonalBusinessCard extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     icon: const Icon(Icons.badge_outlined),
     label: const Text('Danh thiếp của tôi'),
-    onPressed: () {
-      final repository = context.read<NetworkingRepository>();
-      showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        builder: (_) => BlocProvider(
-          create: (_) => PersonalCardCubit(repository, companyId)..load(),
-          child: const _PersonalCardDetails(),
-        ),
-      );
-    },
+    onPressed: () => showPersonalBusinessCard(context, companyId),
+  );
+}
+
+Future<void> showPersonalBusinessCard(BuildContext context, String companyId) {
+  final repository = context.read<NetworkingRepository>();
+  return showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (_) => BlocProvider(
+      create: (_) => PersonalCardCubit(repository, companyId)..load(),
+      child: const _PersonalCardDetails(),
+    ),
   );
 }
 
