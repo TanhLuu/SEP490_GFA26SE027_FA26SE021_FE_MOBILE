@@ -219,23 +219,38 @@ class NewsDetailPage extends StatelessWidget {
 
 // ── Surveys ─────────────────────────────────────────────────────────────────────────────
 
-class SurveyListPage extends StatelessWidget {
+class SurveyListPage extends StatefulWidget {
   const SurveyListPage({super.key});
+  @override
+  State<SurveyListPage> createState() => _SurveyListPageState();
+}
+
+class _SurveyListPageState extends State<SurveyListPage> {
+  String _view = 'pending';
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Khảo sát',
     child: (context, association) => BlocProvider(
-      key: ValueKey(association.tenantId),
+      key: ValueKey('${association.tenantId}:$_view'),
       create: (_) => PagedCubit<SurveySummary>(
-        (page) => context.read<CommunityRepository>().surveys(association.tenantId, page),
+        (page) =>
+            context.read<CommunityRepository>().surveys(association.tenantId, page, view: _view),
       )..refresh(),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Khảo sát'))),
         body: PagedListView<SurveySummary>(
           copy: surveyCopy,
-          emptyTitle: 'Không có khảo sát đang mở',
-          emptyMessage: 'Khảo sát hiệp hội mở cho doanh nghiệp sẽ xuất hiện tại đây.',
+          header: ParticipationViewFilter(
+            label: 'Lọc khảo sát',
+            value: _view,
+            options: const {'pending': 'Cần trả lời', 'submitted': 'Đã trả lời'},
+            onChanged: (value) => setState(() => _view = value),
+          ),
+          emptyTitle: _view == 'submitted'
+              ? 'Chưa có khảo sát đã trả lời'
+              : 'Không có khảo sát cần trả lời',
+          emptyMessage: 'Khảo sát hiệp hội dành cho doanh nghiệp sẽ xuất hiện tại đây.',
           itemBuilder: (context, survey) => Card(
             child: ListTile(
               title: Text(survey.title),
@@ -439,21 +454,41 @@ class _QuestionCard extends StatelessWidget {
 
 // ── Voting ──────────────────────────────────────────────────────────────────────────────
 
-class VotingListPage extends StatelessWidget {
+class VotingListPage extends StatefulWidget {
   const VotingListPage({super.key});
+  @override
+  State<VotingListPage> createState() => _VotingListPageState();
+}
+
+class _VotingListPageState extends State<VotingListPage> {
+  String _view = 'pending';
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Biểu quyết',
     child: (context, association) => BlocProvider(
-      key: ValueKey(association.tenantId),
+      key: ValueKey('${association.tenantId}:$_view'),
       create: (_) => PagedCubit<VotingSummary>(
-        (page) => context.read<CommunityRepository>().votingSessions(association.tenantId, page),
+        (page) => context.read<CommunityRepository>().votingSessions(
+          association.tenantId,
+          page,
+          view: _view,
+        ),
       )..refresh(),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Biểu quyết'))),
         body: PagedListView<VotingSummary>(
           copy: votingCopy,
+          header: ParticipationViewFilter(
+            label: 'Lọc biểu quyết',
+            value: _view,
+            options: const {
+              'pending': 'Cần bỏ phiếu',
+              'voted': 'Đã tham gia',
+              'closed': 'Đã kết thúc',
+            },
+            onChanged: (value) => setState(() => _view = value),
+          ),
           emptyTitle: 'Chưa có phiên biểu quyết',
           emptyMessage:
               'Danh sách gồm phiên đang mở và lịch sử mà doanh nghiệp đủ điều kiện tham gia.',
@@ -556,6 +591,18 @@ class _Ballot extends StatelessWidget {
               if (!ballot.hasVoted && !open)
                 const InlineAlert(message: 'Phiên không nhận phiếu vào thời điểm này.'),
               const SizedBox(height: AppSpacing.s3),
+              Text('Thể lệ biểu quyết', style: AppTypography.titleSmall),
+              if (ballot.description?.isNotEmpty == true) Text(ballot.description!),
+              const Text('Mỗi doanh nghiệp một phiếu kín. Sau khi gửi không thể đổi lựa chọn.'),
+              if (ballot.decisionRule != null)
+                Text(
+                  'Quy tắc thông qua: ${votingDecisionLabel(ballot.decisionRule!)}${ballot.thresholdPercent == null ? '' : ' (${ballot.thresholdPercent}%)'}.',
+                ),
+              if (ballot.minimumTurnoutPercent != null)
+                Text(
+                  'Tỷ lệ tham gia tối thiểu: ${ballot.minimumTurnoutPercent}% doanh nghiệp đủ điều kiện.',
+                ),
+              const SizedBox(height: AppSpacing.s3),
               RadioGroup<String>(
                 groupValue: state.selectedOptionId,
                 onChanged: (value) => value == null || !open ? null : cubit.choose(value),
@@ -606,19 +653,32 @@ class _Results extends StatelessWidget {
           if (results.minimumTurnoutPercent != null)
             Text(
               'Tối thiểu ${results.requiredVotes} / ${results.totalEligible} phiếu (${results.minimumTurnoutPercent}%). '
-              '${results.quorumReached ? 'Đã đủ tỷ lệ tham gia.' : 'Chưa đủ tỷ lệ tham gia; kết quả không được công nhận.'}',
+              '${!results.quorumReached
+                  ? 'Chưa đủ tỷ lệ tham gia; kết quả không được công nhận.'
+                  : results.recognized
+                  ? 'Đã đủ tỷ lệ tham gia.'
+                  : 'Kết quả tạm thời; chờ đóng phiên.'}',
             ),
           Text(
             'Đã bỏ phiếu ${results.totalVotesCast} / ${results.totalEligible} đủ điều kiện',
             style: AppTypography.caption,
           ),
+          Text('Tỷ lệ tham gia: ${results.turnoutPercentage.toStringAsFixed(1)}%'),
           for (final option in results.options) ...[
             const SizedBox(height: AppSpacing.s2),
             Text(
-              '${option.optionText}: ${option.count} phiếu (${option.percentage.toStringAsFixed(1)}%)',
+              '${option.optionText}: ${option.count} phiếu (${option.percentage.toStringAsFixed(1)}%)${results.recognized && results.qualifyingOptionIds.contains(option.id) ? ' · Đạt' : ''}',
             ),
             LinearProgressIndicator(value: (option.percentage / 100).clamp(0, 1)),
           ],
+          if (results.decisionRule != null)
+            Text(
+              'Quy tắc: ${votingDecisionLabel(results.decisionRule!)}. ${results.isTie
+                  ? 'Kết quả hòa giữa các phương án nhiều phiếu nhất.'
+                  : !results.recognized || results.qualifyingOptionIds.isEmpty
+                  ? 'Chưa có phương án đạt.'
+                  : '${results.qualifyingOptionIds.length} phương án đạt.'}',
+            ),
         ],
       ),
     ),

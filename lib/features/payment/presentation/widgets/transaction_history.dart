@@ -10,7 +10,9 @@ import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../data/payment_repository.dart';
 import '../bloc/invoice_history_cubit.dart';
+import '../bloc/invoice_details_cubit.dart';
 import 'continue_invoice_payment.dart';
+import 'payos_facts.dart';
 
 const _statuses = {
   '': 'Tất cả trạng thái',
@@ -181,61 +183,107 @@ class _InvoiceDetails extends StatefulWidget {
 }
 
 class _InvoiceDetailsState extends State<_InvoiceDetails> {
-  late Future<({Json summary, List<Json> transactions, List<Json> receipts, List<Json> attempts})>
-  _load;
+  late final InvoiceDetailsCubit _details;
+  bool _receiptBusy = false;
 
   @override
   void initState() {
     super.initState();
-    _load = _read();
-  }
-
-  Future<({Json summary, List<Json> transactions, List<Json> receipts, List<Json> attempts})>
-  _read() async {
-    final repository = context.read<PaymentRepository>();
-    final results = await Future.wait<Object>([
-      repository.checkoutSummary(widget.companyId, widget.invoiceId),
-      repository.transactions(widget.companyId, widget.invoiceId, 1),
-      repository.receipts(widget.companyId, widget.invoiceId),
-      repository.paymentAttempts(widget.companyId, widget.invoiceId),
-    ]);
-    return (
-      summary: results[0] as Json,
-      transactions: (results[1] as ResultPage).items,
-      receipts: results[2] as List<Json>,
-      attempts: results[3] as List<Json>,
-    );
+    _details = InvoiceDetailsCubit(
+      context.read<PaymentRepository>(),
+      widget.companyId,
+      widget.invoiceId,
+    )..load();
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: _load,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
+  void dispose() {
+    _details.close();
+    super.dispose();
+  }
+
+  Future<void> _receipt(String id) async {
+    if (_receiptBusy) return;
+    setState(() => _receiptBusy = true);
+    try {
+      final receipt = await context.read<PaymentRepository>().receipt(widget.companyId, id);
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        builder: (sheet) => Padding(
+          padding: const EdgeInsets.all(AppSpacing.screen),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Chi tiết biên nhận', style: AppTypography.titleSmall),
+              RecordFacts(
+                row: {...receipt, 'issuedAt': _when(receipt, 'issuedAt')},
+                fields: const {'receiptNumber': 'Số biên nhận', 'issuedAt': 'Ngày phát hành'},
+              ),
+              TextButton(onPressed: () => Navigator.pop(sheet), child: const Text('Đóng')),
+            ],
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Không tải được biên nhận. Vui lòng thử lại.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _receiptBusy = false);
+    }
+  }
+
+  Future<void> _reload() async {
+    await _details.load();
+    if (mounted) await context.read<InvoiceHistoryCubit>().load();
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<InvoiceDetailsCubit, InvoiceDetailsState>(
+    bloc: _details,
+    builder: (context, data) {
+      if (data.loading && data.summary == null) {
         return const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
           child: LinearProgressIndicator(),
         );
       }
-      if (snapshot.hasError || snapshot.data == null) {
+      if (data.summary == null) {
         return InlineAlert(
           tone: AlertTone.danger,
           message: 'Không tải được chi tiết hóa đơn.',
           action: Align(
             alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => setState(() => _load = _read()),
-              child: const Text('Thử lại'),
-            ),
+            child: TextButton(onPressed: _reload, child: const Text('Thử lại')),
           ),
         );
       }
-      final data = snapshot.data!;
-      final summary = data.summary;
+      final summary = data.summary!;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Divider(height: 24),
+          if (data.loading || data.loadingMore) const LinearProgressIndicator(),
+          if (data.failure != null)
+            const InlineAlert(
+              tone: AlertTone.danger,
+              message: 'Chưa tải được dữ liệu mới. Nội dung trước đó vẫn được giữ.',
+            ),
+          if (data.synchronizationFailure != null)
+            const InlineAlert(
+              tone: AlertTone.warning,
+              message:
+                  'Chưa đối chiếu được một số lần thanh toán với PayOS. Hãy cập nhật lại để kiểm tra trạng thái mới nhất.',
+            ),
+          TextButton(
+            onPressed: data.loading || data.loadingMore ? null : _reload,
+            child: const Text('Cập nhật và đối chiếu PayOS'),
+          ),
           RecordFacts(
             row: {
               ...summary,
@@ -260,8 +308,7 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
               invoiceId: widget.invoiceId,
               companyId: widget.companyId,
               onUpdated: () {
-                setState(() => _load = _read());
-                context.read<InvoiceHistoryCubit>().load();
+                _reload();
               },
             ),
           Text('Giao dịch và biên nhận', style: AppTypography.bodySemiBold),
@@ -280,10 +327,24 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
                   : _when(transaction, 'occurredAt'),
               value: factValue('amount', transaction['amount']),
             ),
+          if (data.hasMore)
+            TextButton(
+              onPressed: data.loading || data.loadingMore ? null : _details.more,
+              child: const Text('Tải thêm giao dịch'),
+            ),
           for (final receipt in data.receipts)
-            _Line(
-              label: 'Biên nhận ${textOf(receipt, 'receiptNumber')}',
-              value: _when(receipt, 'issuedAt'),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Line(
+                  label: 'Biên nhận ${textOf(receipt, 'receiptNumber')}',
+                  value: _when(receipt, 'issuedAt'),
+                ),
+                TextButton(
+                  onPressed: _receiptBusy ? null : () => _receipt(textOf(receipt, 'receiptId')),
+                  child: const Text('Xem biên nhận'),
+                ),
+              ],
             ),
           const SizedBox(height: 12),
           Text('Các lần thanh toán', style: AppTypography.bodySemiBold),
@@ -295,18 +356,18 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
           for (final attempt in data.attempts)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      '${_when(attempt, 'createdAt')} · ${factValue('amount', attempt['amount'])}',
-                      style: AppTypography.bodyMedium,
-                    ),
+                  Text(
+                    '${_when(attempt, 'createdAt')} · ${factValue('amount', attempt['amount'])}',
+                    style: AppTypography.bodyMedium,
                   ),
                   StatusBadge(
                     label: statusLabel(textOf(attempt, 'status')),
                     tone: statusToneOf(textOf(attempt, 'status')),
                   ),
+                  PayOsFacts(status: {'intent': attempt}),
                 ],
               ),
             ),

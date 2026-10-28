@@ -123,11 +123,14 @@ final class ConversationState {
     this.sending = false,
     this.failure,
     this.actionFailure,
+    this.hasMore = false,
+    this.loadingOlder = false,
   });
   final Conversation? conversation;
 
   /// Oldest first, for display.
   final List<ChatMessage> messages;
+  final bool hasMore, loadingOlder;
   final bool loading;
   final bool sending;
   final AppFailure? failure;
@@ -140,6 +143,8 @@ final class ConversationState {
     bool? sending,
     AppFailure? failure,
     AppFailure? actionFailure,
+    bool? hasMore,
+    bool? loadingOlder,
   }) => ConversationState(
     conversation: conversation ?? this.conversation,
     messages: messages ?? this.messages,
@@ -147,6 +152,8 @@ final class ConversationState {
     sending: sending ?? this.sending,
     failure: failure,
     actionFailure: actionFailure,
+    hasMore: hasMore ?? this.hasMore,
+    loadingOlder: loadingOlder ?? this.loadingOlder,
   );
 }
 
@@ -164,6 +171,8 @@ class ConversationCubit extends Cubit<ConversationState> {
   final _acknowledged = <String>{};
   String? _clearRequestId;
   int _historyVersion = 0;
+  int _nextPage = 2;
+  bool _refreshing = false;
   Timer? _timer;
   RealtimeSubscription? _realtime;
   StreamSubscription<bool>? _connection;
@@ -200,15 +209,78 @@ class ConversationCubit extends Cubit<ConversationState> {
 
   Future<void> refreshMessages() async {
     final conversation = state.conversation;
-    if (conversation == null) return;
+    if (conversation == null || _refreshing || state.loadingOlder) return;
+    _refreshing = true;
     final version = _historyVersion;
     try {
-      final newestFirst = await _repository.messages(_companyId, conversation.conversationId);
+      final result = await _repository.messages(_companyId, conversation.conversationId);
       if (isClosed || version != _historyVersion) return;
-      emit(state.copy(messages: newestFirst.reversed.toList(), loading: false));
-      _markPartnerMessagesRead(conversation, newestFirst);
+      final knownIds = state.messages.map((message) => message.messageId).toSet();
+      // A burst larger than one page (or a clear from another session) invalidates the offset.
+      // Restart from the latest page instead of leaving a gap or retaining cleared messages.
+      final disjoint =
+          knownIds.isNotEmpty &&
+          result.items.isNotEmpty &&
+          !result.items.any((message) => knownIds.contains(message.messageId));
+      final replaced = result.totalCount < state.messages.length || disjoint;
+      if (replaced) _nextPage = 2;
+      final merged = _mergeMessages(result.items, replace: replaced);
+      emit(
+        state.copy(messages: merged, loading: false, hasMore: merged.length < result.totalCount),
+      );
+      _markPartnerMessagesRead(conversation, result.items);
     } catch (error) {
       if (!isClosed) emit(state.copy(loading: false, failure: communityFailure(error)));
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  List<ChatMessage> _mergeMessages(List<ChatMessage> incoming, {bool replace = false}) {
+    final byId = {
+      for (final message in [if (!replace) ...state.messages, ...incoming])
+        message.messageId: message,
+    };
+    return byId.values.toList()..sort((a, b) {
+      final order = (a.sentAt?.millisecondsSinceEpoch ?? 0).compareTo(
+        b.sentAt?.millisecondsSinceEpoch ?? 0,
+      );
+      return order != 0 ? order : a.messageId.compareTo(b.messageId);
+    });
+  }
+
+  Future<void> loadOlder() async {
+    final conversation = state.conversation;
+    if (conversation == null ||
+        !state.hasMore ||
+        state.loadingOlder ||
+        state.sending ||
+        _refreshing) {
+      return;
+    }
+    final version = _historyVersion;
+    emit(state.copy(loadingOlder: true));
+    try {
+      final result = await _repository.messages(
+        _companyId,
+        conversation.conversationId,
+        page: _nextPage,
+      );
+      if (isClosed || version != _historyVersion) return;
+      _nextPage++;
+      final merged = _mergeMessages(result.items);
+      emit(
+        state.copy(
+          messages: merged,
+          loadingOlder: false,
+          hasMore: result.items.isNotEmpty && merged.length < result.totalCount,
+        ),
+      );
+      _markPartnerMessagesRead(conversation, result.items);
+    } catch (error) {
+      if (!isClosed && version == _historyVersion) {
+        emit(state.copy(loadingOlder: false, actionFailure: communityFailure(error)));
+      }
     }
   }
 
@@ -225,7 +297,7 @@ class ConversationCubit extends Cubit<ConversationState> {
 
   Future<bool> clearHistory() async {
     final conversation = state.conversation;
-    if (conversation == null || state.sending) return false;
+    if (conversation == null || state.sending || state.loadingOlder) return false;
     _clearRequestId ??= newClientRequestId();
     emit(state.copy(sending: true));
     try {
@@ -236,9 +308,10 @@ class ConversationCubit extends Cubit<ConversationState> {
       );
       if (isClosed) return true;
       _historyVersion++;
+      _nextPage = 2;
       _clearRequestId = null;
       _acknowledged.clear();
-      emit(state.copy(messages: const [], sending: false));
+      emit(state.copy(messages: const [], sending: false, hasMore: false, loadingOlder: false));
       await refreshMessages();
       return true;
     } catch (error) {

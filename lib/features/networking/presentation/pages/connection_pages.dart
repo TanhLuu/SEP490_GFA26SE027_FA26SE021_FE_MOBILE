@@ -252,6 +252,30 @@ class _OverviewState extends State<_Overview> {
             ),
           if (connection.connectedAt != null)
             Text('Lần đầu kết nối ${when(connection.connectedAt)}', style: AppTypography.caption),
+          if (state.detail!.contexts.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s3),
+            Text('Bối cảnh kết nối', style: AppTypography.titleSmall),
+            for (final item in state.detail!.contexts)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(switch (item.sourceType) {
+                  'DIRECT' => 'Kết nối trực tiếp',
+                  'BUSINESS_NEED' => 'Từ bài đăng B2B',
+                  'BUSINESS_CARD' => 'Từ danh thiếp',
+                  'INTRODUCTION' => 'Từ lời giới thiệu',
+                  'AI_RECOMMENDATION' => 'Từ gợi ý AI',
+                  _ => item.sourceType,
+                }),
+                subtitle: Text(when(item.createdAt)),
+                trailing: item.sourceType == 'BUSINESS_NEED' && item.sourceRefId != null
+                    ? TextButton(
+                        onPressed: () =>
+                            _openFromSheet(context, networkingNeedPath(item.sourceRefId!)),
+                        child: const Text('Xem bài đăng'),
+                      )
+                    : null,
+              ),
+          ],
           if (state.actionFailure != null)
             InlineAlert(tone: AlertTone.danger, message: networkingMessage(state.actionFailure!)),
           if (pending && incoming) ...[
@@ -558,6 +582,29 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
                 ),
                 children: [
                   if (state.loading) const LinearProgressIndicator(),
+                  if (state.hasMore)
+                    TextButton(
+                      onPressed: state.loadingOlder || state.loading || state.sending
+                          ? null
+                          : () async {
+                              final offset = _scroll.hasClients ? _scroll.offset : 0.0;
+                              final extent = _scroll.hasClients
+                                  ? _scroll.position.maxScrollExtent
+                                  : 0.0;
+                              await cubit.loadOlder();
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted && _scroll.hasClients) {
+                                  _scroll.jumpTo(
+                                    (offset + _scroll.position.maxScrollExtent - extent).clamp(
+                                      0.0,
+                                      _scroll.position.maxScrollExtent,
+                                    ),
+                                  );
+                                }
+                              });
+                            },
+                      child: Text(state.loadingOlder ? 'Đang tải…' : 'Xem tin nhắn cũ hơn'),
+                    ),
                   if (state.failure != null)
                     FailureNotice(
                       failure: state.failure!,

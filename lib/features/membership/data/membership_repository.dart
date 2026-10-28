@@ -150,6 +150,11 @@ class MembershipRepository {
         authenticated: true,
         replayOnUnauthorized: false,
       );
+  Future<void> cancelPackage(String companyId, String id, String subscriptionId) async => api.post(
+    '${member(companyId, id)}/package-subscriptions/${Uri.encodeComponent(subscriptionId)}/cancel',
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
   Future<Json> purchasePackage(String companyId, String id, Json input) async => jsonObject(
     await api.post(
       '${member(companyId, id)}/package-subscriptions',

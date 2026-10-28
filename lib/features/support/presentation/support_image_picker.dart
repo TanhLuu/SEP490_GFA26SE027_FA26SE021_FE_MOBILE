@@ -6,7 +6,15 @@ import '../../../core/widgets/inline_alert.dart';
 import '../data/support_images.dart';
 
 class SupportImagePicker extends StatefulWidget {
-  const SupportImagePicker({super.key, required this.onChanged, this.pickImage});
+  const SupportImagePicker({
+    super.key,
+    required this.onChanged,
+    this.pickImage,
+    this.enabled = true,
+    this.onPickingChanged,
+  });
+  final bool enabled;
+  final ValueChanged<bool>? onPickingChanged;
   final ValueChanged<List<SupportDraftImage>> onChanged;
   final Future<SupportDraftImage?> Function()? pickImage;
   @override
@@ -30,11 +38,12 @@ class _SupportImagePickerState extends State<SupportImagePicker> {
   }
 
   Future<void> _pick() async {
-    if (_picking || _images.length >= 3) return;
+    if (!widget.enabled || _picking || _images.length >= 3) return;
     setState(() {
       _picking = true;
       _error = null;
     });
+    widget.onPickingChanged?.call(true);
     try {
       final image = await (widget.pickImage ?? _readImage)();
       if (image == null || !mounted) return;
@@ -51,7 +60,10 @@ class _SupportImagePickerState extends State<SupportImagePicker> {
         );
       }
     } finally {
-      if (mounted) setState(() => _picking = false);
+      if (mounted) {
+        setState(() => _picking = false);
+        widget.onPickingChanged?.call(false);
+      }
     }
   }
 
@@ -64,7 +76,7 @@ class _SupportImagePickerState extends State<SupportImagePicker> {
         const Text('Hình ảnh đính kèm (không bắt buộc)'),
         const Text('Tối đa 3 ảnh PNG, JPG/JPEG hoặc WebP, mỗi ảnh không quá 2 MB.'),
         OutlinedButton.icon(
-          onPressed: _picking || _images.length >= 3 ? null : _pick,
+          onPressed: !widget.enabled || _picking || _images.length >= 3 ? null : _pick,
           icon: const Icon(Icons.add_photo_alternate_outlined),
           label: Text(_picking ? 'Đang đọc ảnh…' : 'Thêm ảnh'),
         ),
@@ -77,7 +89,7 @@ class _SupportImagePickerState extends State<SupportImagePicker> {
               Expanded(child: Text(_images[index].name)),
               IconButton(
                 tooltip: 'Bỏ ảnh ${_images[index].name}',
-                onPressed: _picking
+                onPressed: !widget.enabled || _picking
                     ? null
                     : () {
                         setState(() => _images.removeAt(index));

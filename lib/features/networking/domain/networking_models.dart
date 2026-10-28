@@ -348,8 +348,21 @@ final class Connection {
 }
 
 final class ConnectionDetail {
-  const ConnectionDetail(this.connection);
+  const ConnectionDetail(this.connection, {this.contexts = const []});
   final Connection connection;
+  final List<ConnectionContext> contexts;
+}
+
+final class ConnectionContext {
+  const ConnectionContext(this.sourceType, this.sourceRefId, this.createdAt);
+  factory ConnectionContext.fromJson(Map<String, dynamic> row) => ConnectionContext(
+    _string(row, 'sourceType'),
+    _optional(row, 'sourceRefId'),
+    _date(row, 'createdAt'),
+  );
+  final String sourceType;
+  final String? sourceRefId;
+  final DateTime? createdAt;
 }
 
 // ── Private conversation ────────────────────────────────────────────────────────────────

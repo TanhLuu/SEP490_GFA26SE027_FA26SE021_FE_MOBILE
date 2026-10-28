@@ -490,14 +490,20 @@ class NeedListPage extends StatefulWidget {
 
 class _NeedListPageState extends State<NeedListPage> {
   String _keyword = '';
+  String _needType = '';
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Bài đăng B2B',
     child: (context, association) => BlocProvider(
-      key: ValueKey('${association.tenantId}|$_keyword'),
+      key: ValueKey('${association.tenantId}|$_keyword|$_needType'),
       create: (_) => PagedCubit<BusinessNeed>(
-        (page) => context.read<NetworkingRepository>().needs(association.tenantId, page, _keyword),
+        (page) => context.read<NetworkingRepository>().needs(
+          association.tenantId,
+          page,
+          _keyword,
+          needType: _needType.isEmpty ? null : _needType,
+        ),
       )..refresh(),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Bài đăng B2B'))),
@@ -515,6 +521,12 @@ class _NeedListPageState extends State<NeedListPage> {
               _SearchHeader(
                 label: 'Tìm tiêu đề, mô tả',
                 onSearch: (value) => setState(() => _keyword = value.trim()),
+              ),
+              ParticipationViewFilter(
+                label: 'Loại bài đăng',
+                value: _needType,
+                options: const {'': 'Tất cả', 'BUY': 'Muốn mua', 'SELL': 'Muốn bán'},
+                onChanged: (value) => setState(() => _needType = value),
               ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,

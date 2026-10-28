@@ -34,21 +34,37 @@ const _registrationLabels = {
 
 const _methodLabels = {'QR': 'quét QR', 'MANUAL': 'thủ công', 'OFFLINE': 'đồng bộ ngoại tuyến'};
 
-class EventListPage extends StatelessWidget {
+class EventListPage extends StatefulWidget {
   const EventListPage({super.key});
+  @override
+  State<EventListPage> createState() => _EventListPageState();
+}
+
+class _EventListPageState extends State<EventListPage> {
+  String _view = 'upcoming';
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Sự kiện',
     child: (context, association) => BlocProvider(
-      key: ValueKey(association.tenantId),
+      key: ValueKey('${association.tenantId}:$_view'),
       create: (_) => PagedCubit<EventSummary>(
-        (page) => context.read<EventRepository>().events(association.tenantId, page),
+        (page) => context.read<EventRepository>().events(association.tenantId, page, view: _view),
       )..refresh(),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Sự kiện'))),
         body: PagedListView<EventSummary>(
           copy: eventCopy,
+          header: ParticipationViewFilter(
+            label: 'Lọc sự kiện',
+            value: _view,
+            options: const {
+              'upcoming': 'Sắp diễn ra',
+              'registered': 'Đăng ký của tôi',
+              'past': 'Đã kết thúc / hủy',
+            },
+            onChanged: (value) => setState(() => _view = value),
+          ),
           emptyTitle: 'Chưa có sự kiện',
           emptyMessage: 'Sự kiện hiệp hội công bố cho doanh nghiệp sẽ xuất hiện tại đây.',
           itemBuilder: (context, event) => Card(

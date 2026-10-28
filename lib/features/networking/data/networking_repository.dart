@@ -135,11 +135,16 @@ class NetworkingRepository {
           await api.get('${_tenant(tenantId)}/companies/${_id(companyId)}', authenticated: true),
         ),
       );
-  Future<CommunityPage<BusinessNeed>> needs(String tenantId, int page, String keyword) => _page(
+  Future<CommunityPage<BusinessNeed>> needs(
+    String tenantId,
+    int page,
+    String keyword, {
+    String? needType,
+  }) => _page(
     '${_tenant(tenantId)}/needs',
     page,
     BusinessNeed.fromJson,
-    query: {'keyword': _keyword(keyword)},
+    query: {'keyword': _keyword(keyword), 'needType': ?needType},
   );
   Future<BusinessNeed> need(String tenantId, String needId) async => BusinessNeed.fromJson(
     jsonObject(await api.get('${_tenant(tenantId)}/needs/${_id(needId)}', authenticated: true)),
@@ -255,8 +260,13 @@ class NetworkingRepository {
     }),
   );
 
-  Future<CommunityPage<BusinessNeed>> myPosts(String companyId, int page) =>
-      _page('${_company(companyId)}/needs', page, BusinessNeed.fromJson);
+  Future<CommunityPage<BusinessNeed>> myPosts(String companyId, int page, {String? status}) =>
+      _page(
+        '${_company(companyId)}/needs',
+        page,
+        BusinessNeed.fromJson,
+        query: {'status': ?status},
+      );
   Future<BusinessNeed> ownPost(String companyId, String id) async => BusinessNeed.fromJson(
     jsonObject(await api.get('${_company(companyId)}/needs/${_id(id)}', authenticated: true)),
   );
@@ -315,7 +325,13 @@ class NetworkingRepository {
     final detail = jsonObject(
       await api.get(base, query: {'contextPage': 1, 'contextPageSize': 20}, authenticated: true),
     );
-    return ConnectionDetail(Connection.fromJson(jsonObject(detail['connection'])));
+    return ConnectionDetail(
+      Connection.fromJson(jsonObject(detail['connection'])),
+      contexts: [
+        for (final row in jsonRows(jsonObject(detail['contexts'])['items']))
+          ConnectionContext.fromJson(row),
+      ],
+    );
   }
 
   Future<Connection> requestConnection(
@@ -373,16 +389,17 @@ class NetworkingRepository {
       );
 
   /// Newest first, as returned by the Backend.
-  Future<List<ChatMessage>> messages(
+  Future<CommunityPage<ChatMessage>> messages(
     String companyId,
     String conversationId, {
-    int size = 50,
-  }) async => (await _page(
+    int page = 1,
+    int size = 30,
+  }) => _page(
     '${_company(companyId)}/conversations/${_id(conversationId)}/messages',
-    1,
+    page,
     ChatMessage.fromJson,
     pageSize: size,
-  )).items;
+  );
 
   Future<void> sendMessage(String companyId, String conversationId, String content) => _post(
     '${_company(companyId)}/conversations/${_id(conversationId)}/messages',
@@ -421,8 +438,12 @@ class NetworkingRepository {
   );
 
   // ── Meetings
-  Future<CommunityPage<Meeting>> meetings(String companyId, int page) =>
-      _page('${_company(companyId)}/meetings', page, (row) => Meeting.fromJson(row));
+  Future<CommunityPage<Meeting>> meetings(String companyId, int page, {String? status}) => _page(
+    '${_company(companyId)}/meetings',
+    page,
+    (row) => Meeting.fromJson(row),
+    query: {'status': ?status},
+  );
   Future<Meeting> meeting(String companyId, String meetingId) async => Meeting.detailFromJson(
     await api.get('${_company(companyId)}/meetings/${_id(meetingId)}', authenticated: true),
   );

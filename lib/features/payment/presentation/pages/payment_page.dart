@@ -10,6 +10,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../company/presentation/widgets/company_standing.dart';
 import '../../../membership/data/membership_repository.dart';
@@ -309,6 +310,22 @@ class _PaymentViewState extends State<_PaymentView> with WidgetsBindingObserver 
               onPressed: state.busy ? null : cubit.load,
               child: const Text('Tải lại trạng thái hệ thống'),
             ),
+            if (state.member?['pendingSubscriptionId'] != null)
+              TextButton(
+                onPressed: state.busy || state.loading
+                    ? null
+                    : () async {
+                        final confirmed = await showConfirmSheet(
+                          context,
+                          title: 'Hủy yêu cầu mua / gia hạn gói?',
+                          message:
+                              'Chỉ hủy khoản chưa nhận tiền. Gói đang sử dụng và tư cách hội viên được giữ nguyên.',
+                          confirmLabel: 'Hủy yêu cầu',
+                        );
+                        if (confirmed && context.mounted) await cubit.cancelPendingPurchase();
+                      },
+                child: const Text('Hủy yêu cầu mua / gia hạn'),
+              ),
             if (state.selectedRecord != null)
               RecordCard(
                 title: 'Chi tiết biên nhận',

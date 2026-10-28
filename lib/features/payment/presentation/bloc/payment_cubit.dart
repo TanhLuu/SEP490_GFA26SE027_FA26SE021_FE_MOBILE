@@ -88,6 +88,7 @@ class PaymentCubit extends Cubit<PaymentState> {
             as String?;
     member['paymentInvoiceId'] = invoiceId;
     member['paymentPending'] = invoiceId != null;
+    member['pendingSubscriptionId'] = pending?['subscriptionId'];
     if (invoiceId == null) return PaymentState(member: member);
     final attempt = await repository.attempts.read(accountId, invoiceId);
     final intentId = attempt?['paymentIntentId'] as String?;
@@ -237,6 +238,21 @@ class PaymentCubit extends Cubit<PaymentState> {
   }
 
   Future<void> synchronize() => state.attempt?['paymentIntentId'] != null ? refresh() : load();
+
+  Future<void> cancelPendingPurchase() async {
+    final purchase = state.member?['pendingSubscriptionId'];
+    if (purchase is! String || state.busy || state.loading) return;
+    emit(_copy(busy: true));
+    try {
+      await memberships.cancelPackage(companyId, membershipId, purchase);
+      final invoiceId = state.member?['paymentInvoiceId'];
+      if (invoiceId is String) await repository.attempts.remove(accountId, invoiceId);
+      final next = await _snapshot();
+      if (!isClosed) emit(next);
+    } catch (error) {
+      if (!isClosed) emit(_copy(failure: _asFailure(error)));
+    }
+  }
 
   Future<void> refresh() async {
     if (state.busy || state.loading || state.attempt?['paymentIntentId'] == null) return;

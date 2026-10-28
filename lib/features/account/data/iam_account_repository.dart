@@ -6,13 +6,24 @@ import '../domain/account_models.dart';
 import '../domain/account_repository.dart';
 
 /// IAM-backed [AccountRepository]. Bodies contain exactly the IAM DTO members (IAM rejects unknown
-/// JSON members). Session and device lists use one page of IAM's maximum size (100).
+/// JSON members). Session and device reads use the same five-page bound as Web.
 class IamAccountRepository implements AccountRepository {
   const IamAccountRepository(this._api);
 
   final ApiClient _api;
 
-  static const _page = {'page': 1, 'pageSize': 100};
+  Future<List<T>> _pages<T>(String path, T Function(Map<String, Object?>) parse) async {
+    final items = <T>[];
+    for (var page = 1; page <= 5; page++) {
+      final batch = _list(
+        await _api.get(path, query: {'page': page, 'pageSize': 100}, authenticated: true),
+        parse,
+      );
+      items.addAll(batch);
+      if (batch.length < 100) break;
+    }
+    return items;
+  }
 
   @override
   Future<AuthAccount> updateProfile({required String displayName, String? phone}) async =>
@@ -33,16 +44,14 @@ class IamAccountRepository implements AccountRepository {
       );
 
   @override
-  Future<List<AccountSession>> sessions() async =>
-      _list(await _api.get(IamPaths.mySessions, query: _page, authenticated: true), _session);
+  Future<List<AccountSession>> sessions() async => _pages(IamPaths.mySessions, _session);
 
   @override
   Future<void> revokeSession(String sessionId) =>
       _api.delete(IamPaths.mySession(sessionId), authenticated: true);
 
   @override
-  Future<List<AccountDevice>> devices() async =>
-      _list(await _api.get(IamPaths.myDevices, query: _page, authenticated: true), _device);
+  Future<List<AccountDevice>> devices() async => _pages(IamPaths.myDevices, _device);
 
   @override
   Future<void> revokeDevice(String deviceId) =>

@@ -10,6 +10,35 @@ import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';
 
+/// Server-side list views; a changed value is used to reset the owning paged list.
+class ParticipationViewFilter extends StatelessWidget {
+  const ParticipationViewFilter({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+  final String label, value;
+  final Map<String, String> options;
+  final ValueChanged<String> onChanged;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+    child: DropdownButtonFormField<String>(
+      initialValue: value,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        for (final entry in options.entries)
+          DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+      ],
+      onChanged: (next) {
+        if (next != null && next != value) onChanged(next);
+      },
+    ),
+  );
+}
+
 /// Builds [child] for the association currently selected in the Community scope, or the loading,
 /// failure and "no membership" states. Pages never take a tenant from user input or the URL.
 class CommunityScopeGate extends StatelessWidget {

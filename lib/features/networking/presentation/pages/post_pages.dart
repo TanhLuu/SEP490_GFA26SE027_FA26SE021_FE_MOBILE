@@ -27,12 +27,23 @@ const _statuses = {
   'CLOSED': 'Đã đóng',
 };
 
-class OwnPostsPage extends StatelessWidget {
+class OwnPostsPage extends StatefulWidget {
   const OwnPostsPage({super.key});
   @override
+  State<OwnPostsPage> createState() => _OwnPostsPageState();
+}
+
+class _OwnPostsPageState extends State<OwnPostsPage> {
+  String _status = '';
+  @override
   Widget build(BuildContext context) => BlocProvider(
+    key: ValueKey(_status),
     create: (_) => PagedCubit<BusinessNeed>(
-      (page) => context.read<NetworkingRepository>().myPosts(ownCompanyId(context), page),
+      (page) => context.read<NetworkingRepository>().myPosts(
+        ownCompanyId(context),
+        page,
+        status: _status.isEmpty ? null : _status,
+      ),
     )..refresh(),
     child: Builder(
       builder: (context) => Scaffold(
@@ -53,6 +64,12 @@ class OwnPostsPage extends StatelessWidget {
         ),
         body: PagedListView<BusinessNeed>(
           copy: networkingCopy,
+          header: ParticipationViewFilter(
+            label: 'Trạng thái',
+            value: _status,
+            options: const {'': 'Tất cả trạng thái', ..._statuses},
+            onChanged: (value) => setState(() => _status = value),
+          ),
           describe: networkingMessage,
           emptyTitle: 'Chưa có bài đăng',
           emptyMessage: 'Đăng nhu cầu muốn mua hoặc muốn bán để tìm đối tác.',

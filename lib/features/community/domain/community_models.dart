@@ -339,6 +339,10 @@ final class VotingParticipation {
     required this.opensAt,
     required this.closesAt,
     required this.options,
+    this.description,
+    this.decisionRule,
+    this.thresholdPercent,
+    this.minimumTurnoutPercent,
   });
 
   factory VotingParticipation.fromJson(Object? value) {
@@ -350,6 +354,10 @@ final class VotingParticipation {
       title: _string(row, 'title'),
       status: _string(row, 'status'),
       hasVoted: _bool(row, 'hasVoted'),
+      description: row['description'] as String?,
+      decisionRule: row['decisionRule'] as String?,
+      thresholdPercent: (row['thresholdPercent'] as num?)?.toDouble(),
+      minimumTurnoutPercent: (row['minimumTurnoutPercent'] as num?)?.toDouble(),
       opensAt: _requiredDate(row, 'opensAt'),
       closesAt: _requiredDate(row, 'closesAt'),
       options: [
@@ -363,6 +371,8 @@ final class VotingParticipation {
   final String title;
   final String status;
   final bool hasVoted;
+  final String? description, decisionRule;
+  final double? thresholdPercent, minimumTurnoutPercent;
   final DateTime opensAt;
   final DateTime closesAt;
   final List<VotingOption> options;
@@ -375,6 +385,10 @@ final class VotingParticipation {
     title: title,
     status: status,
     hasVoted: true,
+    description: description,
+    decisionRule: decisionRule,
+    thresholdPercent: thresholdPercent,
+    minimumTurnoutPercent: minimumTurnoutPercent,
     opensAt: opensAt,
     closesAt: closesAt,
     options: options,
@@ -382,7 +396,8 @@ final class VotingParticipation {
 }
 
 final class VotingOptionResult {
-  const VotingOptionResult(this.optionText, this.count, this.percentage);
+  const VotingOptionResult(this.optionText, this.count, this.percentage, {this.id = ''});
+  final String id;
   final String optionText;
   final int count;
   final double percentage;
@@ -398,10 +413,15 @@ final class VotingResults {
     this.requiredVotes = 0,
     this.quorumReached = true,
     this.recognized = false,
+    this.turnoutPercentage = 0,
+    this.decisionRule,
+    this.qualifyingOptionIds = const [],
+    this.isTie = false,
   });
 
   factory VotingResults.fromJson(Object? value) {
     final row = _map(value);
+    final decision = row['decision'] is Map ? _map(row['decision']) : null;
     return VotingResults(
       totalEligible: _int(row, 'totalEligible'),
       totalVotesCast: _int(row, 'totalVotesCast'),
@@ -409,12 +429,17 @@ final class VotingResults {
       requiredVotes: (row['requiredVotes'] as num?)?.toInt() ?? 0,
       quorumReached: row['quorumReached'] == true,
       recognized: row['recognized'] == true,
+      turnoutPercentage: (row['turnoutPercentage'] as num?)?.toDouble() ?? 0,
+      decisionRule: decision?['rule'] as String?,
+      qualifyingOptionIds: (decision?['qualifyingOptionIds'] as List?)?.cast<String>() ?? const [],
+      isTie: decision?['isTie'] == true,
       options: [
         for (final option in _list(row['options']))
           VotingOptionResult(
             _string(option, 'optionText'),
             _int(option, 'count'),
             (option['percentage'] as num?)?.toDouble() ?? 0,
+            id: _string(option, 'votingOptionId'),
           ),
       ],
     );
@@ -426,5 +451,17 @@ final class VotingResults {
   final int requiredVotes;
   final bool quorumReached;
   final bool recognized;
+  final double turnoutPercentage;
+  final String? decisionRule;
+  final List<String> qualifyingOptionIds;
+  final bool isTie;
   final List<VotingOptionResult> options;
 }
+
+String votingDecisionLabel(String rule) => switch (rule) {
+  'NONE' => 'Chỉ thống kê kết quả',
+  'HIGHEST_VOTES' => 'Phương án nhiều phiếu nhất',
+  'SIMPLE_MAJORITY' => 'Quá bán (trên 50%)',
+  'SUPERMAJORITY_PERCENT' => 'Đạt tỷ lệ quy định',
+  _ => rule,
+};

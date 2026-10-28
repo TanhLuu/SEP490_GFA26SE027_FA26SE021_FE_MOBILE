@@ -18,20 +18,37 @@ import '../widgets/meeting_extras.dart';
 import '../networking_paths.dart';
 import '../../../../app/router/business_shell.dart';
 
-class MeetingListPage extends StatelessWidget {
+class MeetingListPage extends StatefulWidget {
   const MeetingListPage({super.key});
+  @override
+  State<MeetingListPage> createState() => _MeetingListPageState();
+}
+
+class _MeetingListPageState extends State<MeetingListPage> {
+  String _status = '';
 
   @override
   Widget build(BuildContext context) {
     final own = ownCompanyId(context);
     return BlocProvider(
-      create: (_) =>
-          PagedCubit<Meeting>((page) => context.read<NetworkingRepository>().meetings(own, page))
-            ..refresh(),
+      key: ValueKey(_status),
+      create: (_) => PagedCubit<Meeting>(
+        (page) => context.read<NetworkingRepository>().meetings(
+          own,
+          page,
+          status: _status.isEmpty ? null : _status,
+        ),
+      )..refresh(),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Lịch hẹn giao thương'))),
         body: PagedListView<Meeting>(
           copy: networkingCopy,
+          header: ParticipationViewFilter(
+            label: 'Trạng thái',
+            value: _status,
+            options: const {'': 'Tất cả trạng thái', ...meetingStatusLabels},
+            onChanged: (value) => setState(() => _status = value),
+          ),
           describe: networkingMessage,
           emptyTitle: 'Chưa có lịch hẹn',
           emptyMessage: 'Đề xuất lịch hẹn từ trang kết nối với doanh nghiệp đối tác.',

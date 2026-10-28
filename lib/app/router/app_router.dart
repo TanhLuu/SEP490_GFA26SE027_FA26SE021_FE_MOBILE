@@ -87,6 +87,8 @@ String? resolveRedirect(AuthState state, String location) {
                 location.startsWith('$membershipsPath/') ||
                 location == paymentsPath ||
                 location.startsWith('$paymentsPath/') ||
+                location == supportPath ||
+                location.startsWith('$supportPath/') ||
                 isCommunityLocation(location) ||
                 isNetworkingLocation(location))) {
           return null;

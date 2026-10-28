@@ -9,6 +9,7 @@ import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/utils/date_format.dart' show formatDateTime;
 import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../../payment/data/payment_repository.dart';
 import '../../data/membership_repository.dart';
@@ -76,7 +77,11 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
 
   Future<void> retry(String subscriptionId) =>
       _write(() => repository.retryPackageInvoice(companyId, id, subscriptionId));
-  Future<void> _write(Future<Json> Function() action) async {
+  Future<void> cancel(String subscriptionId) => _write(() async {
+    await repository.cancelPackage(companyId, id, subscriptionId);
+    return <String, Object?>{};
+  }, checkProvisioning: false);
+  Future<void> _write(Future<Json> Function() action, {bool checkProvisioning = true}) async {
     if (state.busy) return;
     final old = state;
     emit(PackagePurchaseState(offers: old.offers, terms: old.terms, busy: true));
@@ -89,7 +94,7 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
           PackagePurchaseState(
             offers: old.offers,
             terms: terms,
-            notice: result['invoiceProvisioningStatus'] == 'PROVISIONED'
+            notice: !checkProvisioning || result['invoiceProvisioningStatus'] == 'PROVISIONED'
                 ? null
                 : 'Chưa tạo được hóa đơn. Vui lòng thử lại yêu cầu đã có.',
           ),
@@ -344,7 +349,7 @@ class _TermActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (term['status'] != 'PENDING') return const SizedBox.shrink();
-    return term['billingInvoiceId'] != null
+    final checkout = term['billingInvoiceId'] != null
         ? FilledButton(
             onPressed: busy ? null : () => context.push('/payments/membership/$id'),
             child: const Text('Thanh toán gói'),
@@ -355,6 +360,31 @@ class _TermActions extends StatelessWidget {
                 : () => context.read<PackagePurchaseCubit>().retry(textOf(term, 'subscriptionId')),
             child: const Text('Thử tạo lại hóa đơn'),
           );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        checkout,
+        TextButton(
+          onPressed: busy
+              ? null
+              : () async {
+                  final confirmed = await showConfirmSheet(
+                    context,
+                    title: 'Hủy yêu cầu mua / gia hạn gói?',
+                    message:
+                        'Chỉ hủy khoản chưa nhận tiền. Gói đang sử dụng và thời hạn đã thanh toán được giữ nguyên; bạn vẫn ở lại hiệp hội.',
+                    confirmLabel: 'Hủy yêu cầu',
+                  );
+                  if (confirmed && context.mounted) {
+                    await context.read<PackagePurchaseCubit>().cancel(
+                      textOf(term, 'subscriptionId'),
+                    );
+                  }
+                },
+          child: const Text('Hủy yêu cầu mua / gia hạn'),
+        ),
+      ],
+    );
   }
 }
 
@@ -501,8 +531,15 @@ class _TermDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final term = jsonObject(item['subscription']);
-    final offer = jsonObject(item['packageVersion']);
+    final purchase = context.watch<PackagePurchaseCubit>().state;
+    final current = purchase.terms.firstWhere(
+      (entry) =>
+          jsonObject(entry['subscription'])['subscriptionId'] ==
+          jsonObject(item['subscription'])['subscriptionId'],
+      orElse: () => item,
+    );
+    final term = jsonObject(current['subscription']);
+    final offer = jsonObject(current['packageVersion']);
     final status = textOf(term, 'status');
     final fields = context.watch<MembershipAllowancesCubit>().state.fields;
     final price = num.tryParse('${offer['price']}') ?? 0;
@@ -512,6 +549,9 @@ class _TermDetail extends StatelessWidget {
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
       children: [
+        if (purchase.busy) const LinearProgressIndicator(),
+        if (purchase.failure != null)
+          InlineAlert(tone: AlertTone.danger, message: workflowFailure(purchase.failure!)),
         Row(
           children: [
             Expanded(
@@ -551,7 +591,7 @@ class _TermDetail extends StatelessWidget {
           ...benefitLines,
         ],
         const SizedBox(height: AppSpacing.s4),
-        _TermActions(term: term, busy: busy, id: id),
+        _TermActions(term: term, busy: purchase.busy, id: id),
       ],
     );
   }

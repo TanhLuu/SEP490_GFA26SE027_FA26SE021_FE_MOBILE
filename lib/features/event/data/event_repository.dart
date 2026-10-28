@@ -10,15 +10,18 @@ class EventRepository {
   const EventRepository(this.api);
   final ApiClient api;
 
-  Future<CommunityPage<EventSummary>> events(String tenantId, int page) async =>
-      CommunityPage.fromJson(
-        await api.get(
-          communityPath(tenantId, '/events/available'),
-          query: {'page': page, 'pageSize': 20},
-          authenticated: true,
-        ),
-        EventSummary.fromJson,
-      );
+  Future<CommunityPage<EventSummary>> events(
+    String tenantId,
+    int page, {
+    String view = 'upcoming',
+  }) async => CommunityPage.fromJson(
+    await api.get(
+      communityPath(tenantId, '/events/available'),
+      query: {'page': page, 'pageSize': 20, 'view': view},
+      authenticated: true,
+    ),
+    EventSummary.fromJson,
+  );
 
   Future<EventDetail> event(String tenantId, String eventId) async => EventDetail.fromJson(
     await api.get(communityPath(tenantId, '/events/$eventId'), authenticated: true),

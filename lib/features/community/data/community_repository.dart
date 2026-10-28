@@ -24,10 +24,11 @@ class CommunityRepository {
     int page,
     T Function(Map<String, dynamic>) item, {
     int pageSize = 20,
+    String? view,
   }) async => CommunityPage.fromJson(
     await api.get(
       communityPath(tenantId, path),
-      query: {'page': page, 'pageSize': pageSize},
+      query: {'page': page, 'pageSize': pageSize, 'view': ?view},
       authenticated: true,
     ),
     item,
@@ -128,8 +129,11 @@ class CommunityRepository {
   }
 
   // ── Surveys
-  Future<CommunityPage<SurveySummary>> surveys(String tenantId, int page) =>
-      _page(tenantId, '/surveys/available', page, SurveySummary.fromJson);
+  Future<CommunityPage<SurveySummary>> surveys(
+    String tenantId,
+    int page, {
+    String view = 'pending',
+  }) => _page(tenantId, '/surveys/available', page, SurveySummary.fromJson, view: view);
   Future<SurveyParticipation> survey(String tenantId, String surveyId) async =>
       SurveyParticipation.fromJson(
         await api.get(
@@ -157,8 +161,11 @@ class CommunityRepository {
   }
 
   // ── Voting (Platform VOTING capability gates every call with 403 when disabled)
-  Future<CommunityPage<VotingSummary>> votingSessions(String tenantId, int page) =>
-      _page(tenantId, '/voting-sessions/available', page, VotingSummary.fromJson);
+  Future<CommunityPage<VotingSummary>> votingSessions(
+    String tenantId,
+    int page, {
+    String view = 'pending',
+  }) => _page(tenantId, '/voting-sessions/available', page, VotingSummary.fromJson, view: view);
   Future<VotingParticipation> ballot(String tenantId, String sessionId) async =>
       VotingParticipation.fromJson(
         await api.get(

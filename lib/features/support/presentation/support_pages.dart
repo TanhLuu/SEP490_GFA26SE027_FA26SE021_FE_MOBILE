@@ -64,6 +64,8 @@ class _SupportListPageState extends State<SupportListPage> {
   List<Json> _recipients = const [];
   String? _recipientError;
   bool _loadingRecipients = true;
+  bool _loading = false;
+  int _page = 1, _total = 0;
   String? _error;
   bool _busy = false;
 
@@ -100,15 +102,26 @@ class _SupportListPageState extends State<SupportListPage> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load({int? page}) async {
     final company = _ownerCompany(context);
-    if (company == null) return;
-    setState(() => _error = null);
+    if (company == null || _loading) return;
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
     try {
-      final items = await context.read<SupportRepository>().list(company);
-      if (mounted) setState(() => _items = items);
+      final result = await context.read<SupportRepository>().list(company, page: page ?? _page);
+      if (mounted) {
+        setState(() {
+          _items = result.items;
+          _page = result.page;
+          _total = result.total;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -190,7 +203,7 @@ class _SupportListPageState extends State<SupportListPage> {
             TextButton(onPressed: _loadRecipients, child: const Text('Thử lại danh sách hiệp hội')),
           ],
           if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),
-          if (_items == null && _error == null) const LinearProgressIndicator(),
+          if (_loading) const LinearProgressIndicator(),
           if (_items != null && _items!.isEmpty) const Text('Chưa có yêu cầu hỗ trợ nào.'),
           for (final item in _items ?? const <Json>[])
             Card(
@@ -202,9 +215,24 @@ class _SupportListPageState extends State<SupportListPage> {
                 trailing: Text(supportStatuses[textOf(item, 'status')] ?? textOf(item, 'status')),
                 onTap: () async {
                   await context.push(supportRequestPath(textOf(item, 'supportRequestId')));
-                  await _load();
+                  if (mounted) await _load();
                 },
               ),
+            ),
+          if (_total > 20)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: _loading || _page <= 1 ? null : () => _load(page: _page - 1),
+                  child: const Text('Trang trước'),
+                ),
+                Text('$_page / ${(_total / 20).ceil()}'),
+                TextButton(
+                  onPressed: _loading || _page * 20 >= _total ? null : () => _load(page: _page + 1),
+                  child: const Text('Trang sau'),
+                ),
+              ],
             ),
         ],
       ),
@@ -225,8 +253,14 @@ class _SupportDetailPageState extends State<SupportDetailPage> {
   List<Json> _messages = const [];
   String? _error;
   bool _busy = false;
+  bool _loading = false, _picking = false, _uncertain = false;
+  int _page = 1, _total = 0, _pickerVersion = 0;
+  List<SupportDraftImage> _images = const [];
+  final _uploaded = <SupportDraftImage, String>{};
   // Kept until the server answers, so a retried send never posts the same message twice.
   ({String id, String fingerprint})? _pending;
+  String? _pendingAction;
+  int? _pendingVersion;
 
   @override
   void initState() {
@@ -240,55 +274,93 @@ class _SupportDetailPageState extends State<SupportDetailPage> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({int? page}) async {
     final company = _ownerCompany(context);
-    if (company == null) return;
+    if (company == null || _loading) return;
+    setState(() => _loading = true);
     final repository = context.read<SupportRepository>();
     try {
       final request = await repository.detail(company, widget.requestId);
-      final messages = await repository.messages(company, widget.requestId);
+      final messages = await repository.messages(company, widget.requestId, page: page ?? _page);
       if (!mounted) return;
       setState(() {
         _request = request;
-        _messages = messages.reversed.toList();
+        _messages = messages.items.reversed.toList();
+        _page = messages.page;
+        _total = messages.total;
         _error = null;
       });
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _send(String action) async {
     final company = _ownerCompany(context);
     final request = _request;
-    if (company == null || request == null || _busy) return;
+    if (company == null || request == null || _busy || _loading || _picking) return;
+    final command = _uncertain ? _pendingAction! : action;
+    final requestVersion = _uncertain ? _pendingVersion! : versionOf(request);
     final body = _body.text.trim();
     if (body.isEmpty) {
       setState(() => _error = 'Vui lòng nhập nội dung.');
       return;
     }
-    final fingerprint = '$action\u0000$body';
+    final fingerprint =
+        '$command\u0000$body\u0000${_images.map((image) => '${image.name}:${identityHashCode(image)}').join(',')}';
     if (_pending?.fingerprint != fingerprint) {
       _pending = (id: newClientRequestId(), fingerprint: fingerprint);
     }
+    _pendingAction = command;
+    _pendingVersion = requestVersion;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
+      final repository = context.read<SupportRepository>();
+      final attachmentIds = <String>[];
+      for (final image in _images) {
+        final attachment =
+            _uploaded[image] ?? await repository.uploadImage(company, widget.requestId, image);
+        _uploaded[image] = attachment;
+        attachmentIds.add(attachment);
+      }
+      if (!mounted) return;
       await context.read<SupportRepository>().send(
         company,
         widget.requestId,
-        action,
+        command,
         body,
-        versionOf(request),
+        requestVersion,
         _pending!.id,
+        attachmentIds: attachmentIds,
       );
+      if (!mounted) return;
       _pending = null;
+      _pendingAction = null;
+      _pendingVersion = null;
       _body.clear();
-      await _load();
+      setState(() {
+        _images = const [];
+        _uploaded.clear();
+        _pickerVersion++;
+        _uncertain = false;
+      });
+      await _load(page: 1);
     } catch (error) {
-      if (mounted) setState(() => _error = _message(error));
+      if (mounted) {
+        setState(() {
+          _error = _message(error);
+          _uncertain =
+              error is AppFailure &&
+              (error.category == FailureCategory.network ||
+                  error.category == FailureCategory.server);
+        });
+        if (error is AppFailure && error.category == FailureCategory.conflict) await _load();
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -313,7 +385,7 @@ class _SupportDetailPageState extends State<SupportDetailPage> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
-            if (_busy) const LinearProgressIndicator(),
+            if (_busy || _loading) const LinearProgressIndicator(),
             if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),
             if (request == null && _error == null) const LinearProgressIndicator(),
             if (request != null) ...[
@@ -352,11 +424,30 @@ class _SupportDetailPageState extends State<SupportDetailPage> {
                     ),
                   ),
                 ),
+              if (_total > 20)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: _loading || _busy || _page <= 1
+                          ? null
+                          : () => _load(page: _page - 1),
+                      child: const Text('Mới hơn'),
+                    ),
+                    Text('$_page / ${(_total / 20).ceil()}'),
+                    TextButton(
+                      onPressed: _loading || _busy || _page * 20 >= _total
+                          ? null
+                          : () => _load(page: _page + 1),
+                      child: const Text('Cũ hơn'),
+                    ),
+                  ],
+                ),
               if (open || status == 'RESOLVED') ...[
                 const SizedBox(height: AppSpacing.s3),
                 TextField(
                   controller: _body,
-                  enabled: !_busy,
+                  enabled: !_busy && !_uncertain,
                   maxLength: 8000,
                   minLines: 2,
                   maxLines: 6,
@@ -367,14 +458,26 @@ class _SupportDetailPageState extends State<SupportDetailPage> {
                     border: const OutlineInputBorder(),
                   ),
                 ),
+                SupportImagePicker(
+                  key: ValueKey(_pickerVersion),
+                  enabled: !_busy && !_uncertain,
+                  onPickingChanged: (value) => setState(() => _picking = value),
+                  onChanged: (images) => setState(() => _images = images),
+                ),
+                if (_uncertain)
+                  const InlineAlert(
+                    tone: AlertTone.warning,
+                    message:
+                        'Chưa xác nhận được phản hồi đã gửi. Kiểm tra trao đổi hoặc gửi lại với cùng mã để tránh trùng.',
+                  ),
                 if (open)
                   FilledButton(
-                    onPressed: _busy ? null : () => _send('messages'),
+                    onPressed: _busy || _loading || _picking ? null : () => _send('messages'),
                     child: const Text('Gửi phản hồi'),
                   ),
                 if (status == 'RESOLVED') ...[
                   OutlinedButton(
-                    onPressed: _busy ? null : () => _send('reopen'),
+                    onPressed: _busy || _loading || _picking ? null : () => _send('reopen'),
                     child: const Text('Vẫn cần hỗ trợ'),
                   ),
                 ],

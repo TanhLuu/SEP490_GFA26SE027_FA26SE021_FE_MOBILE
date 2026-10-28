@@ -307,6 +307,52 @@ class _CaseCard extends StatefulWidget {
 
 class _CaseCardState extends State<_CaseCard> {
   String? documentType;
+  bool _openingDocument = false;
+
+  Future<void> _viewDocument(Json document) async {
+    if (_openingDocument) return;
+    setState(() => _openingDocument = true);
+    try {
+      final cubit = context.read<VerificationCubit>();
+      final bytes = await cubit.repository.document(
+        cubit.companyId,
+        textOf(caseOf(widget.view), 'caseId'),
+        textOf(document, 'documentId'),
+      );
+      if (!mounted) return;
+      final type = textOf(document, 'contentType');
+      if (type.startsWith('image/')) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => Dialog(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: InteractiveViewer(child: Image.memory(bytes))),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Đóng'),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else {
+        await FilePicker.saveFile(
+          fileName: textOf(document, 'fileName').split(RegExp(r'[/\\]')).last,
+          bytes: bytes,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Không mở được giấy tờ. Vui lòng thử lại.')));
+      }
+    } finally {
+      if (mounted) setState(() => _openingDocument = false);
+    }
+  }
 
   Future<void> _upload() async {
     final cubit = context.read<VerificationCubit>();
@@ -406,8 +452,10 @@ class _CaseCardState extends State<_CaseCard> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.description_outlined),
             title: Text(textOf(doc, 'fileName')),
+            onTap: _openingDocument ? null : () => _viewDocument(doc),
+            isThreeLine: true,
             subtitle: Text(
-              '${textOf(doc, 'documentTypeName')}${doc['submitted'] == true ? ' · Đã nộp' : ''}',
+              '${textOf(doc, 'documentTypeName')}${doc['submitted'] == true ? ' · Đã nộp' : ''}\n${_openingDocument ? 'Đang mở…' : 'Chạm để xem ảnh hoặc lưu tệp'}',
             ),
             trailing: awaiting && doc['submitted'] != true
                 ? IconButton(

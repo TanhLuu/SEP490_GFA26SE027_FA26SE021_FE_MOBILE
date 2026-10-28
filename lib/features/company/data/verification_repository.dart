@@ -94,6 +94,10 @@ class VerificationRepository {
         replayOnUnauthorized: false,
       );
 
+  /// Owner-only preview bytes, using the same verified document boundary as Web.
+  Future<Uint8List> document(String companyId, String caseId, String documentId) =>
+      api.download('${_case(companyId, caseId)}/documents/${Uri.encodeComponent(documentId)}/view');
+
   /// Append-only record of changed profile values (newest first).
   Future<List<Json>> profileChanges(String companyId) async =>
       jsonRows(await api.get('${_company(companyId)}/profile-changes', authenticated: true));
