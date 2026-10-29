@@ -37,6 +37,8 @@ jobs:
         run: dart format --output=none --set-exit-if-changed lib
       - name: Analyze
         run: flutter analyze --no-pub
+      - name: Run widget and logic tests
+        run: flutter test --no-pub
       - name: Build debug APK
         # Development-signed artifact; no release signing credentials or deployment.
         run: flutter build apk --debug --no-pub
