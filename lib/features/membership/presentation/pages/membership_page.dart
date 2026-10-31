@@ -339,6 +339,10 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
                     : textOf(association, 'shortName').isEmpty
                     ? null
                     : Text(textOf(association, 'shortName')),
+                // Shown only when the platform approved the association's legal dossier.
+                trailing: textOf(association, 'legalVerifiedAt').isEmpty
+                    ? null
+                    : const StatusBadge(label: 'Đã xác minh', tone: StatusTone.success),
                 selected: state.tenant == textOf(association, 'tenantId'),
                 enabled:
                     !busy &&
