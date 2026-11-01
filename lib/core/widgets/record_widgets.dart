@@ -25,11 +25,7 @@ class RecordError extends StatelessWidget {
       message: message ?? failureMessage(failure),
       action: Align(
         alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          onPressed: reload,
-          icon: const Icon(Icons.refresh, size: 18),
-          label: const Text('Tải lại dữ liệu'),
-        ),
+        child: OutlinedButton(onPressed: reload, child: const Text('Tải lại dữ liệu')),
       ),
     ),
   );
@@ -61,12 +57,12 @@ class RecordCard extends StatelessWidget {
   Widget build(BuildContext context) => AppPanel(
     onTap: onTap,
     children: [
-      Row(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(title, style: AppTypography.titleSmall)),
+          Text(title, style: AppTypography.titleMedium),
           if (status != null && status!.isNotEmpty) ...[
-            const SizedBox(width: AppSpacing.s2),
+            const SizedBox(height: AppSpacing.s2),
             Padding(
               padding: const EdgeInsets.only(top: 3),
               child: StatusBadge(
@@ -101,7 +97,7 @@ class RecordFacts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < entries.length; i++) ...[
-          if (i > 0) const Divider(height: 1),
+          if (i > 0) const SizedBox(height: AppSpacing.s1),
           _Fact(label: entries[i].value, value: factValue(entries[i].key, row[entries[i].key])),
         ],
       ],
@@ -117,30 +113,18 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final valueStyle = AppTypography.bodySemiBold.copyWith(fontSize: 14);
-    final labelStyle = AppTypography.bodyMedium.copyWith(fontSize: 13.5);
-    final long = value.length > 28 || value.contains('\n');
+    final valueStyle = AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w500);
+    final labelStyle = AppTypography.caption;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: long
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: labelStyle),
-                const SizedBox(height: 4),
-                SelectableText(value, style: valueStyle.copyWith(fontWeight: FontWeight.w500)),
-              ],
-            )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: labelStyle),
-                const SizedBox(width: AppSpacing.s4),
-                Expanded(
-                  child: SelectableText(value, textAlign: TextAlign.right, style: valueStyle),
-                ),
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: labelStyle),
+          const SizedBox(height: AppSpacing.s1),
+          SelectableText(value, style: valueStyle),
+        ],
+      ),
     );
   }
 }

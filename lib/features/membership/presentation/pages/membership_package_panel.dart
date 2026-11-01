@@ -1,3 +1,4 @@
+import '../widgets/membership_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -283,22 +284,6 @@ class MembershipPackagePanel extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (benefits.busy || benefits.failure != null || benefits.usage.isNotEmpty) ...[
-              const SectionTitle('Quyền lợi đang dùng'),
-              if (benefits.busy) const LinearProgressIndicator(),
-              if (benefits.failure != null)
-                RecordError(
-                  failure: benefits.failure!,
-                  reload: context.read<MembershipAllowancesCubit>().load,
-                  message: workflowFailure(benefits.failure!),
-                ),
-              if (benefits.usage.isNotEmpty)
-                ExpansionTile(
-                  title: const Text('Xem quyền lợi đang dùng'),
-                  children: [MembershipAllowanceUsageList(usage: benefits.usage)],
-                ),
-              const SizedBox(height: AppSpacing.s5),
-            ],
             if (state.busy) const LinearProgressIndicator(),
             if (state.failure != null)
               RecordError(
@@ -307,175 +292,211 @@ class MembershipPackagePanel extends StatelessWidget {
                 message: workflowFailure(state.failure!),
               ),
             if (state.notice != null) InlineAlert(tone: AlertTone.warning, message: state.notice!),
-            for (final item in pendingTerms)
-              _PendingTerm(item: item, busy: state.busy, id: cubit.id),
-            for (final item in scheduledTerms)
-              AppPanel(
-                children: [
-                  const StatusBadge(label: 'Đã thanh toán kỳ tiếp theo', tone: StatusTone.success),
-                  Text(
-                    textOf(jsonObject(item['packageVersion']), 'name'),
-                    style: AppTypography.titleSmall,
+            MembershipSections(
+              needsPayment: pendingTerms.isNotEmpty,
+              overview: [
+                if (benefits.busy || benefits.failure != null || benefits.usage.isNotEmpty) ...[
+                  if (benefits.busy) const LinearProgressIndicator(),
+                  if (benefits.failure != null)
+                    RecordError(
+                      failure: benefits.failure!,
+                      reload: context.read<MembershipAllowancesCubit>().load,
+                      message: workflowFailure(benefits.failure!),
+                    ),
+                  if (benefits.usage.isNotEmpty)
+                    MembershipAllowanceUsageList(usage: benefits.usage),
+                  const SizedBox(height: AppSpacing.s5),
+                ],
+
+                if (!benefits.busy && benefits.failure == null && benefits.usage.isEmpty)
+                  const Text('Chưa có quyền lợi đang sử dụng.'),
+              ],
+              packages: [
+                for (final item in pendingTerms)
+                  _PendingTerm(item: item, busy: state.busy, id: cubit.id),
+                for (final item in scheduledTerms)
+                  AppPanel(
+                    children: [
+                      const StatusBadge(
+                        label: 'Đã thanh toán kỳ tiếp theo',
+                        tone: StatusTone.success,
+                      ),
+                      Text(
+                        textOf(jsonObject(item['packageVersion']), 'name'),
+                        style: AppTypography.titleSmall,
+                      ),
+                      if (item == scheduledTerms.first && paidTermOpen)
+                        FilledButton(
+                          onPressed: state.busy
+                              ? null
+                              : () async {
+                                  final confirmed = await showPackageReview(
+                                    context,
+                                    title: 'Áp dụng gói đã thanh toán ngay?',
+                                    message:
+                                        'Gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Kỳ đã trả tiền bắt đầu một chu kỳ đầy đủ từ bây giờ, giữ nguyên hóa đơn và không thu thêm tiền. Các kỳ trả trước phía sau được xếp nối tiếp, giữ đủ thời lượng.',
+                                    confirmLabel: 'Xác nhận áp dụng ngay',
+                                  );
+                                  if (confirmed && context.mounted) {
+                                    await cubit.activate(
+                                      textOf(jsonObject(item['subscription']), 'subscriptionId'),
+                                    );
+                                  }
+                                },
+                          child: const Text('Áp dụng gói đã thanh toán ngay'),
+                        ),
+                      Text(
+                        'Bắt đầu từ ${_day(jsonObject(item['subscription'])['startsAt'])}. Quyền lợi hiện tại được giữ đến thời điểm đó.',
+                      ),
+                    ],
                   ),
-                  if (item == scheduledTerms.first && paidTermOpen)
+                if (canBuy && pendingTerms.isEmpty && scheduledTerms.isEmpty) ...[
+                  if (member['packageId'] != null)
                     FilledButton(
                       onPressed: state.busy
                           ? null
                           : () async {
+                              final quote = await cubit.previewRenewal();
+                              if (quote == null || !context.mounted) return;
+                              final next = jsonObject(quote['renewalConfiguration']);
+                              final current = jsonObject(quote['currentConfiguration']);
+                              final offer = state.offers
+                                  .where((r) => r['currentVersionId'] == next['packageVersionId'])
+                                  .firstOrNull;
+                              final expectedAmount = packagePayableAmount(
+                                offer ?? next,
+                                renewal: true,
+                              );
                               final confirmed = await showPackageReview(
                                 context,
-                                title: 'Áp dụng gói đã thanh toán ngay?',
+                                title: 'Gia hạn gói đang sử dụng',
                                 message:
-                                    'Gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Kỳ đã trả tiền bắt đầu một chu kỳ đầy đủ từ bây giờ, giữ nguyên hóa đơn và không thu thêm tiền. Các kỳ trả trước phía sau được xếp nối tiếp, giữ đủ thời lượng.',
-                                confirmLabel: 'Xác nhận áp dụng ngay',
+                                    'Kỳ gia hạn nối tiếp kỳ đang dùng; nếu đã hết hạn thì bắt đầu khi đăng ký. Quyền lợi chỉ áp dụng sau xác nhận thanh toán. Hạn thanh toán yêu cầu mới là 1 ngày.',
+                                confirmLabel: 'Xác nhận và thanh toán',
+                                details: [
+                                  Text(
+                                    '${textOf(next, 'name')} · ${formatMoney(num.tryParse('${next['price']}') ?? 0)} / ${_cycle(next['billingCycle'])}',
+                                  ),
+                                  Text(
+                                    'Dự kiến: ${_day(quote['startsAt'])} – ${_day(quote['endsAt'])}',
+                                  ),
+                                  if (quote['priceChanged'] == true)
+                                    Text(
+                                      'Giá kỳ trước: ${formatMoney(num.tryParse('${current['price']}') ?? 0)}. Giá gia hạn: ${formatMoney(num.tryParse('${next['price']}') ?? 0)}.',
+                                    ),
+                                  if (offer != null)
+                                    PackagePromotionNote(package: offer, renewal: true),
+                                  Text(
+                                    'Cần thanh toán: ${formatMoney(expectedAmount)}',
+                                    style: AppTypography.titleSmall,
+                                  ),
+                                  for (final field in benefits.fields.where(
+                                    (f) => current[f['fieldName']] != next[f['fieldName']],
+                                  ))
+                                    Text(
+                                      '${textOf(field, 'name')}: ${_allowanceValue(current[field['fieldName']], textOf(field, 'fieldName'))} → ${_allowanceValue(next[field['fieldName']], textOf(field, 'fieldName'))}',
+                                    ),
+                                  if (quote['benefitsChanged'] != true)
+                                    const Text('Quyền lợi giữ nguyên.'),
+                                ],
                               );
                               if (confirmed && context.mounted) {
-                                await cubit.activate(
-                                  textOf(jsonObject(item['subscription']), 'subscriptionId'),
+                                await _purchaseAndCheckout(
+                                  context,
+                                  cubit,
+                                  cubit.purchase(
+                                    textOf(next, 'packageVersionId'),
+                                    operation: 'renew',
+                                    expectedSubscriptionId: textOf(quote, 'subscriptionId'),
+                                  ),
+                                  expectedAmount: expectedAmount,
                                 );
                               }
                             },
-                      child: const Text('Áp dụng gói đã thanh toán ngay'),
+                      child: const Text('Gia hạn gói hiện tại'),
                     ),
-                  Text(
-                    'Bắt đầu từ ${_day(jsonObject(item['subscription'])['startsAt'])}. Quyền lợi hiện tại được giữ đến thời điểm đó.',
+                  SectionTitle(paidTermOpen ? 'Khám phá gói khác' : 'Chọn gói hội viên'),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+                    child: Text(
+                      'Yêu cầu mới có hạn thanh toán 1 ngày. Gia hạn nối tiếp kỳ đang dùng; đổi gói áp dụng ngay sau xác nhận thanh toán.',
+                      style: AppTypography.caption,
+                    ),
+                  ),
+                  if (!state.busy && state.offers.isEmpty)
+                    const EmptyBlock(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Hiệp hội chưa mở bán gói hội viên.',
+                    ),
+                  for (final offer in state.offers.where(
+                    (offer) =>
+                        !paidTermOpen ||
+                        offer['packageId'] != member['packageId'] ||
+                        state.terms.any(
+                          (r) =>
+                              jsonObject(r['subscription'])['billingInvoiceId'] ==
+                                  member['billingInvoiceId'] &&
+                              jsonObject(r['subscription'])['packageVersionId'] !=
+                                  offer['currentVersionId'],
+                        ),
+                  ))
+                    _OfferCard(
+                      offer: offer,
+                      fields: benefits.fields,
+                      current: member['packageId'] == offer['packageId'],
+                      renewal: false,
+                      paidTermOpen: paidTermOpen,
+                      enabled: !state.busy && state.failure == null,
+                      onBuy: () async {
+                        final confirmed = await showPackageReview(
+                          context,
+                          title: paidTermOpen ? 'Đổi gói ngay sau thanh toán?' : 'Xác nhận mua gói',
+                          message: paidTermOpen
+                              ? 'Gói mới bắt đầu một chu kỳ đầy đủ khi thanh toán được xác nhận. Gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Trước khi thanh toán thành công, gói cũ vẫn hoạt động.'
+                              : 'Tạo hóa đơn có hạn thanh toán 1 ngày. Gói chỉ có hiệu lực sau khi thanh toán được xác nhận.',
+                          confirmLabel: 'Xác nhận và thanh toán',
+                          details: [
+                            Text(textOf(offer, 'name')),
+                            Text(
+                              '${formatMoney(num.tryParse('${offer['price']}') ?? 0)} / ${_cycle(offer['billingCycle'])}',
+                            ),
+                            PackagePromotionNote(package: offer, renewal: false),
+                            Text(
+                              'Cần thanh toán: ${formatMoney(packagePayableAmount(offer, renewal: false))}',
+                              style: AppTypography.titleSmall,
+                            ),
+                          ],
+                        );
+                        if (confirmed && context.mounted) {
+                          await _purchaseAndCheckout(
+                            context,
+                            cubit,
+                            cubit.purchase(
+                              textOf(offer, 'currentVersionId'),
+                              operation: paidTermOpen ? 'change' : 'purchase',
+                            ),
+                            expectedAmount: packagePayableAmount(offer, renewal: false),
+                          );
+                        }
+                      },
+                    ),
+                ] else if (!state.busy && state.offers.isEmpty && pendingTerms.isEmpty)
+                  Text('Hiệp hội chưa mở bán gói hội viên.', style: AppTypography.caption),
+              ],
+              history: [
+                if (pastTerms.isNotEmpty || historyFooter != null) ...[
+                  const SizedBox(height: AppSpacing.s3),
+                  _TermHistory(
+                    terms: pastTerms,
+                    busy: state.busy,
+                    id: cubit.id,
+                    footer: historyFooter,
                   ),
                 ],
-              ),
-            if (canBuy && pendingTerms.isEmpty && scheduledTerms.isEmpty) ...[
-              if (member['packageId'] != null)
-                FilledButton(
-                  onPressed: state.busy
-                      ? null
-                      : () async {
-                          final quote = await cubit.previewRenewal();
-                          if (quote == null || !context.mounted) return;
-                          final next = jsonObject(quote['renewalConfiguration']);
-                          final current = jsonObject(quote['currentConfiguration']);
-                          final offer = state.offers
-                              .where((r) => r['currentVersionId'] == next['packageVersionId'])
-                              .firstOrNull;
-                          final expectedAmount = packagePayableAmount(offer ?? next, renewal: true);
-                          final confirmed = await showPackageReview(
-                            context,
-                            title: 'Gia hạn gói đang sử dụng',
-                            message:
-                                'Kỳ gia hạn nối tiếp kỳ đang dùng; nếu đã hết hạn thì bắt đầu khi đăng ký. Quyền lợi chỉ áp dụng sau xác nhận thanh toán. Hạn thanh toán yêu cầu mới là 1 ngày.',
-                            confirmLabel: 'Xác nhận và thanh toán',
-                            details: [
-                              Text(
-                                '${textOf(next, 'name')} · ${formatMoney(num.tryParse('${next['price']}') ?? 0)} / ${_cycle(next['billingCycle'])}',
-                              ),
-                              Text(
-                                'Dự kiến: ${_day(quote['startsAt'])} – ${_day(quote['endsAt'])}',
-                              ),
-                              if (quote['priceChanged'] == true)
-                                Text(
-                                  'Giá kỳ trước: ${formatMoney(num.tryParse('${current['price']}') ?? 0)}. Giá gia hạn: ${formatMoney(num.tryParse('${next['price']}') ?? 0)}.',
-                                ),
-                              if (offer != null)
-                                PackagePromotionNote(package: offer, renewal: true),
-                              Text(
-                                'Cần thanh toán: ${formatMoney(expectedAmount)}',
-                                style: AppTypography.titleSmall,
-                              ),
-                              for (final field in benefits.fields.where(
-                                (f) => current[f['fieldName']] != next[f['fieldName']],
-                              ))
-                                Text(
-                                  '${textOf(field, 'name')}: ${_allowanceValue(current[field['fieldName']], textOf(field, 'fieldName'))} → ${_allowanceValue(next[field['fieldName']], textOf(field, 'fieldName'))}',
-                                ),
-                              if (quote['benefitsChanged'] != true)
-                                const Text('Quyền lợi giữ nguyên.'),
-                            ],
-                          );
-                          if (confirmed && context.mounted) {
-                            await _purchaseAndCheckout(
-                              context,
-                              cubit,
-                              cubit.purchase(
-                                textOf(next, 'packageVersionId'),
-                                operation: 'renew',
-                                expectedSubscriptionId: textOf(quote, 'subscriptionId'),
-                              ),
-                              expectedAmount: expectedAmount,
-                            );
-                          }
-                        },
-                  child: const Text('Gia hạn gói đang sử dụng'),
-                ),
-              SectionTitle(paidTermOpen ? 'Đổi gói ngay' : 'Chọn gói hội viên'),
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s3),
-                child: Text(
-                  'Yêu cầu mới có hạn thanh toán 1 ngày. Gia hạn nối tiếp kỳ đang dùng; đổi gói áp dụng ngay sau xác nhận thanh toán.',
-                  style: AppTypography.caption,
-                ),
-              ),
-              if (!state.busy && state.offers.isEmpty)
-                const EmptyBlock(
-                  icon: Icons.inventory_2_outlined,
-                  title: 'Hiệp hội chưa mở bán gói hội viên.',
-                ),
-              for (final offer in state.offers.where(
-                (offer) =>
-                    !paidTermOpen ||
-                    offer['packageId'] != member['packageId'] ||
-                    state.terms.any(
-                      (r) =>
-                          jsonObject(r['subscription'])['billingInvoiceId'] ==
-                              member['billingInvoiceId'] &&
-                          jsonObject(r['subscription'])['packageVersionId'] !=
-                              offer['currentVersionId'],
-                    ),
-              ))
-                _OfferCard(
-                  offer: offer,
-                  fields: benefits.fields,
-                  current: member['packageId'] == offer['packageId'],
-                  renewal: false,
-                  paidTermOpen: paidTermOpen,
-                  enabled: !state.busy && state.failure == null,
-                  onBuy: () async {
-                    final confirmed = await showPackageReview(
-                      context,
-                      title: paidTermOpen ? 'Đổi gói ngay sau thanh toán?' : 'Xác nhận mua gói',
-                      message: paidTermOpen
-                          ? 'Gói mới bắt đầu một chu kỳ đầy đủ khi thanh toán được xác nhận. Gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Trước khi thanh toán thành công, gói cũ vẫn hoạt động.'
-                          : 'Tạo hóa đơn có hạn thanh toán 1 ngày. Gói chỉ có hiệu lực sau khi thanh toán được xác nhận.',
-                      confirmLabel: 'Xác nhận và thanh toán',
-                      details: [
-                        Text(textOf(offer, 'name')),
-                        Text(
-                          '${formatMoney(num.tryParse('${offer['price']}') ?? 0)} / ${_cycle(offer['billingCycle'])}',
-                        ),
-                        PackagePromotionNote(package: offer, renewal: false),
-                        Text(
-                          'Cần thanh toán: ${formatMoney(packagePayableAmount(offer, renewal: false))}',
-                          style: AppTypography.titleSmall,
-                        ),
-                      ],
-                    );
-                    if (confirmed && context.mounted) {
-                      await _purchaseAndCheckout(
-                        context,
-                        cubit,
-                        cubit.purchase(
-                          textOf(offer, 'currentVersionId'),
-                          operation: paidTermOpen ? 'change' : 'purchase',
-                        ),
-                        expectedAmount: packagePayableAmount(offer, renewal: false),
-                      );
-                    }
-                  },
-                ),
-            ] else if (!state.busy && state.offers.isEmpty && pendingTerms.isEmpty)
-              Text('Hiệp hội chưa mở bán gói hội viên.', style: AppTypography.caption),
-            if (pastTerms.isNotEmpty || historyFooter != null) ...[
-              const SizedBox(height: AppSpacing.s3),
-              const SectionTitle('Lịch sử gói & thanh toán'),
-              _TermHistory(terms: pastTerms, busy: state.busy, id: cubit.id, footer: historyFooter),
-            ],
+                if (pastTerms.isEmpty && historyFooter == null)
+                  const Text('Chưa có lịch sử gói hội viên.'),
+              ],
+            ),
           ],
         );
       },

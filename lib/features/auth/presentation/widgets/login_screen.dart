@@ -35,20 +35,14 @@ class LoginScreen extends StatelessWidget {
         child: Scaffold(
           backgroundColor: LoginTheme.background,
           body: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment.topLeft,
-                radius: 1.2,
-                colors: [LoginTheme.blue.withValues(alpha: 0.17), LoginTheme.background],
-              ),
-            ),
+            decoration: BoxDecoration(color: LoginTheme.background),
             child: SafeArea(
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
                 onTap: () => FocusScope.of(context).unfocus(),
                 child: SingleChildScrollView(
                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.all(AppSpacing.s5),
+                  padding: const EdgeInsets.all(AppSpacing.screen),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: AppSpacing.maxFormWidth),
@@ -57,17 +51,8 @@ class LoginScreen extends StatelessWidget {
                         children: [
                           const _LoginBrand(),
                           SizedBox(height: roomy ? AppSpacing.s8 : AppSpacing.s5),
-                          if (roomy) ...[
-                            const _ConnectionHeader(),
-                            const SizedBox(height: AppSpacing.s6),
-                          ],
                           Container(
-                            padding: const EdgeInsets.all(AppSpacing.s5),
-                            decoration: BoxDecoration(
-                              color: LoginTheme.surface,
-                              borderRadius: AppRadius.xxl,
-                              border: Border.all(color: LoginTheme.palette.border),
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -106,12 +91,6 @@ class LoginScreen extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.lock_outline_rounded,
-                                size: 14,
-                                color: LoginTheme.palette.textMuted,
-                              ),
-                              const SizedBox(width: AppSpacing.s2),
                               Flexible(
                                 child: Text(
                                   'Kết nối doanh nghiệp. Mở rộng cơ hội.',
@@ -143,17 +122,7 @@ class LoginActionSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LoginTheme.gradient,
-      borderRadius: AppRadius.lg,
-      boxShadow: [
-        BoxShadow(
-          color: LoginTheme.blue.withValues(alpha: 0.18),
-          blurRadius: AppSpacing.s5,
-          offset: const Offset(0, AppSpacing.s2),
-        ),
-      ],
-    ),
+    decoration: BoxDecoration(color: LoginTheme.palette.primary, borderRadius: AppRadius.lg),
     child: child,
   );
 }
@@ -171,7 +140,7 @@ class _LoginBrand extends StatelessWidget {
             const BrandMark(landing: true),
             const SizedBox(height: AppSpacing.s1),
             Padding(
-              padding: const EdgeInsets.only(left: AppSpacing.s8 + 10),
+              padding: const EdgeInsets.only(top: AppSpacing.s1),
               child: Text(
                 'Cộng đồng doanh nghiệp',
                 style: AppTypography.caption.copyWith(color: LoginTheme.palette.textSecondary),
@@ -183,76 +152,4 @@ class _LoginBrand extends StatelessWidget {
       if (Navigator.of(context).canPop()) BackButton(color: LoginTheme.palette.textSecondary),
     ],
   );
-}
-
-class _ConnectionHeader extends StatelessWidget {
-  const _ConnectionHeader();
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: AppSpacing.s12 * 2,
-    child: Stack(
-      children: [
-        const Positioned(
-          right: 0,
-          top: 0,
-          bottom: 0,
-          width: 120,
-          child: ExcludeSemantics(child: CustomPaint(painter: _NetworkPainter())),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: 'Kết nối giá trị.\n',
-                  style: AppTypography.titleLarge.copyWith(color: LoginTheme.palette.textPrimary),
-                ),
-                TextSpan(
-                  text: 'Mở lối thành công.',
-                  style: AppTypography.titleSmall.copyWith(color: LoginTheme.palette.link),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _NetworkPainter extends CustomPainter {
-  const _NetworkPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const nodes = [
-      Offset(.1, .25),
-      Offset(.55, .08),
-      Offset(.95, .32),
-      Offset(.48, .52),
-      Offset(.12, .88),
-      Offset(.85, .9),
-    ];
-    const edges = [(0, 1), (1, 2), (0, 3), (1, 3), (2, 3), (3, 4), (3, 5), (4, 5), (2, 5)];
-    Offset point(int index) => Offset(nodes[index].dx * size.width, nodes[index].dy * size.height);
-    final line = Paint()
-      ..color = LoginTheme.violet.withValues(alpha: .35)
-      ..strokeWidth = 1;
-    for (final (a, b) in edges) {
-      canvas.drawLine(point(a), point(b), line);
-    }
-    for (var i = 0; i < nodes.length; i++) {
-      canvas.drawCircle(
-        point(i),
-        i == 3 ? 9 : 4,
-        Paint()..color = LoginTheme.blue.withValues(alpha: .65),
-      );
-      canvas.drawCircle(point(i), i == 3 ? 4 : 2, Paint()..color = LoginTheme.violet);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _NetworkPainter oldDelegate) => false;
 }

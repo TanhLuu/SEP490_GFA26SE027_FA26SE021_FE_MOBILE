@@ -10,8 +10,8 @@ abstract final class LoginTheme {
   static Color get background => AppColors.isDark ? const Color(0xFF080F1D) : palette.scaffold;
   static Color get surface => AppColors.isDark ? const Color(0xFF111827) : palette.surface;
   static Color get input => AppColors.isDark ? const Color(0xFF0E1625) : palette.inputFill;
-  static const blue = Color(0xFF428BFF);
-  static const violet = Color(0xFF9670FF);
+  static const blue = Color(0xFF173B68);
+  static const violet = Color(0xFF173B68);
   static const gradient = LinearGradient(colors: [blue, violet]);
   static AppPalette get palette => AppColors.palette;
 
@@ -29,7 +29,7 @@ abstract final class LoginTheme {
         surface: surface,
         onSurface: palette.textPrimary,
         primary: blue,
-        error: palette.danger,
+        error: palette.dangerAction,
       ),
       textTheme: base.textTheme.apply(
         bodyColor: palette.textPrimary,
@@ -42,7 +42,7 @@ abstract final class LoginTheme {
         floatingLabelStyle: AppTypography.bodyMedium.copyWith(color: palette.link),
         suffixIconColor: palette.textSecondary,
         helperStyle: AppTypography.caption.copyWith(color: palette.textMuted),
-        errorStyle: AppTypography.caption.copyWith(color: palette.danger),
+        errorStyle: AppTypography.caption.copyWith(color: palette.dangerAction),
         border: border,
         enabledBorder: border,
         disabledBorder: border,
@@ -55,10 +55,10 @@ abstract final class LoginTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(AppSpacing.minTouchTarget, 52),
-          backgroundColor: Colors.transparent,
-          foregroundColor: palette.textInverse,
-          disabledBackgroundColor: Colors.transparent,
-          disabledForegroundColor: palette.textInverseMuted,
+          backgroundColor: palette.primary,
+          foregroundColor: palette.onPrimary,
+          disabledBackgroundColor: palette.secondary,
+          disabledForegroundColor: palette.textMuted,
           shadowColor: Colors.transparent,
           textStyle: AppTypography.button,
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),

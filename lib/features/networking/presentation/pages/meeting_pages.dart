@@ -105,9 +105,8 @@ class MeetingDetailPage extends StatelessWidget {
                   StatusChip(meetingStatusLabels[meeting.status] ?? meeting.status),
                   Text('${when(meeting.startsAt)} – ${when(meeting.endsAt)}'),
                   if (meeting.meetingType == 'ONLINE' && meeting.meetingUrl != null)
-                    TextButton.icon(
-                      icon: const Icon(Icons.videocam_outlined),
-                      label: const Text('Mở đường dẫn họp'),
+                    TextButton(
+                      child: const Text('Mở đường dẫn họp'),
                       onPressed: () => launchUrl(
                         Uri.parse(meeting.meetingUrl!),
                         mode: LaunchMode.externalApplication,

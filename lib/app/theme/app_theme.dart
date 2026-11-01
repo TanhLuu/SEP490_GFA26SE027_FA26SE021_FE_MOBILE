@@ -10,8 +10,8 @@ import 'app_typography.dart';
 abstract final class AppTheme {
   /// Buttons take only the room they need; lists still stretch them to the screen width. A
   /// full-width minimum would demand infinite width inside a Row.
-  static const _buttonMinimum = Size(AppSpacing.minTouchTarget, 52);
-  static const _buttonPadding = EdgeInsets.symmetric(horizontal: 20);
+  static const _buttonMinimum = Size(AppSpacing.minTouchTarget, 48);
+  static const _buttonPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
   static const _buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.lg);
 
   static ThemeData light() => forBrightness(Brightness.light);
@@ -27,6 +27,11 @@ abstract final class AppTheme {
       primaryContainer: AppColors.primaryContainer,
       onPrimaryContainer: AppColors.primaryDeep,
       secondary: AppColors.link,
+      secondaryContainer: AppColors.secondary,
+      onSecondaryContainer: AppColors.textPrimary,
+      tertiary: AppColors.accentStrong,
+      tertiaryContainer: AppColors.accentSurface,
+      onTertiaryContainer: AppColors.accentStrong,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       onSurfaceVariant: AppColors.textSecondary,
@@ -36,7 +41,7 @@ abstract final class AppTheme {
       surfaceContainerHigh: AppColors.subtle,
       outline: AppColors.borderStrong,
       outlineVariant: AppColors.border,
-      error: AppColors.danger,
+      error: AppColors.dangerAction,
     );
     final inputBorder = OutlineInputBorder(
       borderRadius: AppRadius.lg,
@@ -64,7 +69,7 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.scaffold,
       textTheme: textTheme,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: FadeSlidePageTransitionsBuilder(),
@@ -82,13 +87,13 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleSpacing: AppSpacing.s4,
-        toolbarHeight: 60,
-        titleTextStyle: AppTypography.titleMedium,
+        toolbarHeight: 56,
+        titleTextStyle: AppTypography.screenTitle.copyWith(fontSize: 22),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.inputFill,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         hintStyle: AppTypography.bodyLarge.copyWith(color: AppColors.textPlaceholder),
         labelStyle: AppTypography.bodyLarge.copyWith(color: AppColors.textSecondary),
         floatingLabelStyle: AppTypography.bodyMedium.copyWith(
@@ -129,7 +134,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: _buttonMinimum,
           padding: _buttonPadding,
-          backgroundColor: AppColors.surface,
+          backgroundColor: Colors.transparent,
           foregroundColor: AppColors.textPrimary,
           disabledForegroundColor: AppColors.textPlaceholder,
           textStyle: AppTypography.button,
@@ -159,7 +164,7 @@ abstract final class AppTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(AppSpacing.minTouchTarget, AppSpacing.minTouchTarget),
           foregroundColor: AppColors.textPrimary,
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
         ),
@@ -167,15 +172,15 @@ abstract final class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
-        elevation: 4,
-        highlightElevation: 6,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
+        elevation: 1,
+        highlightElevation: 2,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
         extendedTextStyle: AppTypography.button.copyWith(fontWeight: FontWeight.w700),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: AppColors.isDark ? 1 : 2,
+        elevation: 0,
         shadowColor: AppColors.cardShadowSoft.color,
         margin: const EdgeInsets.only(bottom: AppSpacing.s3),
         shape: RoundedRectangleBorder(
@@ -187,11 +192,13 @@ abstract final class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
         minVerticalPadding: AppSpacing.s3,
         iconColor: AppColors.primaryDeep,
-        titleTextStyle: AppTypography.bodySemiBold,
+        titleTextStyle: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w500),
         subtitleTextStyle: AppTypography.caption,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
       ),
       expansionTileTheme: ExpansionTileThemeData(
+        tilePadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+        childrenPadding: const EdgeInsets.only(bottom: 16),
         shape: const Border(),
         collapsedShape: const Border(),
         iconColor: AppColors.textSecondary,
@@ -201,7 +208,7 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.primary,
         side: BorderSide(color: AppColors.borderStrong),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.pill),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
         labelStyle: AppTypography.bodySemiBold.copyWith(
           fontSize: 13,
           fontWeight: FontWeight.w500,
@@ -212,23 +219,40 @@ abstract final class AppTheme {
           color: AppColors.onPrimary,
         ),
         checkmarkColor: AppColors.onPrimary,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 8),
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: AppColors.textPrimary,
         unselectedLabelColor: AppColors.textMuted,
         labelStyle: AppTypography.bodySemiBold,
         unselectedLabelStyle: AppTypography.bodySemiBold,
-        indicatorColor: AppColors.primary,
+        indicatorColor: AppColors.accent,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: AppColors.border,
       ),
       dividerTheme: DividerThemeData(color: AppColors.border, space: 1, thickness: 1),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+          textStyle: WidgetStatePropertyAll(AppTypography.button.copyWith(fontSize: 14)),
+          side: WidgetStatePropertyAll(BorderSide(color: AppColors.border)),
+          shape: const WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: AppRadius.md)),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ? AppColors.primary : AppColors.surface,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.onPrimary
+                : AppColors.textSecondary,
+          ),
+        ),
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
-        titleTextStyle: AppTypography.titleMedium,
+        titleTextStyle: AppTypography.titleLarge,
         contentTextStyle: AppTypography.bodyMedium,
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -237,20 +261,20 @@ abstract final class AppTheme {
         showDragHandle: true,
         dragHandleColor: AppColors.borderStrong,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 10,
+        elevation: 3,
         shadowColor: AppColors.palette.shadow.withValues(alpha: 0.2),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
         textStyle: AppTypography.bodySemiBold,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.inverse,
         contentTextStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textInverse),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
       ),
@@ -291,7 +315,7 @@ abstract final class AppTheme {
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => AppTypography.caption.copyWith(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
             color: states.contains(WidgetState.selected)
                 ? AppColors.textPrimary
@@ -330,6 +354,7 @@ class FadeSlidePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
     final incoming = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,

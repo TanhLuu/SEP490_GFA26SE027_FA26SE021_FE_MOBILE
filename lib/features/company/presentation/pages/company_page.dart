@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/auth/access_context.dart';
@@ -23,7 +22,6 @@ import '../widgets/company_standing.dart';
 import '../widgets/industry_selector.dart';
 import '../widgets/public_profile_settings.dart';
 import '../../../../app/router/business_shell.dart';
-import '../../../networking/presentation/widgets/company_catalog.dart';
 
 class CompanyPage extends StatelessWidget {
   const CompanyPage({super.key});
@@ -88,16 +86,6 @@ class _CompanyView extends StatelessWidget {
                   children: [
                     Column(
                       children: [
-                        _CompanyShortcut(
-                          icon: Icons.inventory_2_outlined,
-                          title: 'Sản phẩm & dịch vụ',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => CompanyCatalogPage(companyId: cubit.companyId),
-                            ),
-                          ),
-                        ),
-                        const Divider(height: 1),
                         _CompanyShortcut(
                           icon: Icons.folder_open_outlined,
                           title: 'Hồ sơ đăng ký & giấy tờ',
@@ -233,10 +221,10 @@ class _CompanyView extends StatelessWidget {
                 ),
               ],
               if (state.profile == null)
-                TextButton.icon(
+                TextButton(
                   onPressed: () => context.push(businessRegistrationsPath),
-                  icon: const Icon(Icons.folder_open_outlined),
-                  label: const Text('Hồ sơ đăng ký & giấy tờ'),
+
+                  child: const Text('Hồ sơ đăng ký & giấy tờ'),
                 ),
             ],
           ),
@@ -381,82 +369,22 @@ class _CompanyIdentity extends StatelessWidget {
   final bool suspended;
 
   @override
-  Widget build(BuildContext context) {
-    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final initials = words.isEmpty
-        ? 'DN'
-        : words.take(2).map((w) => w.characters.first.toUpperCase()).join();
-    return FadeSlideIn(
-      child: Container(
-        margin: const EdgeInsets.only(bottom: AppSpacing.s4),
-        padding: const EdgeInsets.all(AppSpacing.s4),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: AppColors.heroGradient,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.s2, bottom: AppSpacing.s6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('DOANH NGHIỆP CỦA BẠN', style: AppTypography.eyebrow),
+        const SizedBox(height: AppSpacing.s2),
+        Text(name.isEmpty ? 'Doanh nghiệp' : name, style: AppTypography.titleLarge),
+        const SizedBox(height: AppSpacing.s2),
+        Text(
+          suspended ? 'Đang bị đình chỉ' : 'Đang hoạt động',
+          style: AppTypography.caption.copyWith(
+            color: suspended ? AppColors.danger : AppColors.successText,
           ),
-          borderRadius: AppRadius.xl,
         ),
-        child: Row(
-          children: [
-            Container(
-              width: AppSpacing.s12,
-              height: AppSpacing.s12,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.textInverse.withValues(alpha: 0.08),
-                borderRadius: AppRadius.md,
-                border: Border.all(color: AppColors.accent.withValues(alpha: 0.6)),
-              ),
-              child: Text(
-                initials,
-                style: AppTypography.brandTitle.copyWith(
-                  fontSize: 22,
-                  color: AppColors.accentOnDark,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Doanh nghiệp của bạn',
-                    style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    name.isEmpty ? 'Doanh nghiệp' : name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.titleMedium.copyWith(color: AppColors.textInverse),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: suspended ? AppColors.danger : AppColors.success,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        suspended ? 'Đang bị đình chỉ' : 'Đang hoạt động',
-                        style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }

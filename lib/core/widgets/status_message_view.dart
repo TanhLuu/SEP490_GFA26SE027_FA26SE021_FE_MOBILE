@@ -32,18 +32,7 @@ class StatusMessageView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: AppSpacing.s6),
-                Center(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySubtle,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.s4),
-                      child: Icon(icon, size: 32, color: AppColors.primary),
-                    ),
-                  ),
-                ),
+                Center(child: Container(width: 40, height: 2, color: AppColors.accent)),
                 const SizedBox(height: AppSpacing.s6),
                 Semantics(
                   header: true,

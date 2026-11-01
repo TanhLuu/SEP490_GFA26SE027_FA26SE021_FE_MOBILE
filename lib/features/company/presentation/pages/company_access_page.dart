@@ -47,13 +47,13 @@ class _AccessCheck extends StatelessWidget {
     builder: (context, state) => FormScreen(
       title: 'Kết nối doanh nghiệp',
       appBarTitle: 'Quyền chủ doanh nghiệp',
-      subtitle: 'BizConnect hỏi IAM doanh nghiệp mà tài khoản này là chủ sở hữu.',
+      subtitle: 'Kiểm tra doanh nghiệp mà tài khoản của bạn có quyền chủ sở hữu.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const InlineAlert(
             message:
-                'Doanh nghiệp đã được duyệt không đồng nghĩa quyền chủ doanh nghiệp đã sẵn sàng. Chỉ quyền được IAM xác minh mới mở khu vực doanh nghiệp.',
+                'Sau khi hồ sơ được duyệt, quyền chủ doanh nghiệp cần được hệ thống xác nhận trước khi mở khu vực doanh nghiệp.',
           ),
           if (state.status == SubmissionStatus.failure)
             const InlineAlert(
@@ -63,10 +63,10 @@ class _AccessCheck extends StatelessWidget {
           if (state.status == SubmissionStatus.success && state.result == null)
             const InlineAlert(
               message:
-                  'IAM chưa xác nhận quyền chủ doanh nghiệp cho tài khoản này. Nếu hồ sơ vừa được duyệt, quyền có thể cần thêm ít phút để được cấp.',
+                  'Quyền chủ doanh nghiệp chưa được xác nhận cho tài khoản này. Nếu hồ sơ vừa được duyệt, quyền có thể cần thêm ít phút để được cấp.',
             ),
           LoadingButton(
-            label: 'Kiểm tra lại với IAM',
+            label: 'Kiểm tra quyền doanh nghiệp',
             loading: state.isSubmitting,
             onPressed: () => context.read<CompanyAccessCubit>().discover(),
           ),

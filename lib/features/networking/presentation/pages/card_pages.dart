@@ -86,7 +86,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
-                child: FilledButton.icon(
+                child: FilledButton(
                   onPressed: state.busy
                       ? null
                       : () async {
@@ -98,8 +98,8 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
                           if (scanned == null || !context.mounted) return;
                           await cubit.resolve(scanned);
                         },
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Quét QR danh thiếp'),
+
+                  child: const Text('Quét QR danh thiếp'),
                 ),
               ),
               if (preview != null) ...[

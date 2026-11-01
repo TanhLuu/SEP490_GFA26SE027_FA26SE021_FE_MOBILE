@@ -1,6 +1,6 @@
 import '../widgets/trade_conditions.dart';
 import '../widgets/trade_details.dart';
-import '../widgets/company_catalog.dart';
+import '../widgets/company_business_posts.dart';
 import 'dart:async';
 import '../widgets/recommendation_explanation.dart';
 
@@ -14,7 +14,6 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/app_ui.dart';
-import '../../../../core/widgets/feature_showcase.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../community/domain/community_messages.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
@@ -54,45 +53,43 @@ class NetworkingHomePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
-          const FeatureShowcase(
-            eyebrow: 'Mạng lưới doanh nghiệp',
-            title: 'Mỗi kết nối, một cơ hội.',
-            description:
-                'Khám phá nhu cầu mới, tìm đối tác phù hợp và phát triển quan hệ giao thương.',
-            icon: Icons.hub_outlined,
-          ),
-          const SectionTitle('Không gian giao thương'),
-          for (final (index, section) in _sections.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
-              child: FeatureLinkCard(
-                icon: section.icon,
-                title: section.title,
-                description: _sectionDescription(section.path),
-                gold: index == 1 || index == 2,
-                delay: Duration(milliseconds: 60 * index),
-                trailing: section.path == networkingRecommendationsPath
-                    ? _NewRecommendationsBadge(
-                        key: ValueKey(association.tenantId),
-                        tenantId: association.tenantId,
-                      )
-                    : null,
-                onTap: () => context.push(section.path),
+          AppPanel(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, section) in _sections.indexed) ...[
+                    if (index > 0) const Divider(height: 1),
+                    NavRow(
+                      icon: section.icon,
+                      title: section.title,
+                      subtitle: _sectionDescription(section.path),
+                      trailing: section.path == networkingRecommendationsPath
+                          ? _NewRecommendationsBadge(
+                              key: ValueKey(association.tenantId),
+                              tenantId: association.tenantId,
+                            )
+                          : null,
+                      onTap: () => context.push(section.path),
+                    ),
+                  ],
+                ],
               ),
-            ),
+            ],
+          ),
         ],
       ),
     ),
   );
 
   static String _sectionDescription(String path) => switch (path) {
-    networkingNeedsPath => 'Nhu cầu mua, bán và hợp tác trong hiệp hội',
-    networkingRecommendationsPath => 'Khám phá doanh nghiệp phù hợp với nhu cầu',
-    '/networking/ai-assistant' => 'Trao đổi và tìm thông tin cùng trợ lý',
-    networkingConnectionsPath => 'Quản lý quan hệ và tiếp tục cuộc trò chuyện',
-    networkingMeetingsPath => 'Sắp xếp những cuộc gặp có giá trị',
-    networkingIntroductionsPath => 'Mở rộng cơ hội qua lời giới thiệu',
-    _ => 'Theo dõi hành trình kết nối của doanh nghiệp',
+    networkingNeedsPath => 'Nhu cầu mua, bán và hợp tác',
+    networkingRecommendationsPath => 'Doanh nghiệp phù hợp với nhu cầu',
+    '/networking/ai-assistant' => 'Hỏi về thông tin hiệp hội',
+    networkingConnectionsPath => 'Tin nhắn, danh bạ và lời mời',
+    networkingMeetingsPath => 'Xem và quản lý cuộc hẹn',
+    networkingIntroductionsPath => 'Giới thiệu doanh nghiệp với đối tác',
+    _ => 'Xem các hoạt động đã diễn ra',
   };
 }
 
@@ -182,9 +179,8 @@ class _CompanyDirectoryPageState extends State<CompanyDirectoryPage> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.filter_list),
-                      label: Text(_industryName ?? 'Lọc ngành nghề'),
+                    child: OutlinedButton(
+                      child: Text(_industryName ?? 'Lọc ngành nghề'),
                       onPressed: () async {
                         final industry = await showIndustrySelector(context);
                         if (!mounted || industry == null) return;
@@ -345,11 +341,6 @@ class CompanyProfilePage extends StatelessWidget {
                   ),
                 if (company != null) ...[
                   if (company.description != null) Text(company.description!),
-                  CompanyCatalogSection(
-                    key: ValueKey('catalog:${association.tenantId}:$companyId'),
-                    companyId: companyId,
-                    tenantId: association.tenantId,
-                  ),
                   CompanyBusinessPosts(
                     key: ValueKey('posts:${association.tenantId}:$companyId'),
                     companyId: companyId,
@@ -402,12 +393,12 @@ class ExistingConnectionButton extends StatelessWidget {
               ? 'Phản hồi lời mời'
               : 'Đã gửi lời mời'
         : 'Xem kết nối trước đây';
-    return FilledButton.icon(
+    return FilledButton(
       onPressed: () => context.push(
         '${networkingConnectionPath(connection.connectionId)}${connected ? '?tab=messages' : ''}',
       ),
-      icon: Icon(connected ? Icons.chat_bubble_outline : Icons.handshake_outlined),
-      label: Text(label),
+
+      child: Text(label),
     );
   }
 }
@@ -533,7 +524,6 @@ class _NeedListPageState extends State<NeedListPage> {
         appBar: businessAppBar(context, AppBar(title: const Text('Bài đăng B2B'))),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => context.push('$networkingMyPostsPath/new'),
-          icon: const Icon(Icons.add_rounded),
           label: const Text('Đăng nhu cầu'),
         ),
         body: PagedListView<BusinessNeed>(
@@ -542,13 +532,6 @@ class _NeedListPageState extends State<NeedListPage> {
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const FeatureShowcase(
-                eyebrow: 'Cơ hội giao thương',
-                title: 'Kết nối đúng đối tác.',
-                description:
-                    'Tìm nhu cầu phù hợp trong hiệp hội hoặc chia sẻ cơ hội của doanh nghiệp bạn.',
-                icon: Icons.business_center_outlined,
-              ),
               _SearchHeader(
                 label: 'Tìm tiêu đề, mô tả',
                 onSearch: (value) => setState(() => _keyword = value.trim()),
@@ -1019,99 +1002,49 @@ class NeedCard extends StatelessWidget {
     final selling = need.needType == 'SELL';
     final label = (needTypeLabels[need.needType] ?? need.needType).toUpperCase();
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s3),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: AppRadius.xl,
-          boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
+      padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.lg,
+          side: BorderSide(color: AppColors.border),
         ),
-        child: Material(
-          color: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppRadius.xl,
-            side: BorderSide(color: AppColors.border),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: selling ? AppColors.accentSurface : AppColors.primarySubtle,
-                            borderRadius: AppRadius.xs,
-                          ),
-                          child: Text(
-                            label,
-                            style: AppTypography.caption.copyWith(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                              color: selling ? AppColors.accentStrong : AppColors.primaryDeep,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.s2),
-                        Text(
-                          need.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodySemiBold.copyWith(
-                            fontSize: 18,
-                            height: 1.35,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (need.description.isNotEmpty) ...[
-                          const SizedBox(height: AppSpacing.s2),
-                          Text(
-                            need.description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.caption.copyWith(height: 1.5),
-                          ),
-                        ],
-                        const SizedBox(height: AppSpacing.s3),
-                        Row(
-                          children: [
-                            Icon(
-                              selling ? Icons.local_offer_outlined : Icons.shopping_bag_outlined,
-                              size: 15,
-                              color: selling ? AppColors.accentStrong : AppColors.primaryDeep,
-                            ),
-                            const SizedBox(width: AppSpacing.s2),
-                            Text(
-                              'Xem cơ hội hợp tác',
-                              style: AppTypography.caption.copyWith(
-                                color: AppColors.link,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.eyebrow.copyWith(
+                    color: selling ? AppColors.accentStrong : AppColors.primaryDeep,
                   ),
-                  const SizedBox(width: AppSpacing.s3),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.md),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 20,
-                      color: AppColors.textPrimary,
-                    ),
+                ),
+                const SizedBox(height: AppSpacing.s2),
+                Text(
+                  need.title,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMedium,
+                ),
+                if (need.description.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.s2),
+                  Text(
+                    need.description,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMedium,
                   ),
                 ],
-              ),
+                const SizedBox(height: AppSpacing.s4),
+                Text(
+                  'Xem cơ hội hợp tác',
+                  style: AppTypography.bodySemiBold.copyWith(color: AppColors.link),
+                ),
+              ],
             ),
           ),
         ),

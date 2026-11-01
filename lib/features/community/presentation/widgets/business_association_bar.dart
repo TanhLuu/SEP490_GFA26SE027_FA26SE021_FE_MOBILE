@@ -174,7 +174,6 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
                 decoration: const InputDecoration(
                   labelText: 'Hiệp hội đang xem',
                   isDense: true,
-                  prefixIcon: Icon(Icons.groups_outlined, size: 20),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
                 items: [
@@ -197,7 +196,6 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
           color: onDark ? const Color(0x0FFFFFFF) : AppColors.surface,
           borderRadius: AppRadius.lg,
           border: Border.all(color: onDark ? AppColors.inverseBorder : AppColors.border),
-          boxShadow: onDark ? null : [AppColors.cardShadowSoft],
         ),
         child: band,
       );
@@ -218,20 +216,6 @@ class _Band extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
     child: Row(
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: onDark ? AppColors.accent.withValues(alpha: 0.18) : AppColors.subtle,
-            borderRadius: AppRadius.sm,
-          ),
-          child: Icon(
-            Icons.groups_rounded,
-            size: 19,
-            color: onDark ? AppColors.accent : AppColors.primaryDeep,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.s3),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,7 +268,7 @@ class _Line extends StatelessWidget {
       onTap: onTap,
       borderRadius: AppRadius.sm,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 36),
+        constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -6,15 +6,15 @@ abstract final class AppRadius {
   static const sm = BorderRadius.all(Radius.circular(10));
 
   /// Icon tiles, small controls.
-  static const md = BorderRadius.all(Radius.circular(13));
+  static const md = BorderRadius.all(Radius.circular(8));
 
   /// Buttons, inputs, list rows.
-  static const lg = BorderRadius.all(Radius.circular(14));
+  static const lg = BorderRadius.all(Radius.circular(10));
 
   /// Cards and panels.
-  static const xl = BorderRadius.all(Radius.circular(22));
+  static const xl = BorderRadius.all(Radius.circular(12));
 
   /// Hero blocks and the membership card.
-  static const xxl = BorderRadius.all(Radius.circular(26));
+  static const xxl = BorderRadius.all(Radius.circular(16));
   static const pill = BorderRadius.all(Radius.circular(9999));
 }

@@ -81,10 +81,10 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
             ),
             const SizedBox(height: AppSpacing.s3),
             if (_custom)
-              OutlinedButton.icon(
+              OutlinedButton(
                 onPressed: widget.enabled ? _pick : null,
-                icon: const Icon(Icons.event_outlined),
-                label: Text(_date == null ? 'Chọn ngày và giờ kết thúc' : when(_date)),
+
+                child: Text(_date == null ? 'Chọn ngày và giờ kết thúc' : when(_date)),
               )
             else
               Text(

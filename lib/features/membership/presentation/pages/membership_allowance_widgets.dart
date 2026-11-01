@@ -23,12 +23,6 @@ List<Widget> packageAllowanceWidgets(Object? value, List<Json> fields) {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            amount == 0 ? Icons.remove_circle_outline_rounded : Icons.check_circle_rounded,
-            size: 18,
-            color: amount == 0 ? AppColors.textPlaceholder : AppColors.success,
-          ),
-          const SizedBox(width: 8),
           Expanded(
             child: Text('${textOf(field, 'name')} · $label', style: AppTypography.bodyMedium),
           ),
@@ -90,9 +84,12 @@ class _UsageRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Expanded(child: Text(textOf(item, 'name'), style: AppTypography.bodySemiBold)),
+              Text(textOf(item, 'name'), style: AppTypography.bodySemiBold),
               if (reset != null)
                 Text(
                   'Làm mới ${reset.day.toString().padLeft(2, '0')}/${reset.month.toString().padLeft(2, '0')}',
@@ -108,7 +105,7 @@ class _UsageRow extends StatelessWidget {
               borderRadius: AppRadius.pill,
               child: LinearProgressIndicator(
                 value: (used / limit).clamp(0, 1).toDouble(),
-                minHeight: 6,
+                minHeight: 3,
                 color: used >= limit ? AppColors.warning : AppColors.primary,
                 backgroundColor: AppColors.subtle,
               ),

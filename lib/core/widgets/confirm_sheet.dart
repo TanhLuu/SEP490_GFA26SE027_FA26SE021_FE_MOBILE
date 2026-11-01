@@ -30,12 +30,15 @@ Future<bool> showConfirmSheet(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(header: true, child: Text(title, style: AppTypography.titleSmall)),
-            const SizedBox(height: AppSpacing.s2),
+            Semantics(header: true, child: Text(title, style: AppTypography.titleLarge)),
+            const SizedBox(height: AppSpacing.s3),
             Text(message, style: AppTypography.bodyMedium),
             const SizedBox(height: AppSpacing.s6),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.dangerAction,
+                foregroundColor: AppColors.onPrimary,
+              ),
               onPressed: () => Navigator.of(sheetContext).pop(true),
               child: Text(confirmLabel),
             ),

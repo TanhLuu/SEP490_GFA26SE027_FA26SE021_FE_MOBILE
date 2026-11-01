@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_spacing.dart';
+import '../../app/theme/app_typography.dart';
 import '../network/json_readers.dart';
 
 enum FieldKind { text, multiline, date, instant, reference, checksum, email, phone, url, toggle }
@@ -194,11 +195,14 @@ class _RecordFormState extends State<_RecordForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
-            if (widget.note != null) Text(widget.note!),
+            Text(widget.title, style: AppTypography.titleLarge),
+            if (widget.note != null) ...[
+              const SizedBox(height: AppSpacing.s3),
+              Text(widget.note!, style: AppTypography.bodyMedium),
+            ],
             for (final field in widget.fields)
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.s4),
+                padding: const EdgeInsets.only(top: AppSpacing.s5),
                 child: _field(field),
               ),
             const SizedBox(height: AppSpacing.s4),

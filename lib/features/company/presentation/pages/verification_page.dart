@@ -506,10 +506,10 @@ class _CaseCardState extends State<_CaseCard> {
             ],
             onChanged: (value) => setState(() => documentType = value),
           ),
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: state.writable ? _upload : null,
-            icon: const Icon(Icons.upload_file),
-            label: const Text('Tải giấy tờ lên'),
+
+            child: const Text('Tải giấy tờ lên'),
           ),
         ],
         Wrap(

@@ -6,7 +6,6 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/inline_alert.dart';
-import '../../../../core/widgets/app_ui.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../domain/community_messages.dart';
@@ -113,16 +112,10 @@ class EmptyNotice extends StatelessWidget {
       color: AppColors.surface,
       borderRadius: AppRadius.xl,
       border: Border.all(color: AppColors.border),
-      boxShadow: [AppColors.cardShadowSoft],
     ),
     child: Column(
       children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.xl),
-          child: Icon(Icons.explore_outlined, color: AppColors.primaryDeep, size: 30),
-        ),
+        Container(width: 32, height: 2, color: AppColors.accent),
         const SizedBox(height: AppSpacing.s4),
         Semantics(
           header: true,
@@ -167,33 +160,35 @@ class PagedListView<T> extends StatelessWidget {
           forbiddenView != null &&
           state.failure?.category == FailureCategory.forbidden &&
           state.items.isEmpty;
+      final leading = <Widget>[
+        ?header,
+        if (state.loading) const LinearProgressIndicator(),
+        if (forbidden) forbiddenView!,
+        if (state.failure != null && !forbidden)
+          FailureNotice(
+            failure: state.failure!,
+            message: describe?.call(state.failure!) ?? communityMessage(state.failure!, copy),
+            onRetry: cubit.refresh,
+          ),
+        if (state.isEmpty) EmptyNotice(title: emptyTitle, message: emptyMessage),
+      ];
       return RefreshIndicator(
         onRefresh: cubit.refresh,
-        child: ListView(
+        child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.screen),
-          children: [
-            ?header,
-            if (state.loading) const LinearProgressIndicator(),
-            if (forbidden) forbiddenView!,
-            if (state.failure != null && !forbidden)
-              FailureNotice(
-                failure: state.failure!,
-                message: describe?.call(state.failure!) ?? communityMessage(state.failure!, copy),
-                onRetry: cubit.refresh,
-              ),
-            if (state.isEmpty) EmptyNotice(title: emptyTitle, message: emptyMessage),
-            for (final (index, item) in state.items.indexed)
-              FadeSlideIn(
-                delay: Duration(milliseconds: 55 * index.clamp(0, 5)),
-                child: itemBuilder(context, item),
-              ),
-            if (state.hasMore)
-              TextButton(
-                onPressed: state.loading ? null : cubit.loadMore,
-                child: const Text('Tải thêm'),
-              ),
-          ],
+          itemCount: leading.length + state.items.length + (state.hasMore ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (index < leading.length) return leading[index];
+            final itemIndex = index - leading.length;
+            if (itemIndex < state.items.length) {
+              return itemBuilder(context, state.items[itemIndex]);
+            }
+            return TextButton(
+              onPressed: state.loading ? null : cubit.loadMore,
+              child: const Text('Tải thêm'),
+            );
+          },
         ),
       );
     },

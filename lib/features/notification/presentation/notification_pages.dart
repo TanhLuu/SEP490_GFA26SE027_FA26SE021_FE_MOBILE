@@ -138,6 +138,8 @@ class _NotificationTile extends StatelessWidget {
     final n = notification;
     final target = notificationTarget(n);
     return ListTile(
+      tileColor: n.unread ? AppColors.primarySubtle : AppColors.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: Icon(
         Icons.circle,
         size: 10,
@@ -149,7 +151,9 @@ class _NotificationTile extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(n.body),
+          const SizedBox(height: 4),
+          Text(n.body, style: AppTypography.bodyMedium),
+          const SizedBox(height: 8),
           Text(formatDateTime(n.createdAt) ?? '', style: AppTypography.caption),
         ],
       ),

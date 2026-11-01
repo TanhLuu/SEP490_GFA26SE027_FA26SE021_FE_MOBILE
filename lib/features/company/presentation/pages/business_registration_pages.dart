@@ -373,10 +373,10 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                           child: Text('Tải ${textOf(document, 'fileName')}'),
                         ),
                         if (state.editable)
-                          OutlinedButton.icon(
+                          OutlinedButton(
                             onPressed: state.writable ? () => deleteDocument(document) : null,
-                            icon: const Icon(Icons.delete_outline),
-                            label: Text('Xóa tệp ${textOf(document, 'fileName')}'),
+
+                            child: Text('Xóa tệp ${textOf(document, 'fileName')}'),
                           ),
                       ],
                     ),

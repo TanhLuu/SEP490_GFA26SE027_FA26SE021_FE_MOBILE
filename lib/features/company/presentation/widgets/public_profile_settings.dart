@@ -139,7 +139,6 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
             AppSpacing.s4,
             AppSpacing.s4,
           ),
-          leading: const Icon(Icons.public_outlined),
           title: Text('Thông tin công khai', style: AppTypography.bodySemiBold),
           subtitle: Text('Chọn thông tin hiển thị và xem trước', style: AppTypography.caption),
           children: [

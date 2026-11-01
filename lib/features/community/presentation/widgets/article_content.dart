@@ -109,11 +109,11 @@ class ArticleContent extends StatelessWidget {
               (m.objectKey == null || !article.body.contains('file:${m.objectKey}')),
         ))
           file.isSafeLink
-              ? TextButton.icon(
+              ? TextButton(
                   onPressed: () =>
                       launchUrl(Uri.parse(file.externalUrl!), mode: LaunchMode.externalApplication),
-                  icon: const Icon(Icons.play_circle_outline),
-                  label: Text(file.fileName ?? 'Xem video'),
+
+                  child: Text(file.fileName ?? 'Xem video'),
                 )
               : ArticleFileTile(tenantId: tenantId, articleId: article.articleId, file: file),
       ],
@@ -205,7 +205,7 @@ class ArticleFileTile extends StatelessWidget {
               ),
             if (state.loading && file.mediaType == 'IMAGE') const LinearProgressIndicator(),
             if (state.failure != null) const Text('Không tải được tệp. Vui lòng thử lại.'),
-            TextButton.icon(
+            TextButton(
               onPressed: state.loading
                   ? null
                   : () async {
@@ -226,8 +226,8 @@ class ArticleFileTile extends StatelessWidget {
                         }
                       }
                     },
-              icon: const Icon(Icons.download),
-              label: Text('Tải ${file.fileName ?? 'tài liệu'}'),
+
+              child: Text('Tải ${file.fileName ?? 'tài liệu'}'),
             ),
           ],
         ),

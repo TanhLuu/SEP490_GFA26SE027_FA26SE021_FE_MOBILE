@@ -2,65 +2,65 @@ import 'package:flutter/painting.dart';
 
 import 'app_colors.dart';
 
-/// Type scale: Be Vietnam Pro for the interface, Bricolage Grotesque for display lines (page and
+/// Type scale: Be Vietnam Pro for both the interface and display lines (page and
 /// section titles, greetings, big figures). Styles are getters: their colors follow the palette.
 abstract final class AppTypography {
   static const landingBrandFamily = 'serif';
   static const family = 'Be Vietnam Pro';
 
   /// Display face: page titles, section titles, hero lines.
-  static const displayFamily = 'Bricolage Grotesque';
+  static const displayFamily = family;
 
   /// Display line of hero blocks and authentication pages.
   static TextStyle get brandTitle => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 30,
-    height: 36 / 30,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.6,
-    color: AppColors.textPrimary,
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
+    color: AppColors.textStrong,
   );
 
   /// Title of a top-level screen ("Giao thương", "Cộng đồng").
   static TextStyle get screenTitle => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 28,
-    height: 32 / 28,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.5,
-    color: AppColors.textPrimary,
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
+    color: AppColors.textStrong,
   );
 
   static TextStyle get display => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 28,
-    height: 34 / 28,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.5,
-    color: AppColors.textPrimary,
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
+    color: AppColors.textStrong,
   );
 
   /// Page titles.
   static TextStyle get titleLarge => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 26,
-    height: 32 / 26,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.5,
-    color: AppColors.textPrimary,
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
+    color: AppColors.textStrong,
   );
 
   /// Section headings.
   static TextStyle get titleMedium => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 19,
-    height: 24 / 19,
-    fontWeight: FontWeight.w700,
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.w600,
     letterSpacing: -0.2,
     color: AppColors.textPrimary,
   );
@@ -68,9 +68,9 @@ abstract final class AppTypography {
   /// Card titles, app bar titles of detail pages.
   static TextStyle get titleSmall => TextStyle(
     fontFamily: family,
-    fontSize: 16.5,
-    height: 23 / 16.5,
-    fontWeight: FontWeight.w700,
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
@@ -117,13 +117,13 @@ abstract final class AppTypography {
     color: AppColors.textMuted,
   );
 
-  /// Gold, letter-spaced overline above titles ("HỒ SƠ", "GIAO THƯƠNG").
+  /// Small section labels above a title.
   static TextStyle get eyebrow => TextStyle(
     fontFamily: family,
-    fontSize: 11,
-    height: 16 / 11,
+    fontSize: 12,
+    height: 18 / 12,
     fontWeight: FontWeight.w600,
-    letterSpacing: 1.8,
+    letterSpacing: .6,
     color: AppColors.accentStrong,
   );
 

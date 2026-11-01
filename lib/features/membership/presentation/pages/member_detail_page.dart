@@ -47,7 +47,7 @@ class _DetailView extends StatelessWidget {
       final cubit = context.read<MemberDetailCubit>();
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Hiệp hội & gói đang sử dụng'),
+          title: const Text('Hội viên của tôi'),
           actions: [
             IconButton(
               tooltip: 'Tải lại',
@@ -68,7 +68,6 @@ class _DetailView extends StatelessWidget {
               ),
             if (state.member != null) ...[
               _Pass(member: state.member!, membershipId: cubit.id),
-              ReportSupportProblem(tenantId: textOf(state.member!, 'tenantId')),
               MembershipPackagePanel(
                 key: ObjectKey(state.member),
                 companyId: cubit.companyId,
@@ -82,31 +81,37 @@ class _DetailView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.s6),
-              if (state.member!['status'] != 'CANCELLED')
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AppColors.dangerAction),
-                  onPressed: !state.writable
-                      ? null
-                      : () async {
-                          if (await showConfirmSheet(
-                            context,
-                            title: 'Rời hiệp hội?',
-                            message:
-                                'Quyền hội viên sẽ kết thúc ngay. Muốn tham gia lại, bạn cần xin gia nhập và mua gói mới.',
-                            confirmLabel: 'Rời hiệp hội',
-                          )) {
-                            await cubit.leave();
-                            if (!context.mounted ||
-                                cubit.state.failure?.code != 'MEMBERSHIP_PAYMENT_IN_PROGRESS') {
-                              return;
-                            }
-                            if (await _confirmCancelPending(context)) {
-                              await cubit.leaveCancellingPending();
-                            }
-                          }
-                        },
-                  child: const Text('Rời hiệp hội'),
-                ),
+              ExpansionTile(
+                title: const Text('Hỗ trợ & tuỳ chọn'),
+                children: [
+                  ReportSupportProblem(tenantId: textOf(state.member!, 'tenantId')),
+                  if (state.member!['status'] != 'CANCELLED')
+                    TextButton(
+                      style: TextButton.styleFrom(foregroundColor: AppColors.dangerAction),
+                      onPressed: !state.writable
+                          ? null
+                          : () async {
+                              if (await showConfirmSheet(
+                                context,
+                                title: 'Rời hiệp hội?',
+                                message:
+                                    'Quyền hội viên sẽ kết thúc ngay. Muốn tham gia lại, bạn cần xin gia nhập và mua gói mới.',
+                                confirmLabel: 'Rời hiệp hội',
+                              )) {
+                                await cubit.leave();
+                                if (!context.mounted ||
+                                    cubit.state.failure?.code != 'MEMBERSHIP_PAYMENT_IN_PROGRESS') {
+                                  return;
+                                }
+                                if (await _confirmCancelPending(context)) {
+                                  await cubit.leaveCancellingPending();
+                                }
+                              }
+                            },
+                      child: const Text('Rời hiệp hội'),
+                    ),
+                ],
+              ),
             ],
           ],
         ),
@@ -133,7 +138,7 @@ class _Pass extends StatelessWidget {
       active: status == 'ACTIVE',
       band: [
         PassFacts([
-          ('Gói hội viên', package.isEmpty ? 'Chưa chọn gói' : package),
+          ('Gói hiện tại', package.isEmpty ? 'Chưa chọn gói' : package),
           if (member['currentTermEndsAt'] != null)
             ('Kỳ đang dùng', '${day('currentTermStartsAt')} – ${day('currentTermEndsAt')}'),
         ]),
@@ -152,13 +157,13 @@ class _Pass extends StatelessWidget {
                 ),
               ),
             if (member['billingInvoiceId'] != null)
-              OutlinedButton.icon(
+              TextButton(
                 onPressed: () async {
                   await context.push('/payments/membership/$membershipId');
                   if (context.mounted) await context.read<MemberDetailCubit>().load();
                 },
-                icon: const Icon(Icons.receipt_long_outlined, size: 19),
-                label: const Text('Xem khoản phí / thanh toán'),
+
+                child: const Text('Khoản phí & thanh toán'),
               )
             else
               Text('Kích hoạt ${day('activatedAt')}', style: AppTypography.caption),

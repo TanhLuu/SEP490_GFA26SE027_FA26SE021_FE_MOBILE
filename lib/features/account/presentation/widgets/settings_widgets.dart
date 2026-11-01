@@ -18,15 +18,7 @@ class SettingsSectionLabel extends StatelessWidget {
       child: Semantics(
         header: true,
         child: Row(
-          children: [
-            Container(
-              width: AppSpacing.s1,
-              height: AppSpacing.s4,
-              decoration: BoxDecoration(color: AppColors.accent, borderRadius: AppRadius.pill),
-            ),
-            const SizedBox(width: AppSpacing.s2),
-            Expanded(child: Text(text, style: AppTypography.bodySemiBold)),
-          ],
+          children: [Expanded(child: Text(text, style: AppTypography.eyebrow))],
         ),
       ),
     );
@@ -43,10 +35,7 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     // The surface is a Material (not a colored DecoratedBox) so ListTile ink ripples stay visible.
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.xl,
-        boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
-      ),
+      decoration: const BoxDecoration(borderRadius: AppRadius.xl),
       child: Material(
         color: AppColors.surface,
         clipBehavior: Clip.antiAlias,
@@ -58,11 +47,7 @@ class SettingsGroup extends StatelessWidget {
           children: [
             for (final (index, child) in children.indexed) ...[
               if (index > 0)
-                const Divider(
-                  height: 1,
-                  indent: AppSpacing.s12 + AppSpacing.s5,
-                  endIndent: AppSpacing.s4,
-                ),
+                const Divider(height: 1, indent: AppSpacing.s4, endIndent: AppSpacing.s4),
               child,
             ],
           ],
@@ -93,22 +78,7 @@ class SettingsTile extends StatelessWidget {
       minTileHeight: AppSpacing.s12 + AppSpacing.s5,
       minVerticalPadding: AppSpacing.s3,
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
-      leading: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.subtle, AppColors.primaryContainer],
-          ),
-          border: Border.all(color: AppColors.border),
-          borderRadius: AppRadius.md,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s2),
-          child: Icon(icon, size: 20, color: AppColors.primary),
-        ),
-      ),
-      title: Text(title, style: AppTypography.bodySemiBold),
+      title: Text(title, style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w500)),
       subtitle: subtitle == null ? null : Text(subtitle!, style: AppTypography.caption),
       trailing: onTap == null ? null : Icon(Icons.chevron_right, color: AppColors.textMuted),
       onTap: onTap,
@@ -167,7 +137,7 @@ class ListStateView extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10, horizontal: AppSpacing.s4),
       child: Column(
         children: [
-          Icon(icon, size: 40, color: AppColors.textMuted),
+          Container(width: 32, height: 2, color: AppColors.accent),
           const SizedBox(height: AppSpacing.s3),
           Text(message!, style: AppTypography.bodyMedium, textAlign: TextAlign.center),
           if (onRetry != null) ...[

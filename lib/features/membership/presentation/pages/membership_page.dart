@@ -71,6 +71,7 @@ class _MembershipList extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
+              _MembershipNavigation(applications: applications, invitations: invitations),
               if (state.loading || state.busy) const LinearProgressIndicator(),
               if (state.failure != null)
                 RecordError(
@@ -130,6 +131,62 @@ class _MembershipList extends StatelessWidget {
   );
 }
 
+class _MembershipNavigation extends StatelessWidget {
+  const _MembershipNavigation({required this.applications, required this.invitations});
+  final bool applications, invitations;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = applications
+        ? 1
+        : invitations
+        ? 2
+        : 0;
+    final destinations = [
+      (membershipsPath, 'Đã tham gia'),
+      (applicationsPath, 'Yêu cầu'),
+      (invitationsPath, 'Lời mời'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Row(
+        children: [
+          for (final (index, destination) in destinations.indexed)
+            Expanded(
+              child: Semantics(
+                selected: selected == index,
+                button: true,
+                child: InkWell(
+                  onTap: selected == index ? null : () => context.go(destination.$1),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: selected == index ? AppColors.primary : AppColors.border,
+                          width: selected == index ? 2 : 1,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      destination.$2,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.bodySemiBold.copyWith(
+                        color: selected == index ? AppColors.textPrimary : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MemberRow extends StatelessWidget {
   const _MemberRow({required this.item, required this.invitation, required this.state});
   final Json item;
@@ -153,18 +210,19 @@ class _MemberRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AssociationAvailabilityNotice(tenantId: textOf(row, 'tenantId')),
-              RecordFacts(
-                row: row,
-                fields: const {
-                  'packageName': 'Gói hội viên',
-                  'currentTermStartsAt': 'Bắt đầu kỳ hiện tại',
-                  'currentTermEndsAt': 'Kết thúc kỳ hiện tại',
-                },
+              Text(
+                textOf(row, 'packageName').isEmpty ? 'Chưa chọn gói' : textOf(row, 'packageName'),
+                style: AppTypography.bodySemiBold,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Kỳ hiện tại: ${factValue('currentTermStartsAt', row['currentTermStartsAt']).split(' ').first} – ${factValue('currentTermEndsAt', row['currentTermEndsAt']).split(' ').first}',
+                style: AppTypography.caption,
               ),
               const SizedBox(height: AppSpacing.s3),
-              FilledButton(
+              OutlinedButton(
                 onPressed: () => context.push('/memberships/detail/$id'),
-                child: Text(membershipNextSteps[status] ?? 'Xem chi tiết'),
+                child: Text(membershipNextSteps[status] ?? 'Quản lý hội viên'),
               ),
             ],
           ),
@@ -322,7 +380,17 @@ class _MembershipIntakePageState extends State<_MembershipIntakeForm> {
               const InlineAlert(message: 'Không tìm thấy hiệp hội đang hoạt động phù hợp.'),
             for (final association in directory.items)
               ListTile(
-                title: Text(textOf(association, 'displayName')),
+                title: Text(textOf(association, 'displayName'), style: AppTypography.titleSmall),
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadius.lg,
+                  side: BorderSide(
+                    color: state.tenant == textOf(association, 'tenantId')
+                        ? AppColors.primary
+                        : AppColors.border,
+                  ),
+                ),
+                tileColor: AppColors.surface,
+                selectedTileColor: AppColors.primarySubtle,
                 subtitle: association['relationship'] != null
                     ? Text(
                         jsonObject(association['relationship'])['membershipId'] != null
@@ -408,7 +476,7 @@ class _FindAssociationTile extends StatelessWidget {
     color: Colors.transparent,
     shape: RoundedRectangleBorder(
       borderRadius: AppRadius.xl,
-      side: BorderSide(color: AppColors.borderStrong, width: 1.5),
+      side: BorderSide(color: AppColors.border),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -417,13 +485,6 @@ class _FindAssociationTile extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.md),
-              child: Icon(Icons.add_rounded, color: AppColors.primaryDeep),
-            ),
-            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -90,7 +90,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
               child: Text(
                 widget.hint,
                 textAlign: TextAlign.center,
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.onPrimary),
+                style: AppTypography.bodyMedium.copyWith(color: AppColors.textInverse),
               ),
             ),
           ),

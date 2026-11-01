@@ -49,7 +49,6 @@ class _ApplicationView extends StatelessWidget {
                 message: workflowFailure(state.failure!),
               ),
             if (state.view != null) ...[
-              ReportSupportProblem(tenantId: textOf(state.application, 'tenantId')),
               RecordCard(
                 title: 'Thông tin yêu cầu',
                 status: textOf(state.application, 'status'),
@@ -70,7 +69,7 @@ class _ApplicationView extends StatelessWidget {
                 ],
               ),
               RecordCard(
-                title: 'Hồ sơ doanh nghiệp đã được Super Admin duyệt',
+                title: 'Hồ sơ doanh nghiệp',
                 children: [
                   if (jsonObject(
                         state.view!['approvedBusinessRegistration'] ?? const <String, dynamic>{},
@@ -101,6 +100,8 @@ class _ApplicationView extends StatelessWidget {
                 ),
               if (state.editable && !state.canSubmit)
                 const Text('Doanh nghiệp cần có hồ sơ được Super Admin duyệt trước khi gia nhập.'),
+              const SizedBox(height: AppSpacing.s4),
+              ReportSupportProblem(tenantId: textOf(state.application, 'tenantId')),
             ],
           ],
         ),

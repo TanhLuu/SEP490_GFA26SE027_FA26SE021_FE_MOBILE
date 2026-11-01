@@ -28,20 +28,30 @@ Future<bool> showPackageReview(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, style: AppTypography.titleSmall),
-                const SizedBox(height: AppSpacing.s3),
-                Text(message),
+                Text(title, style: AppTypography.titleLarge),
                 const SizedBox(height: AppSpacing.s3),
                 for (final detail in details)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.s3),
                     child: detail,
                   ),
+                ExpansionTile(
+                  initiallyExpanded: true,
+                  title: Text('Điều kiện áp dụng', style: AppTypography.bodySemiBold),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Text(message, style: AppTypography.bodyMedium),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => Navigator.pop(sheet, true),
                   child: Text(confirmLabel),
                 ),
-                OutlinedButton(
+                const SizedBox(height: 8),
+                TextButton(
                   onPressed: () => Navigator.pop(sheet, false),
                   child: const Text('Quay lại'),
                 ),

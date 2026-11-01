@@ -183,7 +183,6 @@ class _SupportListPageState extends State<SupportListPage> {
     appBar: businessAppBar(context, AppBar(title: const Text('Hỗ trợ'))),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _busy || _loadingRecipients ? null : _create,
-      icon: const Icon(Icons.add),
       label: const Text('Gửi yêu cầu'),
     ),
     body: RefreshIndicator(

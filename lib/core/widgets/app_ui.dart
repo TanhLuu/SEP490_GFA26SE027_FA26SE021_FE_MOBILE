@@ -37,7 +37,7 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (fill, text) = _palette(tone);
     return DecoratedBox(
-      decoration: BoxDecoration(color: fill, borderRadius: AppRadius.pill),
+      decoration: BoxDecoration(color: fill, borderRadius: AppRadius.xs),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         child: Row(
@@ -77,7 +77,7 @@ class FadeSlideIn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
-    final total = const Duration(milliseconds: 520) + delay;
+    final total = const Duration(milliseconds: 180) + delay;
     final start = delay.inMilliseconds / total.inMilliseconds;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
@@ -85,17 +85,14 @@ class FadeSlideIn extends StatelessWidget {
       curve: Interval(start, 1, curve: Curves.easeOutCubic),
       builder: (context, t, child) => Opacity(
         opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, 20 * (1 - t)),
-          child: Transform.scale(scale: .975 + .025 * t, child: child),
-        ),
+        child: Transform.translate(offset: Offset(0, 6 * (1 - t)), child: child),
       ),
       child: child,
     );
   }
 }
 
-/// Content card: surface, 22px radius, hairline border and a soft shadow, an optional header (title,
+/// Content card: surface, 16px radius and a hairline border, an optional header (title,
 /// description, trailing widget) above its children and actions.
 class AppPanel extends StatelessWidget {
   const AppPanel({
@@ -105,7 +102,7 @@ class AppPanel extends StatelessWidget {
     this.trailing,
     this.actions = const [],
     required this.children,
-    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 18),
+    this.padding = const EdgeInsets.all(AppSpacing.s4),
     this.onTap,
   });
 
@@ -155,7 +152,7 @@ class AppPanel extends StatelessWidget {
                 ],
               ),
             ),
-          ...spaced(children, AppSpacing.s3),
+          ...spaced(children, AppSpacing.s4),
           if (actions.isNotEmpty) ...[
             if (children.isNotEmpty) const SizedBox(height: AppSpacing.s4),
             Wrap(spacing: AppSpacing.s2, runSpacing: AppSpacing.s2, children: actions),
@@ -163,22 +160,19 @@ class AppPanel extends StatelessWidget {
         ],
       ),
     );
-    return FadeSlideIn(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadius.xl,
-            border: Border.all(color: AppColors.border),
-            boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            borderRadius: AppRadius.xl,
-            clipBehavior: Clip.antiAlias,
-            child: onTap == null ? body : InkWell(onTap: onTap, child: body),
-          ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: AppRadius.xl,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: AppRadius.xl,
+          clipBehavior: Clip.antiAlias,
+          child: onTap == null ? body : InkWell(onTap: onTap, child: body),
         ),
       ),
     );
@@ -195,25 +189,8 @@ class SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppSpacing.s2, bottom: AppSpacing.s3),
     child: Row(
       children: [
-        Container(
-          width: AppSpacing.s1,
-          height: AppSpacing.s6,
-          decoration: BoxDecoration(color: AppColors.accent, borderRadius: AppRadius.pill),
-        ),
-        const SizedBox(width: AppSpacing.s3),
         Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: AppTypography.titleMedium.copyWith(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.35,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ),
+          child: Semantics(header: true, child: Text(title, style: AppTypography.titleMedium)),
         ),
         ?trailing,
       ],
@@ -241,13 +218,8 @@ class EmptyBlock extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s5, vertical: AppSpacing.s6),
     child: Column(
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(color: AppColors.subtle, shape: BoxShape.circle),
-          child: Icon(icon, size: 24, color: AppColors.primaryDeep),
-        ),
-        const SizedBox(height: AppSpacing.s3),
+        Container(width: 32, height: 2, color: AppColors.accent),
+        const SizedBox(height: AppSpacing.s4),
         Text(title, textAlign: TextAlign.center, style: AppTypography.bodySemiBold),
         if (message != null) ...[
           const SizedBox(height: AppSpacing.s1),
@@ -308,13 +280,11 @@ class NavRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
         child: Row(
           children: [
-            IconTile(icon),
-            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTypography.bodySemiBold),
+                  Text(title, style: AppTypography.bodySemiBold.copyWith(fontSize: 16)),
                   if (subtitle != null) Text(subtitle!, style: AppTypography.caption),
                 ],
               ),
@@ -322,7 +292,7 @@ class NavRow extends StatelessWidget {
             trailing ??
                 (onTap == null
                     ? const SizedBox.shrink()
-                    : Icon(Icons.chevron_right, color: AppColors.textPlaceholder)),
+                    : Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted)),
           ],
         ),
       ),
@@ -344,16 +314,16 @@ class PillChoice extends StatelessWidget {
     child: Material(
       color: selected ? AppColors.primarySubtle : AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.pill,
+        borderRadius: AppRadius.md,
         side: BorderSide(color: selected ? AppColors.primarySubtle : AppColors.border),
       ),
       child: InkWell(
-        customBorder: const StadiumBorder(),
+        borderRadius: AppRadius.md,
         onTap: selected ? null : onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200),
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           // Sized by its label, also inside a Wrap that offers the full width.
           child: Center(
             widthFactor: 1,
@@ -405,9 +375,11 @@ class SegmentedChoice<T> extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: value == selected ? null : () => onChanged(value),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Duration(
+                    milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200,
+                  ),
                   curve: Curves.easeOutCubic,
-                  constraints: const BoxConstraints(minHeight: 44),
+                  constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
@@ -415,7 +387,6 @@ class SegmentedChoice<T> extends StatelessWidget {
                         ? (AppColors.isDark ? AppColors.primaryContainer : AppColors.surface)
                         : Colors.transparent,
                     borderRadius: AppRadius.md,
-                    boxShadow: value == selected ? [AppColors.cardShadow] : null,
                   ),
                   child: Text(
                     label,
@@ -469,7 +440,7 @@ class FilterBar extends StatelessWidget {
               label: tokens.isEmpty ? 'Bộ lọc' : 'Bộ lọc, ${tokens.length} đang bật',
               excludeSemantics: true,
               child: Material(
-                color: AppColors.textPrimary,
+                color: AppColors.secondary,
                 borderRadius: AppRadius.lg,
                 child: InkWell(
                   borderRadius: AppRadius.lg,
@@ -481,11 +452,11 @@ class FilterBar extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.tune_rounded, size: 19, color: AppColors.scaffold),
-                          const SizedBox(width: 6),
                           Text(
                             'Lọc',
-                            style: AppTypography.bodySemiBold.copyWith(color: AppColors.scaffold),
+                            style: AppTypography.bodySemiBold.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                           if (tokens.isNotEmpty) ...[
                             const SizedBox(width: 6),

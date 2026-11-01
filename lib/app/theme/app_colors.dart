@@ -1,8 +1,7 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show Brightness;
 
-/// One complete set of BizConnect colors. [light] is a bright cobalt on a cool paper ground with a
-/// saffron accent; [dark] keeps the same hues on deep ink, lifted so text and actions stay legible.
+/// Semantic colors shared by the light business interface and its dark appearance.
 class AppPalette {
   const AppPalette({
     required this.brightness,
@@ -98,70 +97,70 @@ class AppPalette {
 
   static const light = AppPalette(
     brightness: Brightness.light,
-    scaffold: Color(0xFFF4F6FA),
+    scaffold: Color(0xFFF8F7F4),
     surface: Color(0xFFFFFFFF),
-    subtle: Color(0xFFEEF2F8),
-    inputFill: Color(0xFFFAFBFE),
-    textPrimary: Color(0xFF0F1D30),
-    textStrong: Color(0xFF263049),
-    textSecondary: Color(0xFF3E526A),
-    textMuted: Color(0xFF647890),
-    textPlaceholder: Color(0xFF8A93AB),
+    subtle: Color(0xFFF2F0EC),
+    inputFill: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFF1C2530),
+    textStrong: Color(0xFF172D45),
+    textSecondary: Color(0xFF626D7A),
+    textMuted: Color(0xFF626D7A),
+    textPlaceholder: Color(0xFF626D7A),
     onPrimary: Color(0xFFFFFFFF),
-    border: Color(0xFFE3E8F0),
-    borderStrong: Color(0xFFD6DDE8),
-    primary: Color(0xFF0E2347),
-    primaryPressed: Color(0xFF0A1A36),
-    primaryDeep: Color(0xFF163D6D),
-    primarySubtle: Color(0xFFE8EDF7),
-    primaryContainer: Color(0xFFDCE7F4),
-    link: Color(0xFF1A56DB),
-    secondary: Color(0xFFE9EEFB),
-    secondaryBorder: Color(0xFFC9D2E6),
-    secondaryText: Color(0xFF263049),
-    success: Color(0xFF0E7A4E),
-    successSurface: Color(0xFFDCF4E7),
-    successText: Color(0xFF0B6340),
-    warning: Color(0xFFB86E00),
-    warningSurface: Color(0xFFFFF0D3),
-    warningBorder: Color(0xFFF5D49A),
+    border: Color(0xFFE6E1D9),
+    borderStrong: Color(0xFFC5BEB3),
+    primary: Color(0xFF173B68),
+    primaryPressed: Color(0xFF102D50),
+    primaryDeep: Color(0xFF173B68),
+    primarySubtle: Color(0xFFF0F3F6),
+    primaryContainer: Color(0xFFE4EAF0),
+    link: Color(0xFF173B68),
+    secondary: Color(0xFFF2F0EC),
+    secondaryBorder: Color(0xFFE6E1D9),
+    secondaryText: Color(0xFF173B68),
+    success: Color(0xFF10B981),
+    successSurface: Color(0xFFECFDF5),
+    successText: Color(0xFF047857),
+    warning: Color(0xFFF59E0B),
+    warningSurface: Color(0xFFFFFBEB),
+    warningBorder: Color(0xFFFDE68A),
     warningText: Color(0xFF8A5200),
-    danger: Color(0xFFD33A3A),
+    danger: Color(0xFFEF4444),
     dangerAction: Color(0xFFB42318),
-    dangerSurface: Color(0xFFFDECEC),
-    inverse: Color(0xFF163D6D),
+    dangerSurface: Color(0xFFFEF2F2),
+    inverse: Color(0xFF173B68),
     inverseRaised: Color(0xFF233A59),
     inverseDeep: Color(0xFF0E2347),
     textInverse: Color(0xFFFFFFFF),
     textInverseMuted: Color(0xFFC2D0E0),
-    accent: Color(0xFFE4C87F),
-    onAccent: Color(0xFF2A1A00),
-    accentStrong: Color(0xFF9E7D36),
-    accentOnDark: Color(0xFFE4C87F),
-    accentSurface: Color(0xFFF7F1E1),
+    accent: Color(0xFF8A6B3E),
+    onAccent: Color(0xFFFFFFFF),
+    accentStrong: Color(0xFF6B542F),
+    accentOnDark: Color(0xFFDBC59D),
+    accentSurface: Color(0xFFF6F1E7),
     shadow: Color(0xFF0E2347),
   );
 
   static const dark = AppPalette(
     brightness: Brightness.dark,
-    scaffold: Color(0xFF0A0E1A),
-    surface: Color(0xFF161F30),
-    subtle: Color(0xFF1B2338),
-    inputFill: Color(0xFF10172A),
+    scaffold: Color(0xFF11171D),
+    surface: Color(0xFF1A222B),
+    subtle: Color(0xFF252D35),
+    inputFill: Color(0xFF151D25),
     textPrimary: Color(0xFFF3F6FF),
     textStrong: Color(0xFFD4DAEA),
     textSecondary: Color(0xFFA3ACC5),
     textMuted: Color(0xFF8E98B3),
-    textPlaceholder: Color(0xFF6B7592),
+    textPlaceholder: Color(0xFFA3ACC5),
     onPrimary: Color(0xFF0A0E1A),
     border: Color(0xFF303E56),
     borderStrong: Color(0xFF364062),
-    primary: Color(0xFF7D9CFF),
+    primary: Color(0xFFA9C1DA),
     primaryPressed: Color(0xFF9BB3FF),
     primaryDeep: Color(0xFFAFC1FF),
-    primarySubtle: Color(0xFF1C2850),
-    primaryContainer: Color(0xFF22305E),
-    link: Color(0xFF93AEFF),
+    primarySubtle: Color(0xFF223140),
+    primaryContainer: Color(0xFF2D4053),
+    link: Color(0xFFB7CDE3),
     secondary: Color(0xFF1B2338),
     secondaryBorder: Color(0xFF364062),
     secondaryText: Color(0xFFD4DAEA),
@@ -180,11 +179,11 @@ class AppPalette {
     inverseDeep: Color(0xFF102744),
     textInverse: Color(0xFFFFFFFF),
     textInverseMuted: Color(0xFFC7D2FF),
-    accent: Color(0xFFFFC163),
-    onAccent: Color(0xFF2A1A00),
-    accentStrong: Color(0xFFFFD08A),
-    accentOnDark: Color(0xFFFFC163),
-    accentSurface: Color(0xFF36290F),
+    accent: Color(0xFFDBC59D),
+    onAccent: Color(0xFF0A0E1A),
+    accentStrong: Color(0xFFDBC59D),
+    accentOnDark: Color(0xFFDBC59D),
+    accentSurface: Color(0xFF332D23),
     shadow: Color(0xFF000000),
   );
 }
@@ -193,17 +192,22 @@ class AppPalette {
 /// is rebuilt, so widgets read these while building and never keep them in constants.
 abstract final class AppColors {
   /// Matches the web landing page's luxury BrandMark.
-  static const landingBrandBlue = Color(0xFF1A56DB);
-  static const landingBrandInk = Color(0xFF0F1D30);
+  static const landingBrandBlue = Color(0xFF173B68);
+  static const landingBrandInk = Color(0xFF172D45);
 
-  /// Warm membership card, distinct from navy greeting banners in both appearances.
-  static List<Color> get membershipGradient => isDark
-      ? const [Color(0xFF332D21), Color(0xFF453A25), Color(0xFF30291F)]
-      : const [Color(0xFFFFF6DF), Color(0xFFF3E3B9), Color(0xFFE9CF91)];
-  static Color get membershipInk => isDark ? const Color(0xFFF5E7C4) : const Color(0xFF26364A);
-  static Color get membershipMuted => isDark ? const Color(0xFFC9B990) : const Color(0xFF6D614A);
-  static Color get membershipFooter => isDark ? const Color(0xFF382F20) : const Color(0xFFF3E4BF);
-  static Color get membershipBorder => isDark ? const Color(0xFF6E5A32) : const Color(0xFFDBC58D);
+  /// Membership surfaces use the same quiet palette as other business records.
+  static List<Color> get membershipGradient => [surface, surface];
+  static Color get membershipInk => textStrong;
+  static Color get membershipMuted => textSecondary;
+  static Color get membershipFooter => surface;
+  static Color get membershipBorder => border;
+
+  /// Assistant content follows the business palette.
+  static Color get ai => primary;
+  static Color get aiAction => primary;
+  static Color get onAi => onPrimary;
+  static Color get aiSurface => primarySubtle;
+  static Color get aiBorder => border;
 
   /// BizConnect Web business logo gradient, converted from its OKLCH brand tokens.
   static const logoGradient = [Color(0xFF00ADCE), Color(0xFF466BF4), Color(0xFF8264E7)];
@@ -267,35 +271,28 @@ abstract final class AppColors {
   static Color get textInverseMuted => _palette.textInverseMuted;
   static Color get inverseBorder => const Color(0x33FFFFFF);
 
-  /// Saffron: counters, the active-tab mark, event dates. Text on it uses [onAccent].
+  /// Business counters and active-tab marks.
   static Color get accent => _palette.accent;
   static Color get onAccent => _palette.onAccent;
 
-  /// Saffron dark enough for text on light surfaces.
+  /// Emphasized text on a business accent surface.
   static Color get accentStrong => _palette.accentStrong;
   static Color get accentOnDark => _palette.accentOnDark;
   static Color get accentSurface => _palette.accentSurface;
 
   /// Navy depth shared by the web workspace and mobile brand surfaces.
-  static List<Color> get heroGradient => [
-    _palette.inverseDeep,
-    _palette.inverse,
-    _palette.inverseRaised,
-  ];
+  static List<Color> get heroGradient => [_palette.inverse, _palette.inverse];
 
-  /// Light mode uses a blue ambient shadow; dark mode uses compact neutral depth.
+  /// A restrained shadow for surfaces that need separation from the background.
   static BoxShadow get cardShadow => BoxShadow(
     color: _palette.shadow.withValues(alpha: isDark ? .22 : .04),
     blurRadius: isDark ? 6 : 4,
     offset: const Offset(0, 2),
   );
   static BoxShadow get cardShadowSoft => BoxShadow(
-    color: isDark
-        ? _palette.shadow.withValues(alpha: .24)
-        : const Color(0xFF60A5FA).withValues(alpha: .19),
-    blurRadius: isDark ? 12 : 26,
-    spreadRadius: isDark ? -3 : 1,
-    offset: Offset(0, isDark ? 4 : 10),
+    color: _palette.shadow.withValues(alpha: isDark ? .16 : .035),
+    blurRadius: 8,
+    offset: const Offset(0, 2),
   );
 
   /// Floating elements (menus, sheets, floating buttons).

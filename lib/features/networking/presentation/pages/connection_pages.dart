@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
@@ -338,11 +339,11 @@ class _OverviewState extends State<_Overview> {
               child: const Text('Chặn'),
             ),
           const SizedBox(height: AppSpacing.s3),
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: () =>
                 _openFromSheet(context, networkingCompanyPath(connection.counterpartOf(own))),
-            icon: const Icon(Icons.business_outlined),
-            label: const Text('Hồ sơ đối tác'),
+
+            child: const Text('Hồ sơ đối tác'),
           ),
           const SizedBox(height: AppSpacing.s3),
           Text(
@@ -554,9 +555,7 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
           if (state.conversation != null && state.messages.isNotEmpty)
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Xóa lịch sử trò chuyện'),
+              child: TextButton(
                 onPressed: state.sending
                     ? null
                     : () async {
@@ -569,6 +568,7 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
                         );
                         if (confirmed && context.mounted) await cubit.clearHistory();
                       },
+                child: const Text('Xóa lịch sử trò chuyện'),
               ),
             ),
           Expanded(
@@ -663,12 +663,7 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
                 message: networkingMessage(state.actionFailure!),
               ),
             ),
-          if (_newMessages)
-            TextButton.icon(
-              onPressed: _toLatest,
-              icon: const Icon(Icons.arrow_downward, size: 16),
-              label: const Text('Tin nhắn mới'),
-            ),
+          if (_newMessages) TextButton(onPressed: _toLatest, child: const Text('Tin nhắn mới')),
           if (!widget.live)
             SafeArea(
               child: Padding(
@@ -794,12 +789,12 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
                               hintText: 'Nhập tin nhắn…',
                               filled: true,
                               fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
+                              border: const OutlineInputBorder(
+                                borderRadius: AppRadius.lg,
                                 borderSide: BorderSide.none,
                               ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
+                              enabledBorder: const OutlineInputBorder(
+                                borderRadius: AppRadius.lg,
                                 borderSide: BorderSide.none,
                               ),
                               contentPadding: const EdgeInsets.symmetric(
@@ -880,10 +875,10 @@ class _Bubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: mine ? colors.primary : colors.surfaceContainerLow,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(mine ? 18 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 18),
+            topLeft: const Radius.circular(10),
+            topRight: const Radius.circular(10),
+            bottomLeft: Radius.circular(mine ? 10 : 4),
+            bottomRight: Radius.circular(mine ? 4 : 10),
           ),
         ),
         child: Column(
@@ -902,7 +897,7 @@ class _Bubble extends StatelessWidget {
             Text(
               _chatTime(message.sentAt),
               style: AppTypography.caption.copyWith(
-                fontSize: 10,
+                fontSize: 12,
                 color: foreground.withValues(alpha: .75),
               ),
             ),

@@ -67,7 +67,6 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
                   await context.read<PagedCubit<Json>>().refresh();
                 }
               },
-              icon: const Icon(Icons.handshake_outlined),
               label: const Text('Giới thiệu hai doanh nghiệp'),
             ),
             body: PagedListView<Json>(

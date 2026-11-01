@@ -8,7 +8,6 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/widgets/app_ui.dart';
-import '../../../../core/widgets/feature_showcase.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
@@ -69,13 +68,6 @@ class CommunityHomePage extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
-              const FeatureShowcase(
-                title: 'Cùng kết nối. Cùng phát triển.',
-                description:
-                    'Cập nhật câu chuyện mới, chia sẻ tiếng nói và gặp gỡ cộng đồng doanh nghiệp.',
-                icon: Icons.diversity_3_outlined,
-                eyebrow: 'Không gian cộng đồng',
-              ),
               if (scope.loading) const LinearProgressIndicator(),
               if (scope.failure != null)
                 FailureNotice(
@@ -95,19 +87,24 @@ class CommunityHomePage extends StatelessWidget {
                 ),
               ],
               if (current != null) ...[
-                const SectionTitle('Khám phá cộng đồng'),
-                for (final (index, section) in _sections.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.s4),
-                    child: FeatureLinkCard(
-                      icon: section.icon,
-                      title: section.title,
-                      description: section.subtitle,
-                      gold: index.isOdd,
-                      delay: Duration(milliseconds: 70 * index),
-                      onTap: () => context.push(section.path),
+                AppPanel(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, section) in _sections.indexed) ...[
+                          if (index > 0) const Divider(height: 1),
+                          NavRow(
+                            icon: section.icon,
+                            title: section.title,
+                            subtitle: section.subtitle,
+                            onTap: () => context.push(section.path),
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
+                  ],
+                ),
               ],
             ],
           ),
@@ -180,19 +177,10 @@ class NewsDetailPage extends StatelessWidget {
                         ],
                         Semantics(
                           header: true,
-                          child: Text(
-                            article.title,
-                            style: AppTypography.brandTitle.copyWith(fontSize: 27, height: 1.25),
-                          ),
+                          child: Text(article.title, style: AppTypography.titleLarge),
                         ),
                         const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Icon(Icons.schedule_rounded, size: 15, color: AppColors.textMuted),
-                            const SizedBox(width: 6),
-                            Text(when(article.publishedAt), style: AppTypography.caption),
-                          ],
-                        ),
+                        Text(when(article.publishedAt), style: AppTypography.caption),
                         if (article.summary != null && article.summary!.isNotEmpty) ...[
                           const SizedBox(height: 18),
                           Container(
@@ -255,12 +243,6 @@ class _SurveyListPageState extends State<SurveyListPage> {
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const FeatureShowcase(
-                eyebrow: 'Tiếng nói hội viên',
-                title: 'Ý kiến của bạn có giá trị.',
-                description: 'Chia sẻ góc nhìn để cùng xây dựng cộng đồng doanh nghiệp tốt hơn.',
-                icon: Icons.fact_check_outlined,
-              ),
               ParticipationViewFilter(
                 label: 'Lọc khảo sát',
                 value: _view,
@@ -275,7 +257,7 @@ class _SurveyListPageState extends State<SurveyListPage> {
           emptyMessage: 'Khảo sát hiệp hội dành cho doanh nghiệp sẽ xuất hiện tại đây.',
           itemBuilder: (context, survey) => Card(
             child: ListTile(
-              title: Text(survey.title),
+              title: Text(survey.title, style: AppTypography.titleMedium),
               subtitle: Text(
                 '${survey.alreadySubmitted ? 'Đã tham gia · ' : ''}${survey.anonymousResponse ? 'Ẩn danh · ' : ''}Hạn trả lời: ${when(survey.closesAt)}',
               ),
@@ -506,12 +488,6 @@ class _VotingListPageState extends State<VotingListPage> {
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const FeatureShowcase(
-                eyebrow: 'Cùng định hướng',
-                title: 'Góp tiếng nói. Tạo thay đổi.',
-                description: 'Theo dõi và tham gia các phiên biểu quyết dành cho doanh nghiệp.',
-                icon: Icons.how_to_vote_outlined,
-              ),
               ParticipationViewFilter(
                 label: 'Lọc biểu quyết',
                 value: _view,
@@ -534,7 +510,7 @@ class _VotingListPageState extends State<VotingListPage> {
           ),
           itemBuilder: (context, session) => Card(
             child: ListTile(
-              title: Text(session.title),
+              title: Text(session.title, style: AppTypography.titleMedium),
               subtitle: Text(
                 '${session.status == 'OPEN'
                     ? 'Đang mở'

@@ -15,9 +15,8 @@ class PersonalBusinessCard extends StatelessWidget {
   final String companyId;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    icon: const Icon(Icons.badge_outlined),
-    label: const Text('Danh thiếp của tôi'),
+  Widget build(BuildContext context) => OutlinedButton(
+    child: const Text('Danh thiếp của tôi'),
     onPressed: () => showPersonalBusinessCard(context, companyId),
   );
 }

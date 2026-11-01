@@ -258,9 +258,9 @@ class _BackToLogin extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
+  Widget build(BuildContext context) => TextButton(
     onPressed: enabled ? () => context.go(AuthRoutePaths.login) : null,
-    icon: const Icon(Icons.arrow_back_rounded, size: 18),
-    label: const Text('Quay lại đăng nhập'),
+
+    child: const Text('Quay lại đăng nhập'),
   );
 }

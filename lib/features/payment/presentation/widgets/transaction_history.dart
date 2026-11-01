@@ -146,7 +146,12 @@ class _InvoiceCardState extends State<_InvoiceCard> {
           '${textOf(invoice, 'sourceType') == 'EVENT_FEE' ? 'Phí sự kiện' : 'Phí hội viên'} · ${textOf(invoice, 'tenantName')}',
       status: textOf(invoice, 'status'),
       children: [
-        Text(factValue('totalAmount', invoice['totalAmount']), style: AppTypography.titleMedium),
+        Text(
+          factValue('totalAmount', invoice['totalAmount']),
+          style: AppTypography.titleLarge.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
         Text(
           '${paid ? 'Thanh toán lúc' : 'Phát hành lúc'} ${when.isEmpty ? 'chưa có thông tin' : when}',
           style: AppTypography.caption.copyWith(color: AppColors.textMuted),

@@ -69,7 +69,7 @@ class _EventListPageState extends State<EventListPage> {
           emptyMessage: 'Sự kiện hiệp hội công bố cho doanh nghiệp sẽ xuất hiện tại đây.',
           itemBuilder: (context, event) => Card(
             child: ListTile(
-              title: Text(event.title),
+              title: Text(event.title, style: AppTypography.titleMedium),
               subtitle: Text(
                 '${when(event.startsAt)} · ${eventStatusLabels[event.status] ?? event.status}'
                 '${event.paymentRequired ? ' · Có thu phí' : ''}',
@@ -466,7 +466,7 @@ class _EventFacts extends StatelessWidget {
         if (event.description != null) Text(event.description!, style: AppTypography.bodyMedium),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.schedule),
+          titleTextStyle: AppTypography.bodyLarge,
           title: Text('${when(event.startsAt)} – ${when(event.endsAt)}'),
           subtitle: event.registrationClosesAt == null
               ? null
@@ -475,7 +475,7 @@ class _EventFacts extends StatelessWidget {
         if (event.venueName != null || event.addressText != null)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.place_outlined),
+            titleTextStyle: AppTypography.bodyLarge,
             title: Text(event.venueName ?? event.addressText!),
             subtitle: event.venueName != null && event.addressText != null
                 ? Text(event.addressText!)
@@ -484,7 +484,7 @@ class _EventFacts extends StatelessWidget {
         if (event.onlineUrl != null)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.videocam_outlined),
+            titleTextStyle: AppTypography.bodyLarge,
             title: const Text('Tham gia trực tuyến'),
             subtitle: Text(event.onlineUrl!, overflow: TextOverflow.ellipsis),
             onTap: () =>
@@ -492,7 +492,7 @@ class _EventFacts extends StatelessWidget {
           ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.payments_outlined),
+          titleTextStyle: AppTypography.bodyLarge,
           title: Text(event.paymentRequired ? 'Có thu phí' : 'Miễn phí'),
           subtitle: Text(event.capacity == null ? 'Không giới hạn chỗ' : '${event.capacity} chỗ'),
         ),

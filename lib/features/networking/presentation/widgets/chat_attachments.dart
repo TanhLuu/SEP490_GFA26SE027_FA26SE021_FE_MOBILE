@@ -257,11 +257,11 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
               ),
             ),
             const SizedBox(width: 8),
-            TextButton.icon(
+            TextButton(
               style: TextButton.styleFrom(foregroundColor: widget.foreground),
               onPressed: _busy ? null : _download,
-              icon: const Icon(Icons.download, size: 16),
-              label: Text(_busy ? 'Đang tải…' : 'Tải xuống'),
+
+              child: Text(_busy ? 'Đang tải…' : 'Tải xuống'),
             ),
           ],
         ),

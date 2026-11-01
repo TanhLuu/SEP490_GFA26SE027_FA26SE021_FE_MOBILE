@@ -69,17 +69,16 @@ class _MeetingRescheduleState extends State<MeetingReschedule> {
     await context.read<MeetingCubit>().reschedule(start, end);
   }
 
-  Widget _slot(String label, DateTime? value, ValueChanged<DateTime> onPicked) =>
-      OutlinedButton.icon(
-        onPressed: widget.busy
-            ? null
-            : () async {
-                final picked = await _pick(value);
-                if (picked != null) setState(() => onPicked(picked));
-              },
-        icon: const Icon(Icons.event_outlined, size: 18),
-        label: Text(value == null ? label : '$label: ${when(value)}'),
-      );
+  Widget _slot(String label, DateTime? value, ValueChanged<DateTime> onPicked) => OutlinedButton(
+    onPressed: widget.busy
+        ? null
+        : () async {
+            final picked = await _pick(value);
+            if (picked != null) setState(() => onPicked(picked));
+          },
+
+    child: Text(value == null ? label : '$label: ${when(value)}'),
+  );
 
   @override
   Widget build(BuildContext context) => RecordCard(

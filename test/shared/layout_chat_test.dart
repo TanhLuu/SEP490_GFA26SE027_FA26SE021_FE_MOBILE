@@ -1,0 +1,291 @@
+import 'dart:async';
+
+import 'package:bizconnect_mobile/app/theme/app_theme.dart';
+import 'package:bizconnect_mobile/app/router/business_shell.dart';
+import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:bizconnect_mobile/core/error/app_failure.dart';
+import 'package:bizconnect_mobile/core/network/json_readers.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_repository.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_cubit.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_page.dart';
+import 'package:bizconnect_mobile/features/membership/presentation/widgets/membership_sections.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import '../support/fakes.dart';
+
+class ChatRepository implements AssistantRepository {
+  Completer<Json>? response;
+  AssistantAllowance quota = const AssistantAllowance(2000, 100, 100, true);
+  final questions = <String>[];
+  @override
+  Future<Json> policy(String company, String tenant) async => {
+    'disclaimer': 'Đối chiếu tài liệu chính thức.',
+  };
+  @override
+  Future<AssistantAllowance> allowance(String company, String tenant) async => quota;
+  @override
+  Future<String> create(String company, String tenant) async => 'conversation';
+  @override
+  Future<Json> answer(
+    String company,
+    String tenant,
+    String conversation,
+    String message,
+    String id, {
+    void Function(String text)? onDelta,
+  }) {
+    questions.add(message);
+    return response?.future ??
+        Future.value({
+          'status': 'SUCCEEDED',
+          'content': 'Bạn có quyền lợi theo gói hội viên.',
+          'disclaimer': 'Đối chiếu tài liệu chính thức.',
+          'citations': [
+            {'title': 'Điều lệ hội viên', 'excerpt': 'Quyền lợi có hiệu lực trong kỳ.'},
+          ],
+        });
+  }
+
+  @override
+  Future<void> deactivate(String company, String tenant, String conversation) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  void viewport(WidgetTester tester, Size size) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  Widget app(Widget child, {double scale = 1, Brightness brightness = Brightness.light}) =>
+      MaterialApp(
+        theme: AppTheme.forBrightness(brightness),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: child,
+      );
+  Future<AssistantCubit> chat(
+    WidgetTester tester,
+    ChatRepository repository, {
+    double scale = 1,
+  }) async {
+    final cubit = AssistantCubit(repository, 'company', 'tenant');
+    addTearDown(cubit.close);
+    await cubit.loadPolicy();
+    await tester.pumpWidget(
+      app(
+        BlocProvider.value(
+          value: cubit,
+          child: const AssistantChatView(associationName: 'Hiệp hội Doanh nghiệp Việt Nam'),
+        ),
+        scale: scale,
+      ),
+    );
+    await tester.pumpAndSettle();
+    return cubit;
+  }
+
+  testWidgets('AI composer stays at bottom and quota/policy open only on demand', (tester) async {
+    viewport(tester, const Size(411, 900));
+    await chat(tester, ChatRepository());
+    expect(find.text('Tôi có thể giúp gì?'), findsOneWidget);
+    expect(find.text('Đối chiếu tài liệu chính thức.'), findsNothing);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('assistant-composer'))).dy,
+      greaterThan(650),
+    );
+    await tester.tap(find.text('AI có thể sai · Thông tin & hạn mức'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đối chiếu tài liệu chính thức.'), findsOneWidget);
+    expect(find.text('Còn 100/100 lượt hỏi tháng này'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AI composer remains visible above keyboard at 320 and 2x', (tester) async {
+    viewport(tester, const Size(320, 640));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    addTearDown(tester.view.resetViewInsets);
+    await chat(tester, ChatRepository(), scale: 2);
+    expect(
+      tester.getBottomLeft(find.byKey(const ValueKey('assistant-send'))).dy,
+      lessThanOrEqualTo(400),
+    );
+    await tester.enterText(find.byType(TextField), 'Quyền lợi của tôi?');
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AI send prevents duplicate request and preserves message, source, disclaimer', (
+    tester,
+  ) async {
+    viewport(tester, const Size(411, 900));
+    final repository = ChatRepository()..response = Completer<Json>();
+    await chat(tester, repository);
+    await tester.enterText(find.byType(TextField), 'Quyền lợi của tôi?');
+    await tester.tap(find.byKey(const ValueKey('assistant-send')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-send')));
+    expect(repository.questions, ['Quyền lợi của tôi?']);
+    repository.response!.complete({
+      'status': 'SUCCEEDED',
+      'content': 'Quyền lợi đã được kích hoạt.',
+      'disclaimer': 'Đối chiếu tài liệu chính thức.',
+      'citations': [
+        {'title': 'Điều lệ hội viên', 'excerpt': 'Quyền lợi trong kỳ.'},
+      ],
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Quyền lợi của tôi?'), findsOneWidget);
+    expect(find.text('Quyền lợi đã được kích hoạt.'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.text('Điều lệ hội viên'), findsNothing);
+    await tester.tap(find.text('Nguồn & lưu ý'));
+    await tester.pumpAndSettle();
+    expect(find.text('Điều lệ hội viên'), findsOneWidget);
+    expect(find.text('Đối chiếu tài liệu chính thức.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Cuộc trò chuyện mới'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tôi có thể giúp gì?'), findsOneWidget);
+    expect(find.text('Quyền lợi của tôi?'), findsNothing);
+  });
+
+  testWidgets('AI failure retains draft, exhausted quota disables send', (tester) async {
+    viewport(tester, const Size(411, 900));
+    final repository = ChatRepository()..response = Completer<Json>();
+    await chat(tester, repository);
+    await tester.enterText(find.byType(TextField), 'Hỏi về hội viên');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-send')));
+    await tester.pump();
+    repository.response!.completeError(const AppFailure(FailureCategory.network));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Hỏi về hội viên');
+    repository.quota = const AssistantAllowance(2000, 100, 0, true);
+    // Refresh the existing policy/allowance without making another answer request.
+    final context = tester.element(find.byType(AssistantChatView));
+    await context.read<AssistantCubit>().loadPolicy();
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<IconButton>(find.byKey(const ValueKey('assistant-send'))).onPressed,
+      isNull,
+    );
+    expect(repository.questions, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('Membership sections show one area and keep actions at 2x $brightness', (
+      tester,
+    ) async {
+      viewport(tester, const Size(320, 640));
+      var purchases = 0;
+      await tester.pumpWidget(
+        app(
+          Scaffold(
+            body: ListView(
+              children: [
+                MembershipSections(
+                  overview: const [Text('Quyền lợi hiện tại')],
+                  packages: [
+                    TextButton(onPressed: () => purchases++, child: const Text('Xem gói mới')),
+                  ],
+                  history: const [Text('Các kỳ đã mua')],
+                ),
+              ],
+            ),
+          ),
+          scale: 2,
+          brightness: brightness,
+        ),
+      );
+      expect(find.text('Quyền lợi hiện tại'), findsOneWidget);
+      expect(find.text('Xem gói mới'), findsNothing);
+      await tester.tap(find.text('Gói hội viên'));
+      await tester.pump();
+      await tester.tap(find.text('Xem gói mới'));
+      expect(purchases, 1);
+      await tester.tap(find.text('Lịch sử'));
+      await tester.pump();
+      expect(find.text('Các kỳ đã mua'), findsOneWidget);
+      expect(find.text('Quyền lợi hiện tại'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Header section sheet still navigates between community pages', (tester) async {
+    viewport(tester, const Size(411, 900));
+    final session = FakeSession();
+    final auth = AuthBloc(session: session);
+    addTearDown(auth.close);
+    addTearDown(session.lost.close);
+    final router = GoRouter(
+      initialLocation: '/community/news',
+      routes: [
+        for (final (path, label) in [
+          ('/community/news', 'Tin tức'),
+          ('/community/surveys', 'Khảo sát'),
+        ])
+          GoRoute(
+            path: path,
+            builder: (_, _) => ShellScope(
+              location: path,
+              child: Builder(
+                builder: (context) => Scaffold(
+                  appBar: businessAppBar(context, AppBar(title: Text(label))),
+                  body: Text('Nội dung $label'),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: auth,
+        child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Khảo sát'), findsNothing);
+    expect(tester.getSize(find.byType(AppBar)).height, 56);
+    await tester.tap(find.text('Tin tức'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Khảo sát'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nội dung Khảo sát'), findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, '/community/surveys');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pending payment becomes visible when terms arrive after loading', (tester) async {
+    viewport(tester, const Size(411, 900));
+    Widget surface(bool pending) => app(
+      Scaffold(
+        body: MembershipSections(
+          key: const ValueKey('membership-sections'),
+          needsPayment: pending,
+          overview: const [Text('Quyền lợi hiện tại')],
+          packages: const [Text('Khoản chờ thanh toán')],
+          history: const [Text('Các kỳ đã mua')],
+        ),
+      ),
+    );
+    await tester.pumpWidget(surface(false));
+    expect(find.text('Quyền lợi hiện tại'), findsOneWidget);
+    await tester.pumpWidget(surface(true));
+    expect(find.text('Khoản chờ thanh toán'), findsOneWidget);
+    expect(find.text('Quyền lợi hiện tại'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}
