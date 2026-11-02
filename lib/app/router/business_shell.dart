@@ -1,3 +1,5 @@
+import '../../core/widgets/app_ui.dart';
+import '../../features/notification/presentation/notification_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -143,43 +145,252 @@ class ShellScope extends InheritedWidget {
   bool updateShouldNotify(ShellScope oldWidget) => oldWidget.location != location;
 }
 
-/// One native toolbar. Section navigation and association switching open on demand.
+const _titleRowHeight = 60.0;
+const _associationHeight = AppSpacing.minTouchTarget;
+const _tabsHeight = 48.0;
+const _segmentsHeight = 60.0;
+
+/// The header of a top-level Business page: large display title, the page's own actions,
+/// notifications and the account menu; under it the association in view (one line) and the
+/// group's sections as underlined tabs (a segmented control for "Hiệp hội & gói").
+/// Outside the shell, or on a detail page, the page's [appBar] is returned unchanged, so every
+/// action and behaviour of the page stays as it was.
 PreferredSizeWidget businessAppBar(BuildContext context, AppBar appBar) {
   final scope = ShellScope.maybeOf(context);
   if (scope == null || !scope.root) return appBar;
+  final location = scope.location;
   final group = scope.group;
-  final sections = group >= 0 ? businessNavigation[group].items : const <BusinessNavItem>[];
-  final actions = appBar.actions ?? const <Widget>[];
-  final canUseMenu =
-      actions.isNotEmpty && actions.every((a) => a is ButtonStyleButton || a is IconButton);
-  return AppBar(
-    title: sections.length > 1 && group != 2
-        ? _SectionMenu(title: appBar.title, location: scope.location, group: group, items: sections)
-        : appBar.title,
-    titleTextStyle: AppTypography.titleMedium.copyWith(fontSize: 20),
-    toolbarHeight: 56,
-    leading: appBar.leading == null ? null : Center(child: HeaderFrame(child: appBar.leading!)),
-    automaticallyImplyLeading: appBar.automaticallyImplyLeading,
-    actions: [
-      if (canUseMenu && actions.any((a) => a is ButtonStyleButton))
-        _HeaderActions(actions: actions)
-      else
-        ...actions,
-      const AccountMenuButton(),
-      const SizedBox(width: 8),
-    ],
-    bottom: appBar.bottom == null
-        ? null
-        : PreferredSize(
-            preferredSize: Size.fromHeight(
-              appBar.bottom!.preferredSize.height +
-                  (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, double.infinity) * 2,
-            ),
-            child: appBar.bottom!,
-          ),
+  final pills = group >= 0 ? businessNavigation[group].items : const <BusinessNavItem>[];
+  final showPills = pills.length > 1;
+  final segmented = group == 2;
+  final textExtra = (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, double.infinity);
+  final segmentsHeight = _segmentsHeight + textExtra * 3;
+  final bottomHeight = appBar.bottom == null
+      ? 0.0
+      : appBar.bottom!.preferredSize.height + 4 + textExtra * 2;
+  final showAssociation = group == 3 || group == 4;
+  final height =
+      8 +
+      _titleRowHeight +
+      (showAssociation ? _associationHeight : 0) +
+      (showPills ? (segmented ? segmentsHeight : _tabsHeight) : 0) +
+      (showPills ? 0 : 8);
+  final header = _BusinessHeader(
+    // With section tabs the tab names the page, so the header names the group.
+    title: showPills ? Text(businessNavigation[group].label) : appBar.title,
+    leading: appBar.leading,
+    actions:
+        (appBar.actions ?? const <Widget>[]).any((a) => a is ButtonStyleButton) &&
+            (appBar.actions ?? const <Widget>[]).every(
+              (a) => a is ButtonStyleButton || a is IconButton,
+            )
+        ? [_HeaderActions(actions: appBar.actions!)]
+        : appBar.actions ?? const [],
+    location: location,
+    pills: showPills ? pills : const [],
+    segmented: segmented,
+    segmentsHeight: segmentsHeight,
+    showAssociation: showAssociation,
+  );
+  return PreferredSize(
+    key: const ValueKey('business-header'),
+    preferredSize: Size.fromHeight(height + bottomHeight),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        header,
+        if (appBar.bottom != null) SizedBox(height: bottomHeight, child: appBar.bottom),
+      ],
+    ),
   );
 }
 
+class _BusinessHeader extends StatelessWidget {
+  const _BusinessHeader({
+    required this.title,
+    required this.leading,
+    required this.actions,
+    required this.location,
+    required this.pills,
+    required this.segmented,
+    required this.segmentsHeight,
+    required this.showAssociation,
+  });
+
+  final Widget? title;
+  final Widget? leading;
+  final List<Widget> actions;
+  final String location;
+  final List<BusinessNavItem> pills;
+  final bool segmented;
+  final double segmentsHeight;
+  final bool showAssociation;
+
+  bool _active(BusinessNavItem item) =>
+      item.path == location ||
+      (item.path == networkingNeedsPath && _postPages.contains(location)) ||
+      (item.path == networkingConnectionsPath && _connectionPages.contains(location));
+
+  @override
+  Widget build(BuildContext context) {
+    // The page's own route decides; a sheet or dialog opened above it must not add a Back button.
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return ColoredBox(
+      color: AppColors.scaffold,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(top: 8, bottom: pills.isEmpty ? 8 : 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: _titleRowHeight,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 20, right: 16),
+                  child: Row(
+                    children: [
+                      if (leading != null || canPop) ...[
+                        leading ?? const HeaderFrame(child: BackButton()),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: title == null
+                              ? const SizedBox.shrink()
+                              : DefaultTextStyle(
+                                  style: AppTypography.screenTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  // Long titles shrink to fit rather than being cut off.
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Semantics(header: true, child: title!),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      IconTheme(
+                        data: IconThemeData(color: AppColors.textPrimary),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+                      ),
+                      const SizedBox(width: 4),
+                      const HeaderFrame(child: NotificationBellButton()),
+                      const SizedBox(width: 8),
+                      const AccountMenuButton(),
+                    ],
+                  ),
+                ),
+              ),
+              if (showAssociation)
+                SizedBox(
+                  height: _associationHeight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: BusinessAssociationBar(location: location, compact: true),
+                    ),
+                  ),
+                ),
+              if (pills.isNotEmpty && segmented)
+                SizedBox(
+                  height: segmentsHeight,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                    child: SegmentedChoice<String>(
+                      options: [for (final item in pills) (item.path, _shortLabel(item.label))],
+                      selected: pills.firstWhere(_active, orElse: () => pills.first).path,
+                      onChanged: context.go,
+                    ),
+                  ),
+                ),
+              if (pills.isNotEmpty && !segmented)
+                SizedBox(
+                  height: _tabsHeight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: AppColors.border)),
+                    ),
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: pills.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 22),
+                      itemBuilder: (context, i) =>
+                          _GroupTab(item: pills[i], active: _active(pills[i])),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Segment labels of "Hiệp hội & gói" are shortened to fit three across a phone.
+String _shortLabel(String label) => switch (label) {
+  'Hiệp hội đã tham gia' => 'Đã tham gia',
+  'Lời mời nhận được' => 'Lời mời',
+  _ => label,
+};
+
+class _GroupTab extends StatefulWidget {
+  const _GroupTab({required this.item, required this.active});
+  final BusinessNavItem item;
+  final bool active;
+  @override
+  State<_GroupTab> createState() => _GroupTabState();
+}
+
+class _GroupTabState extends State<_GroupTab> {
+  @override
+  void initState() {
+    super.initState();
+    // Keeps the active tab on screen when the row is wider than the phone.
+    if (widget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Scrollable.ensureVisible(context, alignment: 0.5);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: widget.active,
+    button: true,
+    child: InkWell(
+      onTap: widget.active ? null : () => context.go(widget.item.path),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: widget.active ? AppColors.primary : Colors.transparent,
+              width: 3,
+            ),
+          ),
+        ),
+        child: Text(
+          widget.item.label,
+          style: AppTypography.bodySemiBold.copyWith(
+            fontSize: 14,
+            fontWeight: widget.active ? FontWeight.w700 : FontWeight.w500,
+            color: widget.active ? AppColors.textPrimary : AppColors.textSecondary,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 44px rounded frame for header icon buttons; [onDark] for the navy hero.
 class _HeaderActions extends StatelessWidget {
   const _HeaderActions({required this.actions});
   final List<Widget> actions;
@@ -207,99 +418,6 @@ class _HeaderActions extends StatelessWidget {
   );
 }
 
-class _SectionMenu extends StatelessWidget {
-  const _SectionMenu({
-    required this.title,
-    required this.location,
-    required this.group,
-    required this.items,
-  });
-  final Widget? title;
-  final String location;
-  final int group;
-  final List<BusinessNavItem> items;
-  bool active(BusinessNavItem item) =>
-      item.path == location ||
-      (item.path == networkingNeedsPath && _postPages.contains(location)) ||
-      (item.path == networkingConnectionsPath && _connectionPages.contains(location));
-  Future<void> open(BuildContext context) async {
-    CommunityScopeCubit? associations;
-    if (group == 3 || group == 4) {
-      try {
-        associations = context.read<CommunityScopeCubit>();
-      } on ProviderNotFoundException {
-        associations = null;
-      }
-    }
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(businessNavigation[group].label, style: AppTypography.titleMedium),
-              const SizedBox(height: 16),
-              if (associations != null) ...[
-                BlocProvider.value(
-                  value: associations,
-                  child: BusinessAssociationBar(location: location),
-                ),
-                const SizedBox(height: 16),
-              ],
-              for (final item in items)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                  title: Text(item.label),
-                  selected: active(item),
-                  selectedTileColor: AppColors.primarySubtle,
-                  trailing: active(item)
-                      ? Icon(Icons.check, size: 18, color: AppColors.primary)
-                      : null,
-                  onTap: () => Navigator.of(sheet).pop(item.path),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (selected != null && selected != location && context.mounted) context.go(selected);
-  }
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Danh mục ${businessNavigation[group].label}',
-    child: InkWell(
-      onTap: () => open(context),
-      borderRadius: AppRadius.md,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: DefaultTextStyle(
-                style: AppTypography.titleMedium.copyWith(fontSize: 20),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                child: title ?? Text(businessNavigation[group].label),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.textSecondary),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// 44px rounded frame for header icon buttons; [onDark] for the navy hero.
 class HeaderFrame extends StatelessWidget {
   const HeaderFrame({super.key, required this.child, this.onDark = false});
   final Widget child;
@@ -309,7 +427,11 @@ class HeaderFrame extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: AppSpacing.minTouchTarget,
     height: AppSpacing.minTouchTarget,
-    decoration: const BoxDecoration(color: Colors.transparent, borderRadius: AppRadius.lg),
+    decoration: BoxDecoration(
+      color: onDark ? const Color(0x14FFFFFF) : AppColors.surface,
+      borderRadius: AppRadius.lg,
+      border: onDark ? null : Border.all(color: AppColors.border),
+    ),
     child: Theme(
       data: Theme.of(context).copyWith(
         iconButtonTheme: IconButtonThemeData(
@@ -326,7 +448,7 @@ class HeaderFrame extends StatelessWidget {
   );
 }
 
-enum _AccountAction { account, notifications, payments, support, logout }
+enum _AccountAction { account, payments, support, logout }
 
 /// Avatar opening the account menu: account, payments, support, sign out.
 class AccountMenuButton extends StatelessWidget {
@@ -351,8 +473,6 @@ class AccountMenuButton extends StatelessWidget {
         switch (action) {
           case _AccountAction.account:
             context.go(BusinessRoutePaths.account);
-          case _AccountAction.notifications:
-            context.go(BusinessRoutePaths.notifications);
           case _AccountAction.payments:
             context.go(paymentsPath);
           case _AccountAction.support:
@@ -383,7 +503,6 @@ class AccountMenuButton extends StatelessWidget {
         ),
         const PopupMenuDivider(),
         _entry(_AccountAction.account, Icons.person_outline_rounded, 'Tài khoản'),
-        _entry(_AccountAction.notifications, Icons.notifications_none, 'Thông báo'),
         _entry(_AccountAction.payments, Icons.receipt_long_outlined, 'Thanh toán'),
         _entry(_AccountAction.support, Icons.support_agent_outlined, 'Hỗ trợ'),
         const PopupMenuDivider(),
@@ -425,7 +544,13 @@ PopupMenuItem<_AccountAction> _entry(
   return PopupMenuItem<_AccountAction>(
     value: action,
     height: 52,
-    child: Text(label, style: AppTypography.bodyLarge.copyWith(color: color)),
+    child: Row(
+      children: [
+        Icon(icon, size: 21, color: danger ? color : AppColors.primaryDeep),
+        const SizedBox(width: 14),
+        Text(label, style: AppTypography.bodySemiBold.copyWith(color: color)),
+      ],
+    ),
   );
 }
 
@@ -490,16 +615,19 @@ class _BusinessShellContent extends StatelessWidget {
       resizeToAvoidBottomInset: false,
       backgroundColor: AppColors.scaffold,
       body: child,
-      bottomNavigationBar: keyboard || location == BusinessRoutePaths.assistant
+      bottomNavigationBar: keyboard
           ? null
-          : _BottomNavigation(selected: _groupOf(location)),
+          : _BottomNavigation(
+              key: const ValueKey('business-bottom-navigation'),
+              selected: _groupOf(location),
+            ),
     );
   }
 }
 
 /// Bottom bar with the five groups. Account-menu pages select no group.
 class _BottomNavigation extends StatelessWidget {
-  const _BottomNavigation({required this.selected});
+  const _BottomNavigation({super.key, required this.selected});
   final int selected;
 
   @override
@@ -536,6 +664,7 @@ class _BottomItem extends StatelessWidget {
   final BusinessNavGroup group;
   final bool active;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final color = active ? AppColors.primaryDeep : AppColors.textMuted;
@@ -552,7 +681,16 @@ class _BottomItem extends StatelessWidget {
           children: [
             Align(
               alignment: Alignment.topCenter,
-              child: Container(width: active ? 32 : 0, height: 2, color: AppColors.accent),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                width: active ? 34 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3)),
+                ),
+              ),
             ),
             Center(
               child: Padding(
@@ -560,17 +698,53 @@ class _BottomItem extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(group.icon, size: 20, color: color),
-                    const SizedBox(height: 8),
-                    Text(
-                      group.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 12,
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                        color: color,
+                    AnimatedContainer(
+                      duration: Duration(
+                        milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 220,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s4,
+                        vertical: AppSpacing.s1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: active ? AppColors.primarySubtle : Colors.transparent,
+                        borderRadius: AppRadius.pill,
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: Duration(
+                          milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 260,
+                        ),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(begin: .72, end: 1).animate(
+                              CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+                            ),
+                            child: child,
+                          ),
+                        ),
+                        child: Icon(
+                          active ? group.activeIcon : group.icon,
+                          key: ValueKey(active),
+                          size: 23,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    // Long group names ("Hiệp hội & gói") shrink rather than being cut.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        group.label,
+                        maxLines: 1,
+                        style: AppTypography.caption.copyWith(
+                          fontSize: 11,
+                          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                          color: color,
+                        ),
                       ),
                     ),
                   ],

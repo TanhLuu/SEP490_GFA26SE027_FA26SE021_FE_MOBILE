@@ -1,3 +1,4 @@
+import '../../../../core/widgets/feature_showcase.dart';
 import '../widgets/trade_conditions.dart';
 import '../widgets/trade_details.dart';
 import '../widgets/company_business_posts.dart';
@@ -53,43 +54,45 @@ class NetworkingHomePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
-          AppPanel(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (index, section) in _sections.indexed) ...[
-                    if (index > 0) const Divider(height: 1),
-                    NavRow(
-                      icon: section.icon,
-                      title: section.title,
-                      subtitle: _sectionDescription(section.path),
-                      trailing: section.path == networkingRecommendationsPath
-                          ? _NewRecommendationsBadge(
-                              key: ValueKey(association.tenantId),
-                              tenantId: association.tenantId,
-                            )
-                          : null,
-                      onTap: () => context.push(section.path),
-                    ),
-                  ],
-                ],
-              ),
-            ],
+          const FeatureShowcase(
+            eyebrow: 'Mạng lưới doanh nghiệp',
+            title: 'Mỗi kết nối, một cơ hội.',
+            description:
+                'Khám phá nhu cầu mới, tìm đối tác phù hợp và phát triển quan hệ giao thương.',
+            icon: Icons.hub_outlined,
           ),
+          const SectionTitle('Không gian giao thương'),
+          for (final (index, section) in _sections.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+              child: FeatureLinkCard(
+                icon: section.icon,
+                title: section.title,
+                description: _sectionDescription(section.path),
+                gold: index == 1 || index == 2,
+                delay: Duration(milliseconds: 60 * index),
+                trailing: section.path == networkingRecommendationsPath
+                    ? _NewRecommendationsBadge(
+                        key: ValueKey(association.tenantId),
+                        tenantId: association.tenantId,
+                      )
+                    : null,
+                onTap: () => context.push(section.path),
+              ),
+            ),
         ],
       ),
     ),
   );
 
   static String _sectionDescription(String path) => switch (path) {
-    networkingNeedsPath => 'Nhu cầu mua, bán và hợp tác',
-    networkingRecommendationsPath => 'Doanh nghiệp phù hợp với nhu cầu',
-    '/networking/ai-assistant' => 'Hỏi về thông tin hiệp hội',
-    networkingConnectionsPath => 'Tin nhắn, danh bạ và lời mời',
-    networkingMeetingsPath => 'Xem và quản lý cuộc hẹn',
-    networkingIntroductionsPath => 'Giới thiệu doanh nghiệp với đối tác',
-    _ => 'Xem các hoạt động đã diễn ra',
+    networkingNeedsPath => 'Nhu cầu mua, bán và hợp tác trong hiệp hội',
+    networkingRecommendationsPath => 'Khám phá doanh nghiệp phù hợp với nhu cầu',
+    '/networking/ai-assistant' => 'Trao đổi và tìm thông tin cùng trợ lý',
+    networkingConnectionsPath => 'Quản lý quan hệ và tiếp tục cuộc trò chuyện',
+    networkingMeetingsPath => 'Sắp xếp những cuộc gặp có giá trị',
+    networkingIntroductionsPath => 'Mở rộng cơ hội qua lời giới thiệu',
+    _ => 'Theo dõi hành trình kết nối của doanh nghiệp',
   };
 }
 

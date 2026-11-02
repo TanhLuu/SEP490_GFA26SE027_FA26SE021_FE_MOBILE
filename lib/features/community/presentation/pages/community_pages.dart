@@ -1,3 +1,4 @@
+import '../../../../core/widgets/feature_showcase.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -68,6 +69,13 @@ class CommunityHomePage extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
+              const FeatureShowcase(
+                title: 'Cùng kết nối. Cùng phát triển.',
+                description:
+                    'Cập nhật câu chuyện mới, chia sẻ tiếng nói và gặp gỡ cộng đồng doanh nghiệp.',
+                icon: Icons.diversity_3_outlined,
+                eyebrow: 'Không gian cộng đồng',
+              ),
               if (scope.loading) const LinearProgressIndicator(),
               if (scope.failure != null)
                 FailureNotice(
@@ -87,24 +95,19 @@ class CommunityHomePage extends StatelessWidget {
                 ),
               ],
               if (current != null) ...[
-                AppPanel(
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (index, section) in _sections.indexed) ...[
-                          if (index > 0) const Divider(height: 1),
-                          NavRow(
-                            icon: section.icon,
-                            title: section.title,
-                            subtitle: section.subtitle,
-                            onTap: () => context.push(section.path),
-                          ),
-                        ],
-                      ],
+                const SectionTitle('Khám phá cộng đồng'),
+                for (final (index, section) in _sections.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+                    child: FeatureLinkCard(
+                      icon: section.icon,
+                      title: section.title,
+                      description: section.subtitle,
+                      gold: index.isOdd,
+                      delay: Duration(milliseconds: 70 * index),
+                      onTap: () => context.push(section.path),
                     ),
-                  ],
-                ),
+                  ),
               ],
             ],
           ),

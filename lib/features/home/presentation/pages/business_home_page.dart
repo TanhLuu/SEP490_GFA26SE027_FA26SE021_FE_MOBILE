@@ -10,7 +10,9 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/record_widgets.dart';
+import '../../../../core/widgets/brand_surface.dart';
 import '../../../../core/widgets/brand_mark.dart';
+import '../../../../core/widgets/surface_motion.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../community/presentation/community_routes.dart';
 import '../../../community/presentation/widgets/business_association_bar.dart';
@@ -85,7 +87,7 @@ class _HomeView extends StatelessWidget {
             child: RefreshIndicator(
               onRefresh: cubit.load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, AppSpacing.s8),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, AppSpacing.s8),
                 children: [
                   FadeSlideIn(child: _Greeting(name: name)),
                   const SizedBox(height: AppSpacing.s4),
@@ -160,7 +162,7 @@ class _HomeView extends StatelessWidget {
                           ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.s6),
+                  const SizedBox(height: 26),
                   const SectionTitle('Giao thương B2B'),
                   GridView(
                     shrinkWrap: true,
@@ -170,7 +172,7 @@ class _HomeView extends StatelessWidget {
                       mainAxisSpacing: AppSpacing.s3,
                       crossAxisSpacing: AppSpacing.s3,
                       mainAxisExtent:
-                          128 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.0),
+                          164 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.0),
                     ),
                     children: [
                       _Tile(
@@ -205,7 +207,7 @@ class _HomeView extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.s6),
+                  const SizedBox(height: 26),
                   const SectionTitle('Hoạt động hiệp hội'),
                   Row(
                     children: [
@@ -255,8 +257,9 @@ class _Greeting extends StatelessWidget {
   final String? name;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+  Widget build(BuildContext context) => BrandSurface(
+    repeat: false,
+    padding: const EdgeInsets.all(AppSpacing.s5),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -266,13 +269,13 @@ class _Greeting extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: BrandMark(business: true),
+                child: BrandMark(inverse: true, business: true),
               ),
             ),
             SizedBox(width: AppSpacing.s2),
-            HeaderFrame(child: NotificationBellButton()),
+            HeaderFrame(onDark: true, child: NotificationBellButton()),
             SizedBox(width: AppSpacing.s2),
-            AccountMenuButton(),
+            AccountMenuButton(onDark: true),
           ],
         ),
         const SizedBox(height: AppSpacing.s4),
@@ -287,15 +290,20 @@ class _Greeting extends StatelessWidget {
                   child: Text(
                     name == null || name!.isEmpty ? 'Xin chào' : 'Xin chào, $name',
                     style: AppTypography.brandTitle.copyWith(
-                      fontSize: 24,
+                      fontSize: 27,
                       height: 1.2,
-                      color: AppColors.textStrong,
+                      color: AppColors.textInverse,
                     ),
                   ),
                 ),
               ),
             ),
           ],
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        Text(
+          'Kết nối doanh nghiệp. Mở rộng cơ hội.',
+          style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted, height: 1.5),
         ),
       ],
     ),
@@ -363,6 +371,7 @@ class _Group extends StatelessWidget {
       color: AppColors.surface,
       borderRadius: AppRadius.xl,
       border: Border.all(color: AppColors.border),
+      boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
     ),
     child: Material(
       type: MaterialType.transparency,
@@ -371,7 +380,7 @@ class _Group extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 16, color: AppColors.border),
+            if (i > 0) Divider(height: 1, indent: 70, color: AppColors.border),
             children[i],
           ],
         ],
@@ -399,6 +408,11 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (fill, ink) = switch (tone) {
+      _RowTone.brand => (AppColors.primarySubtle, AppColors.primaryDeep),
+      _RowTone.gold => (AppColors.accentSurface, AppColors.accentStrong),
+      _RowTone.success => (AppColors.successSurface, AppColors.successText),
+    };
     return Semantics(
       button: onTap != null,
       label: count == null ? title : '$title: $count',
@@ -411,6 +425,13 @@ class _Row extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: fill, borderRadius: AppRadius.md),
+                  child: Icon(icon, size: 20, color: ink),
+                ),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -456,36 +477,104 @@ class _Tile extends StatefulWidget {
 
 class _TileState extends State<_Tile> {
   bool _pressed = false;
+
   @override
-  Widget build(BuildContext context) => Material(
-    color: _pressed ? AppColors.subtle : AppColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: AppRadius.lg,
-      side: BorderSide(color: _pressed ? AppColors.accent : AppColors.border),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: widget.onTap,
-      onHighlightChanged: (value) => setState(() => _pressed = value),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(widget.title, style: AppTypography.titleSmall),
-            const SizedBox(height: AppSpacing.s2),
-            Text(
-              widget.subtitle,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption,
+  Widget build(BuildContext context) {
+    final ink = widget.gold ? AppColors.accentStrong : AppColors.primaryDeep;
+    final tint = widget.gold ? AppColors.accentSurface : AppColors.primarySubtle;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return FadeSlideIn(
+      delay: widget.delay,
+      child: TouchTilt(
+        child: AnimatedScale(
+          scale: _pressed && !reduceMotion ? .97 : 1,
+          duration: Duration(milliseconds: reduceMotion ? 0 : 160),
+          child: AnimatedContainer(
+            duration: Duration(milliseconds: reduceMotion ? 0 : 200),
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.xl,
+              boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft.scale(_pressed ? .55 : 1)],
             ),
-          ],
+            child: Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppRadius.xl,
+                side: BorderSide(color: AppColors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: widget.onTap,
+                onHighlightChanged: (value) => setState(() => _pressed = value),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: AppSpacing.s12,
+                            height: AppSpacing.s12,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [tint, tint.withValues(alpha: .45)],
+                              ),
+                              borderRadius: AppRadius.lg,
+                              border: Border.all(color: ink.withValues(alpha: .1)),
+                            ),
+                            child: AnimatedRotation(
+                              turns: _pressed && !reduceMotion ? -.035 : 0,
+                              duration: Duration(milliseconds: reduceMotion ? 0 : 200),
+                              child: Icon(widget.icon, size: 24, color: ink),
+                            ),
+                          ),
+                          const Spacer(),
+                          AnimatedSlide(
+                            offset: _pressed && !reduceMotion
+                                ? const Offset(.15, -.15)
+                                : Offset.zero,
+                            duration: Duration(milliseconds: reduceMotion ? 0 : 200),
+                            child: Icon(
+                              Icons.north_east_rounded,
+                              size: 16,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: AppTypography.bodySemiBold.copyWith(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption.copyWith(fontSize: 12, height: 1.35),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Association activity shortcut: icon on a tinted square, label below.
@@ -501,25 +590,54 @@ class _Shortcut extends StatefulWidget {
 
 class _ShortcutState extends State<_Shortcut> {
   bool _pressed = false;
+
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: widget.onTap,
-    onHighlightChanged: (value) => setState(() => _pressed = value),
-    borderRadius: AppRadius.md,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final duration = Duration(milliseconds: reduced ? 0 : 240);
+    return InkWell(
+      onTap: widget.onTap,
+      onHighlightChanged: (value) => setState(() => _pressed = value),
+      borderRadius: AppRadius.lg,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s1, vertical: AppSpacing.s3),
-        child: Center(
-          child: Text(
-            widget.label,
-            textAlign: TextAlign.center,
-            style: AppTypography.bodySemiBold.copyWith(
-              color: _pressed ? AppColors.accentStrong : AppColors.primary,
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
+        child: Column(
+          children: [
+            AnimatedSlide(
+              offset: _pressed && !reduced ? const Offset(0, -.08) : Offset.zero,
+              duration: duration,
+              curve: Curves.easeOutBack,
+              child: AnimatedScale(
+                scale: _pressed && !reduced ? .9 : 1,
+                duration: duration,
+                curve: Curves.easeOutBack,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: AppRadius.lg,
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: [AppColors.cardShadowSoft],
+                  ),
+                  child: Icon(widget.icon, size: 23, color: AppColors.primaryDeep),
+                ),
+              ),
             ),
-          ),
+            const SizedBox(height: AppSpacing.s2),
+            Text(
+              widget.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.caption.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }

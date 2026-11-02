@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_radius.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 
@@ -55,10 +56,7 @@ class InlineAlert extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: fill,
-            border: Border(left: BorderSide(color: ink, width: 2)),
-          ),
+          decoration: BoxDecoration(color: fill, borderRadius: AppRadius.lg),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Row(

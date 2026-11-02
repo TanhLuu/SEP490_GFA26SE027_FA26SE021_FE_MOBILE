@@ -174,6 +174,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
                 decoration: const InputDecoration(
                   labelText: 'Hiệp hội đang xem',
                   isDense: true,
+                  prefixIcon: Icon(Icons.groups_outlined, size: 20),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
                 items: [
@@ -196,6 +197,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
           color: onDark ? const Color(0x0FFFFFFF) : AppColors.surface,
           borderRadius: AppRadius.lg,
           border: Border.all(color: onDark ? AppColors.inverseBorder : AppColors.border),
+          boxShadow: onDark ? null : [AppColors.cardShadowSoft],
         ),
         child: band,
       );
@@ -203,7 +205,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
   );
 }
 
-/// One-line association row: icon tile, name (or message), membership status, action.
+/// One horizontal band: identity expands; narrow layouts use an accessible status dot.
 class _Band extends StatelessWidget {
   const _Band({required this.label, required this.onDark, this.status, this.trailing});
   final String label;
@@ -214,39 +216,81 @@ class _Band extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (status != null)
-                Text(
-                  'Hiệp hội đang xem',
-                  style: AppTypography.caption.copyWith(
-                    fontSize: 11.5,
-                    color: onDark ? AppColors.textInverseMuted : AppColors.textMuted,
-                  ),
-                ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodySemiBold.copyWith(
-                  fontSize: 14,
-                  color: onDark ? AppColors.textInverse : AppColors.textPrimary,
-                ),
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final compactStatus =
+            bounds.maxWidth < 420 || MediaQuery.textScalerOf(context).scale(14) > 18;
+        final badge = status != null && !onDark
+            ? StatusBadge(label: _status(status!), tone: statusToneOf(status!))
+            : null;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: onDark ? AppColors.accent.withValues(alpha: 0.18) : AppColors.subtle,
+                borderRadius: AppRadius.sm,
               ),
+              child: Icon(
+                Icons.groups_rounded,
+                size: 19,
+                color: onDark ? AppColors.accent : AppColors.primaryDeep,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (status != null)
+                    Text(
+                      'Hiệp hội đang xem',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(
+                        fontSize: 11.5,
+                        color: onDark ? AppColors.textInverseMuted : AppColors.textMuted,
+                      ),
+                    ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySemiBold.copyWith(
+                      fontSize: 14,
+                      color: onDark ? AppColors.textInverse : AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (badge != null) ...[
+              const SizedBox(width: AppSpacing.s2),
+              if (compactStatus)
+                Tooltip(
+                  message: _status(status!),
+                  child: Semantics(
+                    label: 'Trạng thái: ${_status(status!)}',
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: StatusBadge.colorOf(statusToneOf(status!)),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                badge,
             ],
-          ),
-        ),
-        if (status != null && !onDark) ...[
-          const SizedBox(width: AppSpacing.s2),
-          StatusBadge(label: _status(status!), tone: statusToneOf(status!)),
-        ],
-        ?trailing,
-      ],
+            ?trailing,
+          ],
+        );
+      },
     ),
   );
 }

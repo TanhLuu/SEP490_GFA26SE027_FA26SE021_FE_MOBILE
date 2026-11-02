@@ -112,10 +112,16 @@ class EmptyNotice extends StatelessWidget {
       color: AppColors.surface,
       borderRadius: AppRadius.xl,
       border: Border.all(color: AppColors.border),
+      boxShadow: [AppColors.cardShadowSoft],
     ),
     child: Column(
       children: [
-        Container(width: 32, height: 2, color: AppColors.accent),
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.xl),
+          child: Icon(Icons.explore_outlined, color: AppColors.primaryDeep, size: 30),
+        ),
         const SizedBox(height: AppSpacing.s4),
         Semantics(
           header: true,

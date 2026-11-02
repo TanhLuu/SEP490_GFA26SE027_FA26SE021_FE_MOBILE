@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:bizconnect_mobile/app/theme/app_theme.dart';
 import 'package:bizconnect_mobile/app/router/business_shell.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:bizconnect_mobile/features/community/data/community_repository.dart';
+import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
+import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_repository.dart';
@@ -15,6 +18,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/fakes.dart';
+
+class HeaderCommunity implements CommunityRepository {
+  @override
+  Future<List<CommunityAssociation>> associations(String companyId) async => [];
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class ChatRepository implements AssistantRepository {
   Completer<Json>? response;
@@ -153,10 +163,83 @@ void main() {
     expect(find.text('Điều lệ hội viên'), findsOneWidget);
     expect(find.text('Đối chiếu tài liệu chính thức.'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Cuộc trò chuyện mới'));
+    await tester.ensureVisible(find.text('AI có thể sai · Thông tin & hạn mức'));
+    await tester.tap(find.text('AI có thể sai · Thông tin & hạn mức'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cuộc trò chuyện mới'));
     await tester.pumpAndSettle();
     expect(find.text('Tôi có thể giúp gì?'), findsOneWidget);
     expect(find.text('Quyền lợi của tôi?'), findsNothing);
+  });
+
+  testWidgets('AI shell keeps bottom navigation, composer and a clean header', (tester) async {
+    viewport(tester, const Size(411, 900));
+    final session = FakeSession();
+    final auth = AuthBloc(session: session);
+    addTearDown(auth.close);
+    addTearDown(session.lost.close);
+    final authenticated = auth.stream.firstWhere(
+      (state) => state.status == AuthStatus.authenticated,
+    );
+    auth.add(const AuthSessionEstablished(businessSession));
+    await authenticated;
+    final assistant = AssistantCubit(ChatRepository(), 'company-a', 'tenant-a');
+    addTearDown(assistant.close);
+    await assistant.loadPolicy();
+    final router = GoRouter(
+      initialLocation: BusinessRoutePaths.assistant,
+      routes: [
+        ShellRoute(
+          builder: (_, state, child) => BusinessShell(location: state.uri.path, child: child),
+          routes: [
+            GoRoute(
+              path: BusinessRoutePaths.assistant,
+              builder: (_, _) => const AssistantChatView(associationName: 'Hiệp hội doanh nghiệp'),
+            ),
+            GoRoute(
+              path: '/home',
+              builder: (_, _) => const Scaffold(body: Text('Trang chủ doanh nghiệp')),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      RepositoryProvider<CommunityRepository>.value(
+        value: HeaderCommunity(),
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: auth),
+            BlocProvider.value(value: assistant),
+          ],
+          child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final navigation = find.byKey(const ValueKey('business-bottom-navigation'));
+    expect(navigation, findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.byKey(const ValueKey('assistant-composer'))).dy,
+      lessThanOrEqualTo(tester.getTopLeft(navigation).dy),
+    );
+    expect(find.byIcon(Icons.edit_square), findsNothing);
+    expect(find.byType(AccountMenuButton), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // Typing still gives the keyboard space; dismissing it restores navigation.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    await tester.pumpAndSettle();
+    expect(navigation, findsNothing);
+    tester.view.viewInsets = const FakeViewPadding();
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(navigation, findsOneWidget);
+    await tester.tap(find.text('Trang chủ'));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/home');
+    expect(find.text('Trang chủ doanh nghiệp'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('AI failure retains draft, exhausted quota disables send', (tester) async {
@@ -222,7 +305,7 @@ void main() {
     });
   }
 
-  testWidgets('Header section sheet still navigates between community pages', (tester) async {
+  testWidgets('Restored header tabs still navigate between community pages', (tester) async {
     viewport(tester, const Size(411, 900));
     final session = FakeSession();
     final auth = AuthBloc(session: session);
@@ -251,16 +334,17 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      BlocProvider.value(
-        value: auth,
-        child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+      BlocProvider(
+        create: (_) => CommunityScopeCubit(HeaderCommunity(), 'company-a'),
+        child: BlocProvider.value(
+          value: auth,
+          child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+        ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Khảo sát'), findsNothing);
-    expect(tester.getSize(find.byType(AppBar)).height, 56);
-    await tester.tap(find.text('Tin tức'));
-    await tester.pumpAndSettle();
+    expect(find.text('Khảo sát'), findsOneWidget);
+    expect(find.byKey(const ValueKey('business-header')), findsOneWidget);
     await tester.tap(find.text('Khảo sát'));
     await tester.pumpAndSettle();
     expect(find.text('Nội dung Khảo sát'), findsOneWidget);
