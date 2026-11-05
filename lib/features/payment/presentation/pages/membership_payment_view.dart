@@ -253,6 +253,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
                                 await cubit.inspectReceipt(textOf(receipt, 'receiptId'));
                                 if (!context.mounted || cubit.state.selectedRecord == null) return;
                                 await showModalBottomSheet<void>(
+                                  useSafeArea: true,
                                   context: context,
                                   showDragHandle: true,
                                   isScrollControlled: true,

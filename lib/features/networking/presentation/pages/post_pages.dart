@@ -230,6 +230,7 @@ class _PostFormState extends State<_PostForm> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text('$label bài đăng?'),
         content: const Text(
           'Thao tác áp dụng cho bài đã lưu. Nội dung đang sửa chưa được lưu sẽ không được gửi.',
@@ -289,6 +290,7 @@ class _PostFormState extends State<_PostForm> {
       return Form(
         key: _form,
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             if (post != null)
@@ -318,6 +320,7 @@ class _PostFormState extends State<_PostForm> {
               decoration: const InputDecoration(labelText: 'Tiêu đề'),
               validator: (v) => v == null || v.trim().isEmpty ? 'Nhập tiêu đề.' : null,
             ),
+            const SizedBox(height: AppSpacing.s4),
             TextFormField(
               controller: _description,
               enabled: _editable && !busy && !conflict,

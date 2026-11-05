@@ -153,6 +153,8 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.s3),
                     child: DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
                       initialValue: tenantId ?? '',
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Hiệp hội'),
@@ -337,6 +339,7 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
                 ),
                 if (section == ConnectionSection.contacts && canInteract)
                   PopupMenuButton<String>(
+                    clipBehavior: Clip.antiAlias,
                     tooltip: 'Thao tác với đối tác',
                     onSelected: (value) async {
                       if (value == 'info') {

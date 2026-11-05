@@ -1,3 +1,4 @@
+import '../../../../core/widgets/scrollable_modal_content.dart';
 import '../../../../core/utils/date_format.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -103,41 +104,31 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
       showDragHandle: true,
       builder: (sheetContext) => BlocProvider.value(
         value: cubit,
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * .85,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-            child: Column(
+        child: ScrollableModalContent(
+          heightFactor: .85,
+          header: [
+            Row(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          meeting ? 'Đặt lịch hẹn' : 'Thông tin kết nối',
-                          style: AppTypography.bodySemiBold,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Đóng',
-                        onPressed: () => Navigator.pop(sheetContext),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
+                Expanded(
+                  child: Text(
+                    meeting ? 'Đặt lịch hẹn' : 'Thông tin kết nối',
+                    style: AppTypography.bodySemiBold,
                   ),
                 ),
-                const Divider(height: 1),
-                Expanded(
-                  child: BlocBuilder<ConnectionDetailCubit, ConnectionDetailState>(
-                    builder: (context, state) {
-                      if (state.detail == null) return const SizedBox.shrink();
-                      return meeting ? _MeetingTab(detail: state.detail!) : _Overview(state: state);
-                    },
-                  ),
+                IconButton(
+                  tooltip: 'Đóng',
+                  onPressed: () => Navigator.pop(sheetContext),
+                  icon: const Icon(Icons.close),
                 ),
               ],
             ),
+            const Divider(height: 1),
+          ],
+          body: BlocBuilder<ConnectionDetailCubit, ConnectionDetailState>(
+            builder: (context, state) {
+              if (state.detail == null) return const SizedBox.shrink();
+              return meeting ? _MeetingTab(detail: state.detail!) : _Overview(state: state);
+            },
           ),
         ),
       ),
@@ -755,6 +746,7 @@ class _ConversationViewState extends State<_ConversationView> with WidgetsBindin
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       PopupMenuButton<String>(
+                        clipBehavior: Clip.antiAlias,
                         tooltip: 'Đính kèm',
                         enabled: !state.sending && !_picking,
                         icon: _picking
@@ -1026,11 +1018,13 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
             'Bạn được tự động thêm vào lịch hẹn. Lịch hẹn được xác nhận khi đại diện cả hai doanh nghiệp đồng ý.',
             style: AppTypography.caption,
           ),
+          const SizedBox(height: AppSpacing.s4),
           TextField(
             controller: _title,
             maxLength: 250,
             decoration: const InputDecoration(labelText: 'Tiêu đề *'),
           ),
+          const SizedBox(height: AppSpacing.s4),
           SegmentedButton<String>(
             segments: const [
               ButtonSegment(value: 'ONLINE', label: Text('Trực tuyến')),
@@ -1039,19 +1033,25 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
             selected: {_type},
             onSelectionChanged: (value) => setState(() => _type = value.first),
           ),
+          const SizedBox(height: AppSpacing.s4),
           TextField(
             controller: _place,
             decoration: InputDecoration(
               labelText: _type == 'ONLINE' ? 'Đường dẫn họp' : 'Địa điểm',
             ),
           ),
+          const SizedBox(height: AppSpacing.s4),
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(_start == null ? 'Chọn thời gian bắt đầu' : 'Bắt đầu: ${when(_start)}'),
             trailing: const Icon(Icons.schedule),
             onTap: _pickStart,
           ),
+          const SizedBox(height: AppSpacing.s4),
           DropdownButtonFormField<int>(
+            isExpanded: true,
+            itemHeight: null,
+            isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
             initialValue: _length.inMinutes,
             decoration: const InputDecoration(labelText: 'Thời lượng'),
             items: const [

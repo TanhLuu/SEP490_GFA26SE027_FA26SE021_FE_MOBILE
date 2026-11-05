@@ -498,6 +498,9 @@ class _CaseCardState extends State<_CaseCard> {
           ),
         if (awaiting && uploadable.isNotEmpty) ...[
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            itemHeight: null,
+            isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
             initialValue: selected,
             decoration: const InputDecoration(labelText: 'Loại giấy tờ'),
             items: [

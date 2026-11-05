@@ -65,30 +65,34 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
 
   Future<void> _pick(CommunityScopeState scope) async {
     final picked = await showModalBottomSheet<String>(
+      useSafeArea: true,
+      isScrollControlled: true,
       context: context,
       showDragHandle: true,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Hiệp hội đang xem', style: AppTypography.titleMedium),
-            ),
-            for (final item in scope.associations)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                minTileHeight: 60,
-                title: Text(item.name),
-                subtitle: Text(_status(item.membershipStatus)),
-                trailing: item.tenantId == scope.current?.tenantId
-                    ? Icon(Icons.check_rounded, color: AppColors.primary)
-                    : null,
-                onTap: () => Navigator.of(sheet).pop(item.tenantId),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('Hiệp hội đang xem', style: AppTypography.titleMedium),
               ),
-            const SizedBox(height: 8),
-          ],
+              for (final item in scope.associations)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                  minTileHeight: 60,
+                  title: Text(item.name),
+                  subtitle: Text(_status(item.membershipStatus)),
+                  trailing: item.tenantId == scope.current?.tenantId
+                      ? Icon(Icons.check_rounded, color: AppColors.primary)
+                      : null,
+                  onTap: () => Navigator.of(sheet).pop(item.tenantId),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -146,6 +150,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
               status: current.membershipStatus,
               onDark: onDark,
               trailing: PopupMenuButton<String>(
+                clipBehavior: Clip.antiAlias,
                 tooltip: 'Các hiệp hội của tôi',
                 initialValue: current.tenantId,
                 icon: Icon(
@@ -166,6 +171,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
           : Padding(
               padding: const EdgeInsets.all(AppSpacing.s2),
               child: DropdownButtonFormField<String>(
+                itemHeight: null,
                 key: ValueKey(current.tenantId),
                 initialValue: current.tenantId,
                 isExpanded: true,

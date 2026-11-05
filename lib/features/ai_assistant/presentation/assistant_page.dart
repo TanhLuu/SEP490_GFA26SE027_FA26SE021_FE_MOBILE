@@ -79,6 +79,7 @@ class _ChatState extends State<AssistantChatView> {
   }
 
   Future<void> _information() => showModalBottomSheet<void>(
+    isScrollControlled: true,
     context: context,
     useSafeArea: true,
     showDragHandle: true,

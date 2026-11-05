@@ -164,7 +164,9 @@ PreferredSizeWidget businessAppBar(BuildContext context, AppBar appBar) {
   final showPills = pills.length > 1;
   final segmented = group == 2;
   final textExtra = (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, double.infinity);
-  final segmentsHeight = _segmentsHeight + textExtra * 3;
+  final segmentsHeight = segmented
+      ? _membershipSegmentsHeight(context, pills)
+      : _segmentsHeight + textExtra * 3;
   final bottomHeight = appBar.bottom == null
       ? 0.0
       : appBar.bottom!.preferredSize.height + 4 + textExtra * 2;
@@ -203,6 +205,30 @@ PreferredSizeWidget businessAppBar(BuildContext context, AppBar appBar) {
       ],
     ),
   );
+}
+
+/// The membership labels can wrap when the screen is narrow or text is enlarged.
+/// Match SegmentedChoice padding so the app bar reserves the full painted height.
+double _membershipSegmentsHeight(BuildContext context, List<BusinessNavItem> items) {
+  var height = _segmentsHeight;
+  final width = ((MediaQuery.sizeOf(context).width - 40 - 8) / items.length - 12).clamp(
+    1.0,
+    double.infinity,
+  );
+  for (final item in items) {
+    final label = TextPainter(
+      text: TextSpan(
+        text: _shortLabel(item.label),
+        style: AppTypography.bodySemiBold.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+    final needed = label.height + 32;
+    if (needed > height) height = needed;
+    label.dispose();
+  }
+  return height.ceilToDouble();
 }
 
 class _BusinessHeader extends StatelessWidget {
@@ -404,6 +430,7 @@ class _HeaderActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<int>(
+    clipBehavior: Clip.antiAlias,
     tooltip: 'Thao tác trang',
     icon: const Icon(Icons.more_horiz),
     onSelected: (index) => callback(actions[index])?.call(),
@@ -466,6 +493,7 @@ class AccountMenuButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final account = context.select((AuthBloc bloc) => bloc.state.account);
     return PopupMenuButton<_AccountAction>(
+      clipBehavior: Clip.antiAlias,
       tooltip: 'Menu người dùng',
       position: PopupMenuPosition.under,
       offset: const Offset(0, AppSpacing.s2),

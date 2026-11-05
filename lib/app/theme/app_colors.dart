@@ -1,7 +1,7 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show Brightness;
 
-/// Forest green and white brand colors, with a matching green palette for dark appearance.
+/// Fresh emerald and white brand colors, with readable mint accents in dark appearance.
 class AppPalette {
   const AppPalette({
     required this.brightness,
@@ -97,27 +97,27 @@ class AppPalette {
 
   static const light = AppPalette(
     brightness: Brightness.light,
-    scaffold: Color(0xFFF7F9F7),
+    scaffold: Color(0xFFF5FAF8),
     surface: Color(0xFFFFFFFF),
-    subtle: Color(0xFFEDF4EF),
-    inputFill: Color(0xFFFCFDFC),
-    textPrimary: Color(0xFF182B23),
-    textStrong: Color(0xFF243E32),
-    textSecondary: Color(0xFF486052),
-    textMuted: Color(0xFF667C6E),
-    textPlaceholder: Color(0xFF7C8D82),
+    subtle: Color(0xFFEAF5F0),
+    inputFill: Color(0xFFFCFEFD),
+    textPrimary: Color(0xFF17332B),
+    textStrong: Color(0xFF21483B),
+    textSecondary: Color(0xFF46675A),
+    textMuted: Color(0xFF5C746B),
+    textPlaceholder: Color(0xFF637B72),
     onPrimary: Color(0xFFFFFFFF),
-    border: Color(0xFFDEE8E1),
-    borderStrong: Color(0xFFBECFC3),
-    primary: Color(0xFF173D32),
-    primaryPressed: Color(0xFF123126),
-    primaryDeep: Color(0xFF1F4D40),
-    primarySubtle: Color(0xFFE9F2EC),
-    primaryContainer: Color(0xFFD8E9DF),
-    link: Color(0xFF1F4D40),
-    secondary: Color(0xFFEDF4EF),
-    secondaryBorder: Color(0xFFBDD2C4),
-    secondaryText: Color(0xFF243E32),
+    border: Color(0xFFDCEAE3),
+    borderStrong: Color(0xFFACC9BA),
+    primary: Color(0xFF087F5B),
+    primaryPressed: Color(0xFF06654A),
+    primaryDeep: Color(0xFF07664A),
+    primarySubtle: Color(0xFFE1F6EB),
+    primaryContainer: Color(0xFFC8EFDB),
+    link: Color(0xFF087452),
+    secondary: Color(0xFFEDF8F2),
+    secondaryBorder: Color(0xFFAFD8C3),
+    secondaryText: Color(0xFF176045),
     success: Color(0xFF0E7A4E),
     successSurface: Color(0xFFDCF4E7),
     successText: Color(0xFF0B6340),
@@ -128,42 +128,42 @@ class AppPalette {
     danger: Color(0xFFD33A3A),
     dangerAction: Color(0xFFB42318),
     dangerSurface: Color(0xFFFDECEC),
-    inverse: Color(0xFF1F4D40),
-    inverseRaised: Color(0xFF2B5C49),
-    inverseDeep: Color(0xFF173D32),
+    inverse: Color(0xFF087F5B),
+    inverseRaised: Color(0xFF0A805D),
+    inverseDeep: Color(0xFF06654A),
     textInverse: Color(0xFFFFFFFF),
-    textInverseMuted: Color(0xFFD0E2D6),
-    accent: Color(0xFFB7D7C2),
-    onAccent: Color(0xFF183D2D),
-    accentStrong: Color(0xFF2C624A),
-    accentOnDark: Color(0xFFB7D7C2),
-    accentSurface: Color(0xFFF0F6F1),
-    shadow: Color(0xFF173D32),
+    textInverseMuted: Color(0xFFD8F4E6),
+    accent: Color(0xFFB8EED4),
+    onAccent: Color(0xFF145139),
+    accentStrong: Color(0xFF087452),
+    accentOnDark: Color(0xFFC5F5DF),
+    accentSurface: Color(0xFFF0FBF5),
+    shadow: Color(0xFF176447),
   );
 
   static const dark = AppPalette(
     brightness: Brightness.dark,
-    scaffold: Color(0xFF0C1712),
-    surface: Color(0xFF15261D),
-    subtle: Color(0xFF1B3025),
-    inputFill: Color(0xFF102018),
-    textPrimary: Color(0xFFF2F7F3),
-    textStrong: Color(0xFFD8E5DC),
-    textSecondary: Color(0xFFB0C6B7),
-    textMuted: Color(0xFF96B09F),
-    textPlaceholder: Color(0xFF789183),
-    onPrimary: Color(0xFF0C1712),
-    border: Color(0xFF2D4838),
-    borderStrong: Color(0xFF3B5847),
-    primary: Color(0xFF9CCFAF),
-    primaryPressed: Color(0xFFB5DDC4),
-    primaryDeep: Color(0xFFC0E2CD),
-    primarySubtle: Color(0xFF193C2B),
-    primaryContainer: Color(0xFF234C37),
-    link: Color(0xFFADD8BD),
-    secondary: Color(0xFF1B3025),
-    secondaryBorder: Color(0xFF3B5847),
-    secondaryText: Color(0xFFD8E5DC),
+    scaffold: Color(0xFF142B29),
+    surface: Color(0xFF203C37),
+    subtle: Color(0xFF294941),
+    inputFill: Color(0xFF1A332E),
+    textPrimary: Color(0xFFEFFCF5),
+    textStrong: Color(0xFFDEF5E8),
+    textSecondary: Color(0xFFC0DCCF),
+    textMuted: Color(0xFFAAC8B9),
+    textPlaceholder: Color(0xFFA3BFB0),
+    onPrimary: Color(0xFF102E24),
+    border: Color(0xFF3D6253),
+    borderStrong: Color(0xFF618A76),
+    primary: Color(0xFF76DCC0),
+    primaryPressed: Color(0xFF9BE7CF),
+    primaryDeep: Color(0xFFB1EED8),
+    primarySubtle: Color(0xFF255344),
+    primaryContainer: Color(0xFF306750),
+    link: Color(0xFFA2E9CE),
+    secondary: Color(0xFF294941),
+    secondaryBorder: Color(0xFF618A76),
+    secondaryText: Color(0xFFDEF5E8),
     success: Color(0xFF5ED39C),
     successSurface: Color(0xFF123022),
     successText: Color(0xFF7FE0B2),
@@ -174,16 +174,16 @@ class AppPalette {
     danger: Color(0xFFFF7B7B),
     dangerAction: Color(0xFFFF8A80),
     dangerSurface: Color(0xFF3A1618),
-    inverse: Color(0xFF1F4D40),
-    inverseRaised: Color(0xFF2B5C49),
-    inverseDeep: Color(0xFF173D32),
+    inverse: Color(0xFF087F5B),
+    inverseRaised: Color(0xFF0A805D),
+    inverseDeep: Color(0xFF06654A),
     textInverse: Color(0xFFFFFFFF),
-    textInverseMuted: Color(0xFFD0E2D6),
-    accent: Color(0xFFB7D7C2),
-    onAccent: Color(0xFF183D2D),
-    accentStrong: Color(0xFFB5DDC4),
-    accentOnDark: Color(0xFFB7D7C2),
-    accentSurface: Color(0xFF193C2B),
+    textInverseMuted: Color(0xFFD8F4E6),
+    accent: Color(0xFFB8EED4),
+    onAccent: Color(0xFF145139),
+    accentStrong: Color(0xFFB1EED8),
+    accentOnDark: Color(0xFFC5F5DF),
+    accentSurface: Color(0xFF255344),
     shadow: Color(0xFF000000),
   );
 }
@@ -192,22 +192,22 @@ class AppPalette {
 /// is rebuilt, so widgets read these while building and never keep them in constants.
 abstract final class AppColors {
   /// Forest green wordmark accent shared by the mobile entry screens.
-  static const landingBrand = Color(0xFF1F4D40);
-  static const landingBrandInk = Color(0xFF182B23);
+  static const landingBrand = Color(0xFF07664A);
+  static const landingBrandInk = Color(0xFF17332B);
 
   /// Soft mint membership pass with dark green text.
   static List<Color> get membershipGradient => isDark
-      ? const [Color(0xFF193C2B), Color(0xFF234C37), Color(0xFF193C2B)]
-      : const [Color(0xFFEFF8F1), Color(0xFFDDEFE2), Color(0xFFCBE5D4)];
-  static Color get membershipInk => isDark ? const Color(0xFFE2F1E7) : const Color(0xFF1F4D40);
-  static Color get membershipMuted => isDark ? const Color(0xFFB0C6B7) : const Color(0xFF486052);
-  static Color get membershipFooter => isDark ? const Color(0xFF1B3025) : const Color(0xFFDFEFE4);
-  static Color get membershipBorder => isDark ? const Color(0xFF3B5847) : const Color(0xFFB6D5C1);
+      ? const [Color(0xFF255447), Color(0xFF306955), Color(0xFF39745F)]
+      : const [Color(0xFFE9FBF3), Color(0xFFD5F4E5), Color(0xFFC2EDDA)];
+  static Color get membershipInk => isDark ? const Color(0xFFF3FFF8) : const Color(0xFF07664A);
+  static Color get membershipMuted => isDark ? const Color(0xFFC0DCCF) : const Color(0xFF46675A);
+  static Color get membershipFooter => isDark ? const Color(0xFF294941) : const Color(0xFFE3F7EC);
+  static Color get membershipBorder => isDark ? const Color(0xFF618A76) : const Color(0xFFA8D9BF);
 
   /// Forest green logo gradient.
-  static const logoGradient = [Color(0xFF397D62), Color(0xFF285D48), Color(0xFF1F4D40)];
-  static const authLogoFill = Color(0xFF285D48);
-  static const authLogoBorder = Color(0xFF397D62);
+  static const logoGradient = [Color(0xFF17A77B), Color(0xFF0B8C65), Color(0xFF087F5B)];
+  static const authLogoFill = Color(0xFF087F5B);
+  static const authLogoBorder = Color(0xFF17A77B);
   static AppPalette _palette = AppPalette.light;
 
   static AppPalette get palette => _palette;
@@ -291,7 +291,7 @@ abstract final class AppColors {
   static BoxShadow get cardShadowSoft => BoxShadow(
     color: isDark
         ? _palette.shadow.withValues(alpha: .24)
-        : const Color(0xFF78A88B).withValues(alpha: .19),
+        : const Color(0xFF4AA58A).withValues(alpha: .09),
     blurRadius: isDark ? 12 : 26,
     spreadRadius: isDark ? -3 : 1,
     offset: Offset(0, isDark ? 4 : 10),

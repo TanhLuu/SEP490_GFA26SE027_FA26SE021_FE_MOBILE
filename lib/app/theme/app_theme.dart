@@ -243,6 +243,7 @@ abstract final class AppTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
+        clipBehavior: Clip.antiAlias,
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
@@ -250,6 +251,7 @@ abstract final class AppTheme {
         contentTextStyle: AppTypography.bodyMedium,
       ),
       bottomSheetTheme: BottomSheetThemeData(
+        clipBehavior: Clip.antiAlias,
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,

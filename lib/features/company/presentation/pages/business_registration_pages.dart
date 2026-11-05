@@ -234,6 +234,7 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Xóa giấy tờ'),
         content: Text(
           'Xóa "${textOf(document, 'fileName')}" khỏi hồ sơ? Nếu xóa giấy đăng ký kinh doanh, bạn cần tải giấy hợp lệ lên lại trước khi gửi.',
@@ -418,6 +419,8 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                         )
                       else ...[
                         DropdownButtonFormField<String>(
+                          itemHeight: null,
+                          isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
                           key: ValueKey(
                             state.availableDocumentTypes.any((x) => x['code'] == documentType)
                                 ? documentType

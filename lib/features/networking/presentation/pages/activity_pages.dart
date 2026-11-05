@@ -77,6 +77,9 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
               header: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.s3),
                 child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  itemHeight: null,
+                  isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
                   initialValue: _status,
                   decoration: const InputDecoration(labelText: 'Trạng thái'),
                   items: [
@@ -341,6 +344,9 @@ class _SendIntroductionState extends State<_SendIntroduction> {
         ),
         const SizedBox(height: AppSpacing.s4),
         DropdownButtonFormField<bool>(
+          isExpanded: true,
+          itemHeight: null,
+          isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
           initialValue: _fromSelf,
           decoration: const InputDecoration(labelText: 'Bên được giới thiệu'),
           items: const [

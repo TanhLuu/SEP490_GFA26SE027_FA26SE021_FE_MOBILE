@@ -134,6 +134,8 @@ class _RecordFormState extends State<_RecordForm> {
     }
     if (field.options != null) {
       return DropdownButtonFormField<String>(
+        itemHeight: null,
+        isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
         initialValue: _choices[field.key] as String?,
         isExpanded: true,
         decoration: InputDecoration(labelText: field.label),

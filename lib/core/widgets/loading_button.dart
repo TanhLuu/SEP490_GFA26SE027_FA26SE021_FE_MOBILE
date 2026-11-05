@@ -21,28 +21,33 @@ class LoadingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = variant == LoadingButtonVariant.primary
-        ? Theme.of(context).filledButtonTheme.style?.foregroundColor?.resolve({}) ??
-              AppColors.onPrimary
-        : AppColors.primary;
-    final child = loading
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: color),
-              ),
-              const SizedBox(width: 12),
-              Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-            ],
-          )
-        : Text(label, textAlign: TextAlign.center);
+    final style = variant == LoadingButtonVariant.primary
+        ? Theme.of(context).filledButtonTheme.style
+        : Theme.of(context).outlinedButtonTheme.style;
+    final color =
+        style?.foregroundColor?.resolve(loading ? {WidgetState.disabled} : <WidgetState>{}) ??
+        (loading ? AppColors.textPlaceholder : AppColors.onPrimary);
+    const progressSize = 18.0;
+    const progressGap = 12.0;
+    // Reserve the same space in both states so long labels keep their height and alignment.
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.square(
+          dimension: progressSize,
+          child: loading ? CircularProgressIndicator(strokeWidth: 2, color: color) : null,
+        ),
+        const SizedBox(width: progressGap),
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
+        const SizedBox(width: progressSize + progressGap),
+      ],
+    );
     final onTap = loading ? null : onPressed;
 
     return Semantics(
       button: true,
       enabled: onTap != null,
+      liveRegion: loading,
       label: loading ? '$label, đang xử lý' : null,
       excludeSemantics: loading,
       child: variant == LoadingButtonVariant.primary

@@ -11,6 +11,7 @@ Future<bool> showPackageReview(
   List<Widget> details = const [],
 }) async {
   return await showModalBottomSheet<bool>(
+        useSafeArea: true,
         context: context,
         useRootNavigator: true,
         isScrollControlled: true,

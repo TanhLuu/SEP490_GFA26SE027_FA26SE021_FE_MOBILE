@@ -99,6 +99,7 @@ class _InboxView extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: cubit.refresh,
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
         children: [
           const _MobilePushControl(),

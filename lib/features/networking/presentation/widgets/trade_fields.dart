@@ -1,3 +1,4 @@
+import '../../../../core/widgets/scrollable_modal_content.dart';
 import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -133,6 +134,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
     final enabled = widget.enabled;
     final priced = _text(_price) != null;
     return Column(
+      spacing: AppSpacing.s4,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OutlinedButton(
@@ -158,6 +160,9 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
           ),
           if (priced) ...[
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              itemHeight: null,
+              isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
               initialValue: _basis,
               decoration: const InputDecoration(labelText: 'Cách tính giá'),
               items: const [
@@ -244,51 +249,43 @@ class _UnitSheetState extends State<_UnitSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: MediaQuery.sizeOf(context).height * .75,
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.screen),
-      child: Column(
+  Widget build(BuildContext context) => ScrollableModalContent(
+    header: [
+      Row(
         children: [
-          Row(
-            children: [
-              const Expanded(child: Text('Chọn đơn vị tính')),
-              IconButton(
-                tooltip: 'Đóng',
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-          TextField(
-            controller: _search,
-            decoration: InputDecoration(
-              labelText: 'Tìm đơn vị tính',
-              suffixIcon: IconButton(
-                tooltip: 'Tìm đơn vị',
-                onPressed: () => setState(() => _term = _search.text.trim()),
-                icon: const Icon(Icons.search),
-              ),
-            ),
-            onSubmitted: (_) => setState(() => _term = _search.text.trim()),
-          ),
-          Expanded(
-            child: BlocProvider(
-              key: ValueKey(_term),
-              create: (_) => PagedCubit<MeasurementUnit>(
-                (page) => widget.repository.measurementUnits(page, search: _term),
-              )..refresh(),
-              child: PagedListView<MeasurementUnit>(
-                copy: networkingCopy,
-                describe: networkingMessage,
-                emptyTitle: 'Chưa có đơn vị phù hợp',
-                emptyMessage: 'Quản trị nền tảng quản lý danh mục đơn vị tính.',
-                itemBuilder: (context, unit) =>
-                    ListTile(title: Text(unit.name), onTap: () => Navigator.pop(context, unit)),
-              ),
-            ),
+          const Expanded(child: Text('Chọn đơn vị tính')),
+          IconButton(
+            tooltip: 'Đóng',
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close),
           ),
         ],
+      ),
+      TextField(
+        controller: _search,
+        decoration: InputDecoration(
+          labelText: 'Tìm đơn vị tính',
+          suffixIcon: IconButton(
+            tooltip: 'Tìm đơn vị',
+            onPressed: () => setState(() => _term = _search.text.trim()),
+            icon: const Icon(Icons.search),
+          ),
+        ),
+        onSubmitted: (_) => setState(() => _term = _search.text.trim()),
+      ),
+    ],
+    body: BlocProvider(
+      key: ValueKey(_term),
+      create: (_) => PagedCubit<MeasurementUnit>(
+        (page) => widget.repository.measurementUnits(page, search: _term),
+      )..refresh(),
+      child: PagedListView<MeasurementUnit>(
+        copy: networkingCopy,
+        describe: networkingMessage,
+        emptyTitle: 'Chưa có đơn vị phù hợp',
+        emptyMessage: 'Quản trị nền tảng quản lý danh mục đơn vị tính.',
+        itemBuilder: (context, unit) =>
+            ListTile(title: Text(unit.name), onTap: () => Navigator.pop(context, unit)),
       ),
     ),
   );

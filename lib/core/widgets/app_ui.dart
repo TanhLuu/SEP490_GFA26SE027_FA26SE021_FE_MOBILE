@@ -511,28 +511,38 @@ class FilterBar extends StatelessWidget {
                   button: true,
                   label: 'Bỏ lọc ${token.label}',
                   excludeSemantics: true,
-                  child: Material(
-                    color: AppColors.primarySubtle,
-                    shape: const StadiumBorder(),
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: token.onRemove,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              token.label,
-                              style: AppTypography.caption.copyWith(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primaryDeep,
-                              ),
+                  child: Tooltip(
+                    message: token.label,
+                    child: Material(
+                      color: AppColors.primarySubtle,
+                      shape: const StadiumBorder(),
+                      child: InkWell(
+                        customBorder: const StadiumBorder(),
+                        onTap: token.onRemove,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    token.label,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.caption.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primaryDeep,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(Icons.close_rounded, size: 16, color: AppColors.primaryDeep),
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            Icon(Icons.close_rounded, size: 16, color: AppColors.primaryDeep),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -581,6 +591,7 @@ Future<bool> showFilterSheet(
   String title = 'Bộ lọc',
 }) async {
   final applied = await showModalBottomSheet<bool>(
+    useSafeArea: true,
     context: context,
     isScrollControlled: true,
     showDragHandle: true,

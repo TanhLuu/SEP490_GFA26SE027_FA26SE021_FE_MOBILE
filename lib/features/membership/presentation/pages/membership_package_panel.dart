@@ -807,6 +807,7 @@ Future<void> _showTerm(BuildContext context, Json item, {required bool busy, req
   final purchase = context.read<PackagePurchaseCubit>();
   final benefits = context.read<MembershipAllowancesCubit>();
   return showModalBottomSheet<void>(
+    useSafeArea: true,
     context: context,
     isScrollControlled: true,
     showDragHandle: true,

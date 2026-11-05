@@ -28,6 +28,9 @@ class ParticipationViewFilter extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.s3),
     child: DropdownButtonFormField<String>(
+      isExpanded: true,
+      itemHeight: null,
+      isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
       initialValue: value,
       decoration: InputDecoration(labelText: label),
       items: [

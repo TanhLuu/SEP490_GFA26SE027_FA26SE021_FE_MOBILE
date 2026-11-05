@@ -105,6 +105,8 @@ class _Filter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    itemHeight: null,
+    isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
     initialValue: value,
     isExpanded: true,
     decoration: InputDecoration(labelText: label),
@@ -214,9 +216,10 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
       final receipt = await context.read<PaymentRepository>().receipt(widget.companyId, id);
       if (!mounted) return;
       await showModalBottomSheet<void>(
+        isScrollControlled: true,
         context: context,
         useSafeArea: true,
-        builder: (sheet) => Padding(
+        builder: (sheet) => SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.screen),
           child: Column(
             mainAxisSize: MainAxisSize.min,
