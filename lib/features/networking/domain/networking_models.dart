@@ -90,8 +90,9 @@ final class RecommendedCompany {
   final DateTime? firstRecommendedAt;
 }
 
-/// One trade term (PRICE, QUANTITY, TIME) compared with the partner's related post:
-/// MET, NOT_MET or UNKNOWN (missing or incomparable data), with a Vietnamese explanation.
+/// One trade term (PRICE, QUANTITY, MIN_ORDER, TIME) compared with the partner's related post,
+/// judged for the post owner: MET, NOT_MET or UNKNOWN (missing or incomparable data), with a
+/// Vietnamese explanation.
 final class TradeCondition {
   const TradeCondition(this.code, this.status, this.detail);
   factory TradeCondition.fromJson(Map<String, dynamic> row) => TradeCondition(
@@ -103,10 +104,108 @@ final class TradeCondition {
 }
 
 final class RelatedPost {
-  const RelatedPost(this.id, this.title);
-  factory RelatedPost.fromJson(Map<String, dynamic> row) =>
-      RelatedPost(_string(row, 'businessNeedId'), _string(row, 'title'));
+  const RelatedPost(this.id, this.title, {this.specification});
+  factory RelatedPost.fromJson(Map<String, dynamic> row) => RelatedPost(
+    _string(row, 'businessNeedId'),
+    _string(row, 'title'),
+    specification: _optional(row, 'specification'),
+  );
   final String id, title;
+
+  /// The partner's own product specification; shown, never compared.
+  final String? specification;
+}
+
+/// One partner's share of a supply plan; quantities and [unitPrice] are in the owner's unit.
+final class SupplyPlanPart {
+  const SupplyPlanPart({
+    required this.companyId,
+    required this.displayName,
+    required this.postTitle,
+    required this.partnerQuantityText,
+    required this.allocatedQuantity,
+    required this.sharePercent,
+    required this.timeStatus,
+    this.specification,
+    this.location,
+    this.minOrderQuantity,
+    this.unitPrice,
+    this.partAmount,
+  });
+  factory SupplyPlanPart.fromJson(Map<String, dynamic> row) => SupplyPlanPart(
+    companyId: _string(row, 'companyId'),
+    displayName: _string(row, 'displayName'),
+    postTitle: _optional(row, 'postTitle') ?? '',
+    partnerQuantityText: _optional(row, 'partnerQuantityText') ?? '',
+    allocatedQuantity: (row['allocatedQuantity'] as num?) ?? 0,
+    sharePercent: (row['sharePercent'] as num?)?.toInt() ?? 0,
+    timeStatus: _optional(row, 'timeStatus') ?? 'UNKNOWN',
+    specification: _optional(row, 'specification'),
+    location: _optional(row, 'location'),
+    minOrderQuantity: row['minOrderQuantity'] as num?,
+    unitPrice: row['unitPrice'] as num?,
+    partAmount: row['partAmount'] as num?,
+  );
+  final String companyId, displayName, postTitle, partnerQuantityText, timeStatus;
+  final String? specification, location;
+  final num allocatedQuantity;
+  final int sharePercent;
+  final num? minOrderQuantity, unitPrice, partAmount;
+}
+
+/// Advisory plan over the most relevant suggestions: combine suppliers for a BUY post
+/// (BUYER_SOURCING) or spread a SELL offer over buyers (SELLER_DISTRIBUTION). Nothing is ordered,
+/// reserved or sent; [notes] are complete Vietnamese sentences.
+final class SupplyPlan {
+  const SupplyPlan({
+    required this.mode,
+    required this.status,
+    required this.allocatedQuantity,
+    required this.coveragePercent,
+    required this.sufficientPartnerCount,
+    required this.parts,
+    required this.notes,
+    this.reason,
+    this.targetQuantity,
+    this.unitName,
+    this.estimatedAmount,
+    this.budget,
+    this.amountStatus,
+  });
+  static SupplyPlan? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final row = _map(json);
+    return SupplyPlan(
+      mode: _optional(row, 'mode') ?? 'BUYER_SOURCING',
+      status: _optional(row, 'status') ?? 'NOT_APPLICABLE',
+      reason: _optional(row, 'reason'),
+      targetQuantity: row['targetQuantity'] as num?,
+      unitName: _optional(row, 'unitName'),
+      allocatedQuantity: (row['allocatedQuantity'] as num?) ?? 0,
+      coveragePercent: (row['coveragePercent'] as num?)?.toInt() ?? 0,
+      sufficientPartnerCount: (row['sufficientPartnerCount'] as num?)?.toInt() ?? 0,
+      parts: [
+        for (final item in row['parts'] is List ? row['parts'] as List : const [])
+          if (item is Map) SupplyPlanPart.fromJson(_map(item)),
+      ],
+      estimatedAmount: row['estimatedAmount'] as num?,
+      budget: row['budget'] as num?,
+      amountStatus: _optional(row, 'amountStatus'),
+      notes: [
+        for (final note in row['notes'] is List ? row['notes'] as List : const [])
+          if (note is String) note,
+      ],
+    );
+  }
+
+  final String mode, status;
+  final String? reason, unitName, amountStatus;
+  final num? targetQuantity, estimatedAmount, budget;
+  final num allocatedQuantity;
+  final int coveragePercent, sufficientPartnerCount;
+  final List<SupplyPlanPart> parts;
+  final List<String> notes;
+  bool get buying => mode == 'BUYER_SOURCING';
 }
 
 /// Stored suggestions the Backend keeps current in the background (no AI call when read).
@@ -119,6 +218,7 @@ final class StoredRecommendations {
     required this.items,
     this.generatedAt,
     this.lastErrorCode,
+    this.supplyPlan,
   });
 
   factory StoredRecommendations.fromJson(Object? json) {
@@ -129,6 +229,7 @@ final class StoredRecommendations {
       generatedAt: _date(row, 'generatedAt'),
       lastErrorCode: _optional(row, 'lastErrorCode'),
       items: recommendationsFromJson(row),
+      supplyPlan: SupplyPlan.fromJson(row['supplyPlan']),
     );
   }
 
@@ -137,6 +238,9 @@ final class StoredRecommendations {
   final DateTime? generatedAt;
   final String? lastErrorCode;
   final List<RecommendedCompany> items;
+
+  /// Null while pending; recomputed by the Backend on the next read.
+  final SupplyPlan? supplyPlan;
 
   bool get waiting => pending || refreshing;
   StoredRecommendations without(String companyId) => StoredRecommendations(
@@ -240,6 +344,7 @@ final class BusinessNeed {
     this.expiresAt,
     this.trade = const TradeDetails(),
     this.unitName,
+    this.packContentUnitName,
     this.version = 0,
     this.associationScopeTenantIds = const [],
   });
@@ -248,6 +353,7 @@ final class BusinessNeed {
     expiresAt: _date(row, 'expiresAt'),
     trade: row['trade'] is Map ? TradeDetails.fromJson(_map(row['trade'])) : const TradeDetails(),
     unitName: _optional(row, 'unitName'),
+    packContentUnitName: _optional(row, 'packContentUnitName'),
     businessNeedId: _string(row, 'businessNeedId'),
     companyId: _string(row, 'companyId'),
     title: _string(row, 'title'),
@@ -267,7 +373,7 @@ final class BusinessNeed {
       ? 'CLOSED'
       : status;
   final TradeDetails trade;
-  final String? unitName;
+  final String? unitName, packContentUnitName;
   final String businessNeedId;
   final String companyId;
   final String title;

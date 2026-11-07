@@ -5,7 +5,12 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_ui.dart';
 import '../../domain/networking_models.dart';
 
-const _labels = {'PRICE': 'Giá', 'QUANTITY': 'Số lượng', 'TIME': 'Thời gian'};
+const _labels = {
+  'PRICE': 'Giá',
+  'QUANTITY': 'Số lượng',
+  'MIN_ORDER': 'Đơn tối thiểu',
+  'TIME': 'Thời gian',
+};
 const _statuses = {
   'MET': ('Đáp ứng', StatusTone.success),
   'NOT_MET': ('Không đáp ứng', StatusTone.warning),
@@ -39,7 +44,7 @@ class TradeConditionList extends StatelessWidget {
                   Row(
                     children: [
                       SizedBox(
-                        width: 76,
+                        width: 104,
                         child: Text(
                           _labels[condition.code]!,
                           style: AppTypography.bodySemiBold.copyWith(fontSize: 13),
@@ -53,7 +58,7 @@ class TradeConditionList extends StatelessWidget {
                   ),
                   if (condition.detail.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(left: 76, top: 2),
+                      padding: const EdgeInsets.only(left: 104, top: 2),
                       child: Text(condition.detail, style: AppTypography.caption),
                     ),
                 ],

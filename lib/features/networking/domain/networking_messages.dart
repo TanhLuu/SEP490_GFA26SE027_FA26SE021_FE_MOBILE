@@ -12,6 +12,13 @@ const _codeMessages = {
   'POST_POLICY_NOT_CONFIGURED': 'Chưa có cấu hình thời hạn bài đăng. Vui lòng liên hệ hỗ trợ.',
   'INVALID_NEED_PRICE': 'Giá hoặc cách tính giá không hợp lệ.',
   'INVALID_NEED_QUANTITY': 'Số lượng hoặc đơn vị tính không hợp lệ.',
+  'INVALID_NEED_SPECIFICATION': 'Quy cách sản phẩm tối đa 300 ký tự.',
+  'INVALID_NEED_MIN_ORDER':
+      'Đơn tối thiểu chỉ dùng cho bài muốn bán, phải lớn hơn 0 và không vượt số lượng có thể cung cấp.',
+  'INVALID_NEED_PACKAGING':
+      'Quy cách đóng gói cần cả số lượng và đơn vị bên trong, khác đơn vị của bài.',
+  'NEED_PACKAGING_NOT_ALLOWED_FOR_STANDARD_UNIT':
+      'Đơn vị này đã có quy đổi chuẩn (ví dụ tấn, kg) nên không cần khai quy cách đóng gói.',
   'NEED_DELIVERY_WINDOW_ELAPSED':
       'Thời hạn giao hàng đã qua. Cập nhật thời gian trước khi công bố bài.',
   'INVALID_NEED_DELIVERY_WINDOW': 'Khoảng thời gian giao/triển khai không hợp lệ.',

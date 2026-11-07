@@ -28,8 +28,11 @@ class _Associations extends Fake implements CommunityRepository {
 
 class _Units extends Fake implements NetworkingRepository {
   @override
-  Future<CommunityPage<MeasurementUnit>> measurementUnits(int page, {String search = ''}) async =>
-      const CommunityPage([MeasurementUnit('unit-a', 'Đơn vị kiểm tra')], 1, 1, 20);
+  Future<CommunityPage<MeasurementUnit>> measurementUnits(
+    int page, {
+    String search = '',
+    int pageSize = 20,
+  }) async => const CommunityPage([MeasurementUnit('unit-a', 'Đơn vị kiểm tra')], 1, 1, 20);
 }
 
 class _Industries extends Fake implements CompanyRepository {

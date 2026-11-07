@@ -1,5 +1,6 @@
 import '../../../../core/widgets/feature_showcase.dart';
 import '../widgets/trade_conditions.dart';
+import '../widgets/supply_plan_card.dart';
 import '../widgets/trade_details.dart';
 import '../widgets/company_business_posts.dart';
 import 'dart:async';
@@ -886,6 +887,7 @@ class NeedRecommendationsCard extends StatelessWidget {
                       'Bạn có thể bổ sung thông tin sản phẩm hoặc quay lại khi có bài đăng mới.',
                     ),
                   ),
+                if (data != null && !data.pending) SupplyPlanCard(plan: data.supplyPlan),
                 for (final item in items)
                   Card(
                     child: Padding(
@@ -915,6 +917,11 @@ class NeedRecommendationsCard extends StatelessWidget {
                               onPressed: () =>
                                   context.push(networkingNeedPath(item.relatedPost!.id)),
                               child: Text('Bài liên quan: ${item.relatedPost!.title}'),
+                            ),
+                          if (item.relatedPost?.specification case final specification?)
+                            Text(
+                              'Quy cách của đối tác: $specification',
+                              style: AppTypography.caption,
                             ),
                           TradeConditionList(conditions: item.conditions),
                           RecommendationExplanation(

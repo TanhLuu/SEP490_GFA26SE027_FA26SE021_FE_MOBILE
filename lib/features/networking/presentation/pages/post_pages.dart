@@ -363,6 +363,7 @@ class _PostFormState extends State<_PostForm> {
               key: _trade,
               initial: (widget.post ?? widget.copy)?.trade ?? const TradeDetails(),
               unitName: (widget.post ?? widget.copy)?.unitName,
+              packContentUnitName: (widget.post ?? widget.copy)?.packContentUnitName,
               buying: _type == 'BUY',
               enabled: _editable && !busy && !conflict,
             ),
