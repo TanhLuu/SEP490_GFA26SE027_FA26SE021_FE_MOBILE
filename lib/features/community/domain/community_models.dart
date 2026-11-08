@@ -465,3 +465,35 @@ String votingDecisionLabel(String rule) => switch (rule) {
   'SUPERMAJORITY_PERCENT' => 'Đạt tỷ lệ quy định',
   _ => rule,
 };
+
+/// An association notice as its recipient sees it (`/my-notices`). Important notices are pinned
+/// by the Backend order; [readAt] is the first opening.
+final class MemberNotice {
+  const MemberNotice({
+    required this.noticeId,
+    required this.tenantId,
+    required this.title,
+    required this.body,
+    required this.important,
+    required this.deliveredAt,
+    this.readAt,
+  });
+
+  factory MemberNotice.fromJson(Map<String, dynamic> row) => MemberNotice(
+    noticeId: _string(row, 'noticeId'),
+    tenantId: _string(row, 'tenantId'),
+    title: _string(row, 'title'),
+    body: _string(row, 'body'),
+    important: row['priority'] == 'IMPORTANT',
+    deliveredAt: _requiredDate(row, 'deliveredAt'),
+    readAt: _date(row, 'readAt'),
+  );
+
+  final String noticeId;
+  final String tenantId;
+  final String title;
+  final String body;
+  final bool important;
+  final DateTime deliveredAt;
+  final DateTime? readAt;
+}

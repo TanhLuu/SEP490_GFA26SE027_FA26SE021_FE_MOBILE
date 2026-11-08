@@ -37,6 +37,12 @@ class CommunityHomePage extends StatelessWidget {
       icon: Icons.article_outlined,
     ),
     (
+      path: communityNoticesPath,
+      title: 'Thông báo',
+      subtitle: 'Thông báo hiệp hội gửi tới doanh nghiệp',
+      icon: Icons.campaign_outlined,
+    ),
+    (
       path: communitySurveysPath,
       title: 'Khảo sát',
       subtitle: 'Khảo sát đang mở dành cho doanh nghiệp',

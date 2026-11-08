@@ -75,6 +75,7 @@ const List<BusinessNavGroup> businessNavigation = [
     items: [
       (path: communityPath, label: 'Tổng quan'),
       (path: communityNewsPath, label: 'Tin tức'),
+      (path: communityNoticesPath, label: 'Thông báo'),
       (path: communitySurveysPath, label: 'Khảo sát'),
       (path: communityVotingPath, label: 'Biểu quyết'),
       (path: communityEventsPath, label: 'Sự kiện'),

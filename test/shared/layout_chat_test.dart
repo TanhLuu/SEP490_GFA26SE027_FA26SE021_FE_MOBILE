@@ -343,6 +343,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The community tabs scroll sideways on a phone; bring the target tab into view first.
+    await tester.ensureVisible(find.text('Khảo sát', skipOffstage: false));
+    await tester.pumpAndSettle();
     expect(find.text('Khảo sát'), findsOneWidget);
     expect(find.byKey(const ValueKey('business-header')), findsOneWidget);
     await tester.tap(find.text('Khảo sát'));

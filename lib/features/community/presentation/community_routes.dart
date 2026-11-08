@@ -2,13 +2,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../event/presentation/pages/event_pages.dart';
 import 'pages/community_pages.dart';
+import 'pages/notice_pages.dart';
 
 const communityPath = '/community';
 const communityNewsPath = '/community/news';
+const communityNoticesPath = '/community/notices';
 const communitySurveysPath = '/community/surveys';
 const communityVotingPath = '/community/voting';
 const communityEventsPath = '/community/events';
 String communityArticlePath(String id) => '$communityNewsPath/${Uri.encodeComponent(id)}';
+String communityNoticePath(String id) => '$communityNoticesPath/${Uri.encodeComponent(id)}';
 String communitySurveyPath(String id) => '$communitySurveysPath/${Uri.encodeComponent(id)}';
 String communityBallotPath(String id) => '$communityVotingPath/${Uri.encodeComponent(id)}';
 String communityEventPath(String id) => '$communityEventsPath/${Uri.encodeComponent(id)}';
@@ -25,6 +28,14 @@ List<RouteBase> communityRoutes() => [
     path: '$communityNewsPath/:id',
     builder: (_, s) => NewsDetailPage(
       articleId: s.pathParameters['id']!,
+      tenantId: s.uri.queryParameters['tenantId'],
+    ),
+  ),
+  GoRoute(path: communityNoticesPath, builder: (_, _) => const NoticeListPage()),
+  GoRoute(
+    path: '$communityNoticesPath/:id',
+    builder: (_, s) => NoticeDetailPage(
+      noticeId: s.pathParameters['id']!,
       tenantId: s.uri.queryParameters['tenantId'],
     ),
   ),

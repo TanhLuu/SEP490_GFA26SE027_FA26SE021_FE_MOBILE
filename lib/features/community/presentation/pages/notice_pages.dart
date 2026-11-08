@@ -1,0 +1,153 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router/business_shell.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/app_ui.dart';
+import '../../data/community_repository.dart';
+import '../../domain/community_messages.dart';
+import '../../domain/community_models.dart';
+import '../bloc/community_cubits.dart';
+import '../community_routes.dart';
+import '../widgets/community_widgets.dart';
+
+/// Important and unread marks as text, so meaning never depends on color alone.
+class NoticeBadges extends StatelessWidget {
+  const NoticeBadges({super.key, required this.notice});
+  final MemberNotice notice;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpacing.s2,
+    runSpacing: AppSpacing.s2,
+    children: [
+      if (notice.important) const StatusBadge(label: 'Quan trọng', tone: StatusTone.danger),
+      if (notice.readAt == null) const StatusBadge(label: 'Chưa đọc', tone: StatusTone.info),
+    ],
+  );
+}
+
+/// Notices the association sent to this owner; unread important ones stay on top (Backend order).
+class NoticeListPage extends StatelessWidget {
+  const NoticeListPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => CommunityScopeGate(
+    title: 'Thông báo',
+    child: (context, association) => BlocProvider(
+      key: ValueKey(association.tenantId),
+      create: (_) => PagedCubit<MemberNotice>(
+        (page) => context.read<CommunityRepository>().notices(association.tenantId, page),
+      )..refresh(),
+      child: Scaffold(
+        appBar: businessAppBar(context, AppBar(title: const Text('Thông báo'))),
+        body: PagedListView<MemberNotice>(
+          copy: noticeCopy,
+          emptyTitle: 'Chưa có thông báo',
+          emptyMessage: 'Thông báo hiệp hội gửi tới doanh nghiệp sẽ xuất hiện tại đây.',
+          itemBuilder: (context, notice) => Card(
+            child: ListTile(
+              title: Text(
+                notice.title,
+                style: notice.readAt == null
+                    ? AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700)
+                    : AppTypography.titleMedium,
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: AppSpacing.s2),
+                  NoticeBadges(notice: notice),
+                  const SizedBox(height: AppSpacing.s2),
+                  Text(notice.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(when(notice.deliveredAt), style: AppTypography.caption),
+                ],
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                final list = context.read<PagedCubit<MemberNotice>>();
+                await context.push(communityNoticePath(notice.noticeId));
+                // Opening marks the notice read; show it without the unread mark.
+                unawaited(list.refresh());
+              },
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Opening a notice records the first reading (a missed receipt is retried on the next opening).
+class NoticeDetailPage extends StatelessWidget {
+  const NoticeDetailPage({super.key, required this.noticeId, this.tenantId});
+  final String noticeId;
+  final String? tenantId;
+
+  @override
+  Widget build(BuildContext context) => CommunityScopeGate(
+    title: 'Thông báo',
+    child: (context, association) {
+      final tenant = tenantId ?? association.tenantId;
+      return BlocProvider(
+        key: ValueKey('$tenant:$noticeId'),
+        create: (_) => LoadCubit<MemberNotice>(() async {
+          final repository = context.read<CommunityRepository>();
+          final notice = await repository.notice(tenant, noticeId);
+          if (notice.readAt == null) {
+            unawaited(repository.readNotice(tenant, noticeId).catchError((Object _) {}));
+          }
+          return notice;
+        })..load(),
+        child: BlocBuilder<LoadCubit<MemberNotice>, LoadState<MemberNotice>>(
+          builder: (context, state) {
+            final notice = state.data;
+            return Scaffold(
+              appBar: AppBar(title: const Text('Thông báo')),
+              body: ListView(
+                padding: const EdgeInsets.all(AppSpacing.screen),
+                children: [
+                  if (state.loading) const LinearProgressIndicator(),
+                  if (state.failure != null)
+                    FailureNotice(
+                      failure: state.failure!,
+                      message: communityMessage(state.failure!, noticeCopy),
+                      onRetry: context.read<LoadCubit<MemberNotice>>().load,
+                    ),
+                  if (notice != null)
+                    FadeSlideIn(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (notice.important)
+                            const Align(
+                              alignment: Alignment.centerLeft,
+                              child: StatusBadge(label: 'Quan trọng', tone: StatusTone.danger),
+                            ),
+                          const SizedBox(height: AppSpacing.s3),
+                          Semantics(
+                            header: true,
+                            child: Text(notice.title, style: AppTypography.titleLarge),
+                          ),
+                          const SizedBox(height: AppSpacing.s2),
+                          Text(when(notice.deliveredAt), style: AppTypography.caption),
+                          const SizedBox(height: AppSpacing.s4),
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.s4),
+                          SelectableText(notice.body, style: AppTypography.bodyLarge),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+}

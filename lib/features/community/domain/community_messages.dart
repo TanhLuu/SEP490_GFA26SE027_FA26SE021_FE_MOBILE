@@ -54,6 +54,10 @@ const readerCopy = CommunityCopy(
   notFound: 'Bài viết không tồn tại hoặc không hiển thị với doanh nghiệp.',
 );
 
+const noticeCopy = CommunityCopy(
+  notFound: 'Thông báo không tồn tại hoặc không gửi tới doanh nghiệp của bạn.',
+);
+
 const surveyCopy = CommunityCopy(
   forbidden:
       'Doanh nghiệp không thuộc đối tượng của khảo sát, hoặc tư cách hội viên chưa ở trạng thái hoạt động.',
