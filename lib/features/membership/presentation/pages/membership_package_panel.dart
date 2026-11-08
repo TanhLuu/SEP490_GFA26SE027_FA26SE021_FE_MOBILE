@@ -371,7 +371,7 @@ class MembershipPackagePanel extends StatelessWidget {
                                 context,
                                 title: 'Gia hạn gói đang sử dụng',
                                 message:
-                                    'Kỳ gia hạn nối tiếp kỳ đang dùng; nếu đã hết hạn thì bắt đầu khi đăng ký. Quyền lợi chỉ áp dụng sau xác nhận thanh toán. Hạn thanh toán yêu cầu mới là 1 ngày.',
+                                    'Kỳ gia hạn nối tiếp kỳ đang dùng; nếu đã hết hạn thì bắt đầu khi đăng ký. Quyền lợi chỉ áp dụng sau xác nhận thanh toán. Hạn thanh toán yêu cầu mới là 2 giờ.',
                                 confirmLabel: 'Xác nhận và thanh toán',
                                 details: [
                                   Text(
@@ -419,7 +419,7 @@ class MembershipPackagePanel extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.s3),
                     child: Text(
-                      'Yêu cầu mới có hạn thanh toán 1 ngày. Gia hạn nối tiếp kỳ đang dùng; đổi gói áp dụng ngay sau xác nhận thanh toán.',
+                      'Yêu cầu mới có hạn thanh toán 2 giờ. Gia hạn nối tiếp kỳ đang dùng; đổi gói áp dụng ngay sau xác nhận thanh toán.',
                       style: AppTypography.caption,
                     ),
                   ),
@@ -453,7 +453,7 @@ class MembershipPackagePanel extends StatelessWidget {
                           title: paidTermOpen ? 'Đổi gói ngay sau thanh toán?' : 'Xác nhận mua gói',
                           message: paidTermOpen
                               ? 'Gói mới bắt đầu một chu kỳ đầy đủ khi thanh toán được xác nhận. Gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Trước khi thanh toán thành công, gói cũ vẫn hoạt động.'
-                              : 'Tạo hóa đơn có hạn thanh toán 1 ngày. Gói chỉ có hiệu lực sau khi thanh toán được xác nhận.',
+                              : 'Tạo hóa đơn có hạn thanh toán 2 giờ. Gói chỉ có hiệu lực sau khi thanh toán được xác nhận.',
                           confirmLabel: 'Xác nhận và thanh toán',
                           details: [
                             Text(textOf(offer, 'name')),
