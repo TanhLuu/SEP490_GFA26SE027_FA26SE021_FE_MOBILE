@@ -64,22 +64,6 @@ class PaymentRepository {
     authenticated: true,
     replayOnUnauthorized: false,
   );
-  Future<ResultPage> transactions(String companyId, String invoiceId, int page) async =>
-      ResultPage.fromJson(
-        await api.get(
-          '$prefix/invoices/$invoiceId/transactions',
-          query: {...scope(companyId), 'pageNumber': page, 'pageSize': 20},
-          authenticated: true,
-        ),
-        pageKey: 'pageNumber',
-      );
-  Future<List<Json>> receipts(String companyId, String invoiceId) async => jsonRows(
-    await api.get(
-      '$prefix/invoices/$invoiceId/receipts',
-      query: scope(companyId),
-      authenticated: true,
-    ),
-  );
 
   /// The Company's own invoices (membership and event fees), also after leaving an association.
   /// Each row gains `tenantName` from the association directory (cached per page).
@@ -136,18 +120,19 @@ class PaymentRepository {
     ),
   );
 
-  /// Every checkout opened for the invoice, including cancelled or expired ones.
-  Future<List<Json>> paymentAttempts(String companyId, String invoiceId) async => jsonRows(
+  /// Receipt issued automatically for the verified payment; 404 until it is issued.
+  Future<Json> receipt(String companyId, String invoiceId) async => jsonObject(
     await api.get(
-      '$prefix/invoices/${Uri.encodeComponent(invoiceId)}/payment-attempts',
+      '$prefix/invoices/${Uri.encodeComponent(invoiceId)}/receipt',
       query: scope(companyId),
       authenticated: true,
     ),
   );
 
-  Future<Json> receipt(String companyId, String id) async => jsonObject(
+  /// Every checkout opened for the invoice, including cancelled or expired ones.
+  Future<List<Json>> paymentAttempts(String companyId, String invoiceId) async => jsonRows(
     await api.get(
-      '$prefix/receipts/${Uri.encodeComponent(id)}',
+      '$prefix/invoices/${Uri.encodeComponent(invoiceId)}/payment-attempts',
       query: scope(companyId),
       authenticated: true,
     ),

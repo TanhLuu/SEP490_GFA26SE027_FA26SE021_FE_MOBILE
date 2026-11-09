@@ -40,6 +40,7 @@ final class EventSummary {
     required this.visibility,
     required this.startsAt,
     required this.paymentRequired,
+    this.feeAmount,
   });
 
   factory EventSummary.fromJson(Map<String, dynamic> row) => EventSummary(
@@ -49,6 +50,7 @@ final class EventSummary {
     visibility: _string(row, 'visibility'),
     startsAt: _requiredDate(row, 'startsAt'),
     paymentRequired: row['paymentRequired'] == true,
+    feeAmount: (row['feeAmount'] as num?)?.toDouble(),
   );
 
   final String eventId;
@@ -57,6 +59,7 @@ final class EventSummary {
   final String visibility;
   final DateTime startsAt;
   final bool paymentRequired;
+  final double? feeAmount;
 }
 
 final class EventScheduleItem {
@@ -76,6 +79,7 @@ final class EventDetail {
     required this.startsAt,
     required this.endsAt,
     required this.paymentRequired,
+    this.feeAmount,
     this.description,
     this.venueName,
     this.addressText,
@@ -107,6 +111,7 @@ final class EventDetail {
       startsAt: _requiredDate(row, 'startsAt'),
       endsAt: _requiredDate(row, 'endsAt'),
       paymentRequired: row['paymentRequired'] == true,
+      feeAmount: (row['feeAmount'] as num?)?.toDouble(),
       description: _optional(row, 'description'),
       venueName: _optional(row, 'venueName'),
       addressText: _optional(row, 'addressText'),
@@ -125,6 +130,7 @@ final class EventDetail {
   final DateTime startsAt;
   final DateTime endsAt;
   final bool paymentRequired;
+  final double? feeAmount;
   final String? description;
   final String? venueName;
   final String? addressText;

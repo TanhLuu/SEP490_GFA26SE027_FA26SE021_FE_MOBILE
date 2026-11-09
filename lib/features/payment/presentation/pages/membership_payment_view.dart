@@ -217,7 +217,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
                   'PayOS · Chuyển khoản VietQR. Đóng trang PayOS để quay lại; kết quả sẽ được cập nhật tự động.',
                 ),
                 ExpansionTile(
-                  title: const Text('Chi tiết giao dịch & biên nhận'),
+                  title: const Text('Các lần thanh toán'),
                   onExpansionChanged: (open) {
                     if (open && !state.historyLoaded) cubit.loadHistory();
                   },
@@ -225,56 +225,22 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
                     if (!state.historyLoaded)
                       TextButton(
                         onPressed: busy ? null : cubit.loadHistory,
-                        child: const Text('Tải chi tiết giao dịch'),
+                        child: const Text('Tải các lần thanh toán'),
                       ),
-                    for (final entry in state.transactions)
+                    for (final entry in state.attempts) ...[
                       RecordFacts(
                         row: entry,
                         fields: const {
-                          'transactionType': 'Loại',
+                          'createdAt': 'Khởi tạo lúc',
+                          'paidAt': 'Thanh toán lúc',
                           'amount': 'Số tiền',
                           'status': 'Trạng thái',
                         },
                       ),
-                    if (state.historyLoaded && state.transactions.isEmpty)
-                      const Text('Chưa có giao dịch.'),
-                    if (state.page * 20 < state.total)
-                      TextButton(
-                        onPressed: busy ? null : cubit.more,
-                        child: const Text('Tải thêm'),
-                      ),
-                    for (final receipt in state.receipts)
-                      ListTile(
-                        title: Text(textOf(receipt, 'receiptNumber')),
-                        subtitle: Text(textOf(receipt, 'issuedAt')),
-                        onTap: busy
-                            ? null
-                            : () async {
-                                await cubit.inspectReceipt(textOf(receipt, 'receiptId'));
-                                if (!context.mounted || cubit.state.selectedRecord == null) return;
-                                await showModalBottomSheet<void>(
-                                  useSafeArea: true,
-                                  context: context,
-                                  showDragHandle: true,
-                                  isScrollControlled: true,
-                                  builder: (_) => SafeArea(
-                                    child: SingleChildScrollView(
-                                      padding: const EdgeInsets.all(AppSpacing.screen),
-                                      child: RecordFacts(
-                                        row: cubit.state.selectedRecord!,
-                                        fields: const {
-                                          'receiptNumber': 'Số biên nhận',
-                                          'amount': 'Số tiền',
-                                          'issuedAt': 'Ngày phát hành',
-                                          'status': 'Trạng thái',
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                );
-                                if (!cubit.isClosed) cubit.closeRecord();
-                              },
-                      ),
+                      PayOsFacts(status: {'intent': entry}),
+                    ],
+                    if (state.historyLoaded && state.attempts.isEmpty)
+                      const Text('Chưa có lần thanh toán nào.'),
                     if (state.status?['intent'] is Map &&
                         jsonObject(state.status!['intent']).isNotEmpty)
                       PayOsFacts(status: state.status!),

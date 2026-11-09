@@ -11,26 +11,21 @@ final class PaymentState {
     this.attempt,
     this.status,
     this.payUrl,
-    this.transactions = const [],
-    this.receipts = const [],
-    this.page = 1,
-    this.total = 0,
+    this.attempts = const [],
     this.loading = false,
     this.busy = false,
     this.failure,
-    this.selectedRecord,
     this.purchase,
     this.package,
     this.notice,
     this.historyLoaded = false,
   });
-  final Json? member, attempt, status, selectedRecord;
+  final Json? member, attempt, status;
   final Json? purchase, package;
   final String? notice;
   final bool historyLoaded;
   final String? payUrl;
-  final List<Json> transactions, receipts;
-  final int page, total;
+  final List<Json> attempts;
   final bool loading, busy;
   final AppFailure? failure;
   bool get canLaunch =>
@@ -176,8 +171,7 @@ class PaymentCubit extends Cubit<PaymentState> {
     if (invoiceId is! String || state.busy || state.loading) return;
     emit(_copy(busy: true));
     try {
-      final transactions = await repository.transactions(companyId, invoiceId, 1);
-      final receipts = await repository.receipts(companyId, invoiceId);
+      final attempts = await repository.paymentAttempts(companyId, invoiceId);
       if (!isClosed) {
         emit(
           PaymentState(
@@ -188,9 +182,7 @@ class PaymentCubit extends Cubit<PaymentState> {
             status: state.status,
             payUrl: state.payUrl,
             notice: state.notice,
-            transactions: transactions.items,
-            total: transactions.total,
-            receipts: receipts,
+            attempts: attempts,
             historyLoaded: true,
           ),
         );
@@ -218,10 +210,7 @@ class PaymentCubit extends Cubit<PaymentState> {
     bool loading = false,
     AppFailure? failure,
     Json? attempt,
-    Json? selectedRecord,
-    bool clearRecord = false,
   }) => PaymentState(
-    selectedRecord: clearRecord ? null : selectedRecord ?? state.selectedRecord,
     purchase: state.purchase,
     package: state.package,
     notice: state.notice,
@@ -230,10 +219,7 @@ class PaymentCubit extends Cubit<PaymentState> {
     attempt: attempt ?? state.attempt,
     status: state.status,
     payUrl: state.payUrl,
-    transactions: state.transactions,
-    receipts: state.receipts,
-    page: state.page,
-    total: state.total,
+    attempts: state.attempts,
     busy: busy,
     loading: loading,
     failure: failure,
@@ -372,54 +358,6 @@ class PaymentCubit extends Cubit<PaymentState> {
       await repository.refresh(companyId, state.attempt!['paymentIntentId'] as String);
       final next = await _snapshot();
       if (!isClosed) emit(next);
-    } catch (error) {
-      if (!isClosed) emit(_copy(failure: _asFailure(error)));
-    }
-  }
-
-  Future<void> inspectReceipt(String id) async {
-    if (state.busy || state.loading) return;
-    emit(_copy(busy: true, clearRecord: true));
-    try {
-      final record = await repository.receipt(companyId, id);
-      if (!isClosed) emit(_copy(selectedRecord: record));
-    } catch (error) {
-      if (!isClosed) emit(_copy(failure: _asFailure(error)));
-    }
-  }
-
-  void closeRecord() {
-    if (!state.busy && !state.loading) emit(_copy(clearRecord: true, failure: state.failure));
-  }
-
-  Future<void> more() async {
-    if (state.busy || state.loading) return;
-    final old = state;
-    emit(_copy(busy: true));
-    try {
-      final result = await repository.transactions(
-        companyId,
-        old.member!['paymentInvoiceId'] as String,
-        old.page + 1,
-      );
-      if (!isClosed) {
-        emit(
-          PaymentState(
-            member: old.member,
-            purchase: old.purchase,
-            package: old.package,
-            notice: old.notice,
-            historyLoaded: true,
-            attempt: old.attempt,
-            status: old.status,
-            payUrl: old.payUrl,
-            transactions: [...old.transactions, ...result.items],
-            page: result.page,
-            total: result.total,
-            receipts: old.receipts,
-          ),
-        );
-      }
     } catch (error) {
       if (!isClosed) emit(_copy(failure: _asFailure(error)));
     }
