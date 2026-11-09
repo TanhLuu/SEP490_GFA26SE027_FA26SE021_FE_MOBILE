@@ -105,6 +105,8 @@ class _Filter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    itemHeight: null,
+    isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
     initialValue: value,
     isExpanded: true,
     decoration: InputDecoration(labelText: label),
@@ -177,7 +179,7 @@ class _InvoiceCardState extends State<_InvoiceCard> {
   }
 }
 
-/// Checkout summary, verified transactions and receipts, and every payment attempt of an invoice.
+/// Checkout summary and every payment attempt of an invoice.
 class _InvoiceDetails extends StatefulWidget {
   const _InvoiceDetails({super.key, required this.invoiceId, required this.companyId});
   final String invoiceId;
@@ -189,7 +191,6 @@ class _InvoiceDetails extends StatefulWidget {
 
 class _InvoiceDetailsState extends State<_InvoiceDetails> {
   late final InvoiceDetailsCubit _details;
-  bool _receiptBusy = false;
 
   @override
   void initState() {
@@ -205,42 +206,6 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
   void dispose() {
     _details.close();
     super.dispose();
-  }
-
-  Future<void> _receipt(String id) async {
-    if (_receiptBusy) return;
-    setState(() => _receiptBusy = true);
-    try {
-      final receipt = await context.read<PaymentRepository>().receipt(widget.companyId, id);
-      if (!mounted) return;
-      await showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        builder: (sheet) => Padding(
-          padding: const EdgeInsets.all(AppSpacing.screen),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Chi tiết biên nhận', style: AppTypography.titleSmall),
-              RecordFacts(
-                row: {...receipt, 'issuedAt': _when(receipt, 'issuedAt')},
-                fields: const {'receiptNumber': 'Số biên nhận', 'issuedAt': 'Ngày phát hành'},
-              ),
-              TextButton(onPressed: () => Navigator.pop(sheet), child: const Text('Đóng')),
-            ],
-          ),
-        ),
-      );
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không tải được biên nhận. Vui lòng thử lại.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _receiptBusy = false);
-    }
   }
 
   Future<void> _reload() async {
@@ -273,7 +238,7 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Divider(height: 24),
-          if (data.loading || data.loadingMore) const LinearProgressIndicator(),
+          if (data.loading) const LinearProgressIndicator(),
           if (data.failure != null)
             const InlineAlert(
               tone: AlertTone.danger,
@@ -286,7 +251,7 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
                   'Chưa đối chiếu được một số lần thanh toán với PayOS. Hãy cập nhật lại để kiểm tra trạng thái mới nhất.',
             ),
           TextButton(
-            onPressed: data.loading || data.loadingMore ? null : _reload,
+            onPressed: data.loading ? null : _reload,
             child: const Text('Cập nhật và đối chiếu PayOS'),
           ),
           RecordFacts(
@@ -316,42 +281,6 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
                 _reload();
               },
             ),
-          Text('Giao dịch và biên nhận', style: AppTypography.bodySemiBold),
-          if (data.transactions.isEmpty && data.receipts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'Chưa có giao dịch được xác minh hoặc biên nhận.',
-                style: AppTypography.bodyMedium,
-              ),
-            ),
-          for (final transaction in data.transactions)
-            _Line(
-              label: _when(transaction, 'occurredAt').isEmpty
-                  ? _when(transaction, 'verifiedAt')
-                  : _when(transaction, 'occurredAt'),
-              value: factValue('amount', transaction['amount']),
-            ),
-          if (data.hasMore)
-            TextButton(
-              onPressed: data.loading || data.loadingMore ? null : _details.more,
-              child: const Text('Tải thêm giao dịch'),
-            ),
-          for (final receipt in data.receipts)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Line(
-                  label: 'Biên nhận ${textOf(receipt, 'receiptNumber')}',
-                  value: _when(receipt, 'issuedAt'),
-                ),
-                TextButton(
-                  onPressed: _receiptBusy ? null : () => _receipt(textOf(receipt, 'receiptId')),
-                  child: const Text('Xem biên nhận'),
-                ),
-              ],
-            ),
-          const SizedBox(height: 12),
           Text('Các lần thanh toán', style: AppTypography.bodySemiBold),
           if (data.attempts.isEmpty)
             Padding(
@@ -376,25 +305,27 @@ class _InvoiceDetailsState extends State<_InvoiceDetails> {
                 ],
               ),
             ),
+          if (data.attempts.any((item) => item['status'] == 'SUCCEEDED')) ...[
+            const SizedBox(height: 12),
+            Text('Biên nhận', style: AppTypography.bodySemiBold),
+            if (data.receipt == null)
+              Text('Biên nhận đang được phát hành.', style: AppTypography.bodyMedium)
+            else
+              RecordFacts(
+                row: {...data.receipt!, 'issuedAt': _when(data.receipt!, 'issuedAt')},
+                fields: const {
+                  'receiptNumber': 'Số biên nhận',
+                  'issuedAt': 'Ngày phát hành',
+                  'paymentTransactionId': 'Mã giao dịch',
+                },
+              ),
+            Text(
+              'Biên nhận nội bộ do hệ thống tự phát hành, không phải hóa đơn GTGT.',
+              style: AppTypography.bodyMedium,
+            ),
+          ],
         ],
       );
     },
-  );
-}
-
-class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Row(
-      children: [
-        Expanded(child: Text(label, style: AppTypography.bodyMedium)),
-        Text(value, style: AppTypography.bodySemiBold),
-      ],
-    ),
   );
 }

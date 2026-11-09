@@ -13,6 +13,7 @@ Future<bool> showConfirmSheet(
   required String confirmLabel,
 }) async {
   final confirmed = await showModalBottomSheet<bool>(
+    useSafeArea: true,
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,

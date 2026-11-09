@@ -29,6 +29,8 @@ class WelcomePage extends StatelessWidget {
         backgroundColor: AppColors.inverse,
         body: Stack(
           children: [
+            const Positioned(top: -120, right: -140, child: _Ring(size: 420, alpha: 0.28)),
+            const Positioned(top: -60, right: -80, child: _Ring(size: 300, alpha: 0.18)),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -58,45 +60,99 @@ class WelcomePage extends StatelessWidget {
   }
 }
 
+class _Ring extends StatelessWidget {
+  const _Ring({required this.size, required this.alpha});
+  final double size;
+  final double alpha;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.accent.withValues(alpha: alpha)),
+      ),
+    ),
+  );
+}
+
 /// Gold eyebrow, serif headline, promise and the three things the app is for.
 class _WelcomeHero extends StatelessWidget {
   const _WelcomeHero();
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.s10),
+    padding: const EdgeInsets.only(top: 56),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'DOANH NGHIỆP HỘI VIÊN',
-          style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
+        Row(
+          children: [
+            Container(width: 28, height: 1, color: AppColors.accent),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'DOANH NGHIỆP HỘI VIÊN',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.eyebrow.copyWith(color: AppColors.accent, letterSpacing: 2.4),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.s4),
+        const SizedBox(height: 16),
         Semantics(
           header: true,
           child: Text(
             'Kết nối doanh nghiệp.\nMở rộng cơ hội.',
             style: AppTypography.brandTitle.copyWith(
               color: AppColors.textInverse,
-              fontSize: 32,
-              height: 1.35,
+              fontSize: 38,
+              height: 46 / 38,
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.s4),
+        const SizedBox(height: 14),
         Text(
-          'Đồng hành cùng hiệp hội, tham gia sự kiện và tìm đối tác giao thương B2B — tất cả trong một ứng dụng.',
+          'Đồng hành cùng hiệp hội, tham gia sự kiện và tìm đối tác giao thương B2B — '
+          'tất cả trong một ứng dụng.',
           style: AppTypography.bodyLarge.copyWith(color: AppColors.textInverseMuted),
         ),
-        const SizedBox(height: AppSpacing.s6),
-        for (final item in _highlights)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
-            child: Text(
-              item.title,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.textInverse),
-            ),
-          ),
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            for (var i = 0; i < _highlights.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: MergeSemantics(
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0x0AFFFFFF),
+                      borderRadius: const BorderRadius.all(Radius.circular(16)),
+                      border: Border.all(color: AppColors.inverseBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(_highlights[i].icon, size: 20, color: AppColors.accent),
+                        const SizedBox(height: 8),
+                        Text(
+                          _highlights[i].title,
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textInverse,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ],
     ),
   );
@@ -110,7 +166,7 @@ class _WelcomeActions extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,

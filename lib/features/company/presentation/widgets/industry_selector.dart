@@ -1,7 +1,7 @@
+import '../../../../core/widgets/scrollable_modal_content.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/json_readers.dart';
-import '../../../../app/theme/app_spacing.dart';
 import '../../data/company_repository.dart';
 import '../bloc/industry_cubit.dart';
 
@@ -30,61 +30,52 @@ class _IndustrySelectorState extends State<_IndustrySelector> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: MediaQuery.sizeOf(context).height * .75,
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.screen),
-      child: BlocBuilder<IndustryCubit, IndustryState>(
-        builder: (context, state) {
-          final cubit = context.read<IndustryCubit>();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => BlocBuilder<IndustryCubit, IndustryState>(
+    builder: (context, state) {
+      final cubit = context.read<IndustryCubit>();
+      return ScrollableModalContent(
+        header: [
+          Row(
             children: [
-              Row(
-                children: [
-                  const Expanded(child: Text('Chọn ngành nghề')),
-                  IconButton(
-                    tooltip: 'Đóng',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              TextField(
-                controller: _search,
-                decoration: const InputDecoration(labelText: 'Tên hoặc mã ngành'),
-                onSubmitted: (_) => cubit.load(_search.text.trim()),
-              ),
-              TextButton(
-                onPressed: state.busy ? null : () => cubit.load(_search.text.trim()),
-                child: const Text('Tìm ngành nghề'),
-              ),
-              if (state.busy) const LinearProgressIndicator(),
-              if (state.failed) const Text('Không tải được danh mục. Bấm tìm để thử lại.'),
-              if (!state.busy && !state.failed && state.rows.isEmpty)
-                const Text('Không có ngành nghề phù hợp.'),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final item in state.rows)
-                      ListTile(
-                        title: Text(textOf(item, 'name')),
-                        subtitle: Text(textOf(item, 'code')),
-                        enabled: !state.busy && !state.failed,
-                        onTap: () => Navigator.pop(context, item),
-                      ),
-                    if (state.hasMore)
-                      TextButton(
-                        onPressed: state.busy ? null : () => cubit.load(state.search, more: true),
-                        child: const Text('Tải thêm'),
-                      ),
-                  ],
-                ),
+              const Expanded(child: Text('Chọn ngành nghề')),
+              IconButton(
+                tooltip: 'Đóng',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
               ),
             ],
-          );
-        },
-      ),
-    ),
+          ),
+          TextField(
+            controller: _search,
+            decoration: const InputDecoration(labelText: 'Tên hoặc mã ngành'),
+            onSubmitted: (_) => cubit.load(_search.text.trim()),
+          ),
+          TextButton(
+            onPressed: state.busy ? null : () => cubit.load(_search.text.trim()),
+            child: const Text('Tìm ngành nghề'),
+          ),
+          if (state.busy) const LinearProgressIndicator(),
+          if (state.failed) const Text('Không tải được danh mục. Bấm tìm để thử lại.'),
+          if (!state.busy && !state.failed && state.rows.isEmpty)
+            const Text('Không có ngành nghề phù hợp.'),
+        ],
+        body: ListView(
+          children: [
+            for (final item in state.rows)
+              ListTile(
+                title: Text(textOf(item, 'name')),
+                subtitle: Text(textOf(item, 'code')),
+                enabled: !state.busy && !state.failed,
+                onTap: () => Navigator.pop(context, item),
+              ),
+            if (state.hasMore)
+              TextButton(
+                onPressed: state.busy ? null : () => cubit.load(state.search, more: true),
+                child: const Text('Tải thêm'),
+              ),
+          ],
+        ),
+      );
+    },
   );
 }

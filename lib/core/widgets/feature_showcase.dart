@@ -34,18 +34,18 @@ class FeatureShowcase extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.s2),
                   decoration: BoxDecoration(
-                    color: AppColors.primarySubtle,
+                    color: AppColors.inverseBorder,
                     borderRadius: AppRadius.md,
                   ),
-                  child: Icon(icon, size: 22, color: AppColors.primaryDeep),
+                  child: Icon(icon, size: 22, color: AppColors.accentOnDark),
                 ),
                 const SizedBox(width: AppSpacing.s3),
                 Expanded(
                   child: Text(
                     eyebrow.toUpperCase(),
                     style: AppTypography.eyebrow.copyWith(
-                      color: AppColors.textSecondary,
-                      letterSpacing: .6,
+                      color: AppColors.textInverseMuted,
+                      letterSpacing: 1.4,
                     ),
                   ),
                 ),
@@ -57,16 +57,19 @@ class FeatureShowcase extends StatelessWidget {
               child: Text(
                 title,
                 style: AppTypography.brandTitle.copyWith(
-                  fontSize: 22,
+                  fontSize: 25,
                   height: 1.2,
-                  color: AppColors.textStrong,
+                  color: AppColors.textInverse,
                 ),
               ),
             ),
             const SizedBox(height: AppSpacing.s2),
             Text(
               description,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary, height: 1.5),
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textInverseMuted,
+                height: 1.5,
+              ),
             ),
           ],
         ),
@@ -115,7 +118,11 @@ class _FeatureLinkCardState extends State<FeatureLinkCard> {
         width: AppSpacing.s12,
         height: AppSpacing.s12,
         decoration: BoxDecoration(
-          color: tint,
+          gradient: LinearGradient(
+            colors: [tint, tint.withValues(alpha: .45)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
           borderRadius: AppRadius.lg,
           border: Border.all(color: ink.withValues(alpha: .15)),
         ),
@@ -144,7 +151,10 @@ class _FeatureLinkCardState extends State<FeatureLinkCard> {
         scale: _pressed && !reduced ? .975 : 1,
         duration: duration,
         child: DecoratedBox(
-          decoration: BoxDecoration(borderRadius: AppRadius.xl, boxShadow: [AppColors.cardShadow]),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.xl,
+            boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
+          ),
           child: Material(
             color: AppColors.surface,
             shape: RoundedRectangleBorder(

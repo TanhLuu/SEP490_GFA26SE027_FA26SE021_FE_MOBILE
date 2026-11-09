@@ -28,6 +28,9 @@ class ParticipationViewFilter extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.s3),
     child: DropdownButtonFormField<String>(
+      isExpanded: true,
+      itemHeight: null,
+      isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
       initialValue: value,
       decoration: InputDecoration(labelText: label),
       items: [
@@ -112,10 +115,16 @@ class EmptyNotice extends StatelessWidget {
       color: AppColors.surface,
       borderRadius: AppRadius.xl,
       border: Border.all(color: AppColors.border),
+      boxShadow: [AppColors.cardShadowSoft],
     ),
     child: Column(
       children: [
-        Container(width: 32, height: 2, color: AppColors.accent),
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(color: AppColors.primarySubtle, borderRadius: AppRadius.xl),
+          child: Icon(Icons.explore_outlined, color: AppColors.primaryDeep, size: 30),
+        ),
         const SizedBox(height: AppSpacing.s4),
         Semantics(
           header: true,

@@ -128,6 +128,25 @@ class CommunityRepository {
     );
   }
 
+  // ── Association notices (only notices sent to this owner account)
+  Future<CommunityPage<MemberNotice>> notices(String tenantId, int page) =>
+      _page(tenantId, '/my-notices', page, MemberNotice.fromJson);
+  Future<MemberNotice> notice(String tenantId, String noticeId) async => MemberNotice.fromJson(
+    await api.get(
+      communityPath(tenantId, '/my-notices/${Uri.encodeComponent(noticeId)}'),
+      authenticated: true,
+    ),
+  );
+
+  /// Records the first opening; later calls change nothing.
+  Future<void> readNotice(String tenantId, String noticeId) async {
+    await api.post(
+      communityPath(tenantId, '/my-notices/${Uri.encodeComponent(noticeId)}/read'),
+      authenticated: true,
+      replayOnUnauthorized: false,
+    );
+  }
+
   // ── Surveys
   Future<CommunityPage<SurveySummary>> surveys(
     String tenantId,

@@ -27,6 +27,8 @@ String? notificationTarget(InAppNotification notification) {
     'MEMBERSHIP_APPLICATION' => '/memberships/applications/${Uri.encodeComponent(id)}',
     'ARTICLE' =>
       '${communityArticlePath(id)}${notification.tenantId == null ? '' : '?tenantId=${Uri.encodeComponent(notification.tenantId!)}'}',
+    'NOTICE' =>
+      '${communityNoticePath(id)}${notification.tenantId == null ? '' : '?tenantId=${Uri.encodeComponent(notification.tenantId!)}'}',
     'SURVEY' =>
       '${communitySurveyPath(id)}${notification.tenantId == null ? '' : '?tenantId=${Uri.encodeComponent(notification.tenantId!)}'}',
     'VOTING_SESSION' =>

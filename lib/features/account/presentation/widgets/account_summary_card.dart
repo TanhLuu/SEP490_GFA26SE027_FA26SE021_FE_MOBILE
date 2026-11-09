@@ -47,23 +47,29 @@ class AccountSummaryCard extends StatelessWidget {
         children: [
           Text(
             'HỒ SƠ CỦA BẠN',
-            style: AppTypography.eyebrow.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
           ),
           const SizedBox(height: AppSpacing.s4),
           Row(
             children: [
               ExcludeSemantics(
                 child: Container(
-                  width: 40,
-                  height: 40,
+                  width: AppSpacing.s12 + AppSpacing.s4,
+                  height: AppSpacing.s12 + AppSpacing.s4,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.primarySubtle,
-                    borderRadius: AppRadius.md,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.accentSurface, AppColors.accentOnDark],
+                    ),
+                    borderRadius: AppRadius.xl,
+                    border: Border.all(color: AppColors.inverseBorder),
+                    boxShadow: [AppColors.cardShadow],
                   ),
                   child: Text(
                     _initials(account.displayName),
-                    style: AppTypography.titleSmall.copyWith(color: AppColors.primaryDeep),
+                    style: AppTypography.titleLarge.copyWith(color: AppColors.inverseDeep),
                   ),
                 ),
               ),
@@ -74,14 +80,14 @@ class AccountSummaryCard extends StatelessWidget {
                   children: [
                     Text(
                       account.displayName,
-                      style: AppTypography.titleLarge,
+                      style: AppTypography.titleMedium.copyWith(color: AppColors.textInverse),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: AppSpacing.s1),
                     Text(
                       account.email,
-                      style: AppTypography.caption,
+                      style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -91,10 +97,10 @@ class AccountSummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.s5),
-          Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: AppColors.inverseBorder),
           const SizedBox(height: AppSpacing.s3),
           DecoratedBox(
-            decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.xs),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: AppRadius.pill),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s3,

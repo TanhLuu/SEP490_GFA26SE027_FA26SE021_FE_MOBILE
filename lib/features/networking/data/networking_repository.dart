@@ -27,12 +27,16 @@ class NetworkingRepository {
 
   const NetworkingRepository(this.api, {this.hub});
   final ApiClient api;
-  Future<CommunityPage<MeasurementUnit>> measurementUnits(int page, {String search = ''}) => _page(
+  Future<CommunityPage<MeasurementUnit>> measurementUnits(
+    int page, {
+    String search = '',
+    int pageSize = 20,
+  }) => _page(
     '$_b2b/measurement-units',
     page,
     MeasurementUnit.fromJson,
     query: {'search': search},
-    pageSize: 20,
+    pageSize: pageSize,
   );
 
   /// B2B realtime hub; null keeps every screen on HTTP polling (tests, missing configuration).

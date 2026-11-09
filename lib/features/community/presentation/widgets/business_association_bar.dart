@@ -65,30 +65,34 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
 
   Future<void> _pick(CommunityScopeState scope) async {
     final picked = await showModalBottomSheet<String>(
+      useSafeArea: true,
+      isScrollControlled: true,
       context: context,
       showDragHandle: true,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Hiệp hội đang xem', style: AppTypography.titleMedium),
-            ),
-            for (final item in scope.associations)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                minTileHeight: 60,
-                title: Text(item.name),
-                subtitle: Text(_status(item.membershipStatus)),
-                trailing: item.tenantId == scope.current?.tenantId
-                    ? Icon(Icons.check_rounded, color: AppColors.primary)
-                    : null,
-                onTap: () => Navigator.of(sheet).pop(item.tenantId),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('Hiệp hội đang xem', style: AppTypography.titleMedium),
               ),
-            const SizedBox(height: 8),
-          ],
+              for (final item in scope.associations)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                  minTileHeight: 60,
+                  title: Text(item.name),
+                  subtitle: Text(_status(item.membershipStatus)),
+                  trailing: item.tenantId == scope.current?.tenantId
+                      ? Icon(Icons.check_rounded, color: AppColors.primary)
+                      : null,
+                  onTap: () => Navigator.of(sheet).pop(item.tenantId),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -146,6 +150,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
               status: current.membershipStatus,
               onDark: onDark,
               trailing: PopupMenuButton<String>(
+                clipBehavior: Clip.antiAlias,
                 tooltip: 'Các hiệp hội của tôi',
                 initialValue: current.tenantId,
                 icon: Icon(
@@ -166,6 +171,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
           : Padding(
               padding: const EdgeInsets.all(AppSpacing.s2),
               child: DropdownButtonFormField<String>(
+                itemHeight: null,
                 key: ValueKey(current.tenantId),
                 initialValue: current.tenantId,
                 isExpanded: true,
@@ -174,6 +180,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
                 decoration: const InputDecoration(
                   labelText: 'Hiệp hội đang xem',
                   isDense: true,
+                  prefixIcon: Icon(Icons.groups_outlined, size: 20),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
                 items: [
@@ -196,6 +203,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
           color: onDark ? const Color(0x0FFFFFFF) : AppColors.surface,
           borderRadius: AppRadius.lg,
           border: Border.all(color: onDark ? AppColors.inverseBorder : AppColors.border),
+          boxShadow: onDark ? null : [AppColors.cardShadowSoft],
         ),
         child: band,
       );
@@ -203,7 +211,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
   );
 }
 
-/// One-line association row: icon tile, name (or message), membership status, action.
+/// One horizontal band: identity expands; narrow layouts use an accessible status dot.
 class _Band extends StatelessWidget {
   const _Band({required this.label, required this.onDark, this.status, this.trailing});
   final String label;
@@ -214,39 +222,81 @@ class _Band extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (status != null)
-                Text(
-                  'Hiệp hội đang xem',
-                  style: AppTypography.caption.copyWith(
-                    fontSize: 11.5,
-                    color: onDark ? AppColors.textInverseMuted : AppColors.textMuted,
-                  ),
-                ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodySemiBold.copyWith(
-                  fontSize: 14,
-                  color: onDark ? AppColors.textInverse : AppColors.textPrimary,
-                ),
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final compactStatus =
+            bounds.maxWidth < 420 || MediaQuery.textScalerOf(context).scale(14) > 18;
+        final badge = status != null && !onDark
+            ? StatusBadge(label: _status(status!), tone: statusToneOf(status!))
+            : null;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: onDark ? AppColors.accent.withValues(alpha: 0.18) : AppColors.subtle,
+                borderRadius: AppRadius.sm,
               ),
+              child: Icon(
+                Icons.groups_rounded,
+                size: 19,
+                color: onDark ? AppColors.accent : AppColors.primaryDeep,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (status != null)
+                    Text(
+                      'Hiệp hội đang xem',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(
+                        fontSize: 11.5,
+                        color: onDark ? AppColors.textInverseMuted : AppColors.textMuted,
+                      ),
+                    ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySemiBold.copyWith(
+                      fontSize: 14,
+                      color: onDark ? AppColors.textInverse : AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (badge != null) ...[
+              const SizedBox(width: AppSpacing.s2),
+              if (compactStatus)
+                Tooltip(
+                  message: _status(status!),
+                  child: Semantics(
+                    label: 'Trạng thái: ${_status(status!)}',
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: StatusBadge.colorOf(statusToneOf(status!)),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                badge,
             ],
-          ),
-        ),
-        if (status != null && !onDark) ...[
-          const SizedBox(width: AppSpacing.s2),
-          StatusBadge(label: _status(status!), tone: statusToneOf(status!)),
-        ],
-        ?trailing,
-      ],
+            ?trailing,
+          ],
+        );
+      },
     ),
   );
 }

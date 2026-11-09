@@ -493,7 +493,13 @@ class _EventFacts extends StatelessWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           titleTextStyle: AppTypography.bodyLarge,
-          title: Text(event.paymentRequired ? 'Có thu phí' : 'Miễn phí'),
+          title: Text(
+            event.paymentRequired
+                ? (event.feeAmount == null
+                      ? 'Chưa có thông tin phí'
+                      : formatMoney(event.feeAmount!))
+                : 'Miễn phí',
+          ),
           subtitle: Text(event.capacity == null ? 'Không giới hạn chỗ' : '${event.capacity} chỗ'),
         ),
         const SizedBox(height: AppSpacing.s2),

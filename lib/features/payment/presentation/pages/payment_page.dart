@@ -68,6 +68,7 @@ class _MembershipFees extends StatelessWidget {
         return RefreshIndicator(
           onRefresh: cubit.load,
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
               if (state.loading) const LinearProgressIndicator(),

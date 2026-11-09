@@ -65,6 +65,8 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
             Text('Thời hạn hiển thị', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.s3),
             DropdownButtonFormField<bool>(
+              itemHeight: null,
+              isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
               initialValue: _custom,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Bài đăng kết thúc khi nào?'),

@@ -7,22 +7,19 @@ import '../../data/payment_repository.dart';
 final class InvoiceDetailsState {
   const InvoiceDetailsState({
     this.summary,
-    this.transactions = const [],
-    this.receipts = const [],
     this.attempts = const [],
-    this.page = 0,
-    this.total = 0,
+    this.receipt,
     this.loading = false,
-    this.loadingMore = false,
     this.failure,
     this.synchronizationFailure,
   });
   final Json? summary;
-  final List<Json> transactions, receipts, attempts;
-  final int page, total;
-  final bool loading, loadingMore;
+  final List<Json> attempts;
+
+  /// Internal receipt of the verified payment; null until it is issued.
+  final Json? receipt;
+  final bool loading;
   final AppFailure? failure, synchronizationFailure;
-  bool get hasMore => transactions.length < total;
 }
 
 /// Payer-only invoice history. Provider returns never establish payment success.
@@ -35,16 +32,13 @@ class InvoiceDetailsCubit extends Cubit<InvoiceDetailsState> {
       error is AppFailure ? error : const AppFailure(FailureCategory.unexpected);
 
   Future<void> load() async {
-    if (state.loading || state.loadingMore) return;
+    if (state.loading) return;
     final old = state;
     emit(
       InvoiceDetailsState(
         summary: old.summary,
-        transactions: old.transactions,
-        receipts: old.receipts,
         attempts: old.attempts,
-        page: old.page,
-        total: old.total,
+        receipt: old.receipt,
         loading: true,
       ),
     );
@@ -68,20 +62,18 @@ class InvoiceDetailsCubit extends Cubit<InvoiceDetailsState> {
       );
       final data = await Future.wait<Object>([
         repository.checkoutSummary(company, invoice),
-        repository.transactions(company, invoice, 1),
-        repository.receipts(company, invoice),
         repository.paymentAttempts(company, invoice),
       ]);
+      final attempts = data[1] as List<Json>;
+      final receipt = attempts.any((item) => item['status'] == 'SUCCEEDED')
+          ? await repository.receipt(company, invoice).then<Json?>((r) => r, onError: (_) => null)
+          : null;
       if (isClosed) return;
-      final transactions = data[1] as ResultPage;
       emit(
         InvoiceDetailsState(
           summary: data[0] as Json,
-          transactions: transactions.items,
-          receipts: data[2] as List<Json>,
-          attempts: data[3] as List<Json>,
-          page: transactions.page,
-          total: transactions.total,
+          attempts: attempts,
+          receipt: receipt,
           synchronizationFailure: synchronizationFailure,
         ),
       );
@@ -90,58 +82,8 @@ class InvoiceDetailsCubit extends Cubit<InvoiceDetailsState> {
         emit(
           InvoiceDetailsState(
             summary: old.summary,
-            transactions: old.transactions,
-            receipts: old.receipts,
             attempts: old.attempts,
-            page: old.page,
-            total: old.total,
-            failure: _failure(error),
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> more() async {
-    final old = state;
-    if (old.loading || old.loadingMore || !old.hasMore) return;
-    emit(
-      InvoiceDetailsState(
-        summary: old.summary,
-        transactions: old.transactions,
-        receipts: old.receipts,
-        attempts: old.attempts,
-        page: old.page,
-        total: old.total,
-        loadingMore: true,
-        synchronizationFailure: old.synchronizationFailure,
-      ),
-    );
-    try {
-      final result = await repository.transactions(company, invoice, old.page + 1);
-      if (isClosed) return;
-      emit(
-        InvoiceDetailsState(
-          summary: old.summary,
-          transactions: [...old.transactions, ...result.items],
-          receipts: old.receipts,
-          attempts: old.attempts,
-          page: result.page,
-          total: result.total,
-          synchronizationFailure: old.synchronizationFailure,
-        ),
-      );
-    } catch (error) {
-      if (!isClosed) {
-        emit(
-          InvoiceDetailsState(
-            summary: old.summary,
-            transactions: old.transactions,
-            receipts: old.receipts,
-            attempts: old.attempts,
-            page: old.page,
-            total: old.total,
-            synchronizationFailure: old.synchronizationFailure,
+            receipt: old.receipt,
             failure: _failure(error),
           ),
         );

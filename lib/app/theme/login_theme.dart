@@ -7,12 +7,13 @@ import 'app_typography.dart';
 
 /// Shared authentication styling follows the app's saved appearance choice.
 abstract final class LoginTheme {
-  static Color get background => AppColors.isDark ? const Color(0xFF080F1D) : palette.scaffold;
-  static Color get surface => AppColors.isDark ? const Color(0xFF111827) : palette.surface;
-  static Color get input => AppColors.isDark ? const Color(0xFF0E1625) : palette.inputFill;
-  static const blue = Color(0xFF173B68);
-  static const violet = Color(0xFF173B68);
-  static const gradient = LinearGradient(colors: [blue, violet]);
+  static Color get background => palette.scaffold;
+  static Color get surface => palette.surface;
+  static Color get input => palette.inputFill;
+  static Color get primary => palette.primary;
+  static Color get accent => AppColors.isDark ? palette.accent : palette.inverseRaised;
+  static LinearGradient get gradient =>
+      LinearGradient(colors: [palette.inverse, palette.inverseRaised]);
   static AppPalette get palette => AppColors.palette;
 
   static ThemeData of(BuildContext context) {
@@ -24,12 +25,12 @@ abstract final class LoginTheme {
     return base.copyWith(
       brightness: base.brightness,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: blue,
+        seedColor: primary,
         brightness: base.brightness,
         surface: surface,
         onSurface: palette.textPrimary,
-        primary: blue,
-        error: palette.dangerAction,
+        primary: primary,
+        error: palette.danger,
       ),
       textTheme: base.textTheme.apply(
         bodyColor: palette.textPrimary,
@@ -42,11 +43,11 @@ abstract final class LoginTheme {
         floatingLabelStyle: AppTypography.bodyMedium.copyWith(color: palette.link),
         suffixIconColor: palette.textSecondary,
         helperStyle: AppTypography.caption.copyWith(color: palette.textMuted),
-        errorStyle: AppTypography.caption.copyWith(color: palette.dangerAction),
+        errorStyle: AppTypography.caption.copyWith(color: palette.danger),
         border: border,
         enabledBorder: border,
         disabledBorder: border,
-        focusedBorder: border.copyWith(borderSide: const BorderSide(color: blue, width: 1.6)),
+        focusedBorder: border.copyWith(borderSide: BorderSide(color: primary, width: 1.6)),
         errorBorder: border.copyWith(borderSide: BorderSide(color: palette.danger)),
         focusedErrorBorder: border.copyWith(
           borderSide: BorderSide(color: palette.danger, width: 1.6),
@@ -55,10 +56,10 @@ abstract final class LoginTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(AppSpacing.minTouchTarget, 52),
-          backgroundColor: palette.primary,
-          foregroundColor: palette.onPrimary,
-          disabledBackgroundColor: palette.secondary,
-          disabledForegroundColor: palette.textMuted,
+          backgroundColor: Colors.transparent,
+          foregroundColor: palette.textInverse,
+          disabledBackgroundColor: Colors.transparent,
+          disabledForegroundColor: palette.textInverseMuted,
           shadowColor: Colors.transparent,
           textStyle: AppTypography.button,
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),

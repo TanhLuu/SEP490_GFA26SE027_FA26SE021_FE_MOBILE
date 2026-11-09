@@ -6,6 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/feature_showcase.dart';
 import '../../../community/presentation/bloc/community_cubits.dart';
 import '../../../community/presentation/widgets/community_widgets.dart';
 import '../../data/networking_repository.dart';
@@ -100,6 +101,12 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
+              const FeatureShowcase(
+                eyebrow: 'Quan hệ doanh nghiệp',
+                title: 'Từ lời chào đến hợp tác.',
+                description: 'Tiếp tục cuộc trò chuyện, kết nối đối tác và mở ra những cơ hội mới.',
+                icon: Icons.handshake_outlined,
+              ),
               if (state.failure != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.s3),
@@ -109,6 +116,11 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
                   ),
                 ),
               if (tab != 0) ...[
+                FilledButton.icon(
+                  onPressed: current == null ? null : () => open(networkingCompaniesPath),
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: const Text('Tìm doanh nghiệp'),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
                   child: Text(
@@ -141,6 +153,8 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.s3),
                     child: DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
                       initialValue: tenantId ?? '',
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Hiệp hội'),
@@ -236,6 +250,7 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
       return Card(
         child: ListTile(
           contentPadding: const EdgeInsets.all(AppSpacing.s3),
+          leading: const CircleAvatar(child: Icon(Icons.business_outlined)),
           title: Text(
             connection.counterpartName(own) ?? 'Doanh nghiệp',
             maxLines: 1,
@@ -294,6 +309,8 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const CircleAvatar(child: Icon(Icons.business_outlined)),
+                const SizedBox(width: AppSpacing.s3),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,6 +339,7 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
                 ),
                 if (section == ConnectionSection.contacts && canInteract)
                   PopupMenuButton<String>(
+                    clipBehavior: Clip.antiAlias,
                     tooltip: 'Thao tác với đối tác',
                     onSelected: (value) async {
                       if (value == 'info') {
@@ -366,10 +384,10 @@ class _ConnectionWorkspaceState extends State<_ConnectionWorkspace> {
               ),
             if (busy) const LinearProgressIndicator(),
             if (section == ConnectionSection.contacts)
-              FilledButton(
+              FilledButton.icon(
                 onPressed: busy ? null : () => detail(canInteract ? 'messages' : null),
-
-                child: Text(canInteract ? 'Nhắn tin' : 'Xem thông tin'),
+                icon: Icon(canInteract ? Icons.chat_bubble_outline : Icons.info_outline),
+                label: Text(canInteract ? 'Nhắn tin' : 'Xem thông tin'),
               ),
             if (section == ConnectionSection.received && canInteract)
               Row(

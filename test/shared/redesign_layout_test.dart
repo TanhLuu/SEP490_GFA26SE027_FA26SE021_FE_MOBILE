@@ -27,7 +27,9 @@ void main() {
       MaterialApp(
         theme: AppTheme.forBrightness(brightness),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale), disableAnimations: true),
           child: child!,
         ),
         home: child,
@@ -211,7 +213,9 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.text('Hiệp hội & gói')).height, lessThan(40));
     expect(find.text('Bài đăng phù hợp'), findsNothing);
-    expect(tester.getSize(find.byType(AppBar)).height, lessThanOrEqualTo(56));
+    expect(find.text('Đã tham gia'), findsOneWidget);
+    expect(find.text('Lời mời'), findsOneWidget);
+    expect(find.byKey(const ValueKey('business-header')), findsOneWidget);
     await tester.tap(find.byTooltip('Thao tác trang'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bài đăng phù hợp'));

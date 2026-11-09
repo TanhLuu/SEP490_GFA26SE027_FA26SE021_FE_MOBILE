@@ -23,6 +23,12 @@ class BusinessTradeDetails extends StatelessWidget {
       need.needType == 'BUY' ? 'Số lượng cần mua' : 'Khả năng cung cấp': t.quantity == null
           ? 'Chưa cung cấp'
           : '${number(t.quantity)} ${need.unitName ?? ''}',
+      if (need.needType == 'SELL' && t.minOrderQuantity != null)
+        'Đơn tối thiểu': '${number(t.minOrderQuantity)} ${need.unitName ?? ''}',
+      if (t.packContentQuantity != null)
+        'Quy cách đóng gói':
+            '1 ${need.unitName ?? 'đơn vị'} = ${number(t.packContentQuantity)} ${need.packContentUnitName ?? ''}',
+      'Quy cách sản phẩm': t.specification ?? 'Chưa cung cấp',
       'Địa điểm giao/triển khai': t.location ?? 'Chưa cung cấp',
       'Thời gian giao/triển khai': t.requiredFrom == null && t.requiredUntil == null
           ? 'Chưa cung cấp'

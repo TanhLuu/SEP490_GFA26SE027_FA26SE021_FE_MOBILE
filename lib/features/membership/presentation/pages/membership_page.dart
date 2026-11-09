@@ -69,9 +69,9 @@ class _MembershipList extends StatelessWidget {
         body: RefreshIndicator(
           onRefresh: cubit.load,
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.screen),
             children: [
-              _MembershipNavigation(applications: applications, invitations: invitations),
               if (state.loading || state.busy) const LinearProgressIndicator(),
               if (state.failure != null)
                 RecordError(
@@ -129,62 +129,6 @@ class _MembershipList extends StatelessWidget {
       );
     },
   );
-}
-
-class _MembershipNavigation extends StatelessWidget {
-  const _MembershipNavigation({required this.applications, required this.invitations});
-  final bool applications, invitations;
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = applications
-        ? 1
-        : invitations
-        ? 2
-        : 0;
-    final destinations = [
-      (membershipsPath, 'Đã tham gia'),
-      (applicationsPath, 'Yêu cầu'),
-      (invitationsPath, 'Lời mời'),
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Row(
-        children: [
-          for (final (index, destination) in destinations.indexed)
-            Expanded(
-              child: Semantics(
-                selected: selected == index,
-                button: true,
-                child: InkWell(
-                  onTap: selected == index ? null : () => context.go(destination.$1),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: selected == index ? AppColors.primary : AppColors.border,
-                          width: selected == index ? 2 : 1,
-                        ),
-                      ),
-                    ),
-                    child: Text(
-                      destination.$2,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.bodySemiBold.copyWith(
-                        color: selected == index ? AppColors.textPrimary : AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 class _MemberRow extends StatelessWidget {

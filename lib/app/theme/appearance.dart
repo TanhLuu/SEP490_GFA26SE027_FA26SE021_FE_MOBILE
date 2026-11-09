@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// The light/dark choice of this device: follow the system (default), always light or always dark.
+/// The light/dark choice of this device: light by default, or an explicitly saved system/dark choice.
 /// Kept on the device only; failing storage just means the choice is not remembered.
 class AppearanceController extends ValueNotifier<ThemeMode> {
-  AppearanceController({this.storage}) : super(ThemeMode.system);
+  AppearanceController({this.storage}) : super(ThemeMode.light);
 
   static const _key = 'bizconnect.appearance';
   final FlutterSecureStorage? storage;
@@ -12,7 +12,7 @@ class AppearanceController extends ValueNotifier<ThemeMode> {
   Future<void> load() async {
     try {
       final saved = await storage?.read(key: _key);
-      value = ThemeMode.values.firstWhere((m) => m.name == saved, orElse: () => ThemeMode.system);
+      value = ThemeMode.values.firstWhere((m) => m.name == saved, orElse: () => ThemeMode.light);
     } catch (_) {}
   }
 

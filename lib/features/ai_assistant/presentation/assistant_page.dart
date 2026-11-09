@@ -79,6 +79,7 @@ class _ChatState extends State<AssistantChatView> {
   }
 
   Future<void> _information() => showModalBottomSheet<void>(
+    isScrollControlled: true,
     context: context,
     useSafeArea: true,
     showDragHandle: true,
@@ -110,6 +111,20 @@ class _ChatState extends State<AssistantChatView> {
                     onPressed: context.read<AssistantCubit>().loadPolicy,
                     child: const Text('Tải lại thông báo của trợ lý'),
                   ),
+                if (state.messages.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.s4),
+                  OutlinedButton.icon(
+                    onPressed: state.busy
+                        ? null
+                        : () {
+                            final assistant = context.read<AssistantCubit>();
+                            Navigator.of(context).pop();
+                            assistant.reset();
+                          },
+                    icon: const Icon(Icons.add_comment_outlined),
+                    label: const Text('Cuộc trò chuyện mới'),
+                  ),
+                ],
               ],
             ),
           ),
@@ -130,21 +145,7 @@ class _ChatState extends State<AssistantChatView> {
       _revealLatest();
     },
     builder: (context, state) => Scaffold(
-      appBar: businessAppBar(
-        context,
-        AppBar(
-          title: const Text('Trợ lý AI'),
-          actions: [
-            IconButton(
-              tooltip: 'Cuộc trò chuyện mới',
-              onPressed: state.busy || state.messages.isEmpty
-                  ? null
-                  : context.read<AssistantCubit>().reset,
-              icon: const Icon(Icons.edit_square),
-            ),
-          ],
-        ),
-      ),
+      appBar: businessAppBar(context, AppBar(title: const Text('Trợ lý AI'))),
       body: Column(
         children: [
           Expanded(
