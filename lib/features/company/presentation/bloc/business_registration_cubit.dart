@@ -80,8 +80,7 @@ final class BusinessRegistrationState {
   List<Json> get missingDocumentTypes => jsonRows(documentChecklist['missingTypes']);
   bool get documentsComplete => documentChecklist['isComplete'] == true;
   Json get company => jsonObject(view?['company'] ?? const <String, dynamic>{});
-  bool get editable =>
-      const ['DRAFT', 'NEED_MORE_INFO', 'REJECTED'].contains(registration['status']);
+  bool get editable => const ['DRAFT', 'NEED_MORE_INFO'].contains(registration['status']);
   bool get writable => !loading && !busy && !reloadRequired;
 }
 

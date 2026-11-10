@@ -36,8 +36,7 @@ class _RegistrationApprovalProgressState extends State<RegistrationApprovalProgr
   String? approvedAccountId;
   ResolvedAccess? pendingAccess;
   bool get waiting =>
-      !operationalOnEntry &&
-      const ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'].contains(widget.status);
+      !operationalOnEntry && const ['SUBMITTED', 'APPROVED'].contains(widget.status);
 
   @override
   void initState() {

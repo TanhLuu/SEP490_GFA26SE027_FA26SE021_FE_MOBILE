@@ -124,13 +124,6 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
     }
   }
 
-  Future<void> activate(String subscriptionId) async {
-    await _write(
-      () => repository.activatePackageNow(companyId, id, subscriptionId),
-      checkProvisioning: false,
-    );
-  }
-
   Future<Json?> retry(String subscriptionId) => _write(
     () => repository.retryPackageInvoice(companyId, id, subscriptionId),
     notifyParent: false,
@@ -325,26 +318,6 @@ class MembershipPackagePanel extends StatelessWidget {
                         textOf(jsonObject(item['packageVersion']), 'name'),
                         style: AppTypography.titleSmall,
                       ),
-                      if (item == scheduledTerms.first && paidTermOpen)
-                        FilledButton(
-                          onPressed: state.busy
-                              ? null
-                              : () async {
-                                  final confirmed = await showPackageReview(
-                                    context,
-                                    title: 'Áp dụng gói đã thanh toán ngay?',
-                                    message:
-                                        'Gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Kỳ đã trả tiền bắt đầu một chu kỳ đầy đủ từ bây giờ, giữ nguyên hóa đơn và không thu thêm tiền. Các kỳ trả trước phía sau được xếp nối tiếp, giữ đủ thời lượng.',
-                                    confirmLabel: 'Xác nhận áp dụng ngay',
-                                  );
-                                  if (confirmed && context.mounted) {
-                                    await cubit.activate(
-                                      textOf(jsonObject(item['subscription']), 'subscriptionId'),
-                                    );
-                                  }
-                                },
-                          child: const Text('Áp dụng gói đã thanh toán ngay'),
-                        ),
                       Text(
                         'Bắt đầu từ ${_day(jsonObject(item['subscription'])['startsAt'])}. Quyền lợi hiện tại được giữ đến thời điểm đó.',
                       ),
