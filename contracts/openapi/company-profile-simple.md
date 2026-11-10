@@ -17,8 +17,8 @@ QR danh thiếp: POST `/b2b-networking/api/b2b/business-cards/resolve` chỉ nh�
 ## Hồ sơ cần bổ sung và xóa giấy tờ — 17/10/2026
 
 - SA chỉ nhận xét duyệt, duyệt hoặc yêu cầu bổ sung. POST `/api/admin/business-registrations/{id}/reject` đã được gỡ.
-- Hồ sơ REJECTED cũ vẫn đọc và sửa/gửi lại được để giữ lịch sử; không tạo quyết định REJECTED mới. Quyết định gia nhập hiệp hội của AA không thay đổi.
-- DELETE `/api/business-registrations/{id}/documents/{documentId}`, JSON `{version}`, trả 204. Chỉ applicant của hồ sơ được xóa khi DRAFT hoặc NEED_MORE_INFO (và trạng thái REJECTED cũ); Company phải PENDING_VERIFICATION.
+- Hồ sơ đăng ký không còn trạng thái REJECTED. UNDER_REVIEW chỉ còn để đọc lịch sử cũ. Quyết định gia nhập hiệp hội của AA không thay đổi.
+- DELETE `/api/business-registrations/{id}/documents/{documentId}`, JSON `{version}`, trả 204. Chỉ applicant của hồ sơ được xóa khi DRAFT hoặc NEED_MORE_INFO; Company phải PENDING_VERIFICATION.
 - BE kiểm tra phiên bản hồ sơ, quyền sở hữu và document thuộc đúng hồ sơ. Xóa cập nhật phiên bản/thời điểm hồ sơ; tệp vật lý chỉ được dọn sau khi DB commit và không còn tham chiếu trong hồ sơ.
 - Đã gửi/đang xét duyệt/đã duyệt không được xóa giấy tờ. Xóa giấy chứng nhận không bỏ qua điều kiện gửi lại: phải tải giấy hợp lệ lên và BE kiểm tra lại nội dung tệp.
 
@@ -31,3 +31,7 @@ QR danh thiếp: POST `/b2b-networking/api/b2b/business-cards/resolve` chỉ nh�
 - Ký tự điều khiển bị từ chối; riêng giới thiệu cho phép xuống dòng và tab. Tham chiếu logo là nội bộ/tùy chọn, không bắt người dùng điền mã tệp.
 - BE kiểm tra trên create, edit, submit/resubmit, approve và sửa profile đã duyệt. Hồ sơ cũ thiếu thông tin phải bổ sung trước khi nộp/duyệt; SA yêu cầu bổ sung trên chính hồ sơ đó. Giấy tờ bắt buộc theo danh mục do SA cấu hình; kiểm tra quyền/phiên bản vẫn giữ nguyên.
 - Migration `20261017010358_OneRegistrationPerApplicant` thêm unique index `UX_BusinessRegistration_ApplicantAccount` trên `BusinessRegistration.applicant_account_id`. DB cũng chặn một tài khoản tạo hồ sơ thứ hai, kể cả khi bypass rào application; BE trả 409 `REGISTRATION_ALREADY_EXISTS`. Migration không tự xóa hồ sơ: DB khác có dữ liệu trùng phải đối soát trước khi áp dụng.
+
+## Đơn giản hóa đăng ký — 10/11/2026
+
+DRAFT → SUBMITTED → APPROVED hoặc NEED_MORE_INFO; NEED_MORE_INFO → SUBMITTED sau bổ sung. SA duyệt hoặc yêu cầu bổ sung trực tiếp khi SUBMITTED. Chỉ DRAFT/NEED_MORE_INFO được sửa. UNDER_REVIEW chỉ còn trong lịch sử, không thuộc hàng chờ.

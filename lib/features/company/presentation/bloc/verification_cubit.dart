@@ -104,9 +104,6 @@ class VerificationCubit extends Cubit<VerificationState> {
   Future<bool> cancel(Json view) => _write(
     () => repository.cancel(companyId, textOf(caseOf(view), 'caseId'), versionOf(caseOf(view))),
   );
-  Future<bool> recall(Json view) => _write(
-    () => repository.recall(companyId, textOf(caseOf(view), 'caseId'), versionOf(caseOf(view))),
-  );
   Future<bool> upload(Json view, String documentType, String fileName, Uint8List bytes) => _write(
     () => repository.upload(
       companyId,

@@ -532,12 +532,6 @@ class _CaseCardState extends State<_CaseCard> {
                 onPressed: state.writable ? widget.onEdit : null,
                 child: const Text('Sửa yêu cầu'),
               ),
-            // Before the platform decides, the owner can take the request back to edit it, or cancel it.
-            if (kind == 'CHANGE_REQUEST' && (status == 'SUBMITTED' || status == 'UNDER_REVIEW'))
-              OutlinedButton(
-                onPressed: state.writable ? () => cubit.recall(view) : null,
-                child: const Text('Rút lại để sửa'),
-              ),
             if (kind == 'CHANGE_REQUEST' &&
                 (status == 'AWAITING_OWNER' || status == 'SUBMITTED' || status == 'UNDER_REVIEW'))
               TextButton(

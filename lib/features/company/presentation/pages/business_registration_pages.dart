@@ -113,11 +113,7 @@ class _RegistrationList extends StatelessWidget {
               ],
               if (state.total == 1 &&
                   state.items.length == 1 &&
-                  const [
-                    'SUBMITTED',
-                    'UNDER_REVIEW',
-                    'APPROVED',
-                  ].contains(state.items.first['status']))
+                  const ['SUBMITTED', 'APPROVED'].contains(state.items.first['status']))
                 RegistrationApprovalProgress(
                   status: textOf(state.items.first, 'status'),
                   companyId: textOf(state.items.first, 'companyId'),
@@ -334,15 +330,11 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       'reviewedAt': 'Ngày xét duyệt',
                     },
                   ),
-                  if (const ['NEED_MORE_INFO', 'REJECTED'].contains(state.registration['status']))
+                  if (state.registration['status'] == 'NEED_MORE_INFO')
                     const Text(
                       'Sửa thông tin hoặc bổ sung giấy tờ rồi nộp lại chính hồ sơ này. Không cần tạo doanh nghiệp mới.',
                     ),
-                  if (const [
-                    'SUBMITTED',
-                    'UNDER_REVIEW',
-                    'APPROVED',
-                  ].contains(state.registration['status']))
+                  if (const ['SUBMITTED', 'APPROVED'].contains(state.registration['status']))
                     RegistrationApprovalProgress(
                       status: textOf(state.registration, 'status'),
                       companyId: textOf(state.company, 'companyId'),

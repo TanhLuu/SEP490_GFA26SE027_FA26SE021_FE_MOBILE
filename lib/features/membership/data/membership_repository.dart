@@ -161,15 +161,6 @@ class MembershipRepository {
       authenticated: true,
     ),
   );
-  Future<Json> activatePackageNow(String companyId, String id, String subscriptionId) async =>
-      jsonObject(
-        await api.post(
-          '${member(companyId, id)}/package-subscriptions/$subscriptionId/activate-now',
-          body: {'acceptRemainingTimeLoss': true},
-          authenticated: true,
-          replayOnUnauthorized: false,
-        ),
-      );
   Future<Json> purchasePackage(
     String companyId,
     String id,

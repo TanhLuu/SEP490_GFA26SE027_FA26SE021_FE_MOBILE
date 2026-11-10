@@ -52,14 +52,6 @@ class VerificationRepository {
     replayOnUnauthorized: false,
   );
 
-  /// Takes a submitted change request back to a draft so the owner can edit it.
-  Future<void> recall(String companyId, String caseId, int version) => api.post(
-    '${_case(companyId, caseId)}/recall',
-    body: {'version': version},
-    authenticated: true,
-    replayOnUnauthorized: false,
-  );
-
   Future<void> upload(
     String companyId,
     String caseId,
