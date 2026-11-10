@@ -55,7 +55,6 @@ class TokenPair {
 enum AccountStatus {
   pendingVerification('PENDING_VERIFICATION'),
   active('ACTIVE'),
-  locked('LOCKED'),
   suspended('SUSPENDED'),
   deactivated('DEACTIVATED'),
   unknown('UNKNOWN');
