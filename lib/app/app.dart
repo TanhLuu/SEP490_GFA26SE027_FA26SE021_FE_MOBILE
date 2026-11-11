@@ -73,6 +73,7 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
   late final GoRouter _router = createAppRouter(_authBloc);
 
   StreamSubscription<AuthState>? _pushAuth;
+  String? _catalogAccount;
   StreamSubscription<dynamic>? _pushOpens;
   late final AppearanceController _appearance = widget.appearance ?? AppearanceController();
   Brightness? _builtBrightness;
@@ -83,6 +84,11 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     _appearance.addListener(_restyle);
     _pushAuth = _authBloc.stream.listen((state) {
+      final account = state.status == AuthStatus.authenticated ? state.account?.id : null;
+      if (_catalogAccount != account) {
+        widget.networkingRepository?.clearProductCategoryCache();
+        _catalogAccount = account;
+      }
       final push = widget.mobilePush;
       if (push == null) return;
       if (state.status == AuthStatus.authenticated &&

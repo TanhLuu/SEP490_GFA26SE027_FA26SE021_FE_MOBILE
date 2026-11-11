@@ -10,6 +10,15 @@ import '../../data/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
+class ProductCategoryCubit extends LoadCubit<List<ProductCategoryNode>> {
+  ProductCategoryCubit(this.repository) : super(repository.productCategories);
+  final NetworkingRepository repository;
+  Future<void> refresh() {
+    repository.clearProductCategoryCache();
+    return load();
+  }
+}
+
 // ── Connection detail and lifecycle ────────────────────────────────────────────────────
 
 final class ConnectionDetailState {

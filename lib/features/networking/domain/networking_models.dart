@@ -333,6 +333,43 @@ final class CompanyProfile {
   final CompanyConnection? connection;
 }
 
+final class ProductCategoryNode {
+  const ProductCategoryNode({
+    required this.id,
+    required this.code,
+    required this.name,
+    this.children = const [],
+  });
+  factory ProductCategoryNode.fromJson(Map<String, dynamic> row) => ProductCategoryNode(
+    id: _string(row, 'productCategoryId'),
+    code: _string(row, 'code'),
+    name: _string(row, 'name'),
+    children: [
+      for (final child in _list(row['children'] ?? const [])) ProductCategoryNode.fromJson(child),
+    ],
+  );
+  final String id, code, name;
+  final List<ProductCategoryNode> children;
+}
+
+final class ProductCategorySummary {
+  const ProductCategorySummary({
+    required this.id,
+    required this.code,
+    required this.name,
+    this.parentName,
+  });
+  factory ProductCategorySummary.fromJson(Map<String, dynamic> row) => ProductCategorySummary(
+    id: _string(row, 'id'),
+    code: _string(row, 'code'),
+    name: _string(row, 'name'),
+    parentName: _optional(row, 'parentName'),
+  );
+  final String id, code, name;
+  final String? parentName;
+  String get label => parentName == null ? name : '$parentName › $name';
+}
+
 final class BusinessNeed {
   const BusinessNeed({
     required this.businessNeedId,
@@ -347,9 +384,13 @@ final class BusinessNeed {
     this.packContentUnitName,
     this.version = 0,
     this.associationScopeTenantIds = const [],
+    this.productCategory,
   });
 
   factory BusinessNeed.fromJson(Map<String, dynamic> row) => BusinessNeed(
+    productCategory: row['productCategory'] is Map
+        ? ProductCategorySummary.fromJson(_map(row['productCategory']))
+        : null,
     expiresAt: _date(row, 'expiresAt'),
     trade: row['trade'] is Map ? TradeDetails.fromJson(_map(row['trade'])) : const TradeDetails(),
     unitName: _optional(row, 'unitName'),
@@ -382,6 +423,7 @@ final class BusinessNeed {
   final String status;
   final int version;
   final List<String> associationScopeTenantIds;
+  final ProductCategorySummary? productCategory;
 }
 
 // ── Connections ─────────────────────────────────────────────────────────────────────────
@@ -728,9 +770,14 @@ class RecommendedPost {
     required this.title,
     required this.description,
     required this.needType,
+    this.productCategory,
   });
   final String businessNeedId, companyName, title, description, needType;
+  final ProductCategorySummary? productCategory;
   factory RecommendedPost.fromJson(Map<String, dynamic> row) => RecommendedPost(
+    productCategory: row['productCategory'] is Map
+        ? ProductCategorySummary.fromJson(_map(row['productCategory']))
+        : null,
     businessNeedId: _string(row, 'businessNeedId'),
     companyName: _string(row, 'companyName'),
     title: _string(row, 'title'),

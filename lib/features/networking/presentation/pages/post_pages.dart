@@ -15,6 +15,7 @@ import '../../domain/trade_details.dart';
 import '../../domain/networking_models.dart';
 import '../widgets/trade_fields.dart';
 import '../widgets/post_expiry_fields.dart';
+import '../widgets/product_category_picker.dart';
 import '../widgets/trade_details.dart';
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
@@ -35,14 +36,16 @@ class OwnPostsPage extends StatefulWidget {
 
 class _OwnPostsPageState extends State<OwnPostsPage> {
   String _status = '';
+  String? _categoryId;
   @override
   Widget build(BuildContext context) => BlocProvider(
-    key: ValueKey(_status),
+    key: ValueKey('$_status|$_categoryId'),
     create: (_) => PagedCubit<BusinessNeed>(
       (page) => context.read<NetworkingRepository>().myPosts(
         ownCompanyId(context),
         page,
         status: _status.isEmpty ? null : _status,
+        productCategoryId: _categoryId,
       ),
     )..refresh(),
     child: Builder(
@@ -64,11 +67,20 @@ class _OwnPostsPageState extends State<OwnPostsPage> {
         ),
         body: PagedListView<BusinessNeed>(
           copy: networkingCopy,
-          header: ParticipationViewFilter(
-            label: 'Trạng thái',
-            value: _status,
-            options: const {'': 'Tất cả trạng thái', ..._statuses},
-            onChanged: (value) => setState(() => _status = value),
+          header: Column(
+            children: [
+              ParticipationViewFilter(
+                label: 'Trạng thái',
+                value: _status,
+                options: const {'': 'Tất cả trạng thái', ..._statuses},
+                onChanged: (value) => setState(() => _status = value),
+              ),
+              ProductCategoryPicker(
+                value: _categoryId,
+                allowGroup: true,
+                onChanged: (id) => setState(() => _categoryId = id),
+              ),
+            ],
           ),
           describe: networkingMessage,
           emptyTitle: 'Chưa có bài đăng',
@@ -164,6 +176,7 @@ class _PostFormState extends State<_PostForm> {
     text: (widget.post ?? widget.copy)?.description,
   );
   late String _type = (widget.post ?? widget.copy)?.needType ?? 'BUY';
+  late String? _categoryId = (widget.post ?? widget.copy)?.productCategory?.id;
   late final Set<String> _scopes = widget.post == null
       ? {widget.association.tenantId}
       : widget.post!.associationScopeTenantIds.toSet();
@@ -215,6 +228,7 @@ class _PostFormState extends State<_PostForm> {
       'title': _title.text.trim(),
       'description': _description.text.trim(),
       'needType': _type,
+      'productCategoryId': _categoryId,
       'associationScopeTenantIds': _scopes.toList(),
       if (widget.post != null) 'expectedVersion': widget.post!.version,
     };
@@ -367,6 +381,17 @@ class _PostFormState extends State<_PostForm> {
               buying: _type == 'BUY',
               enabled: _editable && !busy && !conflict,
             ),
+            const SizedBox(height: AppSpacing.s3),
+            ProductCategoryPicker(
+              value: _categoryId,
+              isRequired: true,
+              enabled: _editable && !busy && !conflict,
+              onChanged: (id) => setState(() => _categoryId = id),
+            ),
+            if (post != null && post.productCategory == null)
+              const Text('Chọn danh mục để kích hoạt tin'),
+            if (post?.productCategory != null)
+              Text('Danh mục đã lưu: ${post!.productCategory!.label}'),
             const SizedBox(height: AppSpacing.s4),
             PostExpiryFields(
               key: _expiry,
@@ -393,7 +418,9 @@ class _PostFormState extends State<_PostForm> {
             if (post != null) ...[
               if (['DRAFT', 'PAUSED'].contains(post.status))
                 OutlinedButton(
-                  onPressed: busy || conflict ? null : () => _transition('activate', 'Công bố'),
+                  onPressed: busy || conflict || post.productCategory == null
+                      ? null
+                      : () => _transition('activate', 'Công bố'),
                   child: const Text('Công bố bài đăng'),
                 ),
               if (post.status == 'ACTIVE' || post.status == 'PAUSED')

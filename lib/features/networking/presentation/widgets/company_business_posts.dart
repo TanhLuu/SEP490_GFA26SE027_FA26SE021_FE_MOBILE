@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../community/domain/community_models.dart';
 import '../../data/networking_repository.dart';
 import '../../domain/networking_models.dart';
+import '../../domain/product_catalog.dart';
 import '../networking_paths.dart';
 
 class CompanyBusinessPosts extends StatefulWidget {
@@ -29,7 +30,7 @@ class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Bài mua / bán', style: Theme.of(context).textTheme.titleLarge),
+          Text('Sản phẩm/Dịch vụ', style: Theme.of(context).textTheme.titleLarge),
           FutureBuilder<CommunityPage<BusinessNeed>>(
             future: _future,
             builder: (context, snapshot) {
@@ -45,17 +46,28 @@ class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
                 );
               }
               final page = snapshot.requireData;
+              final groups = groupActiveProducts(page.items);
               return Column(
                 children: [
-                  if (page.items.isEmpty) const Text('Chưa có bài mua / bán.'),
-                  for (final post in page.items)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(post.title),
-                      subtitle: Text(post.needType == 'BUY' ? 'Muốn mua' : 'Muốn bán'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(networkingNeedPath(post.businessNeedId)),
+                  if (groups.isEmpty) const Text('Chưa có sản phẩm/dịch vụ đang hoạt động.'),
+                  for (final group in groups) ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(group.name, style: Theme.of(context).textTheme.titleMedium),
                     ),
+                    for (final post in group.posts)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(post.title),
+                        subtitle: Text(
+                          post.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(networkingNeedPath(post.businessNeedId)),
+                      ),
+                  ],
                   if (page.totalCount > page.pageSize)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,

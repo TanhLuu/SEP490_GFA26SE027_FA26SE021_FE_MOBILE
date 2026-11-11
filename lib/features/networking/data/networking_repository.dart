@@ -22,11 +22,26 @@ class NetworkingRepository {
         '${_tenant(tenantId)}/needs',
         page,
         BusinessNeed.fromJson,
-        query: {'companyId': companyId},
+        query: {'companyId': companyId, 'needType': 'SELL'},
       );
 
-  const NetworkingRepository(this.api, {this.hub});
+  NetworkingRepository(this.api, {this.hub});
   final ApiClient api;
+  Future<List<ProductCategoryNode>>? _productCategoryTree;
+  void clearProductCategoryCache() => _productCategoryTree = null;
+  Future<List<ProductCategoryNode>> productCategories() =>
+      _productCategoryTree ??= _loadProductCategories();
+  Future<List<ProductCategoryNode>> _loadProductCategories() async {
+    try {
+      final value = await api.get('$_b2b/product-categories', authenticated: true);
+      if (value is! List) throw const AppFailure(FailureCategory.unexpected);
+      return [for (final item in value) ProductCategoryNode.fromJson(jsonObject(item))];
+    } catch (_) {
+      _productCategoryTree = null;
+      rethrow;
+    }
+  }
+
   Future<CommunityPage<MeasurementUnit>> measurementUnits(
     int page, {
     String search = '',
@@ -86,12 +101,13 @@ class NetworkingRepository {
   Future<CommunityPage<RecommendedPost>> recommendedPosts(
     String companyId,
     String tenantId,
-    int page,
-  ) => _page(
+    int page, {
+    String? productCategoryId,
+  }) => _page(
     '${_company(companyId)}/recommended-posts',
     page,
     RecommendedPost.fromJson,
-    query: {'tenantId': tenantId},
+    query: {'tenantId': tenantId, 'productCategoryId': ?productCategoryId},
   );
 
   // ── Directory and discovery (tenant-scoped, BUSINESS_OWNER only)
@@ -117,11 +133,16 @@ class NetworkingRepository {
     int page,
     String keyword, {
     String? needType,
+    String? productCategoryId,
   }) => _page(
     '${_tenant(tenantId)}/needs',
     page,
     BusinessNeed.fromJson,
-    query: {'keyword': _keyword(keyword), 'needType': ?needType},
+    query: {
+      'keyword': _keyword(keyword),
+      'needType': ?needType,
+      'productCategoryId': ?productCategoryId,
+    },
   );
   Future<BusinessNeed> need(String tenantId, String needId) async => BusinessNeed.fromJson(
     jsonObject(await api.get('${_tenant(tenantId)}/needs/${_id(needId)}', authenticated: true)),
@@ -237,13 +258,17 @@ class NetworkingRepository {
     }),
   );
 
-  Future<CommunityPage<BusinessNeed>> myPosts(String companyId, int page, {String? status}) =>
-      _page(
-        '${_company(companyId)}/needs',
-        page,
-        BusinessNeed.fromJson,
-        query: {'status': ?status},
-      );
+  Future<CommunityPage<BusinessNeed>> myPosts(
+    String companyId,
+    int page, {
+    String? status,
+    String? productCategoryId,
+  }) => _page(
+    '${_company(companyId)}/needs',
+    page,
+    BusinessNeed.fromJson,
+    query: {'status': ?status, 'productCategoryId': ?productCategoryId},
+  );
   Future<BusinessNeed> ownPost(String companyId, String id) async => BusinessNeed.fromJson(
     jsonObject(await api.get('${_company(companyId)}/needs/${_id(id)}', authenticated: true)),
   );

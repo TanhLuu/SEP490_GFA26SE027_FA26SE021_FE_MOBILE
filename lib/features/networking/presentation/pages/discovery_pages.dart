@@ -3,6 +3,7 @@ import '../widgets/trade_conditions.dart';
 import '../widgets/supply_plan_card.dart';
 import '../widgets/trade_details.dart';
 import '../widgets/company_business_posts.dart';
+import '../widgets/product_category_picker.dart';
 import 'dart:async';
 import '../widgets/recommendation_explanation.dart';
 
@@ -510,18 +511,20 @@ class NeedListPage extends StatefulWidget {
 class _NeedListPageState extends State<NeedListPage> {
   String _keyword = '';
   String _needType = '';
+  String? _categoryId;
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Bài đăng B2B',
     child: (context, association) => BlocProvider(
-      key: ValueKey('${association.tenantId}|$_keyword|$_needType'),
+      key: ValueKey('${association.tenantId}|$_keyword|$_needType|$_categoryId'),
       create: (_) => PagedCubit<BusinessNeed>(
         (page) => context.read<NetworkingRepository>().needs(
           association.tenantId,
           page,
           _keyword,
           needType: _needType.isEmpty ? null : _needType,
+          productCategoryId: _categoryId,
         ),
       )..refresh(),
       child: Scaffold(
@@ -545,6 +548,11 @@ class _NeedListPageState extends State<NeedListPage> {
                 value: _needType,
                 options: const {'': 'Tất cả', 'BUY': 'Muốn mua', 'SELL': 'Muốn bán'},
                 onChanged: (value) => setState(() => _needType = value),
+              ),
+              ProductCategoryPicker(
+                value: _categoryId,
+                allowGroup: true,
+                onChanged: (id) => setState(() => _categoryId = id),
               ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -964,18 +972,25 @@ class NeedRecommendationsCard extends StatelessWidget {
   );
 }
 
-class RecommendedPostsPage extends StatelessWidget {
+class RecommendedPostsPage extends StatefulWidget {
   const RecommendedPostsPage({super.key});
+  @override
+  State<RecommendedPostsPage> createState() => _RecommendedPostsPageState();
+}
+
+class _RecommendedPostsPageState extends State<RecommendedPostsPage> {
+  String? _categoryId;
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Bài đăng phù hợp',
     child: (context, association) => BlocProvider(
-      key: ValueKey(association.tenantId),
+      key: ValueKey('${association.tenantId}|$_categoryId'),
       create: (_) => PagedCubit<RecommendedPost>(
         (page) => context.read<NetworkingRepository>().recommendedPosts(
           ownCompanyId(context),
           association.tenantId,
           page,
+          productCategoryId: _categoryId,
         ),
       )..refresh(),
       child: Scaffold(
@@ -984,12 +999,17 @@ class RecommendedPostsPage extends StatelessWidget {
           copy: networkingCopy,
           describe: networkingMessage,
           emptyTitle: 'Chưa có bài đăng được gợi ý',
+          header: ProductCategoryPicker(
+            value: _categoryId,
+            allowGroup: true,
+            onChanged: (id) => setState(() => _categoryId = id),
+          ),
           emptyMessage: 'Bạn vẫn có thể tìm bài trong mục Bài đăng B2B.',
           itemBuilder: (context, post) => Card(
             child: ListTile(
               title: Text(post.title),
               subtitle: Text(
-                '${post.companyName} · ${needTypeLabels[post.needType] ?? post.needType}\n${post.description}',
+                '${post.companyName} · ${needTypeLabels[post.needType] ?? post.needType}\n${post.productCategory?.label ?? 'Chưa phân loại'}\n${post.description}',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(networkingNeedPath(post.businessNeedId)),
@@ -1033,6 +1053,11 @@ class NeedCard extends StatelessWidget {
                     color: selling ? AppColors.accentStrong : AppColors.primaryDeep,
                   ),
                 ),
+                if (need.productCategory != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Chip(label: Text(need.productCategory!.label)),
+                  ),
                 const SizedBox(height: AppSpacing.s2),
                 Text(
                   need.title,

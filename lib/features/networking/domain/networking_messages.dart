@@ -4,6 +4,11 @@ import '../../community/domain/community_messages.dart';
 /// B2B ProblemDetails carry a stable `code`; the known ones get specific copy and everything else
 /// falls back to the HTTP status. 401 is handled by the API client (one refresh, then sign-out).
 const _codeMessages = {
+  'PRODUCT_CATEGORY_REQUIRED': 'Chọn danh mục để lưu hoặc kích hoạt tin.',
+  'PRODUCT_CATEGORY_NOT_LEAF': 'Chọn một danh mục con trong nhóm sản phẩm.',
+  'PRODUCT_CATEGORY_INACTIVE': 'Danh mục hoặc nhóm đã tắt. Chọn danh mục đang bật.',
+  'PRODUCT_CATEGORY_NOT_FOUND': 'Danh mục không còn tồn tại. Tải lại và chọn danh mục khác.',
+  'PRODUCT_CATEGORY_INVALID': 'Thông tin danh mục sản phẩm không hợp lệ.',
   'INVALID_NEED_TRADE_DETAILS': 'Thông tin giao thương không hợp lệ.',
   'INVALID_NEED_EXPIRY': 'Chọn ngày và giờ kết thúc trong tương lai.',
   'NEED_DISPLAY_EXTENSION_NOT_NEEDED':
