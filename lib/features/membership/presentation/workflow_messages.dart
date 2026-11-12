@@ -62,6 +62,8 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
   'INVITATION_EXPIRED' => 'Lời mời đã hết hạn. Tải lại để xem trạng thái mới nhất.',
   'TENANT_PAYMENT_CONFIGURATION_NOT_AVAILABLE' =>
     'Hiệp hội chưa có cấu hình nhận thanh toán khả dụng.',
+  'PAYOUT_BANK_ACCOUNT_CHANGED' =>
+    'Tài khoản nhận tiền của hiệp hội vừa thay đổi và chưa được BizConnect duyệt. Vui lòng liên hệ hiệp hội.',
   'COMPANY_NOT_ACTIVE' => 'Doanh nghiệp chưa ở trạng thái hoạt động.',
   'INVOICE_NOT_PAYABLE' => 'Khoản phí hiện không đủ điều kiện thanh toán.',
   'TENANT_ON_HOLD' => 'Hiệp hội đang tạm đình chỉ, chưa thể tạo thanh toán mới.',
