@@ -9,7 +9,7 @@ import '../../../../app/router/business_shell.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_ui.dart';
-import '../../data/community_repository.dart';
+import '../../domain/community_repository.dart';
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';

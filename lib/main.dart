@@ -18,6 +18,7 @@ import 'features/auth/data/iam_auth_repository.dart';
 import 'features/community/data/community_repository.dart';
 import 'features/company/data/company_repository.dart';
 import 'features/membership/data/membership_repository.dart';
+import 'features/ai_assistant/data/assistant_repository.dart';
 import 'features/event/data/event_repository.dart';
 import 'features/networking/data/networking_repository.dart';
 import 'features/notification/data/notification_repository.dart';
@@ -58,7 +59,7 @@ Future<void> main() async {
     notificationHub.stop();
   });
 
-  final notifications = NotificationRepository(api, hub: notificationHub);
+  final notifications = ApiNotificationRepository(api, hub: notificationHub);
   final mobilePush = MobilePushCubit(
     notifications,
     FirebaseNativeMobilePush(),
@@ -78,9 +79,10 @@ Future<void> main() async {
       supportRepository: ApiSupportRepository(api),
       membershipRepository: ApiMembershipRepository(api),
       paymentRepository: ApiPaymentRepository(api, const SecurePaymentAttemptStore()),
-      communityRepository: CommunityRepository(api),
-      eventRepository: EventRepository(api),
-      networkingRepository: NetworkingRepository(api, hub: b2bHub),
+      communityRepository: ApiCommunityRepository(api),
+      eventRepository: ApiEventRepository(api),
+      networkingRepository: ApiNetworkingRepository(api, hub: b2bHub),
+      assistantRepository: ApiAssistantRepository(api),
       notificationRepository: notifications,
       mobilePush: mobilePush,
       session: IamSessionGateway(api: api, tokens: tokens, access: IamAccessResolver(api)),

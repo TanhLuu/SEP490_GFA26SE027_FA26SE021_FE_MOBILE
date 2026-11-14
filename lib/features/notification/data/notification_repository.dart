@@ -4,30 +4,41 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
 import '../../../core/network/realtime_hub.dart';
 import '../domain/notification_models.dart';
+import '../domain/notification_repository.dart';
+
+export '../domain/notification_repository.dart';
 
 const _me = '/notification/api/notifications/me';
 
 /// The signed-in account's in-app inbox through the Gateway. The account always comes from the
 /// session; the URL never names it. SignalR/polling updates the inbox; optional Android FCM wakes the user in the background.
-class NotificationRepository {
-  NotificationRepository(this.api, {this.hub});
+class ApiNotificationRepository implements NotificationRepository {
+  ApiNotificationRepository(this.api, {this.hub});
   final ApiClient api;
 
   /// Notification realtime hub; null keeps the inbox on HTTP polling (tests, missing configuration).
   final RealtimeHub? hub;
 
+  @override
+  Stream<bool>? get realtimeConnection => hub?.connection;
+
   final _changes = StreamController<void>.broadcast();
 
   /// Same-app inbox changes (read / read-all), so the unread badge re-reads its count.
+  @override
   Stream<void> get changes => _changes.stream;
 
+  @override
   void refreshFromPush() => _changes.add(null);
 
+  @override
   Future<InAppNotification> get(String id) async => InAppNotification.fromJson(
     jsonObject(await api.get('$_me/${Uri.encodeComponent(id)}', authenticated: true)),
   );
+  @override
   Future<bool> pushAvailable() async =>
       jsonObject(await api.get('$_me/push-configuration', authenticated: true))['enabled'] == true;
+  @override
   Future<String> registerPush(String fid, {String? previousDeviceId}) async {
     final data = jsonObject(
       await api.post(
@@ -41,10 +52,13 @@ class NotificationRepository {
     return id;
   }
 
+  @override
   Future<void> revokePush(String id) =>
       api.delete('$_me/push-devices/${Uri.encodeComponent(id)}', authenticated: true);
+  @override
   Future<void> revokeAllPush() => api.delete('$_me/push-devices', authenticated: true);
 
+  @override
   Future<InAppNotificationPage> list(
     int page, {
     bool unreadOnly = false,
@@ -57,6 +71,7 @@ class NotificationRepository {
     ),
   );
 
+  @override
   Future<int> unreadCount() async {
     final count = jsonObject(
       await api.get('$_me/unread-count', authenticated: true),
@@ -65,6 +80,7 @@ class NotificationRepository {
   }
 
   /// Idempotent on the server, so a replay after a session refresh is safe.
+  @override
   Future<void> markRead(String notificationId) async {
     await api.post(
       '$_me/${Uri.encodeComponent(notificationId)}/read',
@@ -74,6 +90,7 @@ class NotificationRepository {
     _changes.add(null);
   }
 
+  @override
   Future<void> markAllRead() async {
     await api.post('$_me/read-all', body: const {}, authenticated: true);
     _changes.add(null);
@@ -82,6 +99,7 @@ class NotificationRepository {
   /// "NotificationCreated" pushes for the signed-in account (metadata only; re-read via [list]).
   /// The server joins the account's group on connect, so no subscribe call is needed.
   /// Resolves null when realtime is unavailable.
+  @override
   Future<RealtimeSubscription?> watchCreated(void Function() onCreated) async =>
       await hub?.listen('NotificationCreated', (_) => onCreated());
 }

@@ -10,14 +10,13 @@ import '../../domain/networking_models.dart';
 
 import '../pages/discovery_pages_helpers.dart';
 
-class DiscoveryNeedSuggestionsCardActions extends StatelessWidget {
-  const DiscoveryNeedSuggestionsCardActions({super.key, required this.summary});
+class NeedSuggestionsHeader extends StatelessWidget {
+  const NeedSuggestionsHeader({super.key, required this.summary});
 
   final NeedRecommendationsSummary summary;
 
   @override
   Widget build(BuildContext context) {
-    final summary = this.summary;
     return Row(
       children: [
         Text(

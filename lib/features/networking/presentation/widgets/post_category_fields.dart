@@ -13,6 +13,7 @@ class _PostCategoryFields extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   @override
   Widget build(BuildContext context) {
+    final categoryId = this.categoryId;
     final post = this.post;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

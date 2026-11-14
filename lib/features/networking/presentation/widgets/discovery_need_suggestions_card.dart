@@ -10,8 +10,8 @@ import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
 
-import 'discovery_need_suggestions_card_actions.dart';
-import 'discovery_need_suggestions_card_content.dart';
+import 'need_suggestions_header.dart';
+import 'need_suggestion_tile.dart';
 
 /// One own post with its top AI suggestions (design D): the post, how many partners are new, the
 /// partners as compact rows, and the way to every suggestion of the post.
@@ -33,7 +33,7 @@ class DiscoveryNeedSuggestionsCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DiscoveryNeedSuggestionsCardActions(summary: summary),
+              NeedSuggestionsHeader(summary: summary),
               const SizedBox(height: 6),
               Text(
                 summary.title,
@@ -49,7 +49,7 @@ class DiscoveryNeedSuggestionsCard extends StatelessWidget {
                   style: AppTypography.bodyMedium,
                 )
               else
-                for (final item in list.items) DiscoveryNeedSuggestionsCardContent(item: item),
+                for (final item in list.items) NeedSuggestionTile(item: item),
               const Divider(height: 16),
               InkWell(
                 onTap: () => context.push(networkingNeedPath(summary.businessNeedId)),

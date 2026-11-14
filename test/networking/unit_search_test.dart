@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/features/networking/domain/trade_details.dart';
-import 'package:bizconnect_mobile/features/networking/domain/unit_search.dart';
+import 'package:bizconnect_mobile/features/networking/domain/recent_units.dart';
 
 void main() {
   const catalog = [

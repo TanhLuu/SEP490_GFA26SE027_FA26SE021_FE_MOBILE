@@ -57,7 +57,7 @@ class SupplyPlanCard extends StatelessWidget {
       );
     }
     final combined = plan.status == 'COMBINED';
-    return _SupplyPlanCardContent(
+    return _SupplyCoverage(
       title: title,
       combined: combined,
       plan: plan,
@@ -67,8 +67,8 @@ class SupplyPlanCard extends StatelessWidget {
   }
 }
 
-class _SupplyPlanCardContent extends StatelessWidget {
-  const _SupplyPlanCardContent({
+class _SupplyCoverage extends StatelessWidget {
+  const _SupplyCoverage({
     required this.title,
     required this.combined,
     required this.plan,
@@ -84,13 +84,6 @@ class _SupplyPlanCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final title = this.title;
-    final combined = this.combined;
-    final plan = this.plan;
-    final target = this.target;
-    final unit = this.unit;
     return Semantics(
       container: true,
       label: title,
@@ -119,8 +112,7 @@ class _SupplyPlanCardContent extends StatelessWidget {
                 '${plan.buying ? 'Gom' : 'Phân phối'} ${_number(plan.allocatedQuantity)} / $target $unit '
                 'từ ${plan.parts.length} ${plan.buying ? 'nhà cung cấp' : 'bên mua'}.',
               ),
-              for (final part in plan.parts)
-                _SupplyPlanCardSection(unit: unit, plan: plan, part: part),
+              for (final part in plan.parts) _SupplyPartLine(unit: unit, plan: plan, part: part),
               if (plan.estimatedAmount != null || plan.amountStatus != null) ...[
                 const SizedBox(height: AppSpacing.s2),
                 Text(
@@ -154,19 +146,14 @@ class _SupplyPlanCardContent extends StatelessWidget {
   }
 }
 
-class _SupplyPlanCardSection extends StatelessWidget {
-  const _SupplyPlanCardSection({required this.unit, required this.plan, required this.part});
+class _SupplyPartLine extends StatelessWidget {
+  const _SupplyPartLine({required this.unit, required this.plan, required this.part});
   final SupplyPlanPart part;
-
   final String unit;
   final SupplyPlan plan;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final unit = this.unit;
-    final plan = this.plan;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s2),
       child: DecoratedBox(

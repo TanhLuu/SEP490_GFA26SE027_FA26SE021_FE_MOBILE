@@ -1,3 +1,4 @@
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
@@ -10,7 +11,7 @@ class MembershipCardPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0x29FFFFFF),
+    color: AppColors.onBrandFill,
     shape: const StadiumBorder(),
     clipBehavior: Clip.antiAlias,
     child: InkWell(

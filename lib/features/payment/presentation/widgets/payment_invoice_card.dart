@@ -9,8 +9,8 @@ import '../../../../core/utils/date_format.dart';
 
 import '../bloc/payment_cubit.dart';
 
-class MembershipPaymentViewPaymentViewContent extends StatelessWidget {
-  const MembershipPaymentViewPaymentViewContent({
+class PaymentInvoiceCard extends StatelessWidget {
+  const PaymentInvoiceCard({
     super.key,
     required this.operation,
     required this.amount,
@@ -21,15 +21,10 @@ class MembershipPaymentViewPaymentViewContent extends StatelessWidget {
   final String? operation;
   final num amount;
   final InvoiceRecord invoice;
-
   final PaymentState state;
 
   @override
   Widget build(BuildContext context) {
-    final operation = this.operation;
-    final amount = this.amount;
-    final invoice = this.invoice;
-    final state = this.state;
     return RecordCard(
       title: (state.package?.name ?? '').isEmpty ? 'Gói hội viên' : state.package!.name,
       children: [

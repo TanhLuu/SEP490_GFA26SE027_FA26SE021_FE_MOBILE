@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/trade_details.dart';
 

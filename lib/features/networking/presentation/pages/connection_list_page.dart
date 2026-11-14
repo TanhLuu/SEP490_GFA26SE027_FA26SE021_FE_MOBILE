@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../bloc/connection_workspace_cubit.dart';
-import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 import '../widgets/connection_list_workspace.dart';
 

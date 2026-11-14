@@ -1,3 +1,4 @@
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
@@ -51,7 +52,7 @@ class EventHero extends StatelessWidget {
                         event == null ? 'Sự kiện' : when(event.startsAt),
                         style: AppTypography.bodySemiBold.copyWith(
                           fontSize: 14,
-                          color: const Color(0xC7FFFFFF),
+                          color: AppColors.onBrandMuted,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -75,7 +76,7 @@ class EventHero extends StatelessWidget {
                         ].join(' · '),
                         style: AppTypography.bodyMedium.copyWith(
                           fontSize: 14,
-                          color: const Color(0xC7FFFFFF),
+                          color: AppColors.onBrandMuted,
                         ),
                       ),
                     ],

@@ -1,6 +1,6 @@
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
-import '../../data/recommendation_explanation_cache.dart';
+import '../../domain/networking_repository.dart';
+import 'recommendation_explanation_cache.dart';
 
 class RecommendationExplanationCubit extends LoadCubit<String> {
   RecommendationExplanationCubit(

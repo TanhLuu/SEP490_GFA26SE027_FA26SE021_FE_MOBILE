@@ -13,8 +13,8 @@ import '../bloc/networking_cubits.dart';
 
 import '../../domain/networking_models.dart';
 
-class ConnectionConversationViewContent extends StatelessWidget {
-  const ConnectionConversationViewContent({
+class ConversationFooter extends StatelessWidget {
+  const ConversationFooter({
     super.key,
     required this.blockedByMe,
     required this.connection,
@@ -33,19 +33,10 @@ class ConnectionConversationViewContent extends StatelessWidget {
   final ConnectionDetailState detail;
   final bool canRequest;
   final String? tenant;
-
   final Future<void> Function(String) transition;
 
   @override
   Widget build(BuildContext context) {
-    final blockedByMe = this.blockedByMe;
-    final connection = this.connection;
-    final pending = this.pending;
-    final incoming = this.incoming;
-    final detail = this.detail;
-    final canRequest = this.canRequest;
-    final tenant = this.tenant;
-    final transition = this.transition;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),

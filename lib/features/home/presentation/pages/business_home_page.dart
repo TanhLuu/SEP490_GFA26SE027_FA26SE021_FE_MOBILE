@@ -1,4 +1,4 @@
-export '../widgets/business_home_home_view.dart';
+export '../widgets/business_home_view.dart';
 export 'business_home_page_helpers.dart';
 export '../widgets/business_home_today_header.dart';
 export '../widgets/business_home_due_card.dart';
@@ -8,7 +8,7 @@ export '../widgets/business_home_row.dart';
 export '../widgets/business_home_upcoming.dart';
 export '../widgets/business_home_upcoming_list.dart';
 export '../widgets/business_home_upcoming_list_panel.dart';
-export '../widgets/business_home_upcoming_list_content.dart';
+export '../widgets/upcoming_item_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -17,7 +17,7 @@ import '../../../membership/domain/membership_repository.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart' show ownerCompanyId;
 
 import '../bloc/home_overview_cubit.dart';
-import '../widgets/business_home_home_view.dart';
+import '../widgets/business_home_view.dart';
 
 /// `/home` ("Hôm nay", design D): the date and greeting, the fee waiting for payment on an ink
 /// card, what comes next (events, votes, membership terms) and what still waits for an answer.
@@ -27,7 +27,7 @@ class BusinessHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => HomeOverviewCubit(_memberships(context), ownerCompanyId(context))..load(),
-    child: const BusinessHomeHomeView(),
+    child: const BusinessHomeView(),
   );
 
   static MembershipRepository? _memberships(BuildContext context) {

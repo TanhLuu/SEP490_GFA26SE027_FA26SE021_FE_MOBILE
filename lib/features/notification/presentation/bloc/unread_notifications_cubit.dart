@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/notification_repository.dart';
+import '../../domain/notification_repository.dart';
 
 import 'notification_live_refresh.dart';
 

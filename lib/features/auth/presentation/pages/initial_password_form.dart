@@ -8,7 +8,7 @@ import '../../../../core/widgets/loading_button.dart';
 import '../../domain/auth_repository.dart';
 import '../../domain/auth_error_messages.dart';
 import '../../domain/auth_validators.dart';
-import '../bloc/auth_form_cubits.dart';
+import '../bloc/account_action_cubit.dart';
 import '../bloc/submission_cubit.dart';
 import '../widgets/password_requirements.dart';
 

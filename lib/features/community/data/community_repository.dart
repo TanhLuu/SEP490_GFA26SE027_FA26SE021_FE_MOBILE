@@ -5,6 +5,9 @@ import '../../../core/network/json_readers.dart';
 import '../../company/data/company_repository.dart';
 import '../../membership/data/membership_repository.dart' show associationDirectoryApi;
 import '../domain/community_models.dart';
+import '../domain/community_repository.dart';
+
+export '../domain/community_repository.dart';
 
 /// Tenant-scoped Community & Event route through the API Gateway.
 String communityPath(String tenantId, String path) =>
@@ -14,8 +17,8 @@ const _statusRank = {'ACTIVE': 0, 'PENDING_FEE': 1, 'SUSPENDED': 2, 'EXPIRED': 3
 
 /// BUSINESS_OWNER participant reads/commands. The Company comes from IAM company-access; the
 /// tenant is only a selector among the Company's own memberships and the Backend re-verifies it.
-class CommunityRepository {
-  const CommunityRepository(this.api);
+class ApiCommunityRepository implements CommunityRepository {
+  const ApiCommunityRepository(this.api);
   final ApiClient api;
 
   Future<CommunityPage<T>> _page<T>(
@@ -35,6 +38,7 @@ class CommunityRepository {
   );
 
   /// Associations from the Company's own memberships, named from the Platform directory.
+  @override
   Future<List<CommunityAssociation>> associations(String companyId) async {
     final statuses = <String, String>{};
     for (var page = 1; page <= 5; page++) {
@@ -96,8 +100,10 @@ class CommunityRepository {
   }
 
   // ── Content (reader surface: only PUBLISHED articles this Company may read)
+  @override
   Future<CommunityPage<ArticleSummary>> feed(String tenantId, int page) =>
       _page(tenantId, '/content/feed', page, ArticleSummary.fromJson, pageSize: 10);
+  @override
   Future<CommunityPage<ArticleSummary>> filteredFeed(
     String tenant,
     int page,
@@ -110,16 +116,19 @@ class CommunityRepository {
     ),
     ArticleSummary.fromJson,
   );
+  @override
   Future<Article> article(String tenantId, String articleId) async => Article.fromJson(
     await api.get(communityPath(tenantId, '/content/feed/$articleId'), authenticated: true),
   );
 
+  @override
   Future<Uint8List> articleFile(String tenant, String article, String file) => api.download(
     communityPath(
       tenant,
       '/content/feed/${Uri.encodeComponent(article)}/files/${Uri.encodeComponent(file)}',
     ),
   );
+  @override
   Future<void> readArticle(String tenant, String article) async {
     await api.post(
       communityPath(tenant, '/content/feed/${Uri.encodeComponent(article)}/read'),
@@ -129,8 +138,10 @@ class CommunityRepository {
   }
 
   // ── Association notices (only notices sent to this owner account)
+  @override
   Future<CommunityPage<MemberNotice>> notices(String tenantId, int page) =>
       _page(tenantId, '/my-notices', page, MemberNotice.fromJson);
+  @override
   Future<MemberNotice> notice(String tenantId, String noticeId) async => MemberNotice.fromJson(
     await api.get(
       communityPath(tenantId, '/my-notices/${Uri.encodeComponent(noticeId)}'),
@@ -139,6 +150,7 @@ class CommunityRepository {
   );
 
   /// Records the first opening; later calls change nothing.
+  @override
   Future<void> readNotice(String tenantId, String noticeId) async {
     await api.post(
       communityPath(tenantId, '/my-notices/${Uri.encodeComponent(noticeId)}/read'),
@@ -148,11 +160,13 @@ class CommunityRepository {
   }
 
   // ── Surveys
+  @override
   Future<CommunityPage<SurveySummary>> surveys(
     String tenantId,
     int page, {
     String view = 'pending',
   }) => _page(tenantId, '/surveys/available', page, SurveySummary.fromJson, view: view);
+  @override
   Future<SurveyParticipation> survey(String tenantId, String surveyId) async =>
       SurveyParticipation.fromJson(
         await api.get(
@@ -160,6 +174,7 @@ class CommunityRepository {
           authenticated: true,
         ),
       );
+  @override
   Future<DateTime?> submitSurvey(
     String tenantId,
     String surveyId,
@@ -180,11 +195,13 @@ class CommunityRepository {
   }
 
   // ── Voting (Platform VOTING capability gates every call with 403 when disabled)
+  @override
   Future<CommunityPage<VotingSummary>> votingSessions(
     String tenantId,
     int page, {
     String view = 'pending',
   }) => _page(tenantId, '/voting-sessions/available', page, VotingSummary.fromJson, view: view);
+  @override
   Future<VotingParticipation> ballot(String tenantId, String sessionId) async =>
       VotingParticipation.fromJson(
         await api.get(
@@ -192,12 +209,14 @@ class CommunityRepository {
           authenticated: true,
         ),
       );
+  @override
   Future<void> castVote(String tenantId, String sessionId, String votingOptionId) => api.post(
     communityPath(tenantId, '/voting-sessions/$sessionId/votes'),
     body: {'votingOptionId': votingOptionId},
     authenticated: true,
     replayOnUnauthorized: false,
   );
+  @override
   Future<VotingResults> publishedResults(String tenantId, String sessionId) async =>
       VotingResults.fromJson(
         await api.get(

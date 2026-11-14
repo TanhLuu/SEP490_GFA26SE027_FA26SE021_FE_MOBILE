@@ -1,6 +1,6 @@
 import '../../../company/domain/company_profile_snapshot.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
-import '../../../company/data/company_repository.dart';
+import '../../../company/domain/company_repository.dart';
 import 'partner_company_details.dart';
 
 import 'package:flutter/material.dart';

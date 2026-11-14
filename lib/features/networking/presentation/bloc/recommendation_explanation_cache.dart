@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
-import '../../../core/network/request_id.dart';
-import 'networking_repository.dart';
+import '../../../../core/network/request_id.dart';
+import '../../domain/networking_repository.dart';
 
 // Weakly scoped to the repository, bounded in size/time, and keyed by company + snapshot.
 final _caches = Expando<_ExplanationCache>();

@@ -10,7 +10,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/networking_models.dart';
 
 import 'discovery_new_tag.dart';
-import 'discovery_partner_suggestion_section.dart';
+import 'partner_score_breakdown.dart';
 
 /// The AI's assessment of one suggested partner: identity, how well it matches, the related post
 /// and terms, the AI's reasons and the way to the company.
@@ -76,7 +76,7 @@ class DiscoveryPartnerSuggestion extends StatelessWidget {
                   ),
                 ],
               ),
-              DiscoveryPartnerSuggestionSection(
+              PartnerScoreBreakdown(
                 semantic: semantic,
                 score: score,
                 item: item,

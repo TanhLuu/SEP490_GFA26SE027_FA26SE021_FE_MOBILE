@@ -13,8 +13,8 @@ import '../bloc/submission_cubit.dart';
 import 'login_screen.dart';
 import 'password_recovery_back_to_login.dart';
 
-class PasswordRecoveryForgotPasswordContent extends StatelessWidget {
-  const PasswordRecoveryForgotPasswordContent({
+class ForgotPasswordForm extends StatelessWidget {
+  const ForgotPasswordForm({
     super.key,
     required this.formKey,
     required this.email,
@@ -24,17 +24,11 @@ class PasswordRecoveryForgotPasswordContent extends StatelessWidget {
 
   final GlobalKey<FormState> formKey;
   final TextEditingController email;
-
   final SubmissionState<void> state;
-
   final void Function() submit;
 
   @override
   Widget build(BuildContext context) {
-    final formKey = this.formKey;
-    final email = this.email;
-    final state = this.state;
-    final submit = this.submit;
     return LoginScreen(
       showConnectionHeader: false,
       title: 'Quên mật khẩu?',

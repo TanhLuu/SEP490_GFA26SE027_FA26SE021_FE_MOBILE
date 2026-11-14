@@ -5,7 +5,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/d_list.dart';
 
-import '../data/assistant_repository.dart';
+import '../domain/assistant_models.dart';
 
 /// Design D: what the assistant knows, how many questions are left, and questions to start from.
 class AssistantWelcome extends StatelessWidget {

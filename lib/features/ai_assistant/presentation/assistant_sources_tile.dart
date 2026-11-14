@@ -6,8 +6,8 @@ import '../../../app/theme/app_typography.dart';
 
 import 'bloc/assistant_cubit.dart';
 
-class AssistantMessageCardContent extends StatelessWidget {
-  const AssistantMessageCardContent({super.key, required this.message});
+class AssistantSourcesTile extends StatelessWidget {
+  const AssistantSourcesTile({super.key, required this.message});
   final AssistantMessage message;
 
   @override

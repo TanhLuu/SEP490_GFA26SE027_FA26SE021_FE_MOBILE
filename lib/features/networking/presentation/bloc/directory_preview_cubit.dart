@@ -1,5 +1,5 @@
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_models.dart';
 
 class DirectoryPreviewCubit extends LoadCubit<List<CompanyProfile>> {

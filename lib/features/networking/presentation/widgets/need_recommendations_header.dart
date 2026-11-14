@@ -7,8 +7,8 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
 
-class DiscoveryNeedRecommendationsCardActions extends StatelessWidget {
-  const DiscoveryNeedRecommendationsCardActions({
+class NeedRecommendationsHeader extends StatelessWidget {
+  const NeedRecommendationsHeader({
     super.key,
     required this.data,
     required this.cubit,
@@ -17,14 +17,10 @@ class DiscoveryNeedRecommendationsCardActions extends StatelessWidget {
 
   final StoredRecommendations? data;
   final NeedRecommendationsCubit cubit;
-
   final NeedRecommendationsState state;
 
   @override
   Widget build(BuildContext context) {
-    final data = this.data;
-    final cubit = this.cubit;
-    final state = this.state;
     return Row(
       children: [
         Icon(Icons.auto_awesome_rounded, size: 22, color: AppColors.link),

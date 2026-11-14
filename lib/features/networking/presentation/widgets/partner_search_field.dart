@@ -1,16 +1,13 @@
 part of 'connection_list_workspace.dart';
 
-class _ConnectionWorkspaceContent extends StatelessWidget {
-  const _ConnectionWorkspaceContent({required this.search, required this.filter});
+class _PartnerSearchField extends StatelessWidget {
+  const _PartnerSearchField({required this.search, required this.filter});
 
   final TextEditingController search;
-
   final void Function() filter;
 
   @override
   Widget build(BuildContext context) {
-    final search = this.search;
-    final filter = this.filter;
     return TextField(
       controller: search,
       maxLength: 200,

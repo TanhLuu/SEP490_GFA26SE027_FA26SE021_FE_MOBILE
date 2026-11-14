@@ -1,5 +1,5 @@
 import 'need_heading.dart';
-import '../widgets/trade_details.dart';
+import '../widgets/business_trade_details.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,12 +10,13 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/d_list.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 import '../widgets/need_recommendations_card.dart';
 import '../widgets/connect_request_card.dart';
@@ -53,7 +54,7 @@ class NeedDetailPage extends StatelessWidget {
                   NeedHeading(need: need),
                   const SizedBox(height: 16),
                   if (own)
-                    _NeedDetailContent(need: need)
+                    _OwnNeedNotice(need: need)
                   else
                     DListRow(
                       leading: Icon(Icons.storefront_outlined, color: AppColors.primary),
@@ -95,16 +96,13 @@ class NeedDetailPage extends StatelessWidget {
   );
 }
 
-class _NeedDetailContent extends StatelessWidget {
-  const _NeedDetailContent({required this.need});
+class _OwnNeedNotice extends StatelessWidget {
+  const _OwnNeedNotice({required this.need});
 
   final BusinessNeed need;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final need = this.need;
     return DListRow(
       leading: Icon(Icons.edit_note_rounded, color: AppColors.primary),
       title: 'Bài đăng của doanh nghiệp bạn',

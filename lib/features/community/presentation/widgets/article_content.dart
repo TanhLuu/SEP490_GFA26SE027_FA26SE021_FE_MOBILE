@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../data/community_repository.dart';
+import '../../domain/community_repository.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';
 
@@ -59,7 +59,7 @@ class ArticleContent extends StatelessWidget {
           i++;
         }
         i--;
-        children.add(_ArticleContentDetails(rows: rows));
+        children.add(_ArticleTable(rows: rows));
         continue;
       }
       final heading = RegExp(r'^#{1,3} ').hasMatch(line);
@@ -79,7 +79,7 @@ class ArticleContent extends StatelessWidget {
       );
     }
     // The cover is the page's hero (see ArticleCoverImage), so it is never repeated here.
-    return _ArticleContentSummary(article: article, tenantId: tenantId, children: children);
+    return _ArticleMediaBlock(article: article, tenantId: tenantId, children: children);
   }
 
   List<InlineSpan> _inline(String text) {
@@ -120,12 +120,8 @@ class ArticleContent extends StatelessWidget {
   }
 }
 
-class _ArticleContentSummary extends StatelessWidget {
-  const _ArticleContentSummary({
-    required this.children,
-    required this.article,
-    required this.tenantId,
-  });
+class _ArticleMediaBlock extends StatelessWidget {
+  const _ArticleMediaBlock({required this.children, required this.article, required this.tenantId});
 
   final List<Widget> children;
   final Article article;
@@ -133,9 +129,6 @@ class _ArticleContentSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final children = this.children;
-    final article = this.article;
-    final tenantId = this.tenantId;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -149,7 +142,6 @@ class _ArticleContentSummary extends StatelessWidget {
               ? TextButton(
                   onPressed: () =>
                       launchUrl(Uri.parse(file.externalUrl!), mode: LaunchMode.externalApplication),
-
                   child: Text(file.fileName ?? 'Xem video'),
                 )
               : ArticleFileTile(tenantId: tenantId, articleId: article.articleId, file: file),
@@ -158,16 +150,13 @@ class _ArticleContentSummary extends StatelessWidget {
   }
 }
 
-class _ArticleContentDetails extends StatelessWidget {
-  const _ArticleContentDetails({required this.rows});
+class _ArticleTable extends StatelessWidget {
+  const _ArticleTable({required this.rows});
 
   final List<List<String>> rows;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final rows = this.rows;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Table(

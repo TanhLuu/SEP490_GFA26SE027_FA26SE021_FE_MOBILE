@@ -1,7 +1,7 @@
 part of 'connection_list_workspace.dart';
 
-class _ConnectionWorkspaceDetails extends StatelessWidget {
-  const _ConnectionWorkspaceDetails({
+class _ConnectionDirectoryPreview extends StatelessWidget {
+  const _ConnectionDirectoryPreview({
     required this.current,
     required this.cubit,
     required this.state,
@@ -9,14 +9,10 @@ class _ConnectionWorkspaceDetails extends StatelessWidget {
 
   final CommunityAssociation current;
   final ConnectionWorkspaceCubit cubit;
-
   final ConnectionWorkspaceState state;
 
   @override
   Widget build(BuildContext context) {
-    final current = this.current;
-    final cubit = this.cubit;
-    final state = this.state;
     return DirectoryPreview(
       key: ValueKey(
         '${current.tenantId}|${[for (final section in ConnectionSection.values)

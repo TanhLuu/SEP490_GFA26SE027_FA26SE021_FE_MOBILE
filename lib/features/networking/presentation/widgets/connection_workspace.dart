@@ -16,7 +16,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
-import '../networking_paths.dart';
+import '../networking_identity.dart';
 import '../pages/company_name.dart';
 
 import 'connection_meeting_tab.dart';

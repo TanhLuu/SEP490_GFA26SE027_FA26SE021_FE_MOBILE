@@ -9,7 +9,7 @@ import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
 import 'chat_attachments.dart';
-import 'connection_conversation_view_content.dart';
+import 'conversation_footer.dart';
 import 'conversation_composer.dart';
 import 'conversation_messages.dart';
 
@@ -134,7 +134,7 @@ class _ConversationAvailability extends StatelessWidget {
     final detail = context.watch<ConnectionDetailCubit>().state;
     final tenant = context.watch<CommunityScopeCubit>().state.current?.tenantId;
 
-    return ConnectionConversationViewContent(
+    return ConversationFooter(
       blockedByMe:
           connection.status == 'BLOCKED' &&
           connection.blockedByCompanyId?.toLowerCase() == own.toLowerCase(),

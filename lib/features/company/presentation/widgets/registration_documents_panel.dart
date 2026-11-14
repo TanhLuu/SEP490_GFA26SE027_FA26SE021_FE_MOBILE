@@ -1,4 +1,4 @@
-part of 'business_registration_registration_detail.dart';
+part of 'business_registration_detail.dart';
 
 class _RegistrationDocumentsPanel extends StatelessWidget {
   const _RegistrationDocumentsPanel({
@@ -23,7 +23,7 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
       title: 'Giấy tờ doanh nghiệp',
       children: [
         for (final (index, document) in state.documents.indexed)
-          _RegistrationDetailContent(
+          _RegistrationDocumentRow(
             document: document,
             index: index,
             state: state,
@@ -45,7 +45,7 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
                   : 'Hiện không có loại giấy tờ bắt buộc. Bạn có thể nộp hồ sơ.',
             ),
             for (final type in state.documentTypes.where((x) => x.isRequired == true))
-              BusinessRegistrationRegistrationDetailContent(type: type, state: state),
+              RegistrationDocumentTypeStatus(type: type, state: state),
             if (!state.documentsComplete)
               const Text('Cần tải đủ từng loại giấy tờ bắt buộc trước khi nộp hồ sơ.'),
             const SizedBox(height: AppSpacing.s3),

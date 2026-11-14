@@ -13,7 +13,8 @@ import '../../domain/auth_validators.dart';
 import '../auth_route_paths.dart';
 import 'initial_password_form.dart';
 import '../bloc/auth_bloc.dart';
-import '../bloc/auth_form_cubits.dart';
+import '../bloc/sign_in_outcome.dart';
+import '../bloc/login_cubit.dart';
 import '../bloc/submission_cubit.dart';
 import '../widgets/login_screen.dart';
 
@@ -30,6 +31,7 @@ class LoginPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final notice = this.notice;
     return BlocProvider(
       create: (context) => LoginCubit(
         repository: context.read<AuthRepository>(),
@@ -134,7 +136,7 @@ class _LoginViewState extends State<_LoginView> {
           );
         }
         final feedback = _feedback(state, auth);
-        return _LoginViewContent(
+        return _LoginForm(
           formKey: _formKey,
           feedback: feedback,
           email: _email,
@@ -148,8 +150,8 @@ class _LoginViewState extends State<_LoginView> {
   }
 }
 
-class _LoginViewContent extends StatelessWidget {
-  const _LoginViewContent({
+class _LoginForm extends StatelessWidget {
+  const _LoginForm({
     required this.formKey,
     required this.feedback,
     required this.email,
@@ -164,20 +166,12 @@ class _LoginViewContent extends StatelessWidget {
   final TextEditingController email;
   final FocusNode passwordFocus;
   final TextEditingController password;
-
   final SubmissionState<SignInOutcome> state;
-
   final void Function() submit;
 
   @override
   Widget build(BuildContext context) {
-    final formKey = this.formKey;
     final feedback = this.feedback;
-    final email = this.email;
-    final passwordFocus = this.passwordFocus;
-    final password = this.password;
-    final state = this.state;
-    final submit = this.submit;
     return LoginScreen(
       title: 'Đăng nhập',
       subtitle: 'Chào mừng trở lại. Tiếp tục kết nối cùng cộng đồng doanh nghiệp.',

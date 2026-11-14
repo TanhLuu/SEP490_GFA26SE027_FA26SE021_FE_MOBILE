@@ -9,10 +9,8 @@ import '../../../../core/widgets/confirm_sheet.dart';
 
 import '../bloc/verification_cubit.dart';
 
-import 'verification_case_card.dart';
-
-class VerificationCaseCardContent extends StatelessWidget {
-  const VerificationCaseCardContent({
+class VerificationCaseActions extends StatelessWidget {
+  const VerificationCaseActions({
     super.key,
     required this.awaiting,
     required this.state,
@@ -20,7 +18,7 @@ class VerificationCaseCardContent extends StatelessWidget {
     required this.view,
     required this.kind,
     required this.item,
-    required this.widget,
+    required this.onEdit,
     required this.status,
   });
 
@@ -30,19 +28,11 @@ class VerificationCaseCardContent extends StatelessWidget {
   final VerificationCaseView view;
   final String kind;
   final VerificationCase item;
-  final VerificationCaseCard widget;
+  final VoidCallback onEdit;
   final String status;
 
   @override
   Widget build(BuildContext context) {
-    final awaiting = this.awaiting;
-    final state = this.state;
-    final cubit = this.cubit;
-    final view = this.view;
-    final kind = this.kind;
-    final item = this.item;
-    final widget = this.widget;
-    final status = this.status;
     return Wrap(
       spacing: AppSpacing.s2,
       children: [
@@ -57,7 +47,7 @@ class VerificationCaseCardContent extends StatelessWidget {
           ),
         if (awaiting && kind == 'CHANGE_REQUEST')
           OutlinedButton(
-            onPressed: state.writable ? widget.onEdit : null,
+            onPressed: state.writable ? onEdit : null,
             child: const Text('Sửa yêu cầu'),
           ),
         if (kind == 'CHANGE_REQUEST' &&

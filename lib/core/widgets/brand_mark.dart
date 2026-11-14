@@ -64,11 +64,6 @@ class _BrandMarkPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final business = this.business;
-    final landing = this.landing;
-    final inverse = this.inverse;
     return Container(
       width: business ? 36 : 32,
       height: business ? 36 : 32,

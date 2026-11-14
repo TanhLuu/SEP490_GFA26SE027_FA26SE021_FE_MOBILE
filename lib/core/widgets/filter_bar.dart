@@ -5,7 +5,7 @@ import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 import 'app_ui_helpers.dart';
 import 'count_badge.dart';
-import 'app_ui_filter_bar_section.dart';
+import 'app_filter_tokens.dart';
 
 /// One compact row for searching and filtering a list: the page's own search field, a "Lọc"
 /// button showing how many filters are on, and the active filters as removable tokens.
@@ -70,7 +70,7 @@ class FilterBar extends StatelessWidget {
           ],
         ],
       ),
-      if (tokens.isNotEmpty) AppUiFilterBarSection(tokens: tokens, onClearAll: onClearAll),
+      if (tokens.isNotEmpty) AppFilterTokens(tokens: tokens, onClearAll: onClearAll),
     ],
   );
 }

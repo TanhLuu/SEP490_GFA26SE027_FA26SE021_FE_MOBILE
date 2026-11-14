@@ -1,8 +1,8 @@
-import '../../../../core/network/json_readers.dart';
+import '../../domain/meeting_history_entry.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
-class MeetingHistoryCubit extends LoadCubit<List<Json>> {
+class MeetingHistoryCubit extends LoadCubit<List<MeetingHistoryEntry>> {
   MeetingHistoryCubit(NetworkingRepository repository, String company, String meeting)
     : super(() => repository.meetingHistory(company, meeting));
 }

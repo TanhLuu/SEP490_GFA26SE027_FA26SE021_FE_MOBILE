@@ -9,8 +9,8 @@ import 'business_shell_helpers.dart';
 import 'header_frame.dart';
 import 'business_route_paths.dart';
 
-class BusinessShellHeaderContent extends StatelessWidget {
-  const BusinessShellHeaderContent({
+class BusinessShellTitleRow extends StatelessWidget {
+  const BusinessShellTitleRow({
     super.key,
     required this.leading,
     required this.canPop,
@@ -27,11 +27,6 @@ class BusinessShellHeaderContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final leading = this.leading;
-    final canPop = this.canPop;
-    final title = this.title;
-    final actions = this.actions;
-    final location = this.location;
     return SizedBox(
       height: businessShellTitleRowHeight,
       child: Padding(

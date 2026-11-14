@@ -1,4 +1,5 @@
 import '../../../core/network/json_readers.dart';
+import '../domain/association_identity.dart';
 import '../domain/association_profile.dart';
 import '../domain/association_availability.dart';
 import '../domain/membership_history_entry.dart';
@@ -47,4 +48,10 @@ AssociationSummary associationSummaryFromJson(Json row, {Json? relationship}) =>
           membershipStatus: textOf(relationship, 'membershipStatus'),
           applicationStatus: textOf(relationship, 'applicationStatus'),
         ),
+);
+
+AssociationIdentity associationIdentityFromJson(Json row) => AssociationIdentity(
+  subdomain: textOf(row, 'subdomain'),
+  logoUrl: textOf(row, 'logoUrl'),
+  primaryColor: textOf(row, 'primaryColor'),
 );

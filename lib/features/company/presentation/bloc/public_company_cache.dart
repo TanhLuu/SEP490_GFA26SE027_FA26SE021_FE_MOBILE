@@ -1,6 +1,6 @@
-import '../domain/company_profile_snapshot.dart';
+import '../../domain/company_profile_snapshot.dart';
 
-import 'company_repository.dart';
+import '../../domain/company_repository.dart';
 
 abstract final class PublicCompanyCache {
   static final _profiles = <String, Future<CompanyProfileSnapshot>>{};

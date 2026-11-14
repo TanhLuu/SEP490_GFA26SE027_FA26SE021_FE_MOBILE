@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../data/native_mobile_push.dart';
-import '../../data/notification_repository.dart';
-import '../../data/push_device_storage.dart';
+import '../../domain/native_mobile_push.dart';
+import '../../domain/notification_repository.dart';
+import '../../domain/push_device_storage.dart';
 import '../../domain/notification_models.dart';
 
 enum MobilePushStatus { unavailable, off, enabling, enabled, denied, failed }

@@ -6,7 +6,7 @@ import '../../domain/business_registration_repository.dart';
 
 import '../bloc/business_registration_cubit.dart';
 
-import '../widgets/business_registration_registration_detail.dart';
+import '../widgets/business_registration_detail.dart';
 
 class BusinessRegistrationPage extends StatelessWidget {
   const BusinessRegistrationPage({super.key, this.id});
@@ -16,6 +16,6 @@ class BusinessRegistrationPage extends StatelessWidget {
     key: ValueKey(id),
     create: (_) =>
         BusinessRegistrationCubit(context.read<BusinessRegistrationRepository>(), id)..load(),
-    child: BusinessRegistrationRegistrationDetail(isNew: id == null),
+    child: BusinessRegistrationDetail(isNew: id == null),
   );
 }

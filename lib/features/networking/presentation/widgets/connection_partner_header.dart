@@ -8,8 +8,8 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
-class ConnectionOverviewActions extends StatelessWidget {
-  const ConnectionOverviewActions({
+class ConnectionPartnerHeader extends StatelessWidget {
+  const ConnectionPartnerHeader({
     super.key,
     required this.connection,
     required this.own,
@@ -22,9 +22,6 @@ class ConnectionOverviewActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final connection = this.connection;
-    final own = this.own;
-    final name = this.name;
     return Row(
       children: [
         CompanyAvatar(companyId: connection.counterpartOf(own), name: name, size: 56),

@@ -7,13 +7,13 @@ import 'package:bizconnect_mobile/features/community/presentation/widgets/commun
 import 'package:bizconnect_mobile/core/widgets/record_form.dart';
 import 'package:bizconnect_mobile/core/widgets/confirm_sheet.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/pages/membership_package_review.dart';
-import 'package:bizconnect_mobile/features/networking/data/networking_repository.dart';
+import 'package:bizconnect_mobile/features/networking/domain/networking_repository.dart';
 import 'package:bizconnect_mobile/features/company/data/company_repository.dart';
 import 'package:bizconnect_mobile/features/company/presentation/widgets/industry_selector.dart';
 import 'package:bizconnect_mobile/app/theme/app_theme.dart';
 import 'package:bizconnect_mobile/features/networking/domain/trade_details.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/widgets/trade_fields.dart';
-import 'package:bizconnect_mobile/features/community/data/community_repository.dart';
+import 'package:bizconnect_mobile/features/community/domain/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
 import 'package:bizconnect_mobile/features/community/presentation/widgets/business_association_bar.dart';

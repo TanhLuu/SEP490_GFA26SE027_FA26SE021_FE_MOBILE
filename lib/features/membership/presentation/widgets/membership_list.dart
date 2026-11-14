@@ -6,7 +6,7 @@ import '../bloc/membership_cubits.dart';
 
 import '../../../../app/router/business_shell.dart';
 import 'membership_join_pill.dart';
-import 'membership_list_content.dart';
+import 'membership_list_body.dart';
 
 class MembershipList extends StatelessWidget {
   const MembershipList({super.key, required this.invitations, required this.applications});
@@ -37,7 +37,7 @@ class MembershipList extends StatelessWidget {
             actions: [if (!applications && !invitations) const MembershipJoinPill()],
           ),
         ),
-        body: MembershipListContent(
+        body: MembershipListBody(
           cubit: cubit,
           invitations: invitations,
           applications: applications,

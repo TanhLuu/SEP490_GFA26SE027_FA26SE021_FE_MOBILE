@@ -8,7 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../community/domain/community_messages.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
-import '../../data/event_repository.dart';
+import '../../domain/event_repository.dart';
 import '../../domain/event_models.dart';
 
 import '../../../../app/router/business_shell.dart';

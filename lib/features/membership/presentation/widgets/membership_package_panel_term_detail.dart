@@ -13,7 +13,7 @@ import '../../../../core/widgets/record_widgets.dart';
 
 import '../workflow_messages.dart';
 import '../bloc/membership_allowances_cubit.dart';
-import '../pages/membership_allowance_widgets.dart';
+import 'membership_allowance_usage_list.dart';
 import '../pages/package_promotion.dart';
 
 import '../bloc/package_purchase_cubit.dart';

@@ -1,3 +1,4 @@
+import '../../../../app/theme/app_colors.dart';
 import 'association_tint.dart';
 
 import 'package:flutter/material.dart';
@@ -10,8 +11,8 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import 'membership_card_pill.dart';
 
-class MembershipAssociationCardContent extends StatelessWidget {
-  const MembershipAssociationCardContent({
+class MembershipCardSummary extends StatelessWidget {
+  const MembershipCardSummary({
     super.key,
     required this.inSpace,
     required this.detail,
@@ -32,23 +33,13 @@ class MembershipAssociationCardContent extends StatelessWidget {
   final String name;
   final String term;
   final bool soon;
-
   final void Function(String) openSpace;
 
   @override
   Widget build(BuildContext context) {
-    final inSpace = this.inSpace;
-    final detail = this.detail;
-    final package = this.package;
-    final soft = this.soft;
-    final tenantId = this.tenantId;
-    final name = this.name;
-    final term = this.term;
-    final soon = this.soon;
-    final openSpace = this.openSpace;
     return InkWell(
       onTap: inSpace ? () => openSpace(communityPath) : () => context.push(detail),
-      splashColor: const Color(0x1FFFFFFF),
+      splashColor: AppColors.onBrandHairline,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 14, 18),
         child: Column(
@@ -90,7 +81,7 @@ class MembershipAssociationCardContent extends StatelessWidget {
               term,
               style: AppTypography.bodyMedium.copyWith(
                 fontSize: 14,
-                color: soon ? const Color(0xFFFCD58A) : const Color(0xC7FFFFFF),
+                color: soon ? AppColors.onBrandWarning : AppColors.onBrandMuted,
                 fontWeight: soon ? FontWeight.w600 : FontWeight.w400,
               ),
             ),

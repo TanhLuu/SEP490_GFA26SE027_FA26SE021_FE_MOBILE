@@ -8,13 +8,10 @@ class AssistantChatActions extends StatelessWidget {
   const AssistantChatActions({super.key, required this.controller, required this.state});
 
   final TextEditingController controller;
-
   final AssistantState state;
 
   @override
   Widget build(BuildContext context) {
-    final controller = this.controller;
-    final state = this.state;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [

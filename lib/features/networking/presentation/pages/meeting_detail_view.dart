@@ -1,15 +1,13 @@
 part of 'meeting_pages.dart';
 
-class _MeetingDetailSection3 extends StatelessWidget {
-  const _MeetingDetailSection3({
+class _MeetingDetailView extends StatelessWidget {
+  const _MeetingDetailView({
     required this.answer,
     required this.cubit,
     required this.meeting,
     required this.mine,
-    required this.onRefreshCallback0,
-    required this.onRetryCallback1,
-    required this.onTapCallback2,
-    required this.onTapCallback3,
+    required this.onComplete,
+    required this.onCancel,
     required this.state,
     required this.who,
   });
@@ -18,17 +16,9 @@ class _MeetingDetailSection3 extends StatelessWidget {
   final MeetingCubit cubit;
   final Meeting? meeting;
   final MeetingParticipant? mine;
-
-  final Future<void> Function() onRefreshCallback0;
-
-  final void Function()? onRetryCallback1;
-
-  final void Function()? onTapCallback2;
-
-  final void Function()? onTapCallback3;
-
+  final void Function()? onComplete;
+  final void Function()? onCancel;
   final MeetingState state;
-
   final String Function(MeetingParticipant participant) who;
 
   @override
@@ -37,9 +27,9 @@ class _MeetingDetailSection3 extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(),
       // Design D: the answer the meeting is waiting for stays in reach at the bottom.
-      bottomNavigationBar: answer ? _MeetingDetailSection(cubit: cubit, state: state) : null,
+      bottomNavigationBar: answer ? _MeetingAnswerBar(cubit: cubit, state: state) : null,
       body: RefreshIndicator(
-        onRefresh: onRefreshCallback0,
+        onRefresh: cubit.load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
@@ -49,19 +39,19 @@ class _MeetingDetailSection3 extends StatelessWidget {
               FailureNotice(
                 failure: state.failure!,
                 message: networkingMessage(state.failure!, networkingCopy),
-                onRetry: onRetryCallback1,
+                onRetry: cubit.load,
               ),
             if (meeting != null) ...[
-              _MeetingDetailSection2(meeting: meeting, mine: mine),
+              _MeetingHeader(meeting: meeting, mine: mine),
               const SizedBox(height: 20),
-              _MeetingDetailContent(meeting: meeting),
+              _MeetingFacts(meeting: meeting),
               if (meeting.description != null) ...[
                 const DHeading('Nội dung'),
                 Text(meeting.description!, style: AppTypography.bodyLarge),
               ],
               const DHeading('Người tham gia'),
               for (final (index, participant) in meeting.participants.indexed)
-                _MeetingDetailDetails(
+                _MeetingParticipantRow(
                   participant: participant,
                   index: index,
                   meeting: meeting,
@@ -80,14 +70,14 @@ class _MeetingDetailSection3 extends StatelessWidget {
                   DActionRow(
                     icon: Icons.task_alt_rounded,
                     label: 'Đánh dấu đã diễn ra',
-                    onTap: onTapCallback2,
+                    onTap: onComplete,
                   ),
                 if (meeting.active)
                   DActionRow(
                     icon: Icons.event_busy_outlined,
                     label: 'Hủy lịch hẹn',
                     danger: true,
-                    onTap: onTapCallback3,
+                    onTap: onCancel,
                   ),
               ],
               if (mine != null && (meeting.status == 'PROPOSED' || meeting.status == 'CONFIRMED'))

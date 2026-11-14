@@ -11,19 +11,17 @@ import '../../../../core/widgets/inline_alert.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
-import 'activity_directory_picker.dart';
+import '../../domain/networking_models.dart';
 import '../pages/activity_pages_helpers.dart';
 
-class ActivityDirectoryPickerContent extends StatelessWidget {
-  const ActivityDirectoryPickerContent({super.key, required this.cubit, required this.widget});
+class DirectorySearchResults extends StatelessWidget {
+  const DirectorySearchResults({super.key, required this.cubit, required this.onChanged});
 
   final DirectorySearchCubit cubit;
-  final ActivityDirectoryPicker widget;
+  final ValueChanged<CompanyProfile?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final cubit = this.cubit;
-    final widget = this.widget;
     return BlocBuilder<DirectorySearchCubit, DirectorySearchState>(
       bloc: cubit,
       builder: (context, snapshot) {
@@ -57,7 +55,7 @@ class ActivityDirectoryPickerContent extends StatelessWidget {
                 subtitle: company.industries.isEmpty ? null : company.industries.join(' · '),
                 trailing: Icon(Icons.add_circle_outline_rounded, color: AppColors.primary),
                 last: index == items.length - 1,
-                onTap: () => widget.onChanged(company),
+                onTap: () => onChanged(company),
               ),
           ],
         );

@@ -14,12 +14,6 @@ List<Json> jsonRows(Object? value) {
 
 String textOf(Json row, String key) => row[key]?.toString() ?? '';
 
-int versionOf(Json row) {
-  final version = row['version'];
-  if (version is! int || version < 0) throw const AppFailure(FailureCategory.unexpected);
-  return version;
-}
-
 bool isReference(String value) =>
     RegExp(
       r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',

@@ -11,8 +11,8 @@ import '../../../../app/theme/app_typography.dart';
 
 import 'company_avatar.dart';
 
-class CompanyCardActions extends StatelessWidget {
-  const CompanyCardActions({
+class CompanyCardHeader extends StatelessWidget {
+  const CompanyCardHeader({
     super.key,
     required this.company,
     required this.companyId,
@@ -29,11 +29,6 @@ class CompanyCardActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final company = this.company;
-    final companyId = this.companyId;
-    final name = this.name;
-    final place = this.place;
-    final suspended = this.suspended;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

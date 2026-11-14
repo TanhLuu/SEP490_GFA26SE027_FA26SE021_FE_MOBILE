@@ -7,11 +7,11 @@ import '../../../../app/theme/app_spacing.dart';
 
 import '../../../community/domain/community_messages.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 
 import '../bloc/networking_cubits.dart';
-import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 import '../widgets/connection_workspace.dart';
 

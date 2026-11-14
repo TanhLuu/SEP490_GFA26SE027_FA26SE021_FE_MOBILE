@@ -1,13 +1,12 @@
 part of 'meeting_pages.dart';
 
-class _MeetingDetailContent extends StatelessWidget {
-  const _MeetingDetailContent({required this.meeting});
+class _MeetingFacts extends StatelessWidget {
+  const _MeetingFacts({required this.meeting});
 
   final Meeting meeting;
 
   @override
   Widget build(BuildContext context) {
-    final meeting = this.meeting;
     return DFactGroup([
       (
         icon: Icons.schedule_rounded,

@@ -22,7 +22,7 @@ import '../theme/app_colors.dart';
 
 import '../theme/app_typography.dart';
 import 'business_shell_helpers.dart';
-import 'business_shell_association_header_section.dart';
+import 'association_header_name.dart';
 
 class BusinessShellAssociationHeader extends StatelessWidget {
   const BusinessShellAssociationHeader({
@@ -42,7 +42,7 @@ class BusinessShellAssociationHeader extends StatelessWidget {
     color: Colors.white,
   );
   static TextStyle get statusStyle =>
-      AppTypography.bodyMedium.copyWith(fontSize: 15, color: const Color(0xC7FFFFFF));
+      AppTypography.bodyMedium.copyWith(fontSize: 15, color: AppColors.onBrandMuted);
 
   /// The membership of this association, for its packages and fees; the list when not found.
   Future<void> _openFees(BuildContext context) async {
@@ -79,12 +79,9 @@ class BusinessShellAssociationHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _BusinessShellAssociationHeaderContent(
-                      association: association,
-                      openFees: _openFees,
-                    ),
+                    _AssociationHeaderToolbar(association: association, openFees: _openFees),
                     const SizedBox(height: 16),
-                    BusinessShellAssociationHeaderSection(
+                    AssociationHeaderName(
                       several: several,
                       location: location,
                       association: association,
@@ -125,19 +122,14 @@ class BusinessShellAssociationHeader extends StatelessWidget {
   }
 }
 
-class _BusinessShellAssociationHeaderContent extends StatelessWidget {
-  const _BusinessShellAssociationHeaderContent({required this.association, required this.openFees});
+class _AssociationHeaderToolbar extends StatelessWidget {
+  const _AssociationHeaderToolbar({required this.association, required this.openFees});
 
   final CommunityAssociation association;
-
   final Future<void> Function(BuildContext) openFees;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final association = this.association;
-    final openFees = this.openFees;
     return SizedBox(
       height: 44,
       child: Row(
@@ -166,7 +158,7 @@ class _BusinessShellAssociationHeaderContent extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Material(
-            color: const Color(0x29FFFFFF),
+            color: AppColors.onBrandFill,
             shape: const StadiumBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(

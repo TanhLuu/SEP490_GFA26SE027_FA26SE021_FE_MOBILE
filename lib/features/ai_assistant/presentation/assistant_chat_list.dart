@@ -12,13 +12,10 @@ class AssistantChatList extends StatelessWidget {
   const AssistantChatList({super.key, required this.scroll, required this.state});
 
   final ScrollController scroll;
-
   final AssistantState state;
 
   @override
   Widget build(BuildContext context) {
-    final scroll = this.scroll;
-    final state = this.state;
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),

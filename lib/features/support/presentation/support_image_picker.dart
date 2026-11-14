@@ -79,7 +79,6 @@ class _SupportImagePickerState extends State<SupportImagePicker> {
         const Text('Tối đa 3 ảnh PNG, JPG/JPEG hoặc WebP, mỗi ảnh không quá 2 MB.'),
         OutlinedButton(
           onPressed: !widget.enabled || _picking || _images.length >= 3 ? null : _pick,
-
           child: Text(_picking ? 'Đang đọc ảnh…' : 'Thêm ảnh'),
         ),
         if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),

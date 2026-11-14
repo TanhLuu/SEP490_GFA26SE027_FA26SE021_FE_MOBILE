@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/network/realtime_hub.dart';
-import '../../data/notification_repository.dart';
+import '../../domain/notification_repository.dart';
 
 mixin NotificationLiveRefresh<S> on Cubit<S> {
   NotificationRepository get repository;
@@ -27,7 +27,7 @@ mixin NotificationLiveRefresh<S> on Cubit<S> {
       }
       _realtime = subscription;
       _poll(false);
-      _connection = repository.hub?.connection.listen((connected) {
+      _connection = repository.realtimeConnection?.listen((connected) {
         if (isClosed) return;
         _poll(!connected);
         if (connected) refresh();

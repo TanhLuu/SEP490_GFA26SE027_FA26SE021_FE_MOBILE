@@ -8,7 +8,11 @@ import '../../../core/network/realtime_hub.dart';
 import '../../community/domain/community_models.dart';
 import '../domain/networking_models.dart';
 import '../domain/trade_details.dart';
+import 'networking_activity_mapping.dart';
 import 'networking_repository_helpers.dart';
+import '../domain/networking_repository.dart';
+
+export '../domain/networking_repository.dart';
 
 part 'networking_transport.dart';
 part 'networking_discovery_api.dart';
@@ -16,14 +20,15 @@ part 'networking_recommendation_api.dart';
 part 'networking_connection_api.dart';
 part 'networking_meeting_api.dart';
 
-class NetworkingRepository
+class ApiNetworkingRepository
     with
         NetworkingTransport,
         NetworkingDiscoveryApi,
         NetworkingRecommendationApi,
         NetworkingConnectionApi,
-        NetworkingMeetingApi {
-  NetworkingRepository(this.api, {this.hub});
+        NetworkingMeetingApi
+    implements NetworkingRepository {
+  ApiNetworkingRepository(this.api, {this.hub});
   @override
   final ApiClient api;
   @override

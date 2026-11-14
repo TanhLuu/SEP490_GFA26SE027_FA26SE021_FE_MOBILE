@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
-import '../../data/community_repository.dart';
+import '../../domain/community_repository.dart';
 import '../../domain/community_models.dart';
 import 'community_cubits_helpers.dart';
 

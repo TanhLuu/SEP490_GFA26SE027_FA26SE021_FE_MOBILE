@@ -10,23 +10,24 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 import '../../../../app/router/business_shell.dart';
 
 import '../widgets/discovery_market_search.dart';
-import '../widgets/discovery_networking_home_content.dart';
+import '../widgets/networking_tool_grid.dart';
 import 'discovery_pages_helpers.dart';
 import '../widgets/discovery_partner_card.dart';
 import '../widgets/discovery_latest_row.dart';
-part 'networking_home_details.dart';
-part 'networking_home_details_content.dart';
-part 'networking_home_details_content_list.dart';
-part 'networking_home_content.dart';
+part 'networking_home_body.dart';
+part 'networking_home_feed.dart';
+part 'networking_home_sections.dart';
+part 'partner_carousel.dart';
 
 /// `/networking` (design D "Thị trường"): a way into the posts, the partners the AI suggests for
 /// the Company's own posts, the newest posts, then every B2B tool of the selected association.
@@ -74,7 +75,7 @@ class NetworkingHomePage extends StatelessWidget {
               ],
             ),
           ),
-          body: _NetworkingHomeDetails(tools: _tools, tenantId: tenantId),
+          body: _NetworkingHomeBody(tools: _tools, tenantId: tenantId),
         ),
       );
     },

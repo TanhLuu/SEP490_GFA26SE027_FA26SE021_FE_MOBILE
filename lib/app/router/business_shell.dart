@@ -3,31 +3,32 @@ export '../widgets/business_route_paths.dart';
 export '../widgets/business_shell_helpers.dart';
 export '../widgets/shell_scope.dart';
 export '../widgets/business_shell_association_header.dart';
-export '../widgets/business_shell_association_header_section.dart';
+export '../widgets/association_header_name.dart';
 export '../widgets/business_shell_header.dart';
-export '../widgets/business_shell_header_content.dart';
+export '../widgets/business_shell_title_row.dart';
 export '../widgets/business_shell_group_tab.dart';
 export '../widgets/business_shell_header_actions.dart';
 export '../widgets/header_frame.dart';
-export '../widgets/business_shell_shell_content.dart';
+export '../widgets/business_shell_scaffold.dart';
 export '../widgets/business_shell_bottom_navigation.dart';
 export '../widgets/business_shell_bottom_item.dart';
 
+import '../../features/networking/presentation/networking_identity.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/auth/access_context.dart';
 
-import '../../features/community/data/community_repository.dart' show CommunityRepository;
+import '../../features/community/domain/community_repository.dart' show CommunityRepository;
 import '../../features/community/presentation/bloc/community_cubits.dart';
 
-import '../../features/networking/presentation/networking_routes.dart';
+import '../../features/networking/networking_api.dart';
 
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 
 import '../widgets/shell_scope.dart';
-import '../widgets/business_shell_shell_content.dart';
+import '../widgets/business_shell_scaffold.dart';
 
 /// Authenticated Business Owner shell.
 class BusinessShell extends StatelessWidget {
@@ -69,7 +70,7 @@ class BusinessShell extends StatelessWidget {
                 CommunityScopeCubit(context.read<CommunityRepository>(), companyId)..load(),
             child: ShellScope(
               location: visibleLocation,
-              child: BusinessShellShellContent(location: visibleLocation, child: child),
+              child: BusinessShellScaffold(location: visibleLocation, child: child),
             ),
           ),
         );

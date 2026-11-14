@@ -14,14 +14,13 @@ import '../networking_paths.dart';
 
 import 'discovery_new_tag.dart';
 
-class DiscoveryNeedSuggestionsCardContent extends StatelessWidget {
-  const DiscoveryNeedSuggestionsCardContent({super.key, required this.item});
+class NeedSuggestionTile extends StatelessWidget {
+  const NeedSuggestionTile({super.key, required this.item});
 
   final RecommendedCompany item;
 
   @override
   Widget build(BuildContext context) {
-    final item = this.item;
     return InkWell(
       borderRadius: AppRadius.md,
       onTap: () => context.push(networkingCompanyPath(item.company.companyId)),

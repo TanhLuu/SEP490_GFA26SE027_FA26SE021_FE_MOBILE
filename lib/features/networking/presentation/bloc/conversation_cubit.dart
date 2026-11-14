@@ -4,7 +4,7 @@ import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/realtime_hub.dart';
 import '../../../../core/network/request_id.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_models.dart';
 
@@ -250,7 +250,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       }
       _realtime = subscription;
       _poll(false);
-      _connection = _repository.hub?.connection.listen((connected) {
+      _connection = _repository.realtimeConnection?.listen((connected) {
         if (isClosed) return;
         _poll(!connected);
         // Catch up on anything sent while the hub was reconnecting.

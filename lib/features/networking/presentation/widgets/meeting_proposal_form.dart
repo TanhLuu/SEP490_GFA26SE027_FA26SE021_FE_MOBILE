@@ -130,7 +130,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
             ),
           ),
           const SizedBox(height: AppSpacing.s4),
-          _MeetingProposalFormContent(start: _start, pickStart: _pickStart),
+          _MeetingTimeFacts(start: _start, pickStart: _pickStart),
           const SizedBox(height: AppSpacing.s4),
           Text('Thời lượng', style: AppTypography.caption),
           const SizedBox(height: 6),
@@ -179,17 +179,14 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
   );
 }
 
-class _MeetingProposalFormContent extends StatelessWidget {
-  const _MeetingProposalFormContent({required this.start, required this.pickStart});
+class _MeetingTimeFacts extends StatelessWidget {
+  const _MeetingTimeFacts({required this.start, required this.pickStart});
 
   final DateTime? start;
-
   final Future<void> Function() pickStart;
 
   @override
   Widget build(BuildContext context) {
-    final start = this.start;
-    final pickStart = this.pickStart;
     return DFactGroup([
       (
         icon: Icons.schedule_rounded,
@@ -205,7 +202,6 @@ class _MeetingParticipationNotice extends StatelessWidget {
   const _MeetingParticipationNotice();
   @override
   Widget build(BuildContext context) {
-    Theme.of(context);
     return Text(
       'Bạn được tự động thêm vào lịch hẹn. Lịch hẹn được xác nhận khi đại diện cả hai doanh nghiệp đồng ý.',
       style: AppTypography.caption,

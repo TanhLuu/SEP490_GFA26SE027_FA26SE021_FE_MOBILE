@@ -86,7 +86,7 @@ class _AccountPageState extends State<AccountPage> {
             ),
             const SizedBox(height: AppSpacing.s3),
             const SettingsSectionLabel('Bảo mật'),
-            const _AccountContent(),
+            const _AccountSecurityGroup(),
             const SizedBox(height: AppSpacing.s8),
             // A business owner signs out (here or everywhere) from the Doanh nghiệp tab; other
             // accounts have only this page.
@@ -106,8 +106,8 @@ class _AccountPageState extends State<AccountPage> {
   }
 }
 
-class _AccountContent extends StatelessWidget {
-  const _AccountContent();
+class _AccountSecurityGroup extends StatelessWidget {
+  const _AccountSecurityGroup();
 
   @override
   Widget build(BuildContext context) {

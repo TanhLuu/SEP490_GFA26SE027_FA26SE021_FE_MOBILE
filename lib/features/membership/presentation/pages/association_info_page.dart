@@ -79,7 +79,7 @@ class _AssociationInfoPageState extends State<AssociationInfoPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _AssociationInfoContent(widget: widget, name: name, short: short),
+            _AssociationInfoHeader(tenantId: widget.tenantId, name: name, short: short),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
@@ -109,7 +109,7 @@ class _AssociationInfoPageState extends State<AssociationInfoPage> {
                         style: AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
                       )
                     else
-                      _AssociationInfoDetails(contacts: contacts),
+                      _AssociationContacts(contacts: contacts),
                   ],
                 ],
               ),
@@ -121,16 +121,13 @@ class _AssociationInfoPageState extends State<AssociationInfoPage> {
   );
 }
 
-class _AssociationInfoDetails extends StatelessWidget {
-  const _AssociationInfoDetails({required this.contacts});
+class _AssociationContacts extends StatelessWidget {
+  const _AssociationContacts({required this.contacts});
 
   final List<({IconData icon, String label, Uri? uri, String value})> contacts;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final contacts = this.contacts;
     return Material(
       color: AppColors.card,
       borderRadius: const BorderRadius.all(Radius.circular(20)),
@@ -172,24 +169,19 @@ class _AssociationInfoDetails extends StatelessWidget {
   }
 }
 
-class _AssociationInfoContent extends StatelessWidget {
-  const _AssociationInfoContent({required this.widget, required this.name, required this.short});
+class _AssociationInfoHeader extends StatelessWidget {
+  const _AssociationInfoHeader({required this.tenantId, required this.name, required this.short});
 
-  final AssociationInfoPage widget;
+  final String tenantId;
   final String name;
   final String short;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final widget = this.widget;
-    final name = this.name;
-    final short = this.short;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: AssociationColoredBox(
-        tenantId: widget.tenantId,
+        tenantId: tenantId,
         child: SafeArea(
           bottom: false,
           child: Padding(
@@ -209,7 +201,7 @@ class _AssociationInfoContent extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AssociationMark(
-                        tenantId: widget.tenantId,
+                        tenantId: tenantId,
                         name: name,
                         shortName: short,
                         size: 60,
@@ -220,7 +212,7 @@ class _AssociationInfoContent extends StatelessWidget {
                         short.isEmpty ? 'Thông tin hiệp hội' : 'Hiệp hội · $short',
                         style: AppTypography.bodySemiBold.copyWith(
                           fontSize: 14,
-                          color: const Color(0xC7FFFFFF),
+                          color: AppColors.onBrandMuted,
                         ),
                       ),
                       const SizedBox(height: 6),

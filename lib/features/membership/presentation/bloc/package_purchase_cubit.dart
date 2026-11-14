@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
-import '../../../../core/network/json_readers.dart';
 
 import '../../domain/membership_repository.dart';
 
@@ -31,8 +30,7 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
   final String companyId;
   final MembershipRecord member;
   final VoidCallback? onChanged;
-  Json? _request;
-  String? _requestOperation;
+  PackagePurchaseRequest? _request;
   String get id => member.membershipId;
   AppFailure _failure(Object e) =>
       e is AppFailure ? e : const AppFailure(FailureCategory.unexpected);
@@ -43,9 +41,8 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
       final options = await repository.packageOptions(companyId, member.tenantId);
       final terms = await repository.subscriptions(companyId, id);
       if (_request != null &&
-          terms.any((item) => item.subscription.clientRequestId == _request!['clientRequestId'])) {
+          terms.any((item) => item.subscription.clientRequestId == _request!.clientRequestId)) {
         _request = null;
-        _requestOperation = null;
       }
       if (!isClosed) {
         emit(PackagePurchaseState(offers: options.packages, terms: terms));
@@ -72,26 +69,16 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
       return null;
     }
     if (_request != null &&
-        ((_request!['packageVersionId'] ?? _request!['expectedPackageVersionId']) != versionId ||
-            _requestOperation != operation)) {
+        (_request!.packageVersionId != versionId || _request!.operation != operation)) {
       return null;
     }
-    _requestOperation = operation;
-    _request ??= operation == 'renew'
-        ? {
-            'expectedPackageVersionId': versionId,
-            'expectedSubscriptionId': expectedSubscriptionId,
-            'clientRequestId': newClientRequestId(),
-          }
-        : {
-            'packageVersionId': versionId,
-            'clientRequestId': newClientRequestId(),
-            if (operation == 'change') 'acceptRemainingTimeLoss': true,
-          };
-    return _write(
-      () => repository.buyPackage(companyId, id, _request!, operation: operation),
-      notifyParent: false,
+    _request ??= PackagePurchaseRequest(
+      operation: operation,
+      packageVersionId: versionId,
+      expectedSubscriptionId: operation == 'renew' ? expectedSubscriptionId : null,
+      clientRequestId: newClientRequestId(),
     );
+    return _write(() => repository.buyPackage(companyId, id, _request!), notifyParent: false);
   }
 
   Future<PackageRenewalQuote?> previewRenewal() async {
@@ -133,7 +120,6 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
       completed = result;
       final warnings = result.warnings;
       _request = null;
-      _requestOperation = null;
       final terms = await repository.subscriptions(companyId, id);
       if (!isClosed) {
         emit(
@@ -158,7 +144,6 @@ class PackagePurchaseCubit extends Cubit<PackagePurchaseState> {
       final failure = _failure(e);
       if (failure.statusCode != null && failure.statusCode! >= 400 && failure.statusCode! < 500) {
         _request = null;
-        _requestOperation = null;
       }
       if (!isClosed) {
         emit(PackagePurchaseState(offers: old.offers, terms: old.terms, failure: _failure(e)));

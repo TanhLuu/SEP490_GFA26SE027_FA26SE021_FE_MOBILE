@@ -1,7 +1,7 @@
 part of 'membership_package_panel.dart';
 
-class _MembershipPackageContent extends StatelessWidget {
-  const _MembershipPackageContent({required this.member, required this.historyFooter});
+class _MembershipPackageSections extends StatelessWidget {
+  const _MembershipPackageSections({required this.member, required this.historyFooter});
   final MembershipRecord member;
   final Widget? historyFooter;
   @override

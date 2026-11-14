@@ -15,9 +15,10 @@ import '../../domain/networking_messages.dart';
 
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 
-import 'connection_overview_actions.dart';
-import 'connection_overview_content.dart';
+import 'connection_partner_header.dart';
+import 'connection_facts.dart';
 import '../pages/connection_pages_helpers.dart';
 
 class ConnectionOverview extends StatefulWidget {
@@ -62,7 +63,7 @@ class _OverviewState extends State<ConnectionOverview> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           if (state.loading || state.busy) const LinearProgressIndicator(),
-          ConnectionOverviewActions(connection: connection, own: own, name: name),
+          ConnectionPartnerHeader(connection: connection, own: own, name: name),
           if (connection.status == 'UNAVAILABLE')
             Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -72,7 +73,7 @@ class _OverviewState extends State<ConnectionOverview> {
               ),
             ),
           const SizedBox(height: 18),
-          ConnectionOverviewContent(incoming: incoming, connection: connection, own: own),
+          ConnectionFacts(incoming: incoming, connection: connection, own: own),
           if (connection.requestMessage?.isNotEmpty == true) ...[
             const DHeading('Lời nhắn'),
             Text(connection.requestMessage!, style: AppTypography.bodyLarge),
@@ -80,7 +81,7 @@ class _OverviewState extends State<ConnectionOverview> {
           if (state.detail!.contexts.isNotEmpty) ...[
             const DHeading('Bắt đầu từ'),
             for (final (index, item) in state.detail!.contexts.indexed)
-              _OverviewSection2(item: item, index: index, state: state),
+              _ConnectionSourceRow(item: item, index: index, state: state),
           ],
           if (state.actionFailure != null) ...[
             const SizedBox(height: 12),
@@ -88,7 +89,7 @@ class _OverviewState extends State<ConnectionOverview> {
           ],
           if (pending && incoming) ...[
             const SizedBox(height: 20),
-            _OverviewActions(state: state, run: _run),
+            _InvitationAnswerButtons(state: state, run: _run),
           ],
           const DHeading('Thao tác'),
           if (pending && !incoming)
@@ -105,9 +106,9 @@ class _OverviewState extends State<ConnectionOverview> {
               onTap: state.busy ? null : () => _run('unblock'),
             ),
           if (['CANCELLED', 'DECLINED', 'CLOSED'].contains(connection.status))
-            _OverviewSection(state: state, run: _run),
-          if (connected) _OverviewContent(state: state, run: _run),
-          if (pending || connected) _OverviewDetails(state: state, run: _run),
+            _RequestAgainAction(state: state, run: _run),
+          if (connected) _EndConnectionAction(state: state, run: _run),
+          if (pending || connected) _BlockAction(state: state, run: _run),
           const SizedBox(height: 12),
           Text(
             'Nội dung tin nhắn chỉ dành cho người đại diện của hai doanh nghiệp.',
@@ -119,8 +120,8 @@ class _OverviewState extends State<ConnectionOverview> {
   }
 }
 
-class _OverviewSection2 extends StatelessWidget {
-  const _OverviewSection2({required this.item, required this.index, required this.state});
+class _ConnectionSourceRow extends StatelessWidget {
+  const _ConnectionSourceRow({required this.item, required this.index, required this.state});
 
   final ConnectionContext item;
   final int index;
@@ -128,9 +129,6 @@ class _OverviewSection2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final item = this.item;
-    final index = this.index;
-    final state = this.state;
     return DListRow(
       title: switch (item.sourceType) {
         'DIRECT' => 'Kết nối trực tiếp',
@@ -149,17 +147,14 @@ class _OverviewSection2 extends StatelessWidget {
   }
 }
 
-class _OverviewSection extends StatelessWidget {
-  const _OverviewSection({required this.state, required this.run});
+class _RequestAgainAction extends StatelessWidget {
+  const _RequestAgainAction({required this.state, required this.run});
 
   final ConnectionDetailState state;
-
   final Future<void> Function(String, {String? confirmMessage, String? confirmTitle}) run;
 
   @override
   Widget build(BuildContext context) {
-    final state = this.state;
-    final run = this.run;
     return DActionRow(
       icon: Icons.send_rounded,
       label: 'Gửi lại lời mời',
@@ -175,17 +170,14 @@ class _OverviewSection extends StatelessWidget {
   }
 }
 
-class _OverviewDetails extends StatelessWidget {
-  const _OverviewDetails({required this.state, required this.run});
+class _BlockAction extends StatelessWidget {
+  const _BlockAction({required this.state, required this.run});
 
   final ConnectionDetailState state;
-
   final Future<void> Function(String, {String? confirmMessage, String? confirmTitle}) run;
 
   @override
   Widget build(BuildContext context) {
-    final state = this.state;
-    final run = this.run;
     return DActionRow(
       icon: Icons.block_rounded,
       label: 'Chặn doanh nghiệp',
@@ -202,17 +194,14 @@ class _OverviewDetails extends StatelessWidget {
   }
 }
 
-class _OverviewContent extends StatelessWidget {
-  const _OverviewContent({required this.state, required this.run});
+class _EndConnectionAction extends StatelessWidget {
+  const _EndConnectionAction({required this.state, required this.run});
 
   final ConnectionDetailState state;
-
   final Future<void> Function(String, {String? confirmMessage, String? confirmTitle}) run;
 
   @override
   Widget build(BuildContext context) {
-    final state = this.state;
-    final run = this.run;
     return DActionRow(
       icon: Icons.link_off_rounded,
       label: 'Kết thúc kết nối',
@@ -228,17 +217,14 @@ class _OverviewContent extends StatelessWidget {
   }
 }
 
-class _OverviewActions extends StatelessWidget {
-  const _OverviewActions({required this.state, required this.run});
+class _InvitationAnswerButtons extends StatelessWidget {
+  const _InvitationAnswerButtons({required this.state, required this.run});
 
   final ConnectionDetailState state;
-
   final Future<void> Function(String, {String? confirmMessage, String? confirmTitle}) run;
 
   @override
   Widget build(BuildContext context) {
-    final state = this.state;
-    final run = this.run;
     return Row(
       children: [
         Expanded(

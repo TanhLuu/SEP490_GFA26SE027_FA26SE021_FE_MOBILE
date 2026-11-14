@@ -1,27 +1,23 @@
 part of 'connection_list_workspace.dart';
 
-class _ConnectionWorkspaceSection extends StatelessWidget {
-  const _ConnectionWorkspaceSection({
+class _ConnectionAssociationFilter extends StatelessWidget {
+  const _ConnectionAssociationFilter({
     required this.tenantId,
     required this.scope,
-    required this.onChangedCallback0,
+    required this.onChanged,
   });
 
   final String? tenantId;
   final CommunityScopeState scope;
-
-  final void Function(String) onChangedCallback0;
+  final void Function(String) onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final tenantId = this.tenantId;
-    final scope = this.scope;
-    final onChangedCallback0 = this.onChangedCallback0;
     return ParticipationViewFilter(
       label: 'Hiệp hội',
       value: tenantId ?? '',
       options: {'': 'Tất cả hiệp hội', for (final a in scope.associations) a.tenantId: a.name},
-      onChanged: onChangedCallback0,
+      onChanged: onChanged,
     );
   }
 }

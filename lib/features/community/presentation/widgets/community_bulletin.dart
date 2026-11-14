@@ -6,7 +6,7 @@ import 'dart:async';
 
 import '../../../../app/theme/app_spacing.dart';
 
-import '../../data/community_repository.dart';
+import '../../domain/community_repository.dart';
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';
@@ -42,7 +42,7 @@ class CommunityBulletin extends StatelessWidget {
           final news = context.watch<LoadCubit<CommunityPage<ArticleSummary>>>().state;
           final noticeItems = notices.data?.items ?? const <MemberNotice>[];
           final articles = news.data?.items ?? const <ArticleSummary>[];
-          return _CommunityBulletinContent(
+          return _BulletinFeed(
             notices: notices,
             news: news,
             noticeItems: noticeItems,
@@ -55,8 +55,8 @@ class CommunityBulletin extends StatelessWidget {
   }
 }
 
-class _CommunityBulletinContent extends StatelessWidget {
-  const _CommunityBulletinContent({
+class _BulletinFeed extends StatelessWidget {
+  const _BulletinFeed({
     required this.notices,
     required this.news,
     required this.noticeItems,
@@ -72,11 +72,6 @@ class _CommunityBulletinContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final notices = this.notices;
-    final news = this.news;
-    final noticeItems = this.noticeItems;
-    final articles = this.articles;
-    final tenantId = this.tenantId;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -131,15 +126,15 @@ class _CommunityBulletinContent extends StatelessWidget {
           ),
         if (articles.isNotEmpty || noticeItems.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.s3),
-          const _CommunityBulletinActions(),
+          const _BulletinLinks(),
         ],
       ],
     );
   }
 }
 
-class _CommunityBulletinActions extends StatelessWidget {
-  const _CommunityBulletinActions();
+class _BulletinLinks extends StatelessWidget {
+  const _BulletinLinks();
 
   @override
   Widget build(BuildContext context) {

@@ -5,8 +5,8 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../app/theme/app_colors.dart';
 
-class CommunityParticipationViewFilterSection extends StatelessWidget {
-  const CommunityParticipationViewFilterSection({
+class ParticipationFilterChoices extends StatelessWidget {
+  const ParticipationFilterChoices({
     super.key,
     required this.label,
     required this.options,
@@ -21,10 +21,6 @@ class CommunityParticipationViewFilterSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = this.label;
-    final options = this.options;
-    final value = this.value;
-    final onChanged = this.onChanged;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.s3),
       child: Semantics(

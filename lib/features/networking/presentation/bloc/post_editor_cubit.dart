@@ -1,4 +1,4 @@
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_models.dart';
 import 'command_cubit.dart';
 

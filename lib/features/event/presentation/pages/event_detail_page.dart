@@ -4,9 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
-import '../../data/event_repository.dart';
+import '../../domain/event_repository.dart';
 
-import '../bloc/event_cubits.dart';
+import '../bloc/event_detail_cubit.dart';
 
 import '../widgets/event_detail_view.dart';
 

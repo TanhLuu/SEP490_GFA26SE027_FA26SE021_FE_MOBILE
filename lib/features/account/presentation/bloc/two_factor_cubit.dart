@@ -31,7 +31,6 @@ final class TwoFactorState {
 
   /// Recovery codes just returned by IAM; shown once.
   final RecoveryCodes? codes;
-
   final bool busy;
   final AppFailure? failure;
 

@@ -10,14 +10,13 @@ import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
 
-class DiscoveryPartnerSuggestionContent extends StatelessWidget {
-  const DiscoveryPartnerSuggestionContent({super.key, required this.item});
+class RelatedPostCard extends StatelessWidget {
+  const RelatedPostCard({super.key, required this.item});
 
   final RecommendedCompany item;
 
   @override
   Widget build(BuildContext context) {
-    final item = this.item;
     return Material(
       color: AppColors.surface,
       borderRadius: AppRadius.md,

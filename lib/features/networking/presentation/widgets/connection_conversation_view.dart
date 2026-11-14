@@ -6,7 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
-import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 import 'conversation_body.dart';
 
@@ -190,7 +190,6 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
       _latestId = latest;
       _forceScroll = false;
     },
-
     builder: (context, state) => ConversationBody(
       state: state,
       connection: widget.connection,

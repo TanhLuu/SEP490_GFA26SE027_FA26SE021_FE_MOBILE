@@ -26,19 +26,19 @@ class _ConnectionContactsPanel extends StatelessWidget {
   final Widget Function(Connection, bool) card;
   @override
   Widget build(BuildContext context) {
-    Theme.of(context);
-    final cubit = context.read<ConnectionWorkspaceCubit>();
+    final tenantId = this.tenantId;
     final current = this.current;
+    final cubit = context.read<ConnectionWorkspaceCubit>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ConnectionWorkspaceContent(search: search, filter: filter),
+        _PartnerSearchField(search: search, filter: filter),
         if (scope.associations.length > 1) ...[
           const SizedBox(height: 12),
-          _ConnectionWorkspaceSection(
+          _ConnectionAssociationFilter(
             tenantId: tenantId,
             scope: scope,
-            onChangedCallback0: changeAssociation,
+            onChanged: changeAssociation,
           ),
         ],
         const SizedBox(height: 4),

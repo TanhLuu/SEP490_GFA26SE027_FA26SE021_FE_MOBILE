@@ -1,7 +1,7 @@
 part of 'register_page.dart';
 
-class _RegisterViewContentDetails extends StatelessWidget {
-  const _RegisterViewContentDetails({
+class _DisplayNameField extends StatelessWidget {
+  const _DisplayNameField({
     required this.displayName,
     required this.serverError,
     required this.busy,
@@ -13,9 +13,6 @@ class _RegisterViewContentDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayName = this.displayName;
-    final serverError = this.serverError;
-    final busy = this.busy;
     return AppTextField(
       label: 'Họ và tên',
       controller: displayName,

@@ -6,8 +6,8 @@ import '../../domain/payment_repository.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
-class TransactionHistoryInvoiceCardSection extends StatelessWidget {
-  const TransactionHistoryInvoiceCardSection({
+class InvoiceCardHeader extends StatelessWidget {
+  const InvoiceCardHeader({
     super.key,
     required this.invoice,
     required this.status,
@@ -24,11 +24,6 @@ class TransactionHistoryInvoiceCardSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final invoice = this.invoice;
-    final status = this.status;
-    final paid = this.paid;
-    final when = this.when;
-    final number = this.number;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(

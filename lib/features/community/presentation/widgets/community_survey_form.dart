@@ -15,7 +15,7 @@ import 'community_widgets.dart';
 
 import 'community_survey_form_list.dart';
 import 'community_survey_progress.dart';
-import 'community_survey_form_content.dart';
+import 'survey_step_body.dart';
 
 /// Design D: one question per page with the survey name above it, "Trước" / "Tiếp" at the
 /// bottom and "Gửi câu trả lời" on the last page. Answers live in [SurveyFormCubit] as before.
@@ -75,7 +75,7 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
       final questions = survey?.questions ?? const <SurveyQuestion>[];
       final step = questions.isEmpty ? 0 : _step.clamp(0, questions.length - 1);
       final last = questions.isEmpty || step == questions.length - 1;
-      return _SurveyFormContent(
+      return _SurveyFormScaffold(
         questions: questions,
         step: step,
         survey: survey,
@@ -88,8 +88,8 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
   );
 }
 
-class _SurveyFormContent extends StatelessWidget {
-  const _SurveyFormContent({
+class _SurveyFormScaffold extends StatelessWidget {
+  const _SurveyFormScaffold({
     required this.questions,
     required this.step,
     required this.survey,
@@ -104,22 +104,11 @@ class _SurveyFormContent extends StatelessWidget {
   final SurveyParticipation? survey;
   final bool last;
   final SurveyFormCubit cubit;
-
   final SurveyFormState state;
-
   final void Function(int) go;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final questions = this.questions;
-    final step = this.step;
-    final survey = this.survey;
-    final last = this.last;
-    final cubit = this.cubit;
-    final state = this.state;
-    final go = this.go;
     return Scaffold(
       appBar: AppBar(
         title: questions.isEmpty
@@ -158,7 +147,7 @@ class _SurveyFormContent extends StatelessWidget {
                 ),
               ),
             ),
-      body: CommunitySurveyFormContent(
+      body: SurveyStepBody(
         step: step,
         survey: survey,
         cubit: cubit,

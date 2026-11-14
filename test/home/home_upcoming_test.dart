@@ -1,7 +1,7 @@
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/features/community/data/community_repository.dart';
+import 'package:bizconnect_mobile/features/community/domain/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
-import 'package:bizconnect_mobile/features/event/data/event_repository.dart';
+import 'package:bizconnect_mobile/features/event/domain/event_repository.dart';
 import 'package:bizconnect_mobile/features/event/domain/event_models.dart';
 import 'package:bizconnect_mobile/features/home/presentation/bloc/home_upcoming_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';

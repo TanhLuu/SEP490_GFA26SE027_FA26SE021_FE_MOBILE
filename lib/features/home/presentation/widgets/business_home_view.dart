@@ -21,8 +21,8 @@ import 'business_home_group.dart';
 import 'business_home_row.dart';
 import 'business_home_row_tone.dart';
 
-class BusinessHomeHomeView extends StatelessWidget {
-  const BusinessHomeHomeView({super.key});
+class BusinessHomeView extends StatelessWidget {
+  const BusinessHomeView({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +54,7 @@ class BusinessHomeHomeView extends StatelessWidget {
           ),
         ];
         final followTotal = follow.fold<int>(0, (sum, item) => sum + item.count);
-        return _BusinessHomeHomeViewSection(
+        return _HomeScaffold(
           cubit: cubit,
           name: name,
           followTotal: followTotal,
@@ -66,8 +66,8 @@ class BusinessHomeHomeView extends StatelessWidget {
   }
 }
 
-class _BusinessHomeHomeViewSection extends StatelessWidget {
-  const _BusinessHomeHomeViewSection({
+class _HomeScaffold extends StatelessWidget {
+  const _HomeScaffold({
     required this.cubit,
     required this.name,
     required this.followTotal,
@@ -79,18 +79,10 @@ class _BusinessHomeHomeViewSection extends StatelessWidget {
   final String? name;
   final int followTotal;
   final List<({int count, bool gold, IconData icon, String label, void Function() onTap})> follow;
-
   final HomeOverviewState state;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final cubit = this.cubit;
-    final name = this.name;
-    final followTotal = this.followTotal;
-    final follow = this.follow;
-    final state = this.state;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -122,7 +114,7 @@ class _BusinessHomeHomeViewSection extends StatelessWidget {
                     others: state.awaitingPayment.length - 1,
                   ),
                 ),
-              if (state.loaded && state.memberships.isEmpty) const _BusinessHomeHomeViewDetails(),
+              if (state.loaded && state.memberships.isEmpty) const _NoMembershipPanel(),
               FadeSlideIn(
                 delay: const Duration(milliseconds: 120),
                 child: BusinessHomeUpcoming(memberships: state.memberships),
@@ -134,7 +126,7 @@ class _BusinessHomeHomeViewSection extends StatelessWidget {
                   'Cần theo dõi',
                   trailing: Text('$followTotal việc', style: AppTypography.caption),
                 ),
-                _BusinessHomeHomeViewContent(follow: follow),
+                _FollowUpGroup(follow: follow),
               ],
               if (state.membershipTotal > 0)
                 Padding(
@@ -155,8 +147,8 @@ class _BusinessHomeHomeViewSection extends StatelessWidget {
   }
 }
 
-class _BusinessHomeHomeViewDetails extends StatelessWidget {
-  const _BusinessHomeHomeViewDetails();
+class _NoMembershipPanel extends StatelessWidget {
+  const _NoMembershipPanel();
 
   @override
   Widget build(BuildContext context) {
@@ -176,14 +168,13 @@ class _BusinessHomeHomeViewDetails extends StatelessWidget {
   }
 }
 
-class _BusinessHomeHomeViewContent extends StatelessWidget {
-  const _BusinessHomeHomeViewContent({required this.follow});
+class _FollowUpGroup extends StatelessWidget {
+  const _FollowUpGroup({required this.follow});
 
   final List<({int count, bool gold, IconData icon, String label, void Function() onTap})> follow;
 
   @override
   Widget build(BuildContext context) {
-    final follow = this.follow;
     return BusinessHomeGroup(
       children: [
         for (final item in follow)

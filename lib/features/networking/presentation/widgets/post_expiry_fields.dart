@@ -85,7 +85,6 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
             if (_custom)
               OutlinedButton(
                 onPressed: widget.enabled ? _pick : null,
-
                 child: Text(_date == null ? 'Chọn ngày và giờ kết thúc' : when(_date)),
               )
             else

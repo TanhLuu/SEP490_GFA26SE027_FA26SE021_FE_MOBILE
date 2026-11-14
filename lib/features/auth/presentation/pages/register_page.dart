@@ -11,13 +11,13 @@ import '../../domain/auth_error_messages.dart';
 import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
 import '../auth_route_paths.dart';
-import '../bloc/auth_form_cubits.dart';
+import '../bloc/registration_cubit.dart';
 import '../bloc/submission_cubit.dart';
 import '../widgets/password_requirements.dart';
 import '../widgets/login_screen.dart';
-part 'register_view_content.dart';
-part 'register_view_content_summary.dart';
-part 'register_view_content_details.dart';
+part 'register_form.dart';
+part 'register_fields.dart';
+part 'display_name_field.dart';
 part 'registered_view.dart';
 
 class RegisterPage extends StatelessWidget {
@@ -96,7 +96,7 @@ class _RegisterViewState extends State<_RegisterView> {
               ),
             ],
           ),
-          child: _RegisterViewContent(
+          child: _RegisterForm(
             formKey: _formKey,
             failure: failure,
             field: field,

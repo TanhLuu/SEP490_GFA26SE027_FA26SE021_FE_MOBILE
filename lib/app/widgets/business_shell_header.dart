@@ -5,7 +5,7 @@ import '../../features/community/presentation/widgets/business_association_bar.d
 import '../theme/app_colors.dart';
 
 import 'business_shell_helpers.dart';
-import 'business_shell_header_content.dart';
+import 'business_shell_title_row.dart';
 import 'business_shell_group_tab.dart';
 
 class BusinessShellHeader extends StatelessWidget {
@@ -41,7 +41,7 @@ class BusinessShellHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              BusinessShellHeaderContent(
+              BusinessShellTitleRow(
                 leading: leading,
                 canPop: canPop,
                 title: title,

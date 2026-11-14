@@ -32,11 +32,13 @@ class _TradePackaging extends StatelessWidget {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(labelText: '1 ${unitName ?? 'đơn vị'} chứa bao nhiêu'),
       ),
-      _BusinessTradeFieldsSection2(
-        packUnitName: packUnitName,
-        packUnitId: packUnitId,
-        onTapCallback0: enabled ? onPick : null,
-        onPressedCallback1: enabled ? onClear : null,
+      _TradeUnitTile(
+        title: 'Đơn vị bên trong',
+        clearTooltip: 'Bỏ quy cách đóng gói',
+        unitName: packUnitName,
+        selected: packUnitId != null,
+        onPick: enabled ? onPick : null,
+        onClear: enabled ? onClear : null,
       ),
     ],
   );

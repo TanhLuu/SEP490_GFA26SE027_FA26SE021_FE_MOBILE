@@ -7,14 +7,14 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
-import '../networking_paths.dart';
+import '../networking_identity.dart';
 
-import 'discovery_need_recommendations_card_actions.dart';
+import 'need_recommendations_header.dart';
 import 'discovery_partner_row.dart';
 import '../pages/discovery_pages_helpers.dart';
 
@@ -60,7 +60,7 @@ class NeedRecommendationsCard extends StatelessWidget {
         final cubit = context.read<NeedRecommendationsCubit>();
         final data = state.data;
         final items = data?.items ?? const <RecommendedCompany>[];
-        return _NeedRecommendationsCardContent(
+        return _RecommendationList(
           data: data,
           cubit: cubit,
           items: items,
@@ -74,8 +74,8 @@ class NeedRecommendationsCard extends StatelessWidget {
   );
 }
 
-class _NeedRecommendationsCardContent extends StatelessWidget {
-  const _NeedRecommendationsCardContent({
+class _RecommendationList extends StatelessWidget {
+  const _RecommendationList({
     required this.data,
     required this.cubit,
     required this.items,
@@ -91,25 +91,16 @@ class _NeedRecommendationsCardContent extends StatelessWidget {
   final String needId;
   final String needTitle;
   final String tenantId;
-
   final NeedRecommendationsState state;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
     final data = this.data;
-    final cubit = this.cubit;
-    final items = this.items;
-    final needId = this.needId;
-    final needTitle = this.needTitle;
-    final tenantId = this.tenantId;
-    final state = this.state;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        DiscoveryNeedRecommendationsCardActions(data: data, cubit: cubit, state: state),
+        NeedRecommendationsHeader(data: data, cubit: cubit, state: state),
         Text(
           'Doanh nghiệp hội viên có hồ sơ phù hợp với bài đăng này; danh sách tự cập nhật khi '
           'bài đăng hoặc hội viên thay đổi.',

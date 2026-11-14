@@ -8,21 +8,14 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../bloc/business_registration_cubit.dart';
 
-class BusinessRegistrationRegistrationDetailContent extends StatelessWidget {
-  const BusinessRegistrationRegistrationDetailContent({
-    super.key,
-    required this.type,
-    required this.state,
-  });
+class RegistrationDocumentTypeStatus extends StatelessWidget {
+  const RegistrationDocumentTypeStatus({super.key, required this.type, required this.state});
 
   final DocumentRequirement type;
-
   final BusinessRegistrationState state;
 
   @override
   Widget build(BuildContext context) {
-    final type = this.type;
-    final state = this.state;
     return Builder(
       builder: (context) {
         final missing = state.missingDocumentTypes.any((x) => x.code == type.code);

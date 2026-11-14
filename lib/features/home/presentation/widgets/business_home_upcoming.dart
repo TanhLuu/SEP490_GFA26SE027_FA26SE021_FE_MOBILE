@@ -5,8 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../membership/domain/membership_record.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../../community/data/community_repository.dart';
-import '../../../event/data/event_repository.dart';
+import '../../../community/domain/community_repository.dart';
+import '../../../event/domain/event_repository.dart';
 
 import '../pages/business_home_page_helpers.dart';
 import 'business_home_upcoming_list.dart';

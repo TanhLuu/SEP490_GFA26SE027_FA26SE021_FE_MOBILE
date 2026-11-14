@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/company_mark.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/company_logo_cache.dart';
+import '../bloc/company_logo_cache.dart';
 import '../../domain/company_repository.dart';
 import '../bloc/company_logo_cubit.dart';
 

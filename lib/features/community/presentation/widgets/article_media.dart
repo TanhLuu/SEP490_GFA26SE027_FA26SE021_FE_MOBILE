@@ -68,7 +68,6 @@ class ArticleFileTile extends StatelessWidget {
                         }
                       }
                     },
-
               child: Text('Tải ${file.fileName ?? 'tài liệu'}'),
             ),
           ],

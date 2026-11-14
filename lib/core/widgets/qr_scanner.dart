@@ -83,7 +83,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
           alignment: Alignment.bottomCenter,
           child: Container(
             width: double.infinity,
-            color: const Color(0xB3000000),
+            color: AppColors.scannerScrim,
             padding: const EdgeInsets.all(AppSpacing.s4),
             child: SafeArea(
               top: false,

@@ -21,14 +21,14 @@ import 'recovery_codes_view.dart';
 import 'settings_widgets.dart';
 import 'two_factor_status_card.dart';
 
-class TwoFactorFactorView extends StatefulWidget {
-  const TwoFactorFactorView({super.key});
+class TwoFactorView extends StatefulWidget {
+  const TwoFactorView({super.key});
 
   @override
-  State<TwoFactorFactorView> createState() => _TwoFactorViewState();
+  State<TwoFactorView> createState() => _TwoFactorViewState();
 }
 
-class _TwoFactorViewState extends State<TwoFactorFactorView> {
+class _TwoFactorViewState extends State<TwoFactorView> {
   final _password = TextEditingController();
   final _code = TextEditingController();
 

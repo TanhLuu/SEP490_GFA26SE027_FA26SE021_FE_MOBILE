@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 class ChatFileCubit extends Cubit<LoadState<Uint8List>> {
   ChatFileCubit(this.repository, this.company, this.attachment) : super(const LoadState());

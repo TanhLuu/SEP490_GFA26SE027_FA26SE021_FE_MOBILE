@@ -4,13 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-import '../../../../core/network/json_readers.dart';
+import '../../domain/introduction.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 
-import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 import '../../../../app/router/business_shell.dart' show businessAppBar;
 import '../widgets/activity_send_introduction.dart';
@@ -37,9 +37,9 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
       final companyId = ownCompanyId(context);
       return BlocProvider(
         key: ValueKey('${association.tenantId}|$_status'),
-        create: (_) =>
-            PagedCubit<Json>((page) => repository.introductions(companyId, page, status: _status))
-              ..refresh(),
+        create: (_) => PagedCubit<Introduction>(
+          (page) => repository.introductions(companyId, page, status: _status),
+        )..refresh(),
         child: Builder(
           builder: (context) => Scaffold(
             appBar: businessAppBar(
@@ -64,14 +64,14 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
                         ),
                       );
                       if (sent == true && context.mounted) {
-                        await context.read<PagedCubit<Json>>().refresh();
+                        await context.read<PagedCubit<Introduction>>().refresh();
                       }
                     },
                   ),
                 ],
               ),
             ),
-            body: PagedListView<Json>(
+            body: PagedListView<Introduction>(
               copy: networkingCopy,
               describe: activityDescribe,
               emptyTitle: 'Chưa có lời giới thiệu nào',
@@ -98,7 +98,7 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
                 ],
               ),
               itemBuilder: (context, item) => ActivityIntroductionTile(
-                item: item,
+                introduction: item,
                 companyId: companyId,
                 tenantId: association.tenantId,
               ),

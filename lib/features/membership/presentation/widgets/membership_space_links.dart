@@ -1,11 +1,12 @@
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_radius.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-class MembershipAssociationCardSection extends StatelessWidget {
-  const MembershipAssociationCardSection({
+class MembershipSpaceLinks extends StatelessWidget {
+  const MembershipSpaceLinks({
     super.key,
     required this.sections,
     required this.name,
@@ -14,14 +15,10 @@ class MembershipAssociationCardSection extends StatelessWidget {
 
   final List<({IconData icon, String label, String path})> sections;
   final String name;
-
   final void Function(String) openSpace;
 
   @override
   Widget build(BuildContext context) {
-    final sections = this.sections;
-    final name = this.name;
-    final openSpace = this.openSpace;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       child: Row(
@@ -34,7 +31,7 @@ class MembershipAssociationCardSection extends StatelessWidget {
                 excludeSemantics: true,
                 child: InkWell(
                   borderRadius: AppRadius.md,
-                  splashColor: const Color(0x1FFFFFFF),
+                  splashColor: AppColors.onBrandHairline,
                   onTap: () => openSpace(section.path),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),

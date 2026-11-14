@@ -19,8 +19,8 @@ import '../bloc/business_registration_cubit.dart';
 
 import '../company_routes.dart';
 
-class BusinessRegistrationRegistrationList extends StatelessWidget {
-  const BusinessRegistrationRegistrationList({super.key});
+class BusinessRegistrationList extends StatelessWidget {
+  const BusinessRegistrationList({super.key});
   @override
   Widget build(BuildContext context) => BlocBuilder<RegistrationListCubit, RegistrationListState>(
     builder: (context, state) {
@@ -43,35 +43,21 @@ class BusinessRegistrationRegistrationList extends StatelessWidget {
             ),
           ],
         ),
-        body: _BusinessRegistrationRegistrationListDetails(
-          cubit: cubit,
-          verified: verified,
-          state: state,
-        ),
+        body: _RegistrationListBody(cubit: cubit, verified: verified, state: state),
       );
     },
   );
 }
 
-class _BusinessRegistrationRegistrationListDetails extends StatelessWidget {
-  const _BusinessRegistrationRegistrationListDetails({
-    required this.cubit,
-    required this.verified,
-    required this.state,
-  });
+class _RegistrationListBody extends StatelessWidget {
+  const _RegistrationListBody({required this.cubit, required this.verified, required this.state});
 
   final RegistrationListCubit cubit;
   final bool verified;
-
   final RegistrationListState state;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final cubit = this.cubit;
-    final verified = this.verified;
-    final state = this.state;
     return RefreshIndicator(
       onRefresh: cubit.load,
       child: ListView(
@@ -118,7 +104,7 @@ class _BusinessRegistrationRegistrationListDetails extends StatelessWidget {
           if (!state.loading && state.items.isEmpty && state.failure == null)
             const Text('Bạn chưa có hồ sơ doanh nghiệp.'),
           for (final (index, item) in state.items.indexed)
-            _BusinessRegistrationRegistrationListContent(item: item, index: index, state: state),
+            _RegistrationRow(item: item, index: index, state: state),
           if (state.page * 20 < state.total)
             OutlinedButton(
               onPressed: state.loading ? null : () => cubit.load(more: true),
@@ -130,23 +116,15 @@ class _BusinessRegistrationRegistrationListDetails extends StatelessWidget {
   }
 }
 
-class _BusinessRegistrationRegistrationListContent extends StatelessWidget {
-  const _BusinessRegistrationRegistrationListContent({
-    required this.item,
-    required this.index,
-    required this.state,
-  });
+class _RegistrationRow extends StatelessWidget {
+  const _RegistrationRow({required this.item, required this.index, required this.state});
 
   final RegistrationRecord item;
   final int index;
-
   final RegistrationListState state;
 
   @override
   Widget build(BuildContext context) {
-    final item = this.item;
-    final index = this.index;
-    final state = this.state;
     return DListRow(
       title: item.displayName,
       lead: statusLabel(item.status),

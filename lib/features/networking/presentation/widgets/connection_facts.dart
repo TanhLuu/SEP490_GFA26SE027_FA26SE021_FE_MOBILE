@@ -9,8 +9,8 @@ import '../networking_paths.dart';
 
 import '../pages/connection_pages_helpers.dart';
 
-class ConnectionOverviewContent extends StatelessWidget {
-  const ConnectionOverviewContent({
+class ConnectionFacts extends StatelessWidget {
+  const ConnectionFacts({
     super.key,
     required this.incoming,
     required this.connection,
@@ -23,9 +23,6 @@ class ConnectionOverviewContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final incoming = this.incoming;
-    final connection = this.connection;
-    final own = this.own;
     return DFactGroup([
       (
         icon: Icons.send_outlined,

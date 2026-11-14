@@ -22,8 +22,8 @@ import '../../domain/registration_document_policy.dart';
 import '../bloc/verification_cubit.dart';
 import '../company_fields.dart';
 import '../pages/verification_page_helpers.dart';
-import 'verification_case_card_content.dart';
-part 'case_card_content.dart';
+import 'verification_case_actions.dart';
+part 'case_document_row.dart';
 part 'case_decision.dart';
 part 'case_upload_fields.dart';
 part 'case_history.dart';
@@ -154,7 +154,7 @@ class _CaseCardState extends State<VerificationCaseCard> {
         const SizedBox(height: AppSpacing.s2),
         if (documents.isEmpty) const Text('Chưa có giấy tờ.'),
         for (final (index, doc) in documents.indexed)
-          _CaseCardContent(
+          _CaseDocumentRow(
             doc: doc,
             openingDocument: _openingDocument,
             index: index,
@@ -177,14 +177,14 @@ class _CaseCardState extends State<VerificationCaseCard> {
             onChanged: (value) => setState(() => documentType = value),
             onUpload: _upload,
           ),
-        VerificationCaseCardContent(
+        VerificationCaseActions(
           awaiting: awaiting,
           state: state,
           cubit: cubit,
           view: view,
           kind: kind,
           item: item,
-          widget: widget,
+          onEdit: widget.onEdit,
           status: status,
         ),
         if (history.isNotEmpty) _CaseHistory(view: view),

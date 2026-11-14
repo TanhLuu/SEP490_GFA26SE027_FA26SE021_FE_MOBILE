@@ -9,7 +9,7 @@ import 'package:bizconnect_mobile/features/membership/data/membership_repository
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/association_color_cubit.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/association_logo_cubit.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/join_counts_cubit.dart';
-import 'package:bizconnect_mobile/features/networking/data/networking_repository.dart';
+import 'package:bizconnect_mobile/features/networking/domain/networking_repository.dart';
 import 'package:bizconnect_mobile/features/networking/domain/networking_models.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/bloc/connection_request_cubit.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/bloc/post_editor_cubit.dart';

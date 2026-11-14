@@ -1,13 +1,12 @@
 part of 'post_form.dart';
 
-class _PostFormContent extends StatelessWidget {
-  const _PostFormContent({required this.post});
+class _PostStatusLine extends StatelessWidget {
+  const _PostStatusLine({required this.post});
 
   final BusinessNeed post;
 
   @override
   Widget build(BuildContext context) {
-    final post = this.post;
     return Text.rich(
       TextSpan(
         children: [

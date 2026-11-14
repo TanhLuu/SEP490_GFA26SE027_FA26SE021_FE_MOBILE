@@ -8,4 +8,4 @@ export '../widgets/event_registration_card.dart';
 export '../widgets/event_fee_payment_section.dart';
 export '../widgets/event_venue_scan_section.dart';
 export '../widgets/event_facts.dart';
-export '../widgets/event_facts_content.dart';
+export '../widgets/event_facts_and_program.dart';

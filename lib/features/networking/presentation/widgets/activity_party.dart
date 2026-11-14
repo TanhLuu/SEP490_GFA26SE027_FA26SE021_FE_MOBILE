@@ -15,7 +15,7 @@ class ActivityParty extends StatelessWidget {
   final String id;
   final String own;
   final String tenantId;
-  final Object? name;
+  final String? name;
 
   @override
   Widget build(BuildContext context) => id.toLowerCase() == own
@@ -23,7 +23,7 @@ class ActivityParty extends StatelessWidget {
       : CompanyName(
           tenantId: tenantId,
           companyId: id,
-          name: name is String ? name as String : null,
+          name: name,
           style: AppTypography.bodySemiBold,
         );
 }

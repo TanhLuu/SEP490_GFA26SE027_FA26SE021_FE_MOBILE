@@ -10,7 +10,7 @@ import '../../../../core/widgets/inline_alert.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_models.dart';
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/community_repository.dart';
+import '../../domain/community_repository.dart';
 
 import '../bloc/community_cubits.dart';
 

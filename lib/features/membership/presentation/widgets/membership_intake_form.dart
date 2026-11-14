@@ -15,7 +15,7 @@ import '../../../../core/widgets/record_widgets.dart';
 import '../../../../core/widgets/inline_alert.dart';
 
 import 'membership_directory_row.dart';
-import 'membership_intake_section.dart';
+import 'membership_package_offer_tile.dart';
 part 'membership_directory_results.dart';
 
 class MembershipIntakeForm extends StatefulWidget {
@@ -77,11 +77,7 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
         appBar: AppBar(),
         bottomNavigationBar: options == null
             ? null
-            : _MembershipIntakeDetails(
-                busy: busy,
-                uncertain: uncertain,
-                selectedName: _selectedName,
-              ),
+            : _CreateApplicationBar(busy: busy, uncertain: uncertain, selectedName: _selectedName),
         body: ListView(
           controller: _scroll,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -100,7 +96,7 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
               style: AppTypography.bodyMedium,
             ),
             const SizedBox(height: 16),
-            _MembershipIntakeContent(search: _search, locked: locked, find: _find),
+            _AssociationSearchField(search: _search, locked: locked, find: _find),
             const SizedBox(height: 18),
             _MembershipDirectoryResults(
               directory: directory,
@@ -115,7 +111,7 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
             ],
             if (options != null) ...[
               const SizedBox(height: 28),
-              _MembershipIntakeSection2(selectedName: _selectedName),
+              _IntakePackagesHeading(selectedName: _selectedName),
               const SizedBox(height: 6),
               Text(
                 'Hiệp hội xem hồ sơ đã được Super Admin duyệt để chấp nhận gia nhập. Sau khi được '
@@ -125,7 +121,7 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
               const SizedBox(height: 12),
               if (options.packages.isEmpty)
                 Text('Hiệp hội chưa công bố gói hội viên.', style: AppTypography.caption),
-              for (final package in options.packages) MembershipIntakeSection(package: package),
+              for (final package in options.packages) MembershipPackageOfferTile(package: package),
             ],
           ],
         ),
@@ -134,16 +130,13 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
   );
 }
 
-class _MembershipIntakeSection2 extends StatelessWidget {
-  const _MembershipIntakeSection2({required this.selectedName});
+class _IntakePackagesHeading extends StatelessWidget {
+  const _IntakePackagesHeading({required this.selectedName});
 
   final String? selectedName;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final selectedName = this.selectedName;
     return Text(
       selectedName == null ? 'Gói hội viên' : 'Gói hội viên của $selectedName',
       style: AppTypography.titleLarge.copyWith(
@@ -156,14 +149,13 @@ class _MembershipIntakeSection2 extends StatelessWidget {
   }
 }
 
-class _MembershipIntakeSection extends StatelessWidget {
-  const _MembershipIntakeSection({required this.locked});
+class _LoadMoreAssociationsButton extends StatelessWidget {
+  const _LoadMoreAssociationsButton({required this.locked});
 
   final bool locked;
 
   @override
   Widget build(BuildContext context) {
-    final locked = this.locked;
     return Align(
       alignment: Alignment.centerLeft,
       child: TextButton(
@@ -174,8 +166,8 @@ class _MembershipIntakeSection extends StatelessWidget {
   }
 }
 
-class _MembershipIntakeDetails extends StatelessWidget {
-  const _MembershipIntakeDetails({
+class _CreateApplicationBar extends StatelessWidget {
+  const _CreateApplicationBar({
     required this.busy,
     required this.uncertain,
     required this.selectedName,
@@ -187,9 +179,6 @@ class _MembershipIntakeDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final busy = this.busy;
-    final uncertain = this.uncertain;
-    final selectedName = this.selectedName;
     return SafeArea(
       top: false,
       child: Padding(
@@ -207,21 +196,15 @@ class _MembershipIntakeDetails extends StatelessWidget {
   }
 }
 
-class _MembershipIntakeContent extends StatelessWidget {
-  const _MembershipIntakeContent({required this.search, required this.locked, required this.find});
+class _AssociationSearchField extends StatelessWidget {
+  const _AssociationSearchField({required this.search, required this.locked, required this.find});
 
   final TextEditingController search;
   final bool locked;
-
   final void Function() find;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final search = this.search;
-    final locked = this.locked;
-    final find = this.find;
     return TextField(
       controller: search,
       enabled: !locked,

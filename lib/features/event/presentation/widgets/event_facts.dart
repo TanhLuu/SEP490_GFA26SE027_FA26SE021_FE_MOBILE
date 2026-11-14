@@ -11,7 +11,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import '../../domain/event_models.dart';
 
-import 'event_facts_content.dart';
+import 'event_facts_and_program.dart';
 
 class EventFacts extends StatelessWidget {
   const EventFacts({super.key, required this.event});
@@ -76,6 +76,6 @@ class EventFacts extends StatelessWidget {
         event.capacity == null ? 'Không giới hạn chỗ' : '${event.capacity} chỗ',
       ),
     ];
-    return EventFactsContent(facts: facts, event: event, time: time);
+    return EventFactsAndProgram(facts: facts, event: event, time: time);
   }
 }

@@ -6,11 +6,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_models.dart';
 
-import 'activity_directory_picker_content.dart';
+import 'directory_search_results.dart';
 
 /// Searches this association's B2B directory (the only company list exposed to owners).
 class ActivityDirectoryPicker extends StatefulWidget {
@@ -93,7 +93,7 @@ class _DirectoryPickerState extends State<ActivityDirectoryPicker> {
             ),
           ),
         ),
-        ActivityDirectoryPickerContent(cubit: _cubit, widget: widget),
+        DirectorySearchResults(cubit: _cubit, onChanged: widget.onChanged),
       ],
     );
   }

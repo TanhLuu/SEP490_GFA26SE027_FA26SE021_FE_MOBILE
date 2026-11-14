@@ -6,7 +6,7 @@ import '../../../community/domain/community_messages.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
-import '../bloc/event_cubits.dart';
+import '../bloc/event_detail_cubit.dart';
 
 import 'event_join_bar.dart';
 import 'event_hero.dart';

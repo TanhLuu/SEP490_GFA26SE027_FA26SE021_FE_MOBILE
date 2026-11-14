@@ -14,7 +14,6 @@ class NeedHeading extends StatelessWidget {
   final BusinessNeed need;
   @override
   Widget build(BuildContext context) {
-    Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

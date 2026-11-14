@@ -2,16 +2,15 @@ import 'dart:typed_data';
 import 'package:bizconnect_mobile/features/membership/data/membership_resource_mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
-import 'package:bizconnect_mobile/features/company/data/company_logo_cache.dart';
+import 'package:bizconnect_mobile/features/company/presentation/bloc/company_logo_cache.dart';
 import 'package:bizconnect_mobile/features/company/data/company_repository.dart';
 import 'package:bizconnect_mobile/features/company/presentation/bloc/company_logo_cubit.dart';
 import 'package:bizconnect_mobile/features/membership/data/membership_repository.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/association_profile_cubit.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/association_availability_cubit.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/membership_history_cubit.dart';
-import 'package:bizconnect_mobile/features/networking/data/networking_repository.dart';
+import 'package:bizconnect_mobile/features/networking/domain/networking_repository.dart';
 import 'package:bizconnect_mobile/features/networking/domain/networking_models.dart';
 import 'package:bizconnect_mobile/features/networking/domain/trade_details.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/bloc/meeting_history_cubit.dart';
@@ -41,10 +40,8 @@ mixin _ResourceResponses {
   ) async => [
     membershipHistoryFromJson(result('history:$company:$membership', {'eventType': 'SUSPENDED'})),
   ];
-  Future<List<Json>> meetingHistory(String company, String meeting) async =>
-      result('meeting:$company:$meeting', [
-        {'eventType': 'CREATED'},
-      ]);
+  Future<List<MeetingHistoryEntry>> meetingHistory(String company, String meeting) async =>
+      result('meeting:$company:$meeting', [const MeetingHistoryEntry(eventType: 'CREATED')]);
   Future<CommunityPage<MeasurementUnit>> measurementUnits(
     int page, {
     int pageSize = 20,

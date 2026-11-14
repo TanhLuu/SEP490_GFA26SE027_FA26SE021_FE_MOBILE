@@ -4,15 +4,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
-import '../networking_paths.dart';
+import '../networking_identity.dart';
 import '../../../../app/router/business_shell.dart';
 import '../widgets/category_filter_pill.dart';
-import '../widgets/discovery_recommended_posts_content.dart';
+import '../widgets/recommended_post_tile.dart';
 
 class RecommendedPostsPage extends StatefulWidget {
   const RecommendedPostsPage({super.key});
@@ -60,7 +60,7 @@ class _RecommendedPostsPageState extends State<RecommendedPostsPage> {
             ],
           ),
           emptyMessage: 'Bạn vẫn có thể tìm bài trong mục Bài đăng B2B.',
-          itemBuilder: (context, post) => DiscoveryRecommendedPostsContent(post: post),
+          itemBuilder: (context, post) => RecommendedPostTile(post: post),
         ),
       ),
     ),

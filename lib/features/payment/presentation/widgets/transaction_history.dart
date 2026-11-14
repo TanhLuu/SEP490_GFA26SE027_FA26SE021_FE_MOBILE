@@ -1,6 +1,6 @@
 export 'transaction_history_helpers.dart';
 export 'transaction_history_invoice_card.dart';
-export 'transaction_history_invoice_card_section.dart';
+export 'invoice_card_header.dart';
 export 'transaction_history_invoice_details.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

@@ -10,18 +10,20 @@ import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
-import '../widgets/meeting_extras.dart';
+import '../widgets/meeting_history.dart';
+import '../widgets/meeting_reschedule.dart';
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 import '../../../../app/router/business_shell.dart';
-part 'meeting_detail_section3.dart';
-part 'meeting_detail_section2.dart';
-part 'meeting_detail_section.dart';
-part 'meeting_detail_details.dart';
-part 'meeting_detail_content.dart';
+part 'meeting_detail_view.dart';
+part 'meeting_header.dart';
+part 'meeting_answer_bar.dart';
+part 'meeting_participant_row.dart';
+part 'meeting_facts.dart';
 
 class MeetingListPage extends StatefulWidget {
   const MeetingListPage({super.key});
@@ -102,15 +104,13 @@ class MeetingDetailPage extends StatelessWidget {
                   ? 'Bạn'
                   : 'Doanh nghiệp của bạn · ${participant.accountName ?? 'Người đại diện chưa có tên'}')
             : '${participant.companyName ?? 'Đối tác'} · ${participant.accountName ?? 'Người đại diện chưa có tên'}';
-        return _MeetingDetailSection3(
+        return _MeetingDetailView(
           answer: answer,
           cubit: cubit,
           meeting: meeting,
           mine: mine,
-          onRefreshCallback0: cubit.load,
-          onRetryCallback1: cubit.load,
-          onTapCallback2: state.busy ? null : cubit.complete,
-          onTapCallback3: state.busy
+          onComplete: state.busy ? null : cubit.complete,
+          onCancel: state.busy
               ? null
               : () async {
                   final confirmed = await showConfirmSheet(

@@ -9,10 +9,11 @@ import '../../../../core/widgets/qr_scanner.dart';
 import '../../../community/domain/community_messages.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 import '../widgets/personal_business_card.dart';
 import '../widgets/business_card_details.dart';
 import '../../../../app/router/business_shell.dart';
@@ -118,7 +119,6 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
                 child: FilledButton(
                   onPressed: state.busy ? null : _scan,
-
                   child: const Text('Quét QR danh thiếp'),
                 ),
               ),

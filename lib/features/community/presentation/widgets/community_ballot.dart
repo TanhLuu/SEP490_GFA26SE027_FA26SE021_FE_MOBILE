@@ -22,7 +22,7 @@ import 'community_widgets.dart';
 
 import 'community_back_to.dart';
 import '../pages/community_pages_helpers.dart';
-import 'community_ballot_content.dart';
+import 'ballot_options.dart';
 import 'community_ballot_panel.dart';
 import 'community_results.dart';
 
@@ -58,7 +58,7 @@ class CommunityBallot extends StatelessWidget {
           titleSpacing: 4,
           title: CommunityBackTo(label: shortAssociationName(associationName)),
         ),
-        bottomNavigationBar: open ? _CommunityBallotContent(state: state, confirm: _confirm) : null,
+        bottomNavigationBar: open ? _BallotSubmitBar(state: state, confirm: _confirm) : null,
         body: _CommunityBallotList(ballot: ballot, cubit: cubit, open: open, state: state),
       );
     },
@@ -76,17 +76,11 @@ class _CommunityBallotList extends StatelessWidget {
   final VotingParticipation? ballot;
   final BallotCubit cubit;
   final bool open;
-
   final BallotState state;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
     final ballot = this.ballot;
-    final cubit = this.cubit;
-    final open = this.open;
-    final state = this.state;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
       children: [
@@ -143,7 +137,7 @@ class _CommunityBallotList extends StatelessWidget {
           if (!ballot.hasVoted && !open)
             const InlineAlert(message: 'Phiên không nhận phiếu vào thời điểm này.'),
           const SizedBox(height: AppSpacing.s2),
-          CommunityBallotContent(open: open, cubit: cubit, ballot: ballot, state: state),
+          BallotOptions(open: open, cubit: cubit, ballot: ballot, state: state),
           const SizedBox(height: AppSpacing.s3),
           CommunityBallotPanel(ballot: ballot),
           if (state.results != null) CommunityResults(results: state.results!),
@@ -158,19 +152,14 @@ class _CommunityBallotList extends StatelessWidget {
   }
 }
 
-class _CommunityBallotContent extends StatelessWidget {
-  const _CommunityBallotContent({required this.state, required this.confirm});
+class _BallotSubmitBar extends StatelessWidget {
+  const _BallotSubmitBar({required this.state, required this.confirm});
 
   final BallotState state;
-
   final Future<void> Function(BuildContext, BallotState) confirm;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final state = this.state;
-    final confirm = this.confirm;
     return SafeArea(
       top: false,
       child: Padding(

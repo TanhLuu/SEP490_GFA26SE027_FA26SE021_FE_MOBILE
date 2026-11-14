@@ -13,7 +13,6 @@ class _MembershipDirectoryResults extends StatelessWidget {
   final ValueChanged<AssociationSummary> onSelect;
   @override
   Widget build(BuildContext context) {
-    Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -37,7 +36,7 @@ class _MembershipDirectoryResults extends StatelessWidget {
             last: index == directory.items.length - 1,
             onTap: () => onSelect(association),
           ),
-        if (directory.hasMore) _MembershipIntakeSection(locked: locked),
+        if (directory.hasMore) _LoadMoreAssociationsButton(locked: locked),
       ],
     );
   }

@@ -1,8 +1,8 @@
 export '../bloc/package_purchase_cubit.dart';
 export 'membership_package_panel_helpers.dart';
 export '../widgets/membership_package_panel.dart';
-export '../widgets/membership_package_panel_package_panel_content.dart';
-export '../widgets/membership_package_panel_offer_card.dart';
+export '../widgets/renew_package_button.dart';
+export '../widgets/package_offer_card.dart';
 export '../widgets/membership_package_panel_pending_term.dart';
 export '../widgets/membership_package_panel_term_actions.dart';
 export '../widgets/membership_package_panel_term_history.dart';

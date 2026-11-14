@@ -5,7 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/trade_details.dart';
 
@@ -13,13 +13,7 @@ import 'trade_fields_helpers.dart';
 
 part 'business_trade_selection.dart';
 part 'trade_field_panels.dart';
-part 'business_trade_fields_section5.dart';
-part 'business_trade_fields_section4.dart';
-part 'business_trade_fields_section3.dart';
-part 'business_trade_fields_section2.dart';
-part 'business_trade_fields_section.dart';
-part 'business_trade_fields_details.dart';
-part 'business_trade_fields_content.dart';
+part 'trade_form_fields.dart';
 
 class BusinessTradeFields extends StatefulWidget {
   const BusinessTradeFields({
@@ -105,12 +99,6 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
     return error == null ? data.toInput() : null;
   }
 
-  Widget _numberField(String label, TextEditingController controller) => TextFormField(
-    controller: controller,
-    enabled: widget.enabled,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    decoration: InputDecoration(labelText: label),
-  );
   void _clearDate(bool from) => setState(() {
     if (from) {
       _from = null;
@@ -120,22 +108,18 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
   });
   void _update(VoidCallback action) => setState(action);
 
+  void _clearUnit() => setState(() {
+    _unitId = null;
+    _unitName = null;
+    _unitIsStandard = null;
+    _clearPackaging();
+  });
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final enabled = widget.enabled;
     final priced = _text(_price) != null;
-    final void Function()? clearUnit = enabled
-        ? () => setState(() {
-            _unitId = null;
-            _unitName = null;
-            _unitIsStandard = null;
-            _clearPackaging();
-          })
-        : null;
-    final void Function(String?)? changePriceBasis = enabled
-        ? (v) => setState(() => _basis = v ?? 'TOTAL')
-        : null;
     return Column(
       spacing: AppSpacing.s4,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,25 +135,44 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
             padding: EdgeInsets.symmetric(vertical: AppSpacing.s2),
             child: Text('Thông tin dưới đây không bắt buộc. Để trống nghĩa là chưa cung cấp.'),
           ),
-          _BusinessTradeFieldsSection3(
-            price: _price,
+          _TradeTextField(
+            controller: _price,
             enabled: enabled,
-            widget: widget,
-            onChangedCallback0: (_) => setState(() {}),
+            number: true,
+            label: widget.buying ? 'Ngân sách tối đa (VNĐ)' : 'Giá bán tham khảo (VNĐ)',
+            helper: 'Để trống nếu cần trao đổi giá với đối tác.',
+            onChanged: (_) => setState(() {}),
           ),
-          if (priced) ...[
-            _BusinessTradeFieldsSection5(basis: _basis, onChangedCallback0: changePriceBasis),
-          ],
-          _numberField(widget.buying ? 'Số lượng cần mua' : 'Số lượng có thể cung cấp', _quantity),
-          _BusinessTradeFieldsSection4(
+          if (priced)
+            _TradePriceBasisField(
+              basis: _basis,
+              onChanged: enabled ? (v) => setState(() => _basis = v ?? 'TOTAL') : null,
+            ),
+          _TradeTextField(
+            controller: _quantity,
+            enabled: enabled,
+            number: true,
+            label: widget.buying ? 'Số lượng cần mua' : 'Số lượng có thể cung cấp',
+          ),
+          _TradeUnitTile(
+            title: 'Đơn vị tính',
+            clearTooltip: 'Bỏ đơn vị tính',
             unitName: _unitName,
-            unitId: _unitId,
-            onTapCallback0: enabled ? _unit : null,
-            onPressedCallback1: clearUnit,
+            selected: _unitId != null,
+            onPick: enabled ? _unit : null,
+            onClear: enabled ? _clearUnit : null,
           ),
           if (!widget.buying)
-            _BusinessTradeFieldsContent(minOrder: _minOrder, enabled: enabled, unitName: _unitName),
-          if (_unitId != null && _unitIsStandard != true) ...[
+            _TradeTextField(
+              controller: _minOrder,
+              enabled: enabled,
+              number: true,
+              label: 'Đơn tối thiểu (tùy chọn)',
+              helper:
+                  'Lượng nhỏ nhất bạn nhận cho một đơn, tính theo ${_unitName ?? 'đơn vị của bài'}.',
+              helperMaxLines: 2,
+            ),
+          if (_unitId != null && _unitIsStandard != true)
             _TradePackaging(
               unitName: _unitName,
               quantity: _packQuantity,
@@ -179,9 +182,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
               onPick: _packUnit,
               onClear: () => setState(_clearPackaging),
             ),
-          ],
-          _BusinessTradeFieldsDetails(specification: _specification, enabled: enabled),
-          _BusinessTradeFieldsSection(location: _location, enabled: enabled),
+          _TradeNotesFields(specification: _specification, location: _location, enabled: enabled),
           _TradeDeliveryDates(
             buying: widget.buying,
             enabled: enabled,

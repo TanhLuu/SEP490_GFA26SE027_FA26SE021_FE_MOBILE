@@ -27,6 +27,7 @@ class PartnerCompanyDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final profile = this.profile;
     final public = profile?.company ?? const CompanyRecord();
     String value(String key) => public.text(key).trim();
     final founded = DateTime.tryParse(value('foundedDate'));
@@ -62,7 +63,7 @@ class PartnerCompanyDetails extends StatelessWidget {
         (icon: Icons.place_outlined, label: 'Địa chỉ', value: value('address'), onTap: null),
     ];
 
-    return _PartnerCompanyDetailsContent(
+    return _PublicProfileFacts(
       failed: failed,
       onRetry: onRetry,
       public: public,
@@ -74,8 +75,8 @@ class PartnerCompanyDetails extends StatelessWidget {
   }
 }
 
-class _PartnerCompanyDetailsContent extends StatelessWidget {
-  const _PartnerCompanyDetailsContent({
+class _PublicProfileFacts extends StatelessWidget {
+  const _PublicProfileFacts({
     required this.failed,
     required this.onRetry,
     required this.public,
@@ -95,15 +96,7 @@ class _PartnerCompanyDetailsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final failed = this.failed;
-    final onRetry = this.onRetry;
-    final public = this.public;
-    final verified = this.verified;
-    final description = this.description;
     final founded = this.founded;
-    final contacts = this.contacts;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -122,7 +115,7 @@ class _PartnerCompanyDetailsContent extends StatelessWidget {
             ),
           ),
         ],
-        if (!failed && public.hasValues) _PartnerCompanyDetailsSection(verified: verified),
+        if (!failed && public.hasValues) _VerificationLine(verified: verified),
         const DHeading('Giới thiệu doanh nghiệp'),
         DecoratedBox(
           decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.xl),
@@ -166,16 +159,13 @@ class _PartnerCompanyDetailsContent extends StatelessWidget {
   }
 }
 
-class _PartnerCompanyDetailsSection extends StatelessWidget {
-  const _PartnerCompanyDetailsSection({required this.verified});
+class _VerificationLine extends StatelessWidget {
+  const _VerificationLine({required this.verified});
 
   final bool verified;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final verified = this.verified;
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Row(

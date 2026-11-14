@@ -8,9 +8,9 @@ import '../../../../app/theme/app_radius.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
-import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 /// In-app notification badge: partners suggested for the Company's needs and not seen yet.
 /// Re-read every minute while the hub is shown; a failed read keeps the previous value.

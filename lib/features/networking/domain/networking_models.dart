@@ -1,4 +1,6 @@
 export 'networking_models_helpers.dart';
+export 'introduction.dart';
+export 'meeting_history_entry.dart';
 export 'recommended_company.dart';
 export 'trade_condition.dart';
 export 'related_post.dart';

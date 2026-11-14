@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'membership_repository.dart';
+import '../../domain/membership_repository.dart';
 
 /// One identity request shared by color and logo; failures are retried on the next screen.
 abstract final class AssociationBrandingCache {

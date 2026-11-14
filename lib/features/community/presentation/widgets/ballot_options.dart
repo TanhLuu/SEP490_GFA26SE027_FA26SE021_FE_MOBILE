@@ -7,8 +7,8 @@ import '../../../../core/widgets/app_ui.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';
 
-class CommunityBallotContent extends StatelessWidget {
-  const CommunityBallotContent({
+class BallotOptions extends StatelessWidget {
+  const BallotOptions({
     super.key,
     required this.open,
     required this.cubit,
@@ -19,15 +19,10 @@ class CommunityBallotContent extends StatelessWidget {
   final bool open;
   final BallotCubit cubit;
   final VotingParticipation ballot;
-
   final BallotState state;
 
   @override
   Widget build(BuildContext context) {
-    final open = this.open;
-    final cubit = this.cubit;
-    final ballot = this.ballot;
-    final state = this.state;
     return RadioGroup<String>(
       groupValue: state.selectedOptionId,
       onChanged: (value) => value == null || !open ? null : cubit.choose(value),

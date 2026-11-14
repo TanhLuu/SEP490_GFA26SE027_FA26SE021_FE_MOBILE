@@ -1,7 +1,7 @@
 part of 'register_page.dart';
 
-class _RegisterViewContentSummary extends StatelessWidget {
-  const _RegisterViewContentSummary({
+class _RegisterFields extends StatelessWidget {
+  const _RegisterFields({
     required this.failure,
     required this.field,
     required this.displayName,
@@ -29,14 +29,6 @@ class _RegisterViewContentSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final failure = this.failure;
     final field = this.field;
-    final displayName = this.displayName;
-    final serverError = this.serverError;
-    final busy = this.busy;
-    final email = this.email;
-    final phone = this.phone;
-    final password = this.password;
-    final confirmation = this.confirmation;
-    final submit = this.submit;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -44,7 +36,7 @@ class _RegisterViewContentSummary extends StatelessWidget {
           InlineAlert(tone: AlertTone.danger, message: authFailureMessage(failure)),
           const SizedBox(height: AppSpacing.s4),
         ],
-        _RegisterViewContentDetails(displayName: displayName, serverError: serverError, busy: busy),
+        _DisplayNameField(displayName: displayName, serverError: serverError, busy: busy),
         const SizedBox(height: AppSpacing.s4),
         AppTextField(
           label: 'Email',

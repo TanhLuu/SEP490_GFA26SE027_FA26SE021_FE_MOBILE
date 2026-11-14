@@ -16,12 +16,13 @@ Không có màn quản trị SA/AA/Staff, Riverpod hoặc Provider.
 
 Luồng chuẩn là `presentation → domain ← data`. Domain không import Flutter.
 Core và theme không import feature. Composition được phép biết adapter để tiêm phụ thuộc.
-Auth/Account/Company/Membership/Payment/Support/AI có hợp đồng repository tách khỏi adapter.
+Mọi feature có API đều có hợp đồng repository ở domain; adapter (Api*, Iam*, Firebase*,
+Secure*) nằm ở data và chỉ main.dart tạo. Trong lib, ngoài data và main.dart không import data.
 Các model mới của Company/Membership/Payment/Support/AI parse response tại data.
 
-Ngoại lệ hiện tại: Community/Event/Networking/Notification vẫn tiêm repository cụ thể
-vào Cubit; một số factory JSON thuần Dart cũ vẫn nằm cùng model domain.
-Không dùng ngoại lệ này để đưa Flutter hoặc HTTP client vào domain.
+Ngoại lệ hiện tại: một số factory JSON thuần Dart cũ của Community/Event/Networking/
+Notification vẫn nằm cùng model domain. Không dùng ngoại lệ này để đưa Flutter hoặc
+HTTP client vào domain.
 Home chỉ tổng hợp dữ liệu Membership/Community/Event qua Cubit, không có API/storage
 riêng nên không tạo thư mục data/domain rỗng.
 

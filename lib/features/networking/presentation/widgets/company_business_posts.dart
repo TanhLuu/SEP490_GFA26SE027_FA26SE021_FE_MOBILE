@@ -4,7 +4,7 @@ import '../../../../core/widgets/d_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/product_catalog.dart';
 import '../networking_paths.dart';

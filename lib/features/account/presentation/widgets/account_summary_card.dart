@@ -49,7 +49,7 @@ class AccountSummaryCard extends StatelessWidget {
             style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
           ),
           const SizedBox(height: AppSpacing.s4),
-          _AccountSummaryCardActions(account: account),
+          _AccountSummaryText(account: account),
           const SizedBox(height: AppSpacing.s5),
           Divider(height: 1, color: AppColors.inverseBorder),
           const SizedBox(height: AppSpacing.s3),
@@ -85,16 +85,13 @@ class AccountSummaryCard extends StatelessWidget {
   }
 }
 
-class _AccountSummaryCardActions extends StatelessWidget {
-  const _AccountSummaryCardActions({required this.account});
+class _AccountSummaryText extends StatelessWidget {
+  const _AccountSummaryText({required this.account});
 
   final AuthAccount account;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final account = this.account;
     return Row(
       children: [
         ExcludeSemantics(

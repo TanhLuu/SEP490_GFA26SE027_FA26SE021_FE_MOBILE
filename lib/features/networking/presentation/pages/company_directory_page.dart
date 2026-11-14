@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';

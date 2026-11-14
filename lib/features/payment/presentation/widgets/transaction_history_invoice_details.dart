@@ -72,34 +72,34 @@ class _InvoiceDetailsState extends State<TransactionHistoryInvoiceDetails> {
         );
       }
       final summary = data.summary!;
-      return _InvoiceDetailsSummary(summary: summary, widget: widget, data: data, reload: _reload);
+      return _InvoiceDetailsBody(
+        summary: summary,
+        invoiceId: widget.invoiceId,
+        companyId: widget.companyId,
+        data: data,
+        reload: _reload,
+      );
     },
   );
 }
 
-class _InvoiceDetailsSummary extends StatelessWidget {
-  const _InvoiceDetailsSummary({
+class _InvoiceDetailsBody extends StatelessWidget {
+  const _InvoiceDetailsBody({
     required this.summary,
-    required this.widget,
+    required this.invoiceId,
+    required this.companyId,
     required this.data,
     required this.reload,
   });
 
   final InvoiceRecord summary;
-  final TransactionHistoryInvoiceDetails widget;
-
+  final String invoiceId;
+  final String companyId;
   final InvoiceDetailsState data;
-
   final Future<void> Function() reload;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final summary = this.summary;
-    final widget = this.widget;
-    final data = this.data;
-    final reload = this.reload;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -120,14 +120,14 @@ class _InvoiceDetailsSummary extends StatelessWidget {
           onPressed: data.loading ? null : reload,
           child: const Text('Cập nhật và đối chiếu PayOS'),
         ),
-        _InvoiceDetailsContent(summary: summary),
+        _InvoiceFacts(summary: summary),
         const SizedBox(height: 12),
         if (summary.status == 'ISSUED' &&
             (summary.remainingAmount ?? 0) > 0 &&
             (summary.paidAmount ?? 0) == 0)
           ContinueInvoicePayment(
-            invoiceId: widget.invoiceId,
-            companyId: widget.companyId,
+            invoiceId: invoiceId,
+            companyId: companyId,
             onUpdated: () {
               reload();
             },
@@ -138,7 +138,7 @@ class _InvoiceDetailsSummary extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text('Chưa mở lần thanh toán nào.', style: AppTypography.bodyMedium),
           ),
-        for (final attempt in data.attempts) _InvoiceDetailsSection(attempt: attempt),
+        for (final attempt in data.attempts) _PaymentAttemptLine(attempt: attempt),
         if (data.attempts.any((item) => item.status == 'SUCCEEDED')) ...[
           const SizedBox(height: 12),
           Text('Biên nhận', style: AppTypography.bodySemiBold),
@@ -166,14 +166,13 @@ class _InvoiceDetailsSummary extends StatelessWidget {
   }
 }
 
-class _InvoiceDetailsContent extends StatelessWidget {
-  const _InvoiceDetailsContent({required this.summary});
+class _InvoiceFacts extends StatelessWidget {
+  const _InvoiceFacts({required this.summary});
 
   final InvoiceRecord summary;
 
   @override
   Widget build(BuildContext context) {
-    final summary = this.summary;
     return RecordFacts(
       row: {
         ...summary.displayValues,
@@ -193,16 +192,13 @@ class _InvoiceDetailsContent extends StatelessWidget {
   }
 }
 
-class _InvoiceDetailsSection extends StatelessWidget {
-  const _InvoiceDetailsSection({required this.attempt});
+class _PaymentAttemptLine extends StatelessWidget {
+  const _PaymentAttemptLine({required this.attempt});
 
   final PaymentIntent attempt;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final attempt = this.attempt;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Column(

@@ -5,6 +5,7 @@ import '../domain/package_subscription.dart';
 import '../domain/package_subscription_view.dart';
 import '../domain/membership_options.dart';
 import '../domain/package_renewal_quote.dart';
+import '../domain/package_purchase_request.dart';
 import '../domain/package_purchase_result.dart';
 
 num? _number(Object? value) => num.tryParse('$value');
@@ -92,3 +93,16 @@ PackagePurchaseResult packagePurchaseResultFromJson(Json row) => PackagePurchase
       )
       .toList(),
 );
+
+/// Request body of the purchase, change or renew command.
+Json packagePurchaseBody(PackagePurchaseRequest request) => request.operation == 'renew'
+    ? {
+        'expectedPackageVersionId': request.packageVersionId,
+        'expectedSubscriptionId': request.expectedSubscriptionId,
+        'clientRequestId': request.clientRequestId,
+      }
+    : {
+        'packageVersionId': request.packageVersionId,
+        'clientRequestId': request.clientRequestId,
+        if (request.operation == 'change') 'acceptRemainingTimeLoss': true,
+      };

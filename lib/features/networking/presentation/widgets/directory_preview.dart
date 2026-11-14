@@ -8,11 +8,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/d_list.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 import 'discovery_company_card.dart';
 

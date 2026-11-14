@@ -9,8 +9,8 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import '../../domain/event_models.dart';
 
-class EventFactsContent extends StatelessWidget {
-  const EventFactsContent({
+class EventFactsAndProgram extends StatelessWidget {
+  const EventFactsAndProgram({
     super.key,
     required this.facts,
     required this.event,
@@ -19,14 +19,10 @@ class EventFactsContent extends StatelessWidget {
 
   final List<Widget> facts;
   final EventDetail event;
-
   final String Function(DateTime) time;
 
   @override
   Widget build(BuildContext context) {
-    final facts = this.facts;
-    final event = this.event;
-    final time = this.time;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

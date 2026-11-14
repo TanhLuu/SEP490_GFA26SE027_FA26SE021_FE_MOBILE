@@ -11,12 +11,12 @@ import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
 
 import '../auth_route_paths.dart';
-import '../bloc/auth_form_cubits.dart';
+import '../bloc/account_action_cubit.dart';
 import '../bloc/submission_cubit.dart';
 
 import '../widgets/login_screen.dart';
 import '../widgets/password_recovery_back_to_login.dart';
-import '../widgets/password_recovery_forgot_password_content.dart';
+import '../widgets/forgot_password_form.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -79,12 +79,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             );
           }
 
-          return PasswordRecoveryForgotPasswordContent(
-            formKey: _formKey,
-            email: _email,
-            state: state,
-            submit: submit,
-          );
+          return ForgotPasswordForm(formKey: _formKey, email: _email, state: state, submit: submit);
         },
       ),
     );

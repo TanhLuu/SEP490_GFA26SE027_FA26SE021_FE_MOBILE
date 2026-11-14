@@ -9,7 +9,7 @@ import '../../../core/error/failure_messages.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/inline_alert.dart';
 import '../../../core/widgets/record_widgets.dart';
-import '../data/notification_repository.dart';
+import '../domain/notification_repository.dart';
 import '../domain/notification_models.dart';
 import 'bloc/notification_cubits.dart';
 import 'bloc/mobile_push_cubit.dart';

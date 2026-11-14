@@ -14,9 +14,9 @@ import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import '../bloc/payment_cubit.dart';
 import '../membership_checkout_request.dart';
 import 'payos_facts.dart';
-import 'membership_payment_view_payment_view_content.dart';
-part 'membership_payment_view_list.dart';
-part 'membership_payment_view_content.dart';
+import 'payment_invoice_card.dart';
+part 'membership_payment_body.dart';
+part 'payment_attempts_tile.dart';
 
 class MembershipPaymentView extends StatefulWidget {
   const MembershipPaymentView({super.key, this.checkout});
@@ -110,14 +110,12 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
           bottomNavigationBar: pending
               ? SafeArea(
                   top: false,
-                  child: _MembershipPaymentViewSection(
+                  child: _PaymentActions(
                     busy: busy,
                     opening: _opening,
                     amount: amount,
-                    onPressedCallback0: busy || (state.failure != null && !changedPrice)
-                        ? null
-                        : () => _pay(),
-                    onPressedCallback1: busy || state.hasUnsettledFunds
+                    onPay: busy || (state.failure != null && !changedPrice) ? null : () => _pay(),
+                    onCancelRequest: busy || state.hasUnsettledFunds
                         ? null
                         : () async {
                             final confirmed = await showPackageReview(
@@ -136,7 +134,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
                   ),
                 )
               : null,
-          body: _MembershipPaymentViewList(
+          body: _MembershipPaymentBody(
             busy: busy,
             changedPrice: changedPrice,
             cubit: cubit,
@@ -154,13 +152,13 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
   );
 }
 
-class _MembershipPaymentViewSection extends StatelessWidget {
-  const _MembershipPaymentViewSection({
+class _PaymentActions extends StatelessWidget {
+  const _PaymentActions({
     required this.busy,
     required this.opening,
     required this.amount,
-    required this.onPressedCallback0,
-    required this.onPressedCallback1,
+    required this.onPay,
+    required this.onCancelRequest,
     required this.state,
     required this.suspended,
   });
@@ -168,24 +166,13 @@ class _MembershipPaymentViewSection extends StatelessWidget {
   final bool busy;
   final bool opening;
   final num amount;
-
-  final void Function()? onPressedCallback0;
-
-  final void Function()? onPressedCallback1;
-
+  final void Function()? onPay;
+  final void Function()? onCancelRequest;
   final PaymentState state;
-
   final bool suspended;
 
   @override
   Widget build(BuildContext context) {
-    final busy = this.busy;
-    final opening = this.opening;
-    final amount = this.amount;
-    final onPressedCallback0 = this.onPressedCallback0;
-    final onPressedCallback1 = this.onPressedCallback1;
-    final state = this.state;
-    final suspended = this.suspended;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: AppSpacing.s3),
       child: Column(
@@ -194,7 +181,7 @@ class _MembershipPaymentViewSection extends StatelessWidget {
         children: [
           if (!state.hasUnsettledFunds && !suspended)
             FilledButton(
-              onPressed: onPressedCallback0,
+              onPressed: onPay,
               child: Text(
                 opening
                     ? 'Đang mở PayOS…'
@@ -203,7 +190,7 @@ class _MembershipPaymentViewSection extends StatelessWidget {
                     : '${state.attempt == null ? 'Thanh toán' : 'Tiếp tục thanh toán'} ${formatMoney(amount, currency: 'đ')}',
               ),
             ),
-          TextButton(onPressed: onPressedCallback1, child: const Text('Hủy yêu cầu thanh toán')),
+          TextButton(onPressed: onCancelRequest, child: const Text('Hủy yêu cầu thanh toán')),
         ],
       ),
     );

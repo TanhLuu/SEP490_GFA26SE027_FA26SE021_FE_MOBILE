@@ -1,22 +1,14 @@
 part of 'membership_payment_view.dart';
 
-class _MembershipPaymentViewContent extends StatelessWidget {
-  const _MembershipPaymentViewContent({
-    required this.cubit,
-    required this.busy,
-    required this.state,
-  });
+class _PaymentAttemptsTile extends StatelessWidget {
+  const _PaymentAttemptsTile({required this.cubit, required this.busy, required this.state});
 
   final PaymentCubit cubit;
   final bool busy;
-
   final PaymentState state;
 
   @override
   Widget build(BuildContext context) {
-    final cubit = this.cubit;
-    final busy = this.busy;
-    final state = this.state;
     return ExpansionTile(
       title: const Text('Các lần thanh toán'),
       onExpansionChanged: (open) {

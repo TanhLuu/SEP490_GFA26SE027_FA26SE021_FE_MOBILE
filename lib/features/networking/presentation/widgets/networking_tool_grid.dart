@@ -7,16 +7,14 @@ import '../networking_paths.dart';
 import 'discovery_tool_button.dart';
 import 'discovery_new_recommendations_badge.dart';
 
-class DiscoveryNetworkingHomeContent extends StatelessWidget {
-  const DiscoveryNetworkingHomeContent({super.key, required this.tools, required this.tenantId});
+class NetworkingToolGrid extends StatelessWidget {
+  const NetworkingToolGrid({super.key, required this.tools, required this.tenantId});
 
   final List<({IconData icon, String path, String title})> tools;
   final String tenantId;
 
   @override
   Widget build(BuildContext context) {
-    final tools = this.tools;
-    final tenantId = this.tenantId;
     return LayoutBuilder(
       builder: (context, bounds) {
         final width = (bounds.maxWidth - 3 * 6) / 4;

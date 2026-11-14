@@ -4,14 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'dart:async';
 
-import '../../data/community_repository.dart';
+import '../../domain/community_repository.dart';
 
 import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';
 
 import '../widgets/community_widgets.dart';
 
-import '../widgets/community_news_detail_content.dart';
+import '../widgets/news_detail_view.dart';
 
 class NewsDetailPage extends StatelessWidget {
   const NewsDetailPage({super.key, required this.articleId, this.tenantId});
@@ -36,7 +36,7 @@ class NewsDetailPage extends StatelessWidget {
       child: BlocBuilder<LoadCubit<Article>, LoadState<Article>>(
         builder: (context, state) {
           final article = state.data;
-          return CommunityNewsDetailContent(
+          return NewsDetailView(
             article: article,
             tenantId: tenantId,
             state: state,

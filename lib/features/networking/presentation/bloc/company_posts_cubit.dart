@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../../../core/error/app_failure.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_models.dart';
 
 class CompanyPostsState {

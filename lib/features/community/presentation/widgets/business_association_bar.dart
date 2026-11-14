@@ -108,16 +108,11 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
               ),
             )
           : scope.associations.length == 1
-          ? _BusinessAssociationBarContent(
-              current: current,
-              onDark: onDark,
-              cubit: cubit,
-              scope: scope,
-            )
-          : _BusinessAssociationBarSection(current: current, scope: scope, select: _select);
+          ? _AssociationBarHeader(current: current, onDark: onDark, cubit: cubit, scope: scope)
+          : _AssociationPickerRow(current: current, scope: scope, select: _select);
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: onDark ? const Color(0x0FFFFFFF) : AppColors.surface,
+          color: onDark ? AppColors.onBrandFaint : AppColors.surface,
           borderRadius: AppRadius.lg,
           border: Border.all(color: onDark ? AppColors.inverseBorder : AppColors.border),
         ),
@@ -127,8 +122,8 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
   );
 }
 
-class _BusinessAssociationBarContent extends StatelessWidget {
-  const _BusinessAssociationBarContent({
+class _AssociationBarHeader extends StatelessWidget {
+  const _AssociationBarHeader({
     required this.current,
     required this.onDark,
     required this.cubit,
@@ -138,17 +133,10 @@ class _BusinessAssociationBarContent extends StatelessWidget {
   final CommunityAssociation current;
   final bool onDark;
   final CommunityScopeCubit cubit;
-
   final CommunityScopeState scope;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final current = this.current;
-    final onDark = this.onDark;
-    final cubit = this.cubit;
-    final scope = this.scope;
     return BusinessAssociationBarBand(
       label: current.name,
       status: current.membershipStatus,
@@ -175,26 +163,15 @@ class _BusinessAssociationBarContent extends StatelessWidget {
   }
 }
 
-class _BusinessAssociationBarSection extends StatelessWidget {
-  const _BusinessAssociationBarSection({
-    required this.current,
-    required this.scope,
-    required this.select,
-  });
+class _AssociationPickerRow extends StatelessWidget {
+  const _AssociationPickerRow({required this.current, required this.scope, required this.select});
 
   final CommunityAssociation current;
-
   final CommunityScopeState scope;
-
   final void Function(String) select;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final current = this.current;
-    final scope = this.scope;
-    final select = this.select;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.s2),
       child: DropdownButtonFormField<String>(

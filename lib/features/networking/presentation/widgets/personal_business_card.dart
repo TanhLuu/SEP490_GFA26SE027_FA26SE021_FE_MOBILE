@@ -7,7 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../bloc/networking_cubits.dart';
 import 'business_card_details.dart';
@@ -60,13 +60,13 @@ Future<void> showPersonalBusinessCard(BuildContext context, String companyId) {
     isScrollControlled: true,
     builder: (_) => BlocProvider(
       create: (_) => PersonalCardCubit(repository, companyId)..load(),
-      child: const _PersonalCardDetails(),
+      child: const _PersonalCardSheet(),
     ),
   );
 }
 
-class _PersonalCardDetails extends StatelessWidget {
-  const _PersonalCardDetails();
+class _PersonalCardSheet extends StatelessWidget {
+  const _PersonalCardSheet();
 
   @override
   Widget build(BuildContext context) => SafeArea(

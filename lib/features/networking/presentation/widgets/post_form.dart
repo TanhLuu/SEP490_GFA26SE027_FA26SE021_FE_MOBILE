@@ -19,7 +19,7 @@ import '../../domain/networking_models.dart';
 import 'trade_fields.dart';
 import 'post_expiry_fields.dart';
 import 'product_category_picker.dart';
-import 'trade_details.dart';
+import 'business_trade_details.dart';
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
 
@@ -27,7 +27,7 @@ import '../pages/post_pages_helpers.dart';
 
 part 'post_form_actions.dart';
 part 'post_form_list.dart';
-part 'post_form_content.dart';
+part 'post_status_line.dart';
 part 'post_content_fields.dart';
 part 'post_scope_fields.dart';
 part 'post_status_actions.dart';
@@ -119,7 +119,7 @@ class _PostFormState extends State<PostForm> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
-            if (post != null) _PostFormContent(post: post),
+            if (post != null) _PostStatusLine(post: post),
             const DHeading('Bạn muốn làm gì?', top: 8),
             SegmentedChoice<String>(
               options: const [('BUY', 'Muốn mua'), ('SELL', 'Muốn bán')],

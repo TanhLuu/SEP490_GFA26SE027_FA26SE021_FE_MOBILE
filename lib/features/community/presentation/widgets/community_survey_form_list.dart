@@ -16,13 +16,10 @@ class CommunitySurveyFormList extends StatelessWidget {
   const CommunitySurveyFormList({super.key, required this.survey, required this.state});
 
   final SurveyParticipation survey;
-
   final SurveyFormState state;
 
   @override
   Widget build(BuildContext context) {
-    final survey = this.survey;
-    final state = this.state;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [

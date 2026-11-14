@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_spacing.dart';
 
 import '../../../../core/widgets/app_ui.dart';
-import '../../data/community_repository.dart';
+import '../../domain/community_repository.dart';
 import '../../domain/community_models.dart';
 import '../../domain/community_messages.dart';
 import '../bloc/community_cubits.dart';

@@ -4,14 +4,13 @@ import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-class BusinessHomeUpcomingListContent extends StatelessWidget {
-  const BusinessHomeUpcomingListContent({super.key, required this.item});
+class UpcomingItemLabel extends StatelessWidget {
+  const UpcomingItemLabel({super.key, required this.item});
 
   final ({DateTime? date, String detail, String? flag, String path, String title}) item;
 
   @override
   Widget build(BuildContext context) {
-    final item = this.item;
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

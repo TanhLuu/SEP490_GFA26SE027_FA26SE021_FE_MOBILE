@@ -4,11 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_spacing.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 import 'meeting_proposal_form.dart';
 

@@ -9,10 +9,10 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/widgets/inline_alert.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/trade_details.dart';
-import '../../domain/unit_search.dart';
+import '../../domain/recent_units.dart';
 
 class TradeFieldsUnitSheet extends StatefulWidget {
   const TradeFieldsUnitSheet(this.repository, {super.key});

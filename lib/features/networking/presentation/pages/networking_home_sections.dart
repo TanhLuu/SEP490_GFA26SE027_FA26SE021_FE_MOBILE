@@ -1,7 +1,7 @@
 part of 'networking_home_page.dart';
 
-class _NetworkingHomeDetailsContentList extends StatelessWidget {
-  const _NetworkingHomeDetailsContentList({
+class _NetworkingHomeSections extends StatelessWidget {
+  const _NetworkingHomeSections({
     required this.tools,
     required this.tenantId,
     required this.fits,
@@ -23,14 +23,6 @@ class _NetworkingHomeDetailsContentList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tools = this.tools;
-    final tenantId = this.tenantId;
-    final fits = this.fits;
-    final partners = this.partners;
-    final summaries = this.summaries;
-    final preparing = this.preparing;
-    final latest = this.latest;
-    final needs = this.needs;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
@@ -38,7 +30,7 @@ class _NetworkingHomeDetailsContentList extends StatelessWidget {
         DiscoveryMarketSearch(onTap: () => context.push(networkingNeedsPath)),
         const SizedBox(height: 18),
         // The tools first, in reach without scrolling.
-        DiscoveryNetworkingHomeContent(tools: tools, tenantId: tenantId),
+        NetworkingToolGrid(tools: tools, tenantId: tenantId),
         const SizedBox(height: 28),
         Text('Dành cho bạn', style: discoveryH2),
         const SizedBox(height: 2),
@@ -64,7 +56,7 @@ class _NetworkingHomeDetailsContentList extends StatelessWidget {
             style: AppTypography.caption,
           )
         else
-          _NetworkingHomeContent(partners: partners, tenantId: tenantId),
+          _PartnerCarousel(partners: partners, tenantId: tenantId),
         if (summaries.isNotEmpty)
           Align(
             alignment: Alignment.centerLeft,

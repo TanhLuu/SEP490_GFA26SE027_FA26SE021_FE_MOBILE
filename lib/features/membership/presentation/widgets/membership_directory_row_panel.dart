@@ -31,14 +31,6 @@ class MembershipDirectoryRowPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final last = this.last;
-    final selected = this.selected;
-    final tenantId = this.tenantId;
-    final name = this.name;
-    final short = this.short;
-    final enabled = this.enabled;
-    final standing = this.standing;
-    final verified = this.verified;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: last || selected ? null : Border(bottom: BorderSide(color: AppColors.border)),

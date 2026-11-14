@@ -61,7 +61,7 @@ class _AssociationListState extends State<MembershipAssociationList> {
       children: [
         MembershipAssociationCard(row: featured),
         const SizedBox(height: 14),
-        _AssociationListContent(widget: widget),
+        _AllAssociationsHeading(total: widget.total),
         const SizedBox(height: 12),
         TextField(
           textInputAction: TextInputAction.search,
@@ -108,18 +108,15 @@ class _AssociationListState extends State<MembershipAssociationList> {
   }
 }
 
-class _AssociationListContent extends StatelessWidget {
-  const _AssociationListContent({required this.widget});
+class _AllAssociationsHeading extends StatelessWidget {
+  const _AllAssociationsHeading({required this.total});
 
-  final MembershipAssociationList widget;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final widget = this.widget;
     return Text(
-      'Tất cả hiệp hội (${widget.total})',
+      'Tất cả hiệp hội ($total)',
       style: AppTypography.titleLarge.copyWith(
         fontSize: 22,
         height: 28 / 22,

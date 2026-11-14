@@ -1,0 +1,107 @@
+import '../bloc/meeting_history_cubit.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/d_list.dart';
+import '../../../../core/widgets/inline_alert.dart';
+import '../../domain/networking_repository.dart';
+import '../../domain/networking_models.dart';
+
+const _historyLabels = {
+  'CREATED': 'Tạo lịch hẹn',
+  'RESCHEDULED': 'Đổi thời gian',
+  'CONFIRMED': 'Đã xác nhận',
+  'CANCELLED': 'Đã hủy',
+  'COMPLETED': 'Đã diễn ra',
+  'DECLINED': 'Đối tác từ chối',
+  'EXPIRED': 'Tự hủy do quá giờ chưa xác nhận',
+};
+
+/// Either participant can propose a new time; the other side confirms again.
+class MeetingHistory extends StatefulWidget {
+  const MeetingHistory({super.key, required this.companyId, required this.meetingId});
+  final String companyId;
+  final String meetingId;
+
+  @override
+  State<MeetingHistory> createState() => _MeetingHistoryState();
+}
+
+class _MeetingHistoryState extends State<MeetingHistory> {
+  late final _cubit = MeetingHistoryCubit(
+    context.read<NetworkingRepository>(),
+    widget.companyId,
+    widget.meetingId,
+  )..load();
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const DHeading('Lịch sử'),
+      BlocBuilder<MeetingHistoryCubit, LoadState<List<MeetingHistoryEntry>>>(
+        bloc: _cubit,
+        builder: (context, snapshot) {
+          if (snapshot.loading) {
+            return const LinearProgressIndicator();
+          }
+          if (snapshot.failure != null) {
+            return InlineAlert(
+              tone: AlertTone.danger,
+              message: 'Không tải được lịch sử lịch hẹn.',
+              action: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(onPressed: _cubit.load, child: const Text('Thử lại')),
+              ),
+            );
+          }
+          final entries = snapshot.data ?? const [];
+          if (entries.isEmpty) {
+            return Text('Chưa có lịch sử.', style: AppTypography.bodyMedium);
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final entry in entries)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 6, right: 10),
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _historyLabels[entry.eventType] ?? entry.eventType,
+                              style: AppTypography.bodySemiBold,
+                            ),
+                            Text(when(entry.occurredAt), style: AppTypography.caption),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+}

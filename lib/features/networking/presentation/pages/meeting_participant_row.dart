@@ -1,7 +1,7 @@
 part of 'meeting_pages.dart';
 
-class _MeetingDetailDetails extends StatelessWidget {
-  const _MeetingDetailDetails({
+class _MeetingParticipantRow extends StatelessWidget {
+  const _MeetingParticipantRow({
     required this.participant,
     required this.index,
     required this.meeting,
@@ -11,15 +11,10 @@ class _MeetingDetailDetails extends StatelessWidget {
   final MeetingParticipant participant;
   final int index;
   final Meeting meeting;
-
   final String Function(MeetingParticipant) who;
 
   @override
   Widget build(BuildContext context) {
-    final participant = this.participant;
-    final index = this.index;
-    final meeting = this.meeting;
-    final who = this.who;
     return DListRow(
       leading: CompanyAvatar(
         companyId: participant.companyId,

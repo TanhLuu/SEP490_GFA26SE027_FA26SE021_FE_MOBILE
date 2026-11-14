@@ -12,18 +12,19 @@ import '../core/auth/session_gateway.dart';
 import '../core/widgets/form_screen.dart';
 import '../core/widgets/inline_alert.dart';
 import '../features/account/domain/account_repository.dart';
-import '../features/community/data/community_repository.dart';
-import '../features/company/data/company_repository.dart';
-import '../features/company/data/business_registration_repository.dart';
-import '../features/company/data/verification_repository.dart';
+import '../features/ai_assistant/domain/assistant_repository.dart';
+import '../features/community/domain/community_repository.dart';
+import '../features/company/domain/company_repository.dart';
+import '../features/company/domain/business_registration_repository.dart';
+import '../features/company/domain/verification_repository.dart';
 import '../features/membership/domain/membership_repository.dart';
-import '../features/event/data/event_repository.dart';
-import '../features/networking/data/networking_repository.dart';
-import '../features/notification/data/notification_repository.dart';
+import '../features/event/domain/event_repository.dart';
+import '../features/networking/domain/networking_repository.dart';
+import '../features/notification/domain/notification_repository.dart';
 import '../features/payment/domain/payment_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
-import '../features/support/data/support_repository.dart';
+import '../features/support/domain/support_repository.dart';
 import 'router/app_router.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
@@ -46,6 +47,7 @@ class BizConnectApp extends StatefulWidget {
     this.eventRepository,
     this.networkingRepository,
     this.notificationRepository,
+    this.assistantRepository,
     this.mobilePush,
     this.appearance,
   });
@@ -63,6 +65,7 @@ class BizConnectApp extends StatefulWidget {
   final EventRepository? eventRepository;
   final NetworkingRepository? networkingRepository;
   final NotificationRepository? notificationRepository;
+  final AssistantRepository? assistantRepository;
   final MobilePushCubit? mobilePush;
 
   /// Light/dark choice; tests leave it out and get the system setting, without storage.
@@ -193,6 +196,8 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
           RepositoryProvider<NetworkingRepository>.value(value: widget.networkingRepository!),
         if (widget.notificationRepository != null)
           RepositoryProvider<NotificationRepository>.value(value: widget.notificationRepository!),
+        if (widget.assistantRepository != null)
+          RepositoryProvider<AssistantRepository>.value(value: widget.assistantRepository!),
       ],
       child: BlocProvider<AuthBloc>.value(
         value: _authBloc,

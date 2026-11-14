@@ -35,7 +35,6 @@ class ExistingConnectionButton extends StatelessWidget {
       onPressed: () => context.push(
         '${networkingConnectionPath(connection.connectionId)}${connected ? '?tab=messages' : ''}',
       ),
-
       child: Text(label),
     );
   }

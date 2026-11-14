@@ -14,7 +14,7 @@ class HeaderFrame extends StatelessWidget {
     width: AppSpacing.minTouchTarget,
     height: AppSpacing.minTouchTarget,
     decoration: BoxDecoration(
-      color: onDark ? const Color(0x1FFFFFFF) : AppColors.subtle,
+      color: onDark ? AppColors.onBrandHairline : AppColors.subtle,
       borderRadius: AppRadius.pill,
     ),
     child: Theme(

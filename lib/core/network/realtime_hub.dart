@@ -3,16 +3,14 @@ import 'dart:async';
 import 'package:signalr_netcore/signalr_client.dart';
 
 import 'api_client.dart';
+import 'realtime_subscription.dart';
+
+export 'realtime_subscription.dart';
 
 /// Gateway WebSocket hub paths (Backend `gateway/ocelot.json` hub routes `/{family}/hubs/{everything}`).
 abstract final class HubPaths {
   static const b2bMessages = '/b2b-networking/hubs/b2b-messages';
   static const notifications = '/notification/hubs/notifications';
-}
-
-/// Handle returned by [RealtimeHub.listen]; cancelling leaves the server group and removes the handler.
-abstract interface class RealtimeSubscription {
-  Future<void> cancel();
 }
 
 /// Realtime boundary used by repositories. Events carry metadata only; data is re-read over REST.

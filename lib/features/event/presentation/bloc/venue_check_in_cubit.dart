@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/event_repository.dart';
+import '../../domain/event_repository.dart';
 import '../../domain/event_models.dart';
 
 enum VenueCheckInOutcome { checkedIn, alreadyCheckedIn, notVenueCode, otherEvent }

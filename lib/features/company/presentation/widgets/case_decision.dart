@@ -6,7 +6,6 @@ class _CaseDecision extends StatelessWidget {
   final CompanyRecord company;
   @override
   Widget build(BuildContext context) {
-    Theme.of(context);
     final item = caseOf(view), kind = caseKind(view), status = caseStatus(view);
     final proposals = verificationProposalKeys.entries
         .where((e) => item.proposal(e.value).isNotEmpty)

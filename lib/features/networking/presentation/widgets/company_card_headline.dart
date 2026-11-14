@@ -4,14 +4,13 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../domain/networking_models.dart';
 
-class DiscoveryCompanyCardContent extends StatelessWidget {
-  const DiscoveryCompanyCardContent({super.key, required this.company});
+class CompanyCardHeadline extends StatelessWidget {
+  const CompanyCardHeadline({super.key, required this.company});
 
   final CompanyProfile company;
 
   @override
   Widget build(BuildContext context) {
-    final company = this.company;
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

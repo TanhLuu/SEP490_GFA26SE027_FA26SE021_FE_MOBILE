@@ -9,7 +9,7 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../domain/networking_models.dart';
 
-import 'discovery_partner_card_actions.dart';
+import 'partner_suggestion_badge.dart';
 
 /// A partner the AI suggests, as a card in the sideways list: the suggestion mark (new or not),
 /// the company, its industries, and the own post it was suggested for.
@@ -73,9 +73,9 @@ class DiscoveryPartnerCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DiscoveryPartnerCardActions(item: item, match: match),
+                PartnerSuggestionBadge(item: item, match: match),
                 const SizedBox(height: 10),
-                _DiscoveryPartnerCardActions(company: company),
+                _PartnerIdentity(company: company),
                 const SizedBox(height: 10),
                 // Why the AI suggested it: what was compared, then the trade terms it checked.
                 Text(
@@ -125,16 +125,13 @@ class DiscoveryPartnerCard extends StatelessWidget {
   }
 }
 
-class _DiscoveryPartnerCardActions extends StatelessWidget {
-  const _DiscoveryPartnerCardActions({required this.company});
+class _PartnerIdentity extends StatelessWidget {
+  const _PartnerIdentity({required this.company});
 
   final CompanyProfile company;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final company = this.company;
     return Row(
       children: [
         CompanyAvatar(companyId: company.companyId, name: company.displayName, size: 36),

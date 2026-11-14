@@ -25,6 +25,8 @@ import 'package_subscription_view.dart';
 export 'package_subscription_view.dart';
 import 'package_renewal_quote.dart';
 export 'package_renewal_quote.dart';
+import 'package_purchase_request.dart';
+export 'package_purchase_request.dart';
 import 'package_purchase_result.dart';
 export 'package_purchase_result.dart';
 
@@ -57,9 +59,8 @@ abstract interface class MembershipRepository {
   Future<PackagePurchaseResult> buyPackage(
     String company,
     String member,
-    Map<String, Object?> input, {
-    String operation = 'purchase',
-  });
+    PackagePurchaseRequest request,
+  );
   Future<PackagePurchaseResult> retryInvoice(String company, String member, String subscription);
   Future<void> reconcilePackage(String company, String id, String subscriptionId);
   Future<void> cancelPackage(String company, String id, String subscriptionId);

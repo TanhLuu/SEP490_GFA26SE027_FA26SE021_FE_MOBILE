@@ -1,3 +1,4 @@
+import '../../../../app/theme/app_colors.dart';
 import '../../domain/membership_record.dart';
 import 'association_availability_notice.dart';
 import 'association_tint.dart';
@@ -14,8 +15,8 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
-import 'membership_association_card_content.dart';
-import 'membership_association_card_section.dart';
+import 'membership_card_summary.dart';
+import 'membership_space_links.dart';
 
 /// One membership as the association's colored card (design D). An active membership shows its
 /// sections (Bản tin, Sự kiện, Biểu quyết, Khảo sát) as buttons on the card, so it is plain that
@@ -50,7 +51,7 @@ class MembershipAssociationCard extends StatelessWidget {
       context.go(path);
     }
 
-    const soft = Color(0xB3FFFFFF);
+    const soft = AppColors.onBrandSecondary;
     final term = active && ends != null
         ? 'Hiệu lực đến ${factValue('currentTermEndsAt', row.currentTermEndsAt).split(' ').first}'
               '${days == null
@@ -71,7 +72,7 @@ class MembershipAssociationCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                MembershipAssociationCardContent(
+                MembershipCardSummary(
                   inSpace: inSpace,
                   detail: detail,
                   package: package,
@@ -82,19 +83,15 @@ class MembershipAssociationCard extends StatelessWidget {
                   soon: soon,
                   openSpace: openSpace,
                 ),
-                const Divider(height: 1, color: Color(0x26FFFFFF)),
+                const Divider(height: 1, color: AppColors.onBrandFillSoft),
                 if (inSpace)
                   // The association's space, one tap per section.
-                  MembershipAssociationCardSection(
-                    sections: _sections,
-                    name: name,
-                    openSpace: openSpace,
-                  )
+                  MembershipSpaceLinks(sections: _sections, name: name, openSpace: openSpace)
                 else
                   InkWell(
                     onTap: () => context.push(detail),
-                    splashColor: const Color(0x1FFFFFFF),
-                    child: _MembershipAssociationCardSection(status: status),
+                    splashColor: AppColors.onBrandHairline,
+                    child: _MemberDetailLink(status: status),
                   ),
               ],
             ),
@@ -109,16 +106,13 @@ class MembershipAssociationCard extends StatelessWidget {
   }
 }
 
-class _MembershipAssociationCardSection extends StatelessWidget {
-  const _MembershipAssociationCardSection({required this.status});
+class _MemberDetailLink extends StatelessWidget {
+  const _MemberDetailLink({required this.status});
 
   final String status;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final status = this.status;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
       child: Row(

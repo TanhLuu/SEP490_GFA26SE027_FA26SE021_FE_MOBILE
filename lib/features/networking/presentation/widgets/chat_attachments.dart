@@ -9,10 +9,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/app_failure.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
-import '../networking_paths.dart';
+import '../networking_identity.dart';
+
+part 'chat_received_file_actions.dart';
 
 String chatFileSize(int size) => size >= 1024 * 1024
     ? '${(size / 1024 / 1024).toStringAsFixed(1)} MB'
@@ -256,45 +258,15 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
               ),
             ],
           ),
-        _ChatReceivedFileActions(widget: widget, busy: _busy, download: _download),
+        _ChatReceivedFileActions(
+          file: widget.file,
+          foreground: widget.foreground,
+          busy: _busy,
+          download: _download,
+        ),
         if (_error != null)
           Text(_error!, style: AppTypography.caption.copyWith(color: widget.foreground)),
       ],
     ),
   );
-}
-
-class _ChatReceivedFileActions extends StatelessWidget {
-  const _ChatReceivedFileActions({
-    required this.widget,
-    required this.busy,
-    required this.download,
-  });
-
-  final ChatReceivedFile widget;
-  final bool busy;
-
-  final Future<void> Function() download;
-
-  @override
-  Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          chatFileSize(widget.file.size),
-          style: AppTypography.caption.copyWith(color: widget.foreground.withValues(alpha: .75)),
-        ),
-        const SizedBox(width: 8),
-        TextButton(
-          style: TextButton.styleFrom(foregroundColor: widget.foreground),
-          onPressed: busy ? null : download,
-
-          child: Text(busy ? 'Đang tải…' : 'Tải xuống'),
-        ),
-      ],
-    );
-  }
 }

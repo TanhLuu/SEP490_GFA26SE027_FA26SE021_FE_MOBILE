@@ -8,7 +8,7 @@ import '../../../core/widgets/ai_markdown.dart';
 
 import 'bloc/assistant_cubit.dart';
 
-import 'assistant_message_card_content.dart';
+import 'assistant_sources_tile.dart';
 
 class AssistantMessageCard extends StatelessWidget {
   const AssistantMessageCard({super.key, required this.message});
@@ -57,7 +57,7 @@ class AssistantMessageCard extends StatelessWidget {
             else
               AiMarkdown(data: message.text),
             if (message.citations.isNotEmpty || message.disclaimer.isNotEmpty)
-              AssistantMessageCardContent(message: message),
+              AssistantSourcesTile(message: message),
           ],
         ),
       ),

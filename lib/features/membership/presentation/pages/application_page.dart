@@ -83,7 +83,7 @@ class _ApplicationView extends StatelessWidget {
                     ),
                 ],
               ),
-              _ApplicationViewContent(state: state),
+              _ApplicationCompanyRecord(state: state),
               if (state.editable)
                 FilledButton(
                   onPressed: state.canSubmit ? cubit.submit : null,
@@ -101,16 +101,13 @@ class _ApplicationView extends StatelessWidget {
   );
 }
 
-class _ApplicationViewContent extends StatelessWidget {
-  const _ApplicationViewContent({required this.state});
+class _ApplicationCompanyRecord extends StatelessWidget {
+  const _ApplicationCompanyRecord({required this.state});
 
   final ApplicationState state;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final state = this.state;
     return RecordCard(
       title: 'Hồ sơ doanh nghiệp',
       children: [

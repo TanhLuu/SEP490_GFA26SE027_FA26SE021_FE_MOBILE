@@ -2,7 +2,7 @@ export 'verification_page_helpers.dart';
 export '../widgets/verification_banner.dart';
 export '../widgets/verification_view.dart';
 export '../widgets/verification_case_card.dart';
-export '../widgets/verification_case_card_content.dart';
+export '../widgets/verification_case_actions.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

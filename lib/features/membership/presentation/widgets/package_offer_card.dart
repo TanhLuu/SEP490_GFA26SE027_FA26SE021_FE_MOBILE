@@ -8,14 +8,14 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
-import '../pages/membership_allowance_widgets.dart';
+import 'membership_allowance_usage_list.dart';
 import '../pages/package_promotion.dart';
 
 import '../pages/membership_package_panel_helpers.dart';
 
 /// A package that can be bought or renewed: name, price per cycle, what it includes, the action.
-class MembershipPackagePanelOfferCard extends StatelessWidget {
-  const MembershipPackagePanelOfferCard({
+class PackageOfferCard extends StatelessWidget {
+  const PackageOfferCard({
     super.key,
     required this.offer,
     required this.fields,

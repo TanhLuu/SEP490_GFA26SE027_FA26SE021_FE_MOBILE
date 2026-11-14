@@ -4,6 +4,8 @@ mixin NetworkingTransport {
   ApiClient get api;
   RealtimeHub? get hub;
 
+  Stream<bool>? get realtimeConnection => hub?.connection;
+
   /// New messages in [conversationId] (metadata only; re-read through [messages]).
   /// Resolves null when realtime is unavailable.
   Future<RealtimeSubscription?> watchConversation(

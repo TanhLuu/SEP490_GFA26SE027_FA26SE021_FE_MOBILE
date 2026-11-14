@@ -13,7 +13,6 @@ class CommunityBallotPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ballot = this.ballot;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.card,

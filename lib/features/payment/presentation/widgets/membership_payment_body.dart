@@ -1,7 +1,7 @@
 part of 'membership_payment_view.dart';
 
-class _MembershipPaymentViewList extends StatelessWidget {
-  const _MembershipPaymentViewList({
+class _MembershipPaymentBody extends StatelessWidget {
+  const _MembershipPaymentBody({
     required this.busy,
     required this.changedPrice,
     required this.cubit,
@@ -22,23 +22,13 @@ class _MembershipPaymentViewList extends StatelessWidget {
   final String? operation;
   final num amount;
   final InvoiceRecord invoice;
-
   final PaymentState state;
-
   final bool suspended;
 
   @override
   Widget build(BuildContext context) {
-    final busy = this.busy;
-    final changedPrice = this.changedPrice;
-    final cubit = this.cubit;
     final launchError = this.launchError;
-    final pending = this.pending;
     final operation = this.operation;
-    final amount = this.amount;
-    final invoice = this.invoice;
-    final state = this.state;
-    final suspended = this.suspended;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       children: [
@@ -66,12 +56,7 @@ class _MembershipPaymentViewList extends StatelessWidget {
           ),
         if (pending) ...[
           const SectionTitle('Khoản thanh toán của bạn'),
-          MembershipPaymentViewPaymentViewContent(
-            operation: operation,
-            amount: amount,
-            invoice: invoice,
-            state: state,
-          ),
+          PaymentInvoiceCard(operation: operation, amount: amount, invoice: invoice, state: state),
           if (operation == 'CHANGE_PLAN')
             const Text(
               'Sau xác nhận thanh toán, gói mới bắt đầu ngay. Phần thời gian còn lại của gói cũ không hoàn tiền hoặc quy đổi.',
@@ -85,7 +70,7 @@ class _MembershipPaymentViewList extends StatelessWidget {
           const Text(
             'PayOS · Chuyển khoản VietQR. Đóng trang PayOS để quay lại; kết quả sẽ được cập nhật tự động.',
           ),
-          _MembershipPaymentViewContent(cubit: cubit, busy: busy, state: state),
+          _PaymentAttemptsTile(cubit: cubit, busy: busy, state: state),
         ] else if (!busy && state.member != null) ...[
           const SizedBox(height: AppSpacing.s4),
           const Text('Không có khoản thanh toán đang chờ.'),

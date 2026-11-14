@@ -8,14 +8,13 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
-class MembershipIntakeSection extends StatelessWidget {
-  const MembershipIntakeSection({super.key, required this.package});
+class MembershipPackageOfferTile extends StatelessWidget {
+  const MembershipPackageOfferTile({super.key, required this.package});
 
   final PackageOffer package;
 
   @override
   Widget build(BuildContext context) {
-    final package = this.package;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: DecoratedBox(

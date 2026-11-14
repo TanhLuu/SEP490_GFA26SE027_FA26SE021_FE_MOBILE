@@ -8,7 +8,7 @@ import '../../../../core/widgets/record_widgets.dart';
 
 import 'transaction_history_invoice_details.dart';
 import 'transaction_history_helpers.dart';
-import 'transaction_history_invoice_card_section.dart';
+import 'invoice_card_header.dart';
 
 class TransactionHistoryInvoiceCard extends StatefulWidget {
   const TransactionHistoryInvoiceCard({super.key, required this.invoice, required this.companyId});
@@ -86,7 +86,7 @@ class _InvoiceCardState extends State<TransactionHistoryInvoiceCard> {
             button: true,
             child: InkWell(
               onTap: () => _open(context, title, amount),
-              child: TransactionHistoryInvoiceCardSection(
+              child: InvoiceCardHeader(
                 invoice: invoice,
                 status: status,
                 paid: paid,

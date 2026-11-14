@@ -8,11 +8,11 @@ import '../../domain/auth_repository.dart';
 
 import '../bloc/auth_bloc.dart';
 import '../auth_route_paths.dart';
-import '../bloc/auth_form_cubits.dart';
+import '../bloc/account_action_cubit.dart';
 import '../bloc/submission_cubit.dart';
 
 import '../widgets/login_screen.dart';
-import '../widgets/password_recovery_reset_password_content.dart';
+import '../widgets/reset_password_form.dart';
 
 /// The 6-digit code from the reset email (typed, or filled in from the email's link) and the new password.
 class ResetPasswordPage extends StatefulWidget {
@@ -84,7 +84,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 'Nhập mã 6 số trong email đặt lại mật khẩu. Mọi phiên đăng nhập hiện có của tài '
                 'khoản sẽ bị đăng xuất.',
             child: AutofillGroup(
-              child: PasswordRecoveryResetPasswordContent(
+              child: ResetPasswordForm(
                 formKey: _formKey,
                 failure: failure,
                 passwordError: passwordError,

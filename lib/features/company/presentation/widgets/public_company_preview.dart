@@ -10,6 +10,7 @@ import '../../../../core/widgets/record_widgets.dart';
 
 import '../../domain/company_repository.dart';
 import '../bloc/company_cubit.dart';
+import '../bloc/public_company_cubit.dart';
 
 class PublicCompanyPreview extends StatelessWidget {
   const PublicCompanyPreview({super.key, required this.repository, required this.companyId});

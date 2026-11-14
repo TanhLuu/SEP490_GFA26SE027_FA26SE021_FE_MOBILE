@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
-class MembershipPackagePanelPackagePanelContent extends StatelessWidget {
-  const MembershipPackagePanelPackagePanelContent({
-    super.key,
-    required this.busy,
-    required this.onRenew,
-  });
+class RenewPackageButton extends StatelessWidget {
+  const RenewPackageButton({super.key, required this.busy, required this.onRenew});
   final bool busy;
   final VoidCallback onRenew;
   @override

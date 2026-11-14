@@ -16,16 +16,17 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/connection_workspace_cubit.dart';
+import '../networking_identity.dart';
 import '../networking_paths.dart';
 import '../pages/company_name.dart';
 import '../pages/discovery_pages.dart' show DirectoryPreview;
 import '../../../../app/router/business_shell.dart';
 
 part 'connection_workspace_cards.dart';
-part 'connection_workspace_section2.dart';
-part 'connection_workspace_section.dart';
-part 'connection_workspace_details.dart';
-part 'connection_workspace_content.dart';
+part 'connection_tabs.dart';
+part 'connection_association_filter.dart';
+part 'connection_directory_preview.dart';
+part 'partner_search_field.dart';
 part 'connection_contacts_panel.dart';
 
 class ConnectionListWorkspace extends StatefulWidget {
@@ -74,11 +75,7 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
                 children: [
                   // Design D: partners (each one opens its conversation) and invitations.
-                  _ConnectionWorkspaceSection2(
-                    received: received,
-                    tab: tab,
-                    onChangedCallback0: changeTab,
-                  ),
+                  _ConnectionTabs(received: received, tab: tab, onChanged: changeTab),
                   const SizedBox(height: 14),
                   if (state.failure != null)
                     Padding(
@@ -121,7 +118,7 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
                       ),
                       // Rebuilt whenever an invitation is sent, withdrawn or answered, so each
                       // business shows its current state.
-                      _ConnectionWorkspaceDetails(current: current, cubit: cubit, state: state),
+                      _ConnectionDirectoryPreview(current: current, cubit: cubit, state: state),
                     ],
                   ],
                 ],

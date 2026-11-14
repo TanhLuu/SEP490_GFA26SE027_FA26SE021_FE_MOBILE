@@ -1,7 +1,7 @@
 part of 'register_page.dart';
 
-class _RegisterViewContent extends StatelessWidget {
-  const _RegisterViewContent({
+class _RegisterForm extends StatelessWidget {
+  const _RegisterForm({
     required this.formKey,
     required this.failure,
     required this.field,
@@ -24,28 +24,15 @@ class _RegisterViewContent extends StatelessWidget {
   final TextEditingController phone;
   final TextEditingController password;
   final TextEditingController confirmation;
-
   final String? Function(AuthField) serverError;
-
   final void Function() submit;
 
   @override
   Widget build(BuildContext context) {
-    final formKey = this.formKey;
-    final failure = this.failure;
-    final field = this.field;
-    final displayName = this.displayName;
-    final busy = this.busy;
-    final email = this.email;
-    final phone = this.phone;
-    final password = this.password;
-    final confirmation = this.confirmation;
-    final serverError = this.serverError;
-    final submit = this.submit;
     return AutofillGroup(
       child: Form(
         key: formKey,
-        child: _RegisterViewContentSummary(
+        child: _RegisterFields(
           failure: failure,
           field: field,
           displayName: displayName,

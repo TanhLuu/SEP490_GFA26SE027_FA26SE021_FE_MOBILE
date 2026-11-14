@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/core/network/realtime_hub.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
-import 'package:bizconnect_mobile/features/networking/data/networking_repository.dart';
+import 'package:bizconnect_mobile/features/networking/domain/networking_repository.dart';
 import 'package:bizconnect_mobile/features/networking/domain/networking_models.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/bloc/networking_cubits.dart';
 

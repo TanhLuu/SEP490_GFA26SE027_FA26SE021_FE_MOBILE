@@ -1,15 +1,13 @@
 part of 'networking_home_page.dart';
 
-class _NetworkingHomeDetails extends StatelessWidget {
-  const _NetworkingHomeDetails({required this.tools, required this.tenantId});
+class _NetworkingHomeBody extends StatelessWidget {
+  const _NetworkingHomeBody({required this.tools, required this.tenantId});
 
   final List<({IconData icon, String path, String title})> tools;
   final String tenantId;
 
   @override
   Widget build(BuildContext context) {
-    final tools = this.tools;
-    final tenantId = this.tenantId;
     return Builder(
       builder: (context) {
         final fits = context.watch<LoadCubit<CommunityPage<NeedRecommendationsSummary>>>().state;
@@ -26,7 +24,7 @@ class _NetworkingHomeDetails extends StatelessWidget {
           for (final need in latest.data?.items ?? const <BusinessNeed>[])
             if (need.companyId != own) need,
         ];
-        return _NetworkingHomeDetailsContent(
+        return _NetworkingHomeFeed(
           tools: tools,
           tenantId: tenantId,
           fits: fits,

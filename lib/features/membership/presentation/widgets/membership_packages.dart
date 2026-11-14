@@ -21,17 +21,15 @@ class _MembershipPackages extends StatelessWidget {
   final ValueChanged<PackageOffer> onBuy;
   @override
   Widget build(BuildContext context) {
-    Theme.of(context);
     final cubit = context.read<PackagePurchaseCubit>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final item in pendingTerms)
           MembershipPackagePanelPendingTerm(item: item, busy: state.busy, id: cubit.id),
-        for (final item in scheduledTerms) _MembershipPackagePanelContent(item: item),
+        for (final item in scheduledTerms) _ScheduledTermPanel(item: item),
         if (canBuy && pendingTerms.isEmpty && scheduledTerms.isEmpty) ...[
-          if (member.packageId != null)
-            MembershipPackagePanelPackagePanelContent(busy: state.busy, onRenew: onRenew),
+          if (member.packageId != null) RenewPackageButton(busy: state.busy, onRenew: onRenew),
           SectionTitle(paidTermOpen ? 'Khám phá gói khác' : 'Chọn gói hội viên'),
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.s3),
@@ -55,12 +53,12 @@ class _MembershipPackages extends StatelessWidget {
                       r.subscription.packageVersionId != offer.currentVersionId,
                 ),
           ))
-            _MembershipPackagePanelDetails(
+            _PackageOfferEntry(
               offer: offer,
               benefits: benefits,
               member: member,
               paidTermOpen: paidTermOpen,
-              onBuyCallback0: () => onBuy(offer),
+              onBuy: () => onBuy(offer),
               state: state,
             ),
         ] else if (!state.busy && state.offers.isEmpty && pendingTerms.isEmpty)

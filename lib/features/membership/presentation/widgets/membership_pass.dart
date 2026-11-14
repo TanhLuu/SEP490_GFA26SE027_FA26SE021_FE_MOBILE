@@ -1,3 +1,4 @@
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import 'association_tint.dart';
@@ -6,8 +7,8 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 
 /// Text on a membership card: white and a softer white, whatever the appearance.
-const passInk = Color(0xFFFFFFFF);
-const passMuted = Color(0xC7FFFFFF);
+const passInk = AppColors.onBrand;
+const passMuted = AppColors.onBrandMuted;
 
 /// A membership as a colored card (design D): status on top, the association name, the [band]
 /// facts, then the [stub] under a faint line. With [onTap] the whole card opens it.
@@ -47,7 +48,7 @@ class MembershipPass extends StatelessWidget {
       style: const TextStyle(color: passInk),
       child: IconTheme.merge(
         data: const IconThemeData(color: passInk),
-        child: _MembershipPassContent(
+        child: _PassFace(
           active: active,
           statusLabel: statusLabel,
           tenantId: tenantId,
@@ -68,15 +69,15 @@ class MembershipPass extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: onTap == null
               ? pass
-              : InkWell(onTap: onTap, splashColor: const Color(0x1FFFFFFF), child: pass),
+              : InkWell(onTap: onTap, splashColor: AppColors.onBrandHairline, child: pass),
         ),
       ),
     );
   }
 }
 
-class _MembershipPassContent extends StatelessWidget {
-  const _MembershipPassContent({
+class _PassFace extends StatelessWidget {
+  const _PassFace({
     required this.active,
     required this.statusLabel,
     required this.tenantId,
@@ -93,23 +94,11 @@ class _MembershipPassContent extends StatelessWidget {
   final String associationName;
   final List<Widget> band;
   final Widget stub;
-
   final Color passMuted;
-
   final Color passInk;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final active = this.active;
-    final statusLabel = this.statusLabel;
-    final tenantId = this.tenantId;
-    final associationName = this.associationName;
-    final band = this.band;
-    final stub = this.stub;
-    final passMuted = this.passMuted;
-    final passInk = this.passInk;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -125,7 +114,7 @@ class _MembershipPassContent extends StatelessWidget {
                       width: 8,
                       height: 8,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF7FE0B8),
+                        color: AppColors.onBrandSuccess,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -169,7 +158,7 @@ class _MembershipPassContent extends StatelessWidget {
             ],
           ),
         ),
-        const Divider(height: 1, color: Color(0x26FFFFFF)),
+        const Divider(height: 1, color: AppColors.onBrandFillSoft),
         stub,
       ],
     );
@@ -220,7 +209,7 @@ class PassLink extends StatelessWidget {
     );
     return onTap == null
         ? row
-        : InkWell(onTap: onTap, splashColor: const Color(0x1FFFFFFF), child: row);
+        : InkWell(onTap: onTap, splashColor: AppColors.onBrandHairline, child: row);
   }
 }
 

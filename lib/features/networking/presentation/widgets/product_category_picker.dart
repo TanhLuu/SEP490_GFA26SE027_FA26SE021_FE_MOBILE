@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../../domain/networking_models.dart';
 import '../../domain/networking_messages.dart';
 import '../bloc/networking_cubits.dart';
@@ -66,20 +66,10 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
                 ),
               if (!state.loading && state.failure == null && roots.isEmpty)
                 const Text('Chưa có danh mục sản phẩm đang bật.'),
-              DropdownButtonFormField<String>(
-                key: ValueKey('group:${selected?.id}'),
-                initialValue: selected?.id,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Nhóm sản phẩm'),
-                items: [
-                  if (!widget.isRequired)
-                    const DropdownMenuItem(value: '', child: Text('Tất cả nhóm')),
-                  for (final root in roots)
-                    DropdownMenuItem(
-                      value: root.id,
-                      child: Text(root.name, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
+              _GroupCategoryField(
+                roots: roots,
+                selectedId: selected?.id,
+                offerAll: !widget.isRequired,
                 onChanged: !widget.enabled || state.loading || state.failure != null
                     ? null
                     : (id) {
@@ -89,7 +79,13 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
               ),
               if (selected != null) ...[
                 const SizedBox(height: AppSpacing.s3),
-                _ProductCategoryPickerContent(selected: selected, leafId: leafId, widget: widget),
+                _LeafCategoryField(
+                  selected: selected,
+                  leafId: leafId,
+                  allowGroup: widget.allowGroup,
+                  enabled: widget.enabled,
+                  onChanged: widget.onChanged,
+                ),
               ],
               if (field.hasError)
                 Padding(
@@ -107,29 +103,29 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
   );
 }
 
-class _ProductCategoryPickerContent extends StatelessWidget {
-  const _ProductCategoryPickerContent({
+class _LeafCategoryField extends StatelessWidget {
+  const _LeafCategoryField({
     required this.selected,
     required this.leafId,
-    required this.widget,
+    required this.allowGroup,
+    required this.enabled,
+    required this.onChanged,
   });
 
   final ProductCategoryNode selected;
   final String? leafId;
-  final ProductCategoryPicker widget;
+  final bool allowGroup, enabled;
+  final ValueChanged<String?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final selected = this.selected;
-    final leafId = this.leafId;
-    final widget = this.widget;
     return DropdownButtonFormField<String>(
       key: ValueKey('leaf:${selected.id}:$leafId'),
       initialValue: leafId,
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'Danh mục sản phẩm'),
       items: [
-        if (widget.allowGroup)
+        if (allowGroup)
           const DropdownMenuItem(value: '', child: Text('Tất cả danh mục trong nhóm')),
         for (final leaf in selected.children)
           DropdownMenuItem(
@@ -137,15 +133,46 @@ class _ProductCategoryPickerContent extends StatelessWidget {
             child: Text(leaf.name, overflow: TextOverflow.ellipsis),
           ),
       ],
-      onChanged: !widget.enabled
+      onChanged: !enabled
           ? null
-          : (id) => widget.onChanged(
+          : (id) => onChanged(
               id?.isNotEmpty == true
                   ? id
-                  : widget.allowGroup
+                  : allowGroup
                   ? selected.id
                   : null,
             ),
     );
   }
+}
+
+/// Top-level product group; "Tất cả nhóm" is offered when a category is optional.
+class _GroupCategoryField extends StatelessWidget {
+  const _GroupCategoryField({
+    required this.roots,
+    required this.selectedId,
+    required this.offerAll,
+    required this.onChanged,
+  });
+  final List<ProductCategoryNode> roots;
+  final String? selectedId;
+  final bool offerAll;
+  final ValueChanged<String?>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    key: ValueKey('group:$selectedId'),
+    initialValue: selectedId,
+    isExpanded: true,
+    decoration: const InputDecoration(labelText: 'Nhóm sản phẩm'),
+    items: [
+      if (offerAll) const DropdownMenuItem(value: '', child: Text('Tất cả nhóm')),
+      for (final root in roots)
+        DropdownMenuItem(
+          value: root.id,
+          child: Text(root.name, overflow: TextOverflow.ellipsis),
+        ),
+    ],
+    onChanged: onChanged,
+  );
 }

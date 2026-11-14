@@ -50,7 +50,10 @@ mixin NetworkingMeetingApi on NetworkingTransport {
   }
 
   /// Timeline of a meeting (created, rescheduled, confirmed…), newest first.
-  Future<List<Json>> meetingHistory(String companyId, String meetingId) async => jsonRows(
+  Future<List<MeetingHistoryEntry>> meetingHistory(
+    String companyId,
+    String meetingId,
+  ) async => jsonRows(
     jsonObject(
       await api.get(
         '${networkingRepositoryCompany(companyId)}/meetings/${networkingRepositoryId(meetingId)}/history',
@@ -58,7 +61,7 @@ mixin NetworkingMeetingApi on NetworkingTransport {
         authenticated: true,
       ),
     )['items'],
-  );
+  ).map(meetingHistoryEntryFromJson).toList();
 
   /// Either side proposes a new time; the proposer accepts and the other side confirms again.
   Future<void> rescheduleMeeting(
@@ -75,12 +78,13 @@ mixin NetworkingMeetingApi on NetworkingTransport {
     },
   );
 
-  Future<CommunityPage<Json>> introductions(String companyId, int page, {String? status}) => _page(
-    '${networkingRepositoryCompany(companyId)}/introductions',
-    page,
-    (row) => row,
-    query: {'status': status == null || status.isEmpty ? null : status},
-  );
+  Future<CommunityPage<Introduction>> introductions(String companyId, int page, {String? status}) =>
+      _page(
+        '${networkingRepositoryCompany(companyId)}/introductions',
+        page,
+        introductionFromJson,
+        query: {'status': status == null || status.isEmpty ? null : status},
+      );
 
   /// Introduces [fromCompanyId] to [toCompanyId] within one association.
   Future<void> sendIntroduction(
@@ -96,14 +100,8 @@ mixin NetworkingMeetingApi on NetworkingTransport {
     'message': message,
   });
 
-  Future<Json> respondIntroduction(
-    String companyId,
-    String introductionId,
-    bool accept,
-  ) async => jsonObject(
-    await _post(
-      '${networkingRepositoryCompany(companyId)}/introductions/${networkingRepositoryId(introductionId)}/${accept ? 'accept' : 'decline'}',
-    ),
+  Future<void> respondIntroduction(String companyId, String introductionId, bool accept) => _post(
+    '${networkingRepositoryCompany(companyId)}/introductions/${networkingRepositoryId(introductionId)}/${accept ? 'accept' : 'decline'}',
   );
 
   Future<void> respondMeeting(String companyId, String meetingId, bool accept) => _post(

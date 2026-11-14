@@ -1,6 +1,6 @@
 import '../../../../core/bloc/load_cubit.dart';
-import '../../../community/data/community_repository.dart';
-import '../../../event/data/event_repository.dart';
+import '../../../community/domain/community_repository.dart';
+import '../../../event/domain/event_repository.dart';
 import '../../../community/community_api.dart' show communityEventPath, communityBallotPath;
 import '../pages/business_home_page_helpers.dart';
 

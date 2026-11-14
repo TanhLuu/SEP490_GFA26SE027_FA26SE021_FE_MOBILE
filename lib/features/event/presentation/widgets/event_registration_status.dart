@@ -15,7 +15,6 @@ class _EventRegistrationStatus extends StatelessWidget {
   final VoidCallback onCancel;
   @override
   Widget build(BuildContext context) {
-    Theme.of(context);
     final cubit = context.read<EventDetailCubit>();
     final children = <Widget>[];
     children
@@ -30,12 +29,10 @@ class _EventRegistrationStatus extends StatelessWidget {
       );
     }
     if (registration.status == RegistrationStatus.confirmed) {
-      children.add(_EventRegistrationCardSection(state: state));
+      children.add(_AttendanceLine(state: state));
       // Only a confirmed registration within the check-in window can open the venue scanner.
       if (state.attendance == null && registration.checkInEligibleFor(event, now)) {
-        children.add(
-          _EventRegistrationCardDetails(registration: registration, cubit: cubit, event: event),
-        );
+        children.add(_VenueCheckIn(registration: registration, cubit: cubit, event: event));
       } else if (state.attendance == null) {
         children.add(
           Text(

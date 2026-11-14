@@ -6,7 +6,6 @@ class _EventRegistrationPendingFee extends StatelessWidget {
   final EventDetailCubit cubit;
   @override
   Widget build(BuildContext context) {
-    Theme.of(context);
     final children = <Widget>[];
     children.add(
       const InlineAlert(
@@ -28,9 +27,7 @@ class _EventRegistrationPendingFee extends StatelessWidget {
         ),
       );
     } else if (payments != null) {
-      children.add(
-        _EventRegistrationCardContent(invoiceId: invoiceId, payments: payments, cubit: cubit),
-      );
+      children.add(_FeePayment(invoiceId: invoiceId, payments: payments, cubit: cubit));
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);

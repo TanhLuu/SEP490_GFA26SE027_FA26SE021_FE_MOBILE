@@ -23,20 +23,20 @@ import '../bloc/business_registration_cubit.dart';
 import '../company_routes.dart';
 import '../pages/business_registration_pages_helpers.dart';
 import 'business_registration_form.dart';
-import 'business_registration_registration_detail_content.dart';
+import 'registration_document_type_status.dart';
 
 part 'registration_detail_rows.dart';
 part 'registration_profile_panel.dart';
 part 'registration_documents_panel.dart';
 
-class BusinessRegistrationRegistrationDetail extends StatefulWidget {
-  const BusinessRegistrationRegistrationDetail({super.key, required this.isNew});
+class BusinessRegistrationDetail extends StatefulWidget {
+  const BusinessRegistrationDetail({super.key, required this.isNew});
   final bool isNew;
   @override
-  State<BusinessRegistrationRegistrationDetail> createState() => _RegistrationDetailState();
+  State<BusinessRegistrationDetail> createState() => _RegistrationDetailState();
 }
 
-class _RegistrationDetailState extends State<BusinessRegistrationRegistrationDetail> {
+class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
   bool editing = false;
   String? documentType;
   Future<void> upload() async {
@@ -176,7 +176,7 @@ class _RegistrationDetailState extends State<BusinessRegistrationRegistrationDet
                   upload();
                 },
               ),
-              _RegistrationDetailDetails(state: state),
+              _RegistrationReviewHistory(state: state),
             ],
           ],
         ),

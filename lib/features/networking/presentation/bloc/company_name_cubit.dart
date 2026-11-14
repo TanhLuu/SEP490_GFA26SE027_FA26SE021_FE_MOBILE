@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 class CompanyNameCubit extends Cubit<String?> {
   CompanyNameCubit(this.repository, this.tenantId, this.companyId) : super(null);

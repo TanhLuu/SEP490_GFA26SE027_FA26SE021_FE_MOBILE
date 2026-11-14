@@ -11,12 +11,13 @@ import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 /// Connection request with explicit provenance; B2B validates membership and context.
 class ConnectRequestCard extends StatefulWidget {

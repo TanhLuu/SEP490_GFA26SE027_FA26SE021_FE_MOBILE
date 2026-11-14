@@ -6,12 +6,13 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 import '../../../../app/router/business_shell.dart';
 import '../widgets/discovery_need_suggestions_card.dart';
 

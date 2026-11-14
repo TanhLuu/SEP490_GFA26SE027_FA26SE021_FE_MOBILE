@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import '../../data/company_logo_cache.dart';
+import 'company_logo_cache.dart';
 import '../../domain/company_repository.dart';
 
 class CompanyLogoCubit extends LoadCubit<Uint8List?> {

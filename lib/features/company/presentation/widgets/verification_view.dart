@@ -91,7 +91,7 @@ class VerificationView extends StatelessWidget {
               ),
             ],
           ),
-          body: _VerificationViewContent(
+          body: _VerificationBody(
             cubit: cubit,
             active: active,
             company: company,
@@ -104,8 +104,8 @@ class VerificationView extends StatelessWidget {
   }
 }
 
-class _VerificationViewContent extends StatelessWidget {
-  const _VerificationViewContent({
+class _VerificationBody extends StatelessWidget {
+  const _VerificationBody({
     required this.cubit,
     required this.active,
     required this.company,
@@ -116,20 +116,11 @@ class _VerificationViewContent extends StatelessWidget {
   final VerificationCubit cubit;
   final bool active;
   final CompanyRecord company;
-
   final VerificationState state;
-
   final Future<void> Function(BuildContext, CompanyRecord, {VerificationCaseView? editing}) request;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final cubit = this.cubit;
-    final active = this.active;
-    final company = this.company;
-    final state = this.state;
-    final request = this.request;
     return RefreshIndicator(
       onRefresh: cubit.load,
       child: ListView(

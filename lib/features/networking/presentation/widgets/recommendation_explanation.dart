@@ -8,7 +8,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/ai_markdown.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 class RecommendationExplanation extends StatefulWidget {
   const RecommendationExplanation({

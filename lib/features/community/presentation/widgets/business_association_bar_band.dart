@@ -39,7 +39,7 @@ class BusinessAssociationBarBand extends StatelessWidget {
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: onDark ? const Color(0x1FFFFFFF) : AppColors.subtle,
+                color: onDark ? AppColors.onBrandHairline : AppColors.subtle,
                 borderRadius: AppRadius.sm,
               ),
               child: Icon(

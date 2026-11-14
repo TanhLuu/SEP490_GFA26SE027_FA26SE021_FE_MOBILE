@@ -32,18 +32,12 @@ class DiscoveryCompanyProfileList extends StatelessWidget {
   final CompanyProfile? company;
   final String companyId;
   final bool own;
-
   final LoadState<CompanyProfile> state;
-
   final CommunityAssociation association;
 
   @override
   Widget build(BuildContext context) {
     final company = this.company;
-    final companyId = this.companyId;
-    final own = this.own;
-    final state = this.state;
-    final association = this.association;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
       children: [

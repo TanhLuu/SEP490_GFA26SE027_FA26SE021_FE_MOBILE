@@ -1,18 +1,9 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-final class PushDeviceBinding {
-  const PushDeviceBinding(this.accountId, this.deviceId);
-  final String accountId;
-  final String deviceId;
-}
+import '../domain/push_device_storage.dart';
 
-abstract interface class PushDeviceStorage {
-  Future<bool> optedIn();
-  Future<void> setOptedIn(bool enabled);
-  Future<PushDeviceBinding?> binding();
-  Future<void> saveBinding(PushDeviceBinding? binding);
-}
+export '../domain/push_device_storage.dart';
 
 class SecurePushDeviceStorage implements PushDeviceStorage {
   const SecurePushDeviceStorage();

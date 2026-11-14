@@ -1,15 +1,13 @@
 part of 'networking_home_page.dart';
 
-class _NetworkingHomeContent extends StatelessWidget {
-  const _NetworkingHomeContent({required this.partners, required this.tenantId});
+class _PartnerCarousel extends StatelessWidget {
+  const _PartnerCarousel({required this.partners, required this.tenantId});
 
   final List<({RecommendedCompany item, NeedRecommendationsSummary need})> partners;
   final String tenantId;
 
   @override
   Widget build(BuildContext context) {
-    final partners = this.partners;
-    final tenantId = this.tenantId;
     return SizedBox(
       height: 240 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
       child: ListView.separated(

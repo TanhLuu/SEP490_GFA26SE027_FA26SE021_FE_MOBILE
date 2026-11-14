@@ -4,7 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-import 'business_home_upcoming_list_content.dart';
+import 'upcoming_item_label.dart';
 
 class BusinessHomeUpcomingListPanel extends StatelessWidget {
   const BusinessHomeUpcomingListPanel({
@@ -20,9 +20,6 @@ class BusinessHomeUpcomingListPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final index = this.index;
-    final sorted = this.sorted;
-    final item = this.item;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: index == sorted.length - 1
@@ -64,7 +61,7 @@ class BusinessHomeUpcomingListPanel extends StatelessWidget {
                     ),
             ),
             const SizedBox(width: 12),
-            BusinessHomeUpcomingListContent(item: item),
+            UpcomingItemLabel(item: item),
           ],
         ),
       ),

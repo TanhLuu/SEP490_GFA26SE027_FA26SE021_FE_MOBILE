@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/core/network/json_readers.dart';
-import 'package:bizconnect_mobile/features/networking/data/networking_repository.dart';
+import 'package:bizconnect_mobile/features/networking/domain/networking_repository.dart';
 import 'package:bizconnect_mobile/features/networking/domain/networking_models.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/bloc/introduction_action_cubit.dart';
 
@@ -25,10 +24,9 @@ class _Repository implements NetworkingRepository {
   }
 
   @override
-  Future<Json> respondIntroduction(String company, String id, bool accept) async {
+  Future<void> respondIntroduction(String company, String id, bool accept) async {
     calls.add('$id:$accept');
     check();
-    return {};
   }
 
   @override

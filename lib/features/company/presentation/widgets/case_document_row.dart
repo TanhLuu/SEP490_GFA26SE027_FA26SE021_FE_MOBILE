@@ -1,7 +1,7 @@
 part of 'verification_case_card.dart';
 
-class _CaseCardContent extends StatelessWidget {
-  const _CaseCardContent({
+class _CaseDocumentRow extends StatelessWidget {
+  const _CaseDocumentRow({
     required this.doc,
     required this.openingDocument,
     required this.index,
@@ -21,22 +21,10 @@ class _CaseCardContent extends StatelessWidget {
   final VerificationState state;
   final VerificationCubit cubit;
   final VerificationCaseView view;
-
   final Future<void> Function(CompanyDocument) viewDocument;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final doc = this.doc;
-    final openingDocument = this.openingDocument;
-    final index = this.index;
-    final documents = this.documents;
-    final awaiting = this.awaiting;
-    final state = this.state;
-    final cubit = this.cubit;
-    final view = this.view;
-    final viewDocument = this.viewDocument;
     return DListRow(
       leading: Icon(Icons.description_outlined, color: AppColors.textSecondary),
       title: doc.fileName,

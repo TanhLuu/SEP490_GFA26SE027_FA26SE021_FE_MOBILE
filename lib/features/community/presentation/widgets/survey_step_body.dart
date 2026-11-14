@@ -15,8 +15,8 @@ import 'community_widgets.dart';
 
 import 'community_question_card.dart';
 
-class CommunitySurveyFormContent extends StatelessWidget {
-  const CommunitySurveyFormContent({
+class SurveyStepBody extends StatelessWidget {
+  const SurveyStepBody({
     super.key,
     required this.step,
     required this.survey,
@@ -29,16 +29,11 @@ class CommunitySurveyFormContent extends StatelessWidget {
   final SurveyParticipation? survey;
   final SurveyFormCubit cubit;
   final List<SurveyQuestion> questions;
-
   final SurveyFormState state;
 
   @override
   Widget build(BuildContext context) {
-    final step = this.step;
     final survey = this.survey;
-    final cubit = this.cubit;
-    final questions = this.questions;
-    final state = this.state;
     return SafeArea(
       child: ListView(
         key: ValueKey('survey-step-$step'),

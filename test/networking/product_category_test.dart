@@ -113,7 +113,7 @@ void main() {
     'MOB-CATEGORY-003 [N] concurrent tree reads share one request until cache cleared',
     () async {
       final api = CatalogApi();
-      final repository = NetworkingRepository(api);
+      final repository = ApiNetworkingRepository(api);
       final result = await Future.wait([
         repository.productCategories(),
         repository.productCategories(),
@@ -127,7 +127,7 @@ void main() {
   );
   test('MOB-CATEGORY-004 [A] failed tree request can be retried', () async {
     final api = CatalogApi()..fail = true;
-    final repository = NetworkingRepository(api);
+    final repository = ApiNetworkingRepository(api);
     await expectLater(repository.productCategories(), throwsStateError);
     api.fail = false;
     expect((await repository.productCategories()).single.id, 'food');

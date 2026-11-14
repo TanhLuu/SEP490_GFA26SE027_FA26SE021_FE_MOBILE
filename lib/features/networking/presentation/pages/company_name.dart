@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 import '../bloc/company_name_cubit.dart';
 
 /// Names are resolved in the current authenticated scope, with no shared cross-account cache.

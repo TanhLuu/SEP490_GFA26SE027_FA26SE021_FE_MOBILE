@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
 
-import '../../data/notification_repository.dart';
+import '../../domain/notification_repository.dart';
 import '../../domain/notification_models.dart';
 
 import '../../../../core/error/as_failure.dart';

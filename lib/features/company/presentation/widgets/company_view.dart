@@ -91,7 +91,6 @@ class CompanyView extends StatelessWidget {
               if (state.profile == null)
                 TextButton(
                   onPressed: () => context.push(businessRegistrationsPath),
-
                   child: const Text('Hồ sơ đăng ký & giấy tờ'),
                 ),
             ],

@@ -8,7 +8,7 @@ export '../widgets/company_section.dart';
 export '../widgets/company_details.dart';
 export '../widgets/public_company_preview.dart';
 export '../widgets/company_card.dart';
-export '../widgets/company_card_actions.dart';
+export '../widgets/company_card_header.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';

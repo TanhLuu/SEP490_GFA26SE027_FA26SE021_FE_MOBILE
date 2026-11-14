@@ -13,15 +13,16 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 
-import '../../data/networking_repository.dart';
+import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 
 import '../pages/discovery_pages_helpers.dart';
-import 'discovery_company_card_content.dart';
+import 'company_card_headline.dart';
 import 'discovery_connection_state_pill.dart';
 
 class DiscoveryCompanyCard extends StatefulWidget {
@@ -105,7 +106,7 @@ class _DiscoveryCompanyCardState extends State<DiscoveryCompanyCard> {
                           size: 44,
                         ),
                         const SizedBox(width: 14),
-                        DiscoveryCompanyCardContent(company: company),
+                        CompanyCardHeadline(company: company),
                         const SizedBox(width: 8),
                         if (connection != null)
                           DiscoveryConnectionStatePill(connection: connection)

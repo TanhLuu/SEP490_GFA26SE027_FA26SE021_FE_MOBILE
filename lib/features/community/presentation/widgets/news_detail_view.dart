@@ -15,8 +15,8 @@ import '../bloc/community_cubits.dart';
 import 'community_widgets.dart';
 import 'article_content.dart';
 
-class CommunityNewsDetailContent extends StatelessWidget {
-  const CommunityNewsDetailContent({
+class NewsDetailView extends StatelessWidget {
+  const NewsDetailView({
     super.key,
     required this.article,
     required this.tenantId,
@@ -26,17 +26,13 @@ class CommunityNewsDetailContent extends StatelessWidget {
 
   final Article? article;
   final String? tenantId;
-
   final LoadState<Article> state;
-
   final CommunityAssociation association;
 
   @override
   Widget build(BuildContext context) {
     final article = this.article;
     final tenantId = this.tenantId;
-    final state = this.state;
-    final association = this.association;
     return Scaffold(
       appBar: AppBar(),
       body: ListView(

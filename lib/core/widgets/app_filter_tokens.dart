@@ -4,16 +4,14 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 
-class AppUiFilterBarSection extends StatelessWidget {
-  const AppUiFilterBarSection({super.key, required this.tokens, required this.onClearAll});
+class AppFilterTokens extends StatelessWidget {
+  const AppFilterTokens({super.key, required this.tokens, required this.onClearAll});
 
   final List<({String label, void Function() onRemove})> tokens;
   final void Function()? onClearAll;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = this.tokens;
-    final onClearAll = this.onClearAll;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s2),
       child: Wrap(

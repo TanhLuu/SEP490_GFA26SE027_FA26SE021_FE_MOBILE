@@ -1,4 +1,4 @@
-import 'trade_conditions.dart';
+import 'trade_condition_list.dart';
 
 import 'recommendation_explanation.dart';
 import 'package:flutter/material.dart';
@@ -12,11 +12,12 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
+import '../networking_identity.dart';
 
-import 'discovery_partner_suggestion_content.dart';
+import 'related_post_card.dart';
 
-class DiscoveryPartnerSuggestionSection extends StatelessWidget {
-  const DiscoveryPartnerSuggestionSection({
+class PartnerScoreBreakdown extends StatelessWidget {
+  const PartnerScoreBreakdown({
     super.key,
     required this.semantic,
     required this.score,
@@ -37,13 +38,6 @@ class DiscoveryPartnerSuggestionSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = this.semantic;
-    final score = this.score;
-    final item = this.item;
-    final generatedAt = this.generatedAt;
-    final needId = this.needId;
-    final tenantId = this.tenantId;
-    final refreshing = this.refreshing;
     return Padding(
       padding: const EdgeInsets.only(right: 10),
       child: Column(
@@ -77,7 +71,7 @@ class DiscoveryPartnerSuggestionSection extends StatelessWidget {
           ],
           if (item.relatedPost != null) ...[
             const SizedBox(height: 12),
-            DiscoveryPartnerSuggestionContent(item: item),
+            RelatedPostCard(item: item),
           ],
           TradeConditionList(conditions: item.conditions),
           RecommendationExplanation(

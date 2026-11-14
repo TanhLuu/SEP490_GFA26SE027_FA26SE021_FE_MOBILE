@@ -269,10 +269,14 @@ class ApiMembershipRepository implements MembershipRepository {
   Future<PackagePurchaseResult> buyPackage(
     String company,
     String member,
-    Json input, {
-    String operation = 'purchase',
-  }) async => packagePurchaseResultFromJson(
-    await purchasePackage(company, member, input, operation: operation),
+    PackagePurchaseRequest request,
+  ) async => packagePurchaseResultFromJson(
+    await purchasePackage(
+      company,
+      member,
+      packagePurchaseBody(request),
+      operation: request.operation,
+    ),
   );
   @override
   Future<PackagePurchaseResult> retryInvoice(
@@ -282,14 +286,8 @@ class ApiMembershipRepository implements MembershipRepository {
   ) async =>
       packagePurchaseResultFromJson(await retryPackageInvoice(company, member, subscription));
   @override
-  Future<AssociationIdentity> associationIdentity(String tenant) async {
-    final row = await associationColors(tenant);
-    return AssociationIdentity(
-      subdomain: textOf(row, 'subdomain'),
-      logoUrl: textOf(row, 'logoUrl'),
-      primaryColor: textOf(row, 'primaryColor'),
-    );
-  }
+  Future<AssociationIdentity> associationIdentity(String tenant) async =>
+      associationIdentityFromJson(await associationColors(tenant));
 
   @override
   Future<Uint8List> associationLogo(String subdomain) => api.download(

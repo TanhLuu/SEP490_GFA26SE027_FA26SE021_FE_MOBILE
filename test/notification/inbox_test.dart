@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/features/notification/data/notification_repository.dart';
+import 'package:bizconnect_mobile/features/notification/domain/notification_repository.dart';
 import 'package:bizconnect_mobile/features/notification/domain/notification_models.dart';
 import 'package:bizconnect_mobile/features/notification/presentation/bloc/notification_cubits.dart';
 

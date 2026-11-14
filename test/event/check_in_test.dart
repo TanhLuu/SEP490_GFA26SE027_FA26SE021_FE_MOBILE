@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/features/event/data/event_repository.dart';
+import 'package:bizconnect_mobile/features/event/domain/event_repository.dart';
 import 'package:bizconnect_mobile/features/event/domain/event_models.dart';
 import 'package:bizconnect_mobile/features/event/presentation/bloc/venue_check_in_cubit.dart';
 

@@ -12,14 +12,13 @@ import '../networking_paths.dart';
 
 import '../pages/discovery_pages_helpers.dart';
 
-class DiscoveryRecommendedPostsContent extends StatelessWidget {
-  const DiscoveryRecommendedPostsContent({super.key, required this.post});
+class RecommendedPostTile extends StatelessWidget {
+  const RecommendedPostTile({super.key, required this.post});
 
   final RecommendedPost post;
 
   @override
   Widget build(BuildContext context) {
-    final post = this.post;
     return InkWell(
       onTap: () => context.push(networkingNeedPath(post.businessNeedId)),
       child: DecoratedBox(

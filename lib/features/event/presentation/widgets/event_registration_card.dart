@@ -14,9 +14,9 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 
-import '../../data/event_repository.dart';
+import '../../domain/event_repository.dart';
 import '../../domain/event_models.dart';
-import '../bloc/event_cubits.dart';
+import '../bloc/event_detail_cubit.dart';
 import '../bloc/event_fee_payment_cubit.dart';
 import '../bloc/venue_check_in_cubit.dart';
 
@@ -105,14 +105,13 @@ class EventRegistrationCard extends StatelessWidget {
   }
 }
 
-class _EventRegistrationCardSection extends StatelessWidget {
-  const _EventRegistrationCardSection({required this.state});
+class _AttendanceLine extends StatelessWidget {
+  const _AttendanceLine({required this.state});
 
   final EventDetailState state;
 
   @override
   Widget build(BuildContext context) {
-    final state = this.state;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s2),
       child: Text(
@@ -124,12 +123,8 @@ class _EventRegistrationCardSection extends StatelessWidget {
   }
 }
 
-class _EventRegistrationCardDetails extends StatelessWidget {
-  const _EventRegistrationCardDetails({
-    required this.registration,
-    required this.cubit,
-    required this.event,
-  });
+class _VenueCheckIn extends StatelessWidget {
+  const _VenueCheckIn({required this.registration, required this.cubit, required this.event});
 
   final EventRegistration registration;
   final EventDetailCubit cubit;
@@ -137,9 +132,6 @@ class _EventRegistrationCardDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final registration = this.registration;
-    final cubit = this.cubit;
-    final event = this.event;
     return BlocProvider(
       key: ValueKey('venue-${registration.registrationId}'),
       create: (_) => VenueCheckInCubit(
@@ -153,12 +145,8 @@ class _EventRegistrationCardDetails extends StatelessWidget {
   }
 }
 
-class _EventRegistrationCardContent extends StatelessWidget {
-  const _EventRegistrationCardContent({
-    required this.invoiceId,
-    required this.payments,
-    required this.cubit,
-  });
+class _FeePayment extends StatelessWidget {
+  const _FeePayment({required this.invoiceId, required this.payments, required this.cubit});
 
   final String invoiceId;
   final PaymentRepository payments;
@@ -166,9 +154,6 @@ class _EventRegistrationCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final invoiceId = this.invoiceId;
-    final payments = this.payments;
-    final cubit = this.cubit;
     return BlocProvider(
       key: ValueKey('fee-$invoiceId'),
       create: (_) => EventFeePaymentCubit(

@@ -1,13 +1,12 @@
-part of 'business_registration_registration_detail.dart';
+part of 'business_registration_detail.dart';
 
-class _RegistrationDetailDetails extends StatelessWidget {
-  const _RegistrationDetailDetails({required this.state});
+class _RegistrationReviewHistory extends StatelessWidget {
+  const _RegistrationReviewHistory({required this.state});
 
   final BusinessRegistrationState state;
 
   @override
   Widget build(BuildContext context) {
-    final state = this.state;
     return RecordCard(
       title: 'Lịch sử xét duyệt',
       children: [
@@ -26,8 +25,8 @@ class _RegistrationDetailDetails extends StatelessWidget {
   }
 }
 
-class _RegistrationDetailContent extends StatelessWidget {
-  const _RegistrationDetailContent({
+class _RegistrationDocumentRow extends StatelessWidget {
+  const _RegistrationDocumentRow({
     required this.document,
     required this.index,
     required this.state,
@@ -37,22 +36,12 @@ class _RegistrationDetailContent extends StatelessWidget {
 
   final CompanyDocument document;
   final int index;
-
   final BusinessRegistrationState state;
-
   final Future<void> Function(CompanyDocument) download;
-
   final Future<void> Function(CompanyDocument) deleteDocument;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final document = this.document;
-    final index = this.index;
-    final state = this.state;
-    final download = this.download;
-    final deleteDocument = this.deleteDocument;
     return DListRow(
       leading: Icon(Icons.description_outlined, color: AppColors.textSecondary),
       title: document.documentTypeName.isEmpty ? 'Giấy tờ doanh nghiệp' : document.documentTypeName,

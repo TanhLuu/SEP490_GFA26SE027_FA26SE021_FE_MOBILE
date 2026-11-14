@@ -23,6 +23,22 @@ abstract final class AppColors {
   static const logoGradient = [Color(0xFF0B0D0C), Color(0xFF0B0D0C), Color(0xFF0B0D0C)];
   static const authLogoFill = Color(0xFF0B0D0C);
   static const authLogoBorder = Color(0xFF0A7A57);
+
+  /// Content on an association's own brand color (association header, membership card and pass):
+  /// white at fixed strengths, whatever the light/dark appearance.
+  static const onBrand = Color(0xFFFFFFFF);
+  static const onBrandMuted = Color(0xC7FFFFFF);
+  static const onBrandSecondary = Color(0xB3FFFFFF);
+  static const onBrandFillStrong = Color(0x4DFFFFFF);
+  static const onBrandFill = Color(0x29FFFFFF);
+  static const onBrandFillSoft = Color(0x26FFFFFF);
+  static const onBrandHairline = Color(0x1FFFFFFF);
+  static const onBrandFaint = Color(0x0FFFFFFF);
+  static const onBrandWarning = Color(0xFFFCD58A);
+  static const onBrandSuccess = Color(0xFF7FE0B8);
+
+  /// Dimmed backdrop around the QR scanner window.
+  static const scannerScrim = Color(0xB3000000);
   static AppPalette _palette = AppPalette.light;
 
   static AppPalette get palette => _palette;

@@ -40,10 +40,9 @@ class _Memberships implements MembershipRepository {
   Future<PackagePurchaseResult> buyPackage(
     String companyId,
     String id,
-    Json input, {
-    String operation = 'purchase',
-  }) async {
-    expect(operation, 'renew');
+    PackagePurchaseRequest request,
+  ) async {
+    expect(request.operation, 'renew');
     final result = await completion.future;
     purchased = true;
     return packagePurchaseResultFromJson(result);

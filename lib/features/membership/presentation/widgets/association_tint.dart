@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../data/association_branding_cache.dart';
+import '../bloc/association_branding_cache.dart';
 import '../bloc/association_color_cubit.dart';
 import '../bloc/association_logo_cubit.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
@@ -151,7 +151,7 @@ class AssociationMark extends StatelessWidget {
     // On the association's own color the initials sit on a translucent white square.
     Widget square(Widget child) => onColor
         ? DecoratedBox(
-            decoration: BoxDecoration(color: const Color(0x29FFFFFF), borderRadius: radius),
+            decoration: BoxDecoration(color: AppColors.onBrandFill, borderRadius: radius),
             child: child,
           )
         : AssociationMaterial(tenantId: tenantId, borderRadius: radius, child: child);
@@ -184,7 +184,7 @@ class AssociationMark extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: radius,
-        border: Border.all(color: onColor ? const Color(0x4DFFFFFF) : AppColors.border),
+        border: Border.all(color: onColor ? AppColors.onBrandFillStrong : AppColors.border),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * .18),

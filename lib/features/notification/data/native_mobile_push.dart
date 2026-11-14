@@ -4,18 +4,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-enum PushPermission { allowed, denied, undecided }
+import '../domain/native_mobile_push.dart';
 
-abstract interface class NativeMobilePush {
-  Future<bool> initialize();
-  Future<PushPermission> permission({bool request = false});
-  Future<void> register();
-  Future<void> unregister();
-  Stream<String> get registered;
-  Stream<String> get opened;
-  Stream<void> get arrived;
-  Future<void> dispose();
-}
+export '../domain/native_mobile_push.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseBackgroundNotification(RemoteMessage message) async {

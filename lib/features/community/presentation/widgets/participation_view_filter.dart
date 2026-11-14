@@ -5,7 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../app/theme/app_colors.dart';
 
-import 'community_participation_view_filter_section.dart';
+import 'participation_filter_choices.dart';
 
 /// Server-side list views; a changed value is used to reset the owning paged list.
 class ParticipationViewFilter extends StatelessWidget {
@@ -115,7 +115,7 @@ class ParticipationViewFilter extends StatelessWidget {
             ),
           ),
         )
-      : CommunityParticipationViewFilterSection(
+      : ParticipationFilterChoices(
           label: label,
           options: options,
           value: value,

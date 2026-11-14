@@ -14,8 +14,8 @@ import '../bloc/submission_cubit.dart';
 import 'password_requirements.dart';
 import 'login_screen.dart';
 
-class PasswordRecoveryResetPasswordContent extends StatelessWidget {
-  const PasswordRecoveryResetPasswordContent({
+class ResetPasswordForm extends StatelessWidget {
+  const ResetPasswordForm({
     super.key,
     required this.formKey,
     required this.failure,
@@ -35,22 +35,13 @@ class PasswordRecoveryResetPasswordContent extends StatelessWidget {
   final TextEditingController code;
   final TextEditingController password;
   final TextEditingController confirmation;
-
   final SubmissionState<void> state;
-
   final void Function() submit;
 
   @override
   Widget build(BuildContext context) {
-    final formKey = this.formKey;
     final failure = this.failure;
     final passwordError = this.passwordError;
-    final email = this.email;
-    final code = this.code;
-    final password = this.password;
-    final confirmation = this.confirmation;
-    final state = this.state;
-    final submit = this.submit;
     return Form(
       key: formKey,
       child: Column(

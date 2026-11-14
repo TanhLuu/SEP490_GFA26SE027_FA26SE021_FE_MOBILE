@@ -1,4 +1,4 @@
-part of 'business_registration_registration_detail.dart';
+part of 'business_registration_detail.dart';
 
 class _RegistrationProfilePanel extends StatelessWidget {
   const _RegistrationProfilePanel({

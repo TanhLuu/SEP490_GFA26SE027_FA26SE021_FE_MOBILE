@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
-import '../../../core/error/app_failure.dart';
-import 'company_repository.dart';
+import '../../../../core/error/app_failure.dart';
+import '../../domain/company_repository.dart';
 
 /// An absent logo is cached; transient failures can be retried on the next screen.
 abstract final class CompanyLogoCache {

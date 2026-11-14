@@ -17,8 +17,8 @@ import 'membership_association_list.dart';
 import 'membership_find_association_tile.dart';
 import 'membership_pending_invitations.dart';
 
-class MembershipListContent extends StatelessWidget {
-  const MembershipListContent({
+class MembershipListBody extends StatelessWidget {
+  const MembershipListBody({
     super.key,
     required this.cubit,
     required this.invitations,
@@ -29,15 +29,10 @@ class MembershipListContent extends StatelessWidget {
   final MembershipListCubit cubit;
   final bool invitations;
   final bool applications;
-
   final MembershipListState state;
 
   @override
   Widget build(BuildContext context) {
-    final cubit = this.cubit;
-    final invitations = this.invitations;
-    final applications = this.applications;
-    final state = this.state;
     return RefreshIndicator(
       onRefresh: cubit.load,
       child: ListView(

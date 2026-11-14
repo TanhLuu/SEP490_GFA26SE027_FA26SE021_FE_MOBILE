@@ -14,7 +14,7 @@ import '../../../../core/auth/access_context.dart';
 
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 
-import 'company_card_actions.dart';
+import 'company_card_header.dart';
 
 /// The company as its business card (design D): name, industry and address, the QR of the
 /// digital card, the representative and the ways to share or scan a card.
@@ -50,7 +50,7 @@ class CompanyCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CompanyCardActions(
+              CompanyCardHeader(
                 company: company,
                 companyId: companyId,
                 name: name,

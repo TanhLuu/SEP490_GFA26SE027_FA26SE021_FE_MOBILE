@@ -15,17 +15,17 @@ import '../../../../core/widgets/record_widgets.dart';
 import '../../domain/membership_repository.dart';
 import '../workflow_messages.dart';
 import '../bloc/membership_allowances_cubit.dart';
-import '../pages/membership_allowance_widgets.dart';
+import 'membership_allowance_usage_list.dart';
 import '../pages/package_promotion.dart';
 import '../pages/membership_package_review.dart';
 
 import '../bloc/package_purchase_cubit.dart';
 import 'membership_package_panel_pending_term.dart';
 import '../pages/membership_package_panel_helpers.dart';
-import 'membership_package_panel_package_panel_content.dart';
-import 'membership_package_panel_offer_card.dart';
+import 'renew_package_button.dart';
+import 'package_offer_card.dart';
 import 'membership_package_panel_term_history.dart';
-part 'membership_package_content.dart';
+part 'membership_package_sections.dart';
 part 'membership_packages.dart';
 part 'membership_package_overview.dart';
 part 'membership_offer_purchase.dart';
@@ -67,17 +67,17 @@ class MembershipPackagePanel extends StatelessWidget {
         )..load(),
       ),
     ],
-    child: _MembershipPackageContent(member: member, historyFooter: historyFooter),
+    child: _MembershipPackageSections(member: member, historyFooter: historyFooter),
   );
 }
 
-class _MembershipPackagePanelDetails extends StatelessWidget {
-  const _MembershipPackagePanelDetails({
+class _PackageOfferEntry extends StatelessWidget {
+  const _PackageOfferEntry({
     required this.offer,
     required this.benefits,
     required this.member,
     required this.paidTermOpen,
-    required this.onBuyCallback0,
+    required this.onBuy,
     required this.state,
   });
 
@@ -85,41 +85,30 @@ class _MembershipPackagePanelDetails extends StatelessWidget {
   final MembershipAllowancesState benefits;
   final MembershipRecord member;
   final bool paidTermOpen;
-
-  final void Function() onBuyCallback0;
-
+  final void Function() onBuy;
   final PackagePurchaseState state;
 
   @override
   Widget build(BuildContext context) {
-    final offer = this.offer;
-    final benefits = this.benefits;
-    final member = this.member;
-    final paidTermOpen = this.paidTermOpen;
-    final onBuyCallback0 = this.onBuyCallback0;
-    final state = this.state;
-    return MembershipPackagePanelOfferCard(
+    return PackageOfferCard(
       offer: offer,
       fields: benefits.fields,
       current: member.packageId == offer.packageId,
       renewal: false,
       paidTermOpen: paidTermOpen,
       enabled: !state.busy && state.failure == null,
-      onBuy: onBuyCallback0,
+      onBuy: onBuy,
     );
   }
 }
 
-class _MembershipPackagePanelContent extends StatelessWidget {
-  const _MembershipPackagePanelContent({required this.item});
+class _ScheduledTermPanel extends StatelessWidget {
+  const _ScheduledTermPanel({required this.item});
 
   final PackageSubscriptionView item;
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final item = this.item;
     return AppPanel(
       children: [
         const StatusBadge(label: 'Đã thanh toán kỳ tiếp theo', tone: StatusTone.success),

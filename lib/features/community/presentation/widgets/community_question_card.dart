@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_ui.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_cubits.dart';
 
-import 'community_question_card_content.dart';
+import 'question_frame.dart';
 
 class CommunityQuestionCard extends StatelessWidget {
   const CommunityQuestionCard({
@@ -54,7 +54,7 @@ class CommunityQuestionCard extends StatelessWidget {
             ),
         ],
       ),
-      SurveyQuestionType.singleChoice => _CommunityQuestionCardContent(
+      SurveyQuestionType.singleChoice => _ChoiceQuestionOptions(
         draft: draft,
         cubit: cubit,
         question: question,
@@ -95,7 +95,7 @@ class CommunityQuestionCard extends StatelessWidget {
     ].where((part) => part.isNotEmpty).join(' ');
     final showsOwnError =
         question.type == SurveyQuestionType.text || question.type == SurveyQuestionType.number;
-    return CommunityQuestionCardContent(
+    return QuestionFrame(
       question: question,
       hint: hint,
       input: input,
@@ -105,12 +105,8 @@ class CommunityQuestionCard extends StatelessWidget {
   }
 }
 
-class _CommunityQuestionCardContent extends StatelessWidget {
-  const _CommunityQuestionCardContent({
-    required this.draft,
-    required this.cubit,
-    required this.question,
-  });
+class _ChoiceQuestionOptions extends StatelessWidget {
+  const _ChoiceQuestionOptions({required this.draft, required this.cubit, required this.question});
 
   final AnswerDraft draft;
   final SurveyFormCubit cubit;
@@ -118,11 +114,6 @@ class _CommunityQuestionCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Keep palette updates when this extracted widget is const.
-    Theme.of(context);
-    final draft = this.draft;
-    final cubit = this.cubit;
-    final question = this.question;
     return RadioGroup<String>(
       groupValue: draft.optionIds.isEmpty ? null : draft.optionIds.first,
       onChanged: (value) => value == null ? null : cubit.selectSingle(question.questionId, value),
