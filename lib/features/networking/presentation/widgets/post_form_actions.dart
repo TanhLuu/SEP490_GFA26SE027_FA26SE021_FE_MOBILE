@@ -27,6 +27,27 @@ extension _PostFormActions on _PostFormState {
     if (ok && mounted) context.pop(true);
   }
 
+  Future<void> _delete() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Xóa bản nháp?'),
+        content: const Text('Bản nháp bị xóa hẳn và không khôi phục được.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Xóa bản nháp'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    final ok = await context.read<PostEditorBloc>().ask(PostEditorDeleteRequested(widget.post!));
+    if (ok && mounted) context.pop(true);
+  }
+
   Future<void> _transition(String action, String label) async {
     final yes = await showDialog<bool>(
       context: context,

@@ -29,6 +29,22 @@ class TradeDetails {
   final String priceBasis;
   final num? price, quantity, minOrderQuantity, packContentQuantity;
   final DateTime? requiredFrom, requiredUntil;
+
+  /// The terms for a repost: a delivery window that has already ended is dropped, so the owner
+  /// chooses a new one (an ended window cannot be published).
+  TradeDetails forRepost(DateTime now) => requiredUntil == null || requiredUntil!.isAfter(now)
+      ? this
+      : TradeDetails(
+          priceBasis: priceBasis,
+          price: price,
+          quantity: quantity,
+          unitId: unitId,
+          location: location,
+          specification: specification,
+          minOrderQuantity: minOrderQuantity,
+          packContentQuantity: packContentQuantity,
+          packContentUnitId: packContentUnitId,
+        );
   bool get hasDetails =>
       price != null ||
       quantity != null ||
@@ -94,14 +110,27 @@ class TradeDetails {
 }
 
 class MeasurementUnit {
-  const MeasurementUnit(this.id, this.name, {this.isStandard = false, this.code = ''});
+  const MeasurementUnit(
+    this.id,
+    this.name, {
+    this.isStandard = false,
+    this.code = '',
+    this.baseUnitName,
+    this.factorToBase,
+  });
   factory MeasurementUnit.fromJson(Map<String, dynamic> row) => MeasurementUnit(
     row['measurementUnitId'] as String,
     row['name'] as String,
     isStandard: row['isStandard'] == true,
     code: row['code'] as String? ?? '',
+    baseUnitName: row['baseUnitName'] as String?,
+    factorToBase: (row['factorToBase'] as num?)?.toDouble(),
   );
   final String id, name;
+
+  /// Standard conversion set by the platform: one unit = [factorToBase] [baseUnitName] (1 tấn = 1000 kg).
+  final String? baseUnitName;
+  final double? factorToBase;
 
   /// Stable catalog code, e.g. DVT-STD-KG for seeded units.
   final String code;

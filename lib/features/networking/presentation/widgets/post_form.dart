@@ -14,6 +14,7 @@ import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
+import 'package:bizconnect_mobile/features/membership/membership_api.dart' show AssociationTint;
 
 import '../../domain/networking_messages.dart';
 import '../../domain/trade_details.dart';
@@ -54,6 +55,10 @@ class _PostFormState extends State<PostForm> {
   late final TextEditingController _description = TextEditingController(
     text: (widget.post ?? widget.copy)?.description,
   );
+
+  /// A repost starts from the source terms without an ended delivery window.
+  TradeDetails get _initialTrade =>
+      widget.post?.trade ?? widget.copy?.trade.forRepost(DateTime.now()) ?? const TradeDetails();
   late String _type = (widget.post ?? widget.copy)?.needType ?? 'BUY';
   late String? _categoryId = (widget.post ?? widget.copy)?.productCategory?.id;
   late final Set<String> _scopes = widget.post == null
@@ -121,7 +126,13 @@ class _PostFormState extends State<PostForm> {
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             if (post != null) _PostStatusLine(post: post),
-            const DHeading('Bạn muốn làm gì?', top: 8),
+            _PostScopeFields(
+              associations: _associations,
+              scopes: _scopes,
+              enabled: _editable && !command.busy && !conflict,
+              onToggle: _toggleScope,
+            ),
+            const DHeading('Bạn muốn làm gì?'),
             SegmentedChoice<String>(
               options: const [('BUY', 'Muốn mua'), ('SELL', 'Muốn bán')],
               selected: _type,
@@ -134,16 +145,10 @@ class _PostFormState extends State<PostForm> {
               description: _description,
               enabled: _editable && !command.busy && !conflict,
             ),
-            _PostScopeFields(
-              associations: _associations,
-              scopes: _scopes,
-              enabled: _editable && !command.busy && !conflict,
-              onToggle: _toggleScope,
-            ),
             const DHeading('Giao dịch'),
             BusinessTradeFields(
               key: _trade,
-              initial: (widget.post ?? widget.copy)?.trade ?? const TradeDetails(),
+              initial: _initialTrade,
               unitName: (widget.post ?? widget.copy)?.unitName,
               packContentUnitName: (widget.post ?? widget.copy)?.packContentUnitName,
               buying: _type == 'BUY',
@@ -180,6 +185,7 @@ class _PostFormState extends State<PostForm> {
                 busy: command.busy,
                 conflict: conflict,
                 onTransition: _transition,
+                onDelete: _delete,
               ),
           ],
         ),

@@ -1,0 +1,137 @@
+/// What a line of the "Hôm nay" timeline is about; it picks the icon and the tone.
+enum TodayKind {
+  meeting,
+  event,
+  vote,
+  survey,
+  fee,
+  plan,
+  term,
+  post,
+  connection,
+  application,
+  invitation,
+}
+
+/// One thing of the day: a scheduled moment ([at]) or a task without a time.
+final class TodayItem {
+  const TodayItem({
+    required this.kind,
+    required this.title,
+    required this.detail,
+    required this.path,
+    this.at,
+    this.flag,
+    this.tenantId,
+    this.source,
+    this.sourceTenantId,
+  });
+
+  final TodayKind kind;
+  final String title;
+  final String detail;
+
+  /// Where the line opens; community paths are read in the association [tenantId].
+  final String path;
+  final DateTime? at;
+
+  /// A short highlighted state, e.g. "chờ xác nhận".
+  final String? flag;
+  final String? tenantId;
+
+  /// Where the line comes from, shown as a tag: an association name, or "Thị trường".
+  final String? source;
+
+  /// The association whose colour tints the tag when it differs from [tenantId] (a post shown in
+  /// several associations is opened without switching association).
+  final String? sourceTenantId;
+
+  String? get tintTenantId => sourceTenantId ?? tenantId;
+
+  /// Fees come first among the tasks: they hold membership rights.
+  bool get urgent => kind == TodayKind.fee || kind == TodayKind.plan;
+}
+
+/// The week laid out for the Home page: every dated line in time order, the tasks without a
+/// time (fees first) and what needs the owner now.
+final class TodayPlan {
+  TodayPlan({List<TodayItem> dated = const [], this.tasks = const [], DateTime? now})
+    : dated = List.unmodifiable(dated),
+      now = now ?? DateTime.now();
+
+  factory TodayPlan.of(Iterable<TodayItem> items, DateTime now) {
+    final dated = [
+      for (final item in items)
+        if (item.at != null) item,
+    ]..sort((a, b) => a.at!.compareTo(b.at!));
+    final tasks = [
+      for (final item in items)
+        if (item.at == null) item,
+    ];
+    return TodayPlan(
+      dated: dated,
+      tasks: [...tasks.where((t) => t.urgent), ...tasks.where((t) => !t.urgent)],
+      now: now,
+    );
+  }
+
+  final List<TodayItem> dated;
+  final List<TodayItem> tasks;
+  final DateTime now;
+
+  static DateTime dayOf(DateTime at) => DateTime(at.year, at.month, at.day);
+
+  DateTime get today => dayOf(now);
+
+  /// Monday to Sunday of the current week.
+  List<DateTime> get week => [
+    for (var i = 0; i < 7; i++)
+      DateTime(today.year, today.month, today.day - today.weekday + 1 + i),
+  ];
+
+  List<TodayItem> on(DateTime day) => [
+    for (final item in dated)
+      if (dayOf(item.at!) == dayOf(day)) item,
+  ];
+
+  /// The first dated line after [day], for a day without anything.
+  TodayItem? nextAfter(DateTime day) {
+    final end = DateTime(day.year, day.month, day.day + 1);
+    return dated.where((item) => !item.at!.isBefore(end)).firstOrNull;
+  }
+
+  /// What needs the owner: the tasks, then today's vote and survey deadlines still open.
+  List<TodayItem> get actions => [
+    ...tasks.where((t) => t.urgent),
+    for (final item in on(today))
+      if ((item.kind == TodayKind.vote || item.kind == TodayKind.survey) && item.at!.isAfter(now))
+        item,
+    ...tasks.where((t) => !t.urgent),
+  ];
+
+  int get todayCount => on(today).length;
+}
+
+/// An association notice to an owner, on "Hôm nay" with the association it comes from.
+final class TodayNotice {
+  const TodayNotice({
+    required this.noticeId,
+    required this.tenantId,
+    required this.source,
+    required this.title,
+    required this.important,
+    required this.unread,
+    required this.at,
+  });
+
+  final String noticeId, tenantId, source, title;
+  final bool important, unread;
+  final DateTime at;
+
+  /// Unread first, important first, then newest.
+  static int order(TodayNotice a, TodayNotice b) {
+    if (a.unread != b.unread) return a.unread ? -1 : 1;
+    if (a.important != b.important) return a.important ? -1 : 1;
+    return b.at.compareTo(a.at);
+  }
+}

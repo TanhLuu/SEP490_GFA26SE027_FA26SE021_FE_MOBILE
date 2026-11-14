@@ -15,7 +15,7 @@ const _labels = {
 const _statuses = {
   'MET': ('Đáp ứng', StatusTone.success),
   'NOT_MET': ('Không đáp ứng', StatusTone.warning),
-  'UNKNOWN': ('Chưa đủ thông tin', StatusTone.neutral),
+  'UNKNOWN': ('Chưa so được', StatusTone.neutral),
 };
 
 Color _color(String status) => switch (status) {
@@ -25,7 +25,7 @@ Color _color(String status) => switch (status) {
 };
 
 /// Trade terms of the partner's related post compared with the user's post, shown apart from the
-/// relevance score and never summed into a percentage. Missing data reads "Chưa đủ thông tin".
+/// relevance score and never summed into a percentage. Missing or unconvertible data reads "Chưa so được".
 class TradeConditionList extends StatelessWidget {
   const TradeConditionList({super.key, required this.conditions});
   final List<TradeCondition> conditions;

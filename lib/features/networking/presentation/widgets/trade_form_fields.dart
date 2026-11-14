@@ -48,10 +48,14 @@ class _TradeUnitTile extends StatelessWidget {
     required this.selected,
     required this.onPick,
     required this.onClear,
+    this.hint,
   });
   final String title;
   final String clearTooltip;
   final String? unitName;
+
+  /// Line under the unit: what the comparison does with it.
+  final String? hint;
   final bool selected;
   final VoidCallback? onPick;
   final VoidCallback? onClear;
@@ -60,7 +64,16 @@ class _TradeUnitTile extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     contentPadding: EdgeInsets.zero,
     title: Text(title),
-    subtitle: Text(unitName ?? 'Chưa chọn'),
+    subtitle: hint == null
+        ? Text(unitName ?? 'Chưa chọn')
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(unitName ?? 'Chưa chọn'),
+              Text(hint!, style: AppTypography.caption),
+            ],
+          ),
     onTap: onPick,
     trailing: selected
         ? IconButton(tooltip: clearTooltip, onPressed: onClear, icon: const Icon(Icons.clear))
@@ -121,5 +134,16 @@ class _TradeNotesFields extends StatelessWidget {
         helper: 'Thông tin giao nhận, không dùng để ghép đối tác.',
       ),
     ],
+  );
+}
+
+/// The trade details are optional; empty means not provided.
+class _TradeOptionalNote extends StatelessWidget {
+  const _TradeOptionalNote();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: AppSpacing.s2),
+    child: Text('Thông tin dưới đây không bắt buộc. Để trống nghĩa là chưa cung cấp.'),
   );
 }

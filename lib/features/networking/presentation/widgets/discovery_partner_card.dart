@@ -49,7 +49,7 @@ class DiscoveryPartnerCard extends StatelessWidget {
     if (met.isNotEmpty) return 'Đáp ứng ${met.length}/$total điều kiện: ${met.join(', ')}';
     if (unmet.isNotEmpty) return 'Chưa đáp ứng: ${unmet.join(', ')}';
     final all = [for (final c in item.conditions) _terms[c.code] ?? c.code];
-    return 'Chưa đủ thông tin để so sánh ${all.join(', ')}';
+    return 'Chưa so được ${all.join(', ')}';
   }
 
   @override

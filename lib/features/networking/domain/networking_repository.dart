@@ -83,6 +83,9 @@ abstract interface class NetworkingRepository {
   Future<BusinessNeed> ownPost(String companyId, String id);
   Future<BusinessNeed> savePost(String companyId, String? id, Map<String, Object?> input);
   Future<BusinessNeed> transitionPost(String companyId, BusinessNeed post, String action);
+
+  /// Deletes a draft; a published post is closed instead.
+  Future<void> deletePost(String companyId, BusinessNeed post);
   Future<PersonalBusinessCardData> personalCard(String companyId);
   Future<CardPreview> resolveCard(String qrData);
   Future<Connection> connectFromCard(

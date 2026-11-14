@@ -1,5 +1,4 @@
 import '../../../../core/bloc/paged_bloc.dart';
-import '../../../../core/widgets/d_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -43,14 +42,26 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
         )..add(PageRefreshRequested()),
         child: Builder(
           builder: (context) => Scaffold(
-            appBar: businessAppBar(
-              context,
-              AppBar(
-                title: const Text('Giới thiệu'),
-                actions: [
-                  DHeaderPill(
-                    label: 'Giới thiệu',
-                    onTap: () async {
+            appBar: businessAppBar(context, AppBar(title: const Text('Giới thiệu'))),
+            body: PagedListView<Introduction>(
+              copy: networkingCopy,
+              describe: activityDescribe,
+              emptyTitle: 'Chưa có lời giới thiệu nào',
+              emptyMessage: 'Lời giới thiệu giữa các doanh nghiệp hội viên sẽ hiện ở đây.',
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Giới thiệu hai doanh nghiệp quen biết để họ kết nối, hoặc nhận lời giới thiệu '
+                    'từ hội viên khác.',
+                    style: AppTypography.bodyMedium.copyWith(fontSize: 14),
+                  ),
+                  const SizedBox(height: 12),
+                  // In the list, not the title bar, where it covered the page title.
+                  FilledButton.icon(
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Giới thiệu hai doanh nghiệp'),
+                    onPressed: () async {
                       final sent = await showModalBottomSheet<bool>(
                         context: context,
                         isScrollControlled: true,
@@ -69,23 +80,7 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
                       }
                     },
                   ),
-                ],
-              ),
-            ),
-            body: PagedListView<Introduction>(
-              copy: networkingCopy,
-              describe: activityDescribe,
-              emptyTitle: 'Chưa có lời giới thiệu nào',
-              emptyMessage: 'Lời giới thiệu giữa các doanh nghiệp hội viên sẽ hiện ở đây.',
-              header: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Giới thiệu hai doanh nghiệp quen biết để họ kết nối, hoặc nhận lời giới thiệu '
-                    'từ hội viên khác.',
-                    style: AppTypography.bodyMedium.copyWith(fontSize: 14),
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   ParticipationViewFilter(
                     label: 'Trạng thái',
                     value: _status,

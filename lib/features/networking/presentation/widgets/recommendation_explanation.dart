@@ -29,6 +29,7 @@ class RecommendationExplanation extends StatefulWidget {
 
 class _RecommendationExplanationState extends State<RecommendationExplanation> {
   ScrollPosition? _position;
+  Animation<double>? _routeAnimation;
   bool _started = false;
   late RecommendationExplanationBloc _bloc = _create();
   RecommendationExplanationBloc _create() => RecommendationExplanationBloc(
@@ -45,7 +46,15 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
     _position?.removeListener(_visible);
     _position = Scrollable.maybeOf(context)?.position;
     _position?.addListener(_visible);
+    // In a sheet the first frame is mid slide-up, still below the screen: check again once it settles.
+    _routeAnimation?.removeStatusListener(_settled);
+    _routeAnimation = ModalRoute.of(context)?.animation;
+    _routeAnimation?.addStatusListener(_settled);
     WidgetsBinding.instance.addPostFrameCallback((_) => _visible());
+  }
+
+  void _settled(AnimationStatus status) {
+    if (status == AnimationStatus.completed) _visible();
   }
 
   @override
@@ -62,6 +71,7 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
   @override
   void dispose() {
     _position?.removeListener(_visible);
+    _routeAnimation?.removeStatusListener(_settled);
     _bloc.close();
     super.dispose();
   }

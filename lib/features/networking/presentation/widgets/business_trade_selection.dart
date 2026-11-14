@@ -9,6 +9,7 @@ extension _BusinessTradeSelection on BusinessTradeFieldsState {
         _unitId = unit.id;
         _unitName = unit.name;
         _unitIsStandard = unit.isStandard;
+        _unitHint = unitConversionHint(unit);
         if (unit.isStandard || _packUnitId == unit.id) _clearPackaging();
       });
     }

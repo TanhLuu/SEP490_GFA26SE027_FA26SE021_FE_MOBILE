@@ -15,7 +15,7 @@ const _times = {
 const _amounts = {
   'MET': ('Trong ngân sách', StatusTone.success),
   'NOT_MET': ('Vượt ngân sách', StatusTone.warning),
-  'UNKNOWN': ('Chưa ước tính được', StatusTone.neutral),
+  'UNKNOWN': ('Chưa so được với ngân sách', StatusTone.neutral),
 };
 
 String _number(num value) {

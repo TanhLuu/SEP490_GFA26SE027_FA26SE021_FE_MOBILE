@@ -148,6 +148,13 @@ mixin NetworkingDiscoveryApi on NetworkingTransport {
     ),
   );
 
+  Future<void> deletePost(String companyId, BusinessNeed post) => api.delete(
+    '${networkingRepositoryCompany(companyId)}/needs/${networkingRepositoryId(post.businessNeedId)}'
+    '?expectedVersion=${post.version}',
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
+
   Future<PersonalBusinessCardData> personalCard(String companyId) async =>
       PersonalBusinessCardData.fromJson(
         await api.get(

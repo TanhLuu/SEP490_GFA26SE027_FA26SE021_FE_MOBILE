@@ -12,6 +12,7 @@ class PostEditorBloc extends CommandBloc<PostEditorEvent, BusinessNeed> {
   PostEditorBloc(this.repository, this.company) {
     on<PostEditorSaveRequested>(_onSave);
     on<PostEditorTransitionRequested>(_onTransition);
+    on<PostEditorDeleteRequested>(_onDelete);
   }
   final NetworkingRepository repository;
   final String company;
@@ -19,6 +20,16 @@ class PostEditorBloc extends CommandBloc<PostEditorEvent, BusinessNeed> {
     final PostEditorSaveRequested(:post, :input) = event;
     return event.settle(() => run(emit, () => repository.savePost(company, post, input)));
   }
+
+  Future<void> _onDelete(
+    PostEditorDeleteRequested event,
+    Emitter<CommandState<BusinessNeed>> emit,
+  ) => event.settle(
+    () => run(emit, () async {
+      await repository.deletePost(company, event.post);
+      return event.post;
+    }),
+  );
 
   Future<void> _onTransition(
     PostEditorTransitionRequested event,

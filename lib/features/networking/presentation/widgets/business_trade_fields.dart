@@ -2,6 +2,7 @@ import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
@@ -50,6 +51,9 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
 
   /// True when the chosen unit converts by itself (tấn, kg…); null until a unit is picked here.
   bool? _unitIsStandard;
+
+  /// What comparison does with the unit picked here (null for the post's saved unit).
+  String? _unitHint;
   late DateTime? _from = widget.initial.requiredFrom, _until = widget.initial.requiredUntil;
   late bool _expanded = widget.initial.hasDetails;
   String? _error;
@@ -108,10 +112,14 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
   });
   void _update(VoidCallback action) => setState(action);
 
+  String? get _unitRowHint =>
+      _unitId == null ? 'Chọn đơn vị để so số lượng và giá với bài của đối tác.' : _unitHint;
+
   void _clearUnit() => setState(() {
     _unitId = null;
     _unitName = null;
     _unitIsStandard = null;
+    _unitHint = null;
     _clearPackaging();
   });
 
@@ -131,10 +139,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
           ),
         ),
         if (_expanded) ...[
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.s2),
-            child: Text('Thông tin dưới đây không bắt buộc. Để trống nghĩa là chưa cung cấp.'),
-          ),
+          const _TradeOptionalNote(),
           _TradeTextField(
             controller: _price,
             enabled: enabled,
@@ -161,6 +166,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
             selected: _unitId != null,
             onPick: enabled ? _unit : null,
             onClear: enabled ? _clearUnit : null,
+            hint: _unitRowHint,
           ),
           if (!widget.buying)
             _TradeTextField(
