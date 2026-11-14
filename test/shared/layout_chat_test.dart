@@ -1,3 +1,4 @@
+import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_mapping.dart';
 import 'dart:async';
 
 import 'package:bizconnect_mobile/app/theme/app_theme.dart';
@@ -9,7 +10,7 @@ import 'package:bizconnect_mobile/features/community/domain/community_models.dar
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_repository.dart';
-import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_cubit.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/presentation/bloc/assistant_cubit.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_page.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/widgets/membership_sections.dart';
 import 'package:flutter/material.dart';
@@ -20,8 +21,10 @@ import 'package:go_router/go_router.dart';
 import '../support/fakes.dart';
 
 class HeaderCommunity implements CommunityRepository {
+  HeaderCommunity([this.joined = const []]);
+  final List<CommunityAssociation> joined;
   @override
-  Future<List<CommunityAssociation>> associations(String companyId) async => [];
+  Future<List<CommunityAssociation>> associations(String companyId) async => joined;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -31,15 +34,14 @@ class ChatRepository implements AssistantRepository {
   AssistantAllowance quota = const AssistantAllowance(2000, 100, 100, true);
   final questions = <String>[];
   @override
-  Future<Json> policy(String company, String tenant) async => {
-    'disclaimer': 'Đối chiếu tài liệu chính thức.',
-  };
+  Future<AssistantPolicy> policy(String company, String tenant) async =>
+      assistantPolicyFromJson({'disclaimer': 'Đối chiếu tài liệu chính thức.'});
   @override
   Future<AssistantAllowance> allowance(String company, String tenant) async => quota;
   @override
   Future<String> create(String company, String tenant) async => 'conversation';
   @override
-  Future<Json> answer(
+  Future<AssistantAnswer> answer(
     String company,
     String tenant,
     String conversation,
@@ -48,15 +50,16 @@ class ChatRepository implements AssistantRepository {
     void Function(String text)? onDelta,
   }) {
     questions.add(message);
-    return response?.future ??
-        Future.value({
-          'status': 'SUCCEEDED',
-          'content': 'Bạn có quyền lợi theo gói hội viên.',
-          'disclaimer': 'Đối chiếu tài liệu chính thức.',
-          'citations': [
-            {'title': 'Điều lệ hội viên', 'excerpt': 'Quyền lợi có hiệu lực trong kỳ.'},
-          ],
-        });
+    return (response?.future ??
+            Future.value({
+              'status': 'SUCCEEDED',
+              'content': 'Bạn có quyền lợi theo gói hội viên.',
+              'disclaimer': 'Đối chiếu tài liệu chính thức.',
+              'citations': [
+                {'title': 'Điều lệ hội viên', 'excerpt': 'Quyền lợi có hiệu lực trong kỳ.'},
+              ],
+            }))
+        .then(assistantAnswerFromJson);
   }
 
   @override
@@ -225,7 +228,6 @@ void main() {
       lessThanOrEqualTo(tester.getTopLeft(navigation).dy),
     );
     expect(find.byIcon(Icons.edit_square), findsNothing);
-    expect(find.byType(AccountMenuButton), findsOneWidget);
     expect(tester.takeException(), isNull);
     // Typing still gives the keyboard space; dismissing it restores navigation.
     tester.view.viewInsets = const FakeViewPadding(bottom: 240);
@@ -235,7 +237,7 @@ void main() {
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
     expect(navigation, findsOneWidget);
-    await tester.tap(find.text('Trang chủ'));
+    await tester.tap(find.text('Hôm nay'));
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/home');
     expect(find.text('Trang chủ doanh nghiệp'), findsOneWidget);
@@ -305,7 +307,7 @@ void main() {
     });
   }
 
-  testWidgets('Restored header tabs still navigate between community pages', (tester) async {
+  testWidgets('Association space segments navigate between community pages', (tester) async {
     viewport(tester, const Size(411, 900));
     final session = FakeSession();
     final auth = AuthBloc(session: session);
@@ -335,7 +337,16 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       BlocProvider(
-        create: (_) => CommunityScopeCubit(HeaderCommunity(), 'company-a'),
+        create: (_) => CommunityScopeCubit(
+          HeaderCommunity(const [
+            CommunityAssociation(
+              tenantId: 'tenant-a',
+              name: 'Hiệp hội Doanh nghiệp Hòa Bình',
+              membershipStatus: 'ACTIVE',
+            ),
+          ]),
+          'company-a',
+        )..load(),
         child: BlocProvider.value(
           value: auth,
           child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
@@ -343,9 +354,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The community tabs scroll sideways on a phone; bring the target tab into view first.
-    await tester.ensureVisible(find.text('Khảo sát', skipOffstage: false));
-    await tester.pumpAndSettle();
+    // Design D: the association's colored header, news under "Bản tin" of the segmented control.
+    expect(find.text('Hiệp hội Doanh nghiệp Hòa Bình'), findsOneWidget);
+    expect(find.text('Bản tin'), findsOneWidget);
     expect(find.text('Khảo sát'), findsOneWidget);
     expect(find.byKey(const ValueKey('business-header')), findsOneWidget);
     await tester.tap(find.text('Khảo sát'));

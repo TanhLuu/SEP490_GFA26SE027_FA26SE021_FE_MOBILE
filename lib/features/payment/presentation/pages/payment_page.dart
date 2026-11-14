@@ -1,17 +1,18 @@
 import 'membership_payment_view.dart';
 import '../membership_checkout_request.dart';
-import '../../../membership/presentation/workflow_messages.dart';
+import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/network/json_readers.dart';
+
+import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/record_widgets.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../membership/data/membership_repository.dart';
-import '../../../membership/presentation/bloc/membership_cubits.dart';
-import '../../../membership/presentation/pages/membership_page.dart';
-import '../../data/payment_repository.dart';
+import 'package:bizconnect_mobile/features/auth/auth_api.dart';
+import '../../../membership/domain/membership_repository.dart';
+import '../../domain/payment_repository.dart';
 import '../bloc/payment_cubit.dart';
 import '../widgets/transaction_history.dart';
 import '../bloc/invoice_history_cubit.dart';
@@ -37,19 +38,34 @@ class PaymentsPage extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Thanh toán'))),
-        body: const Column(
+        body: Column(
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 0),
-              child: TabBar(
-                tabAlignment: TabAlignment.fill,
-                tabs: [
-                  Tab(text: 'Lịch sử giao dịch'),
-                  Tab(text: 'Theo hội viên'),
-                ],
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 4),
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.lg),
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: TabBar(
+                    tabAlignment: TabAlignment.fill,
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: AppColors.isDark ? AppColors.primaryContainer : AppColors.surface,
+                      borderRadius: AppRadius.md,
+                      boxShadow: [AppColors.cardShadow],
+                    ),
+                    labelColor: AppColors.textPrimary,
+                    unselectedLabelColor: AppColors.textSecondary,
+                    tabs: const [
+                      Tab(height: 40, text: 'Lịch sử giao dịch'),
+                      Tab(height: 40, text: 'Theo hội viên'),
+                    ],
+                  ),
+                ),
               ),
             ),
-            Expanded(child: TabBarView(children: [TransactionHistory(), _MembershipFees()])),
+            const Expanded(child: TabBarView(children: [TransactionHistory(), _MembershipFees()])),
           ],
         ),
       ),
@@ -69,7 +85,7 @@ class _MembershipFees extends StatelessWidget {
           onRefresh: cubit.load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.screen),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
               if (state.loading) const LinearProgressIndicator(),
               if (state.failure != null)
@@ -80,27 +96,21 @@ class _MembershipFees extends StatelessWidget {
                 ),
               if (!state.loading && state.rows.isEmpty)
                 const RecordCard(title: 'Chưa có hội viên để xem khoản phí'),
-              for (final member in state.rows)
-                RecordCard(
+              for (final (index, member) in state.rows.indexed)
+                DListRow(
                   // The association's name, never its internal identifier.
-                  title: textOf(member, 'tenantName').isEmpty
-                      ? 'Hiệp hội'
-                      : textOf(member, 'tenantName'),
-                  status: textOf(member, 'status'),
-                  children: [
-                    if (member['billingInvoiceId'] == null)
-                      Text(
-                        member['status'] == 'PENDING_FEE'
+                  title: member.tenantName.isEmpty ? 'Hiệp hội' : member.tenantName,
+                  lead: statusLabel(member.status),
+                  leadColor: dStatusColor(member.status),
+                  subtitle: member.billingInvoiceId == null
+                      ? (member.status == 'PENDING_FEE'
                             ? 'Hóa đơn đang chờ được tạo. Liên hệ hiệp hội nếu cần hỗ trợ.'
-                            : 'Chưa có hóa đơn liên kết.',
-                      )
-                    else
-                      FilledButton(
-                        onPressed: () =>
-                            context.push('/payments/membership/${member['membershipId']}'),
-                        child: const Text('Khoản phí và lịch sử'),
-                      ),
-                  ],
+                            : 'Chưa có hóa đơn liên kết.')
+                      : 'Khoản phí và lịch sử',
+                  last: index == state.rows.length - 1,
+                  onTap: member.billingInvoiceId == null
+                      ? null
+                      : () => context.push('/payments/membership/${member.membershipId}'),
                 ),
               if (state.hasMore)
                 TextButton(

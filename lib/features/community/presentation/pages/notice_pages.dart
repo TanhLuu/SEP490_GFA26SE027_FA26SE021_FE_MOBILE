@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/d_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -54,8 +55,8 @@ class NoticeListPage extends StatelessWidget {
               title: Text(
                 notice.title,
                 style: notice.readAt == null
-                    ? AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700)
-                    : AppTypography.titleMedium,
+                    ? AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w700)
+                    : AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w500),
               ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +108,7 @@ class NoticeDetailPage extends StatelessWidget {
           builder: (context, state) {
             final notice = state.data;
             return Scaffold(
-              appBar: AppBar(title: const Text('Thông báo')),
+              appBar: dLargeTitleBar('Thông báo'),
               body: ListView(
                 padding: const EdgeInsets.all(AppSpacing.screen),
                 children: [
@@ -131,14 +132,15 @@ class NoticeDetailPage extends StatelessWidget {
                           const SizedBox(height: AppSpacing.s3),
                           Semantics(
                             header: true,
-                            child: Text(notice.title, style: AppTypography.titleLarge),
+                            child: Text(notice.title, style: AppTypography.brandTitle),
                           ),
                           const SizedBox(height: AppSpacing.s2),
                           Text(when(notice.deliveredAt), style: AppTypography.caption),
-                          const SizedBox(height: AppSpacing.s4),
-                          const Divider(height: 1),
-                          const SizedBox(height: AppSpacing.s4),
-                          SelectableText(notice.body, style: AppTypography.bodyLarge),
+                          const SizedBox(height: AppSpacing.s5),
+                          SelectableText(
+                            notice.body,
+                            style: AppTypography.bodyLarge.copyWith(fontSize: 17, height: 28 / 17),
+                          ),
                         ],
                       ),
                     ),

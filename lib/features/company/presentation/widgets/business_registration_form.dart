@@ -1,0 +1,100 @@
+import '../../domain/company_record.dart';
+
+import 'package:flutter/material.dart';
+import '../../../../core/widgets/date_form_field.dart';
+
+import '../../../../app/theme/app_spacing.dart';
+
+import '../../../../core/network/json_readers.dart';
+
+import '../../../../core/widgets/record_form.dart';
+
+import '../pages/business_registration_pages_helpers.dart';
+
+/// Controllers belong to this form, so refetches and failed saves retain the user's corrections.
+class BusinessRegistrationForm extends StatefulWidget {
+  const BusinessRegistrationForm({
+    super.key,
+    this.initial = const CompanyRecord(),
+    required this.busy,
+    required this.onSave,
+  });
+  final CompanyRecord initial;
+  final bool busy;
+  final Future<bool> Function(Json) onSave;
+  @override
+  State<BusinessRegistrationForm> createState() => _BusinessRegistrationFormState();
+}
+
+class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
+  final form = GlobalKey<FormState>();
+  late final controllers = {
+    for (final field in registrationFields)
+      field.key: TextEditingController(text: widget.initial.text(field.key)),
+  };
+  @override
+  void dispose() {
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Form(
+    key: form,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppSpacing.s3),
+          child: Text(
+            'Điền đầy đủ tất cả thông tin bên dưới. Giấy tờ theo yêu cầu được tải lên sau khi lưu.',
+          ),
+        ),
+        for (final field in registrationFields)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+            child: field.kind == FieldKind.date
+                ? DateFormField(
+                    controller: controllers[field.key]!,
+                    label: field.label,
+                    validator: field.validator,
+                    enabled: !widget.busy,
+                  )
+                : TextFormField(
+                    controller: controllers[field.key],
+                    enabled: !widget.busy,
+                    decoration: InputDecoration(labelText: field.label),
+                    maxLength: field.maxLength,
+                    keyboardType: field.key == 'taxId' || field.key == 'phone'
+                        ? TextInputType.number
+                        : field.kind == FieldKind.email
+                        ? TextInputType.emailAddress
+                        : null,
+                    maxLines: field.kind == FieldKind.multiline ? 3 : 1,
+                    validator: field.validator,
+                  ),
+          ),
+        FilledButton(
+          onPressed: widget.busy
+              ? null
+              : () async {
+                  if (!form.currentState!.validate()) return;
+                  final fields = <String, dynamic>{
+                    'logoObjectKey': widget.initial.logoObjectKey.isEmpty
+                        ? null
+                        : widget.initial.logoObjectKey,
+                    for (final field in registrationFields)
+                      field.key: controllers[field.key]!.text.trim().isEmpty
+                          ? null
+                          : controllers[field.key]!.text.trim(),
+                  };
+                  await widget.onSave(fields);
+                },
+          child: const Text('Lưu hồ sơ'),
+        ),
+      ],
+    ),
+  );
+}

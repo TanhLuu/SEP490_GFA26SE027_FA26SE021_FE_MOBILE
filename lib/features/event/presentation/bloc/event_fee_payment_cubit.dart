@@ -1,9 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bizconnect_mobile/core/network/request_id.dart';
 
 import '../../../../core/error/app_failure.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../../community/presentation/bloc/community_cubits.dart';
-import '../../../payment/data/payment_repository.dart';
+
+import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../payment/domain/payment_repository.dart';
 
 final class EventFeePaymentState {
   const EventFeePaymentState({
@@ -17,7 +18,7 @@ final class EventFeePaymentState {
 
   /// Billing payment intent status (CREATED, PENDING, SUCCEEDED, FAILED, …); null before the first attempt.
   final String? intentStatus;
-  final Json? paymentStatus;
+  final PaymentStatus? paymentStatus;
 
   /// Checkout page of the configured gateway (PayOS); only from the launch response, never stored.
   final String? payUrl;
@@ -29,11 +30,7 @@ final class EventFeePaymentState {
 
   bool get paid => intentStatus == 'SUCCEEDED';
   bool get closed => intentStatus == 'VOID';
-  bool get requiresReconciliation =>
-      !paid &&
-      (jsonObject(paymentStatus?['intent'] ?? <String, Object?>{})['providerAmountPaid'] as num? ??
-              0) >
-          0;
+  bool get requiresReconciliation => !paid && (paymentStatus?.intent.providerAmountPaid ?? 0) > 0;
 }
 
 /// Pays the Billing invoice of a paid-event registration. The registration itself is confirmed by the
@@ -50,7 +47,7 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
   final String _accountId;
   final String _companyId;
   final String _invoiceId;
-  Json? _lastStatus;
+  PaymentStatus? _lastStatus;
 
   /// Re-reads the event screen once the payment succeeded.
   final Future<void> Function()? onPaid;
@@ -58,7 +55,7 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
   Future<void> start() async {
     try {
       final attempt = await _payments.attempts.read(_accountId, _invoiceId);
-      final intentId = attempt?['paymentIntentId'] as String?;
+      final intentId = attempt?.paymentIntentId;
       if (intentId == null) {
         if (!isClosed) emit(EventFeePaymentState(started: attempt != null));
         return;
@@ -80,28 +77,27 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
     );
     try {
       final known = await _payments.attempts.read(_accountId, _invoiceId);
-      final attempt = known ?? {'clientRequestId': newPaymentRequestId()};
+      final attempt = known ?? SavedPaymentAttempt(clientRequestId: newClientRequestId());
       // Persist BEFORE POST. A lost response must be recovered with this exact key.
       await _payments.attempts.write(_accountId, _invoiceId, attempt);
-      final result = await _payments.launch(
-        _companyId,
+      final result = await _payments.launch(_companyId, _invoiceId, attempt.clientRequestId);
+      final intent = result.intent;
+      _lastStatus = PaymentStatus(intent: intent);
+      await _payments.attempts.write(
+        _accountId,
         _invoiceId,
-        attempt['clientRequestId'] as String,
+        SavedPaymentAttempt(
+          clientRequestId: intent.clientRequestId ?? attempt.clientRequestId,
+          paymentIntentId: intent.paymentIntentId,
+        ),
       );
-      final intent = jsonObject(result['intent']);
-      _lastStatus = {'intent': intent, 'invoice': <String, Object?>{}};
-      await _payments.attempts.write(_accountId, _invoiceId, {
-        ...attempt,
-        'clientRequestId': intent['clientRequestId'] ?? attempt['clientRequestId'],
-        'paymentIntentId': intent['paymentIntentId'],
-      });
-      if (const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent['status']) &&
-          (intent['providerAmountPaid'] as num? ?? 0) == 0) {
+      if (const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent.status) &&
+          (intent.providerAmountPaid ?? 0) == 0) {
         await _payments.attempts.remove(_accountId, _invoiceId);
       }
       if (isClosed) return;
-      if (const ['CANCELLED', 'EXPIRED', 'FAILED'].contains(intent['status'])) {
-        final synchronized = await _intentStatus(intent['paymentIntentId'] as String);
+      if (const ['CANCELLED', 'EXPIRED', 'FAILED'].contains(intent.status)) {
+        final synchronized = await _intentStatus(intent.paymentIntentId);
         if (!isClosed) {
           emit(
             EventFeePaymentState(
@@ -117,9 +113,9 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
       emit(
         EventFeePaymentState(
           started: true,
-          intentStatus: intent['status']?.toString(),
+          intentStatus: intent.status?.toString(),
           paymentStatus: _lastStatus,
-          payUrl: result['payUrl'] as String?,
+          payUrl: result.payUrl,
         ),
       );
     } catch (error) {
@@ -139,7 +135,7 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
   Future<void> check() async {
     if (state.busy) return;
     final attempt = await _payments.attempts.read(_accountId, _invoiceId);
-    final intentId = attempt?['paymentIntentId'] as String?;
+    final intentId = attempt?.paymentIntentId;
     if (intentId == null) return;
     emit(
       EventFeePaymentState(
@@ -181,13 +177,11 @@ class EventFeePaymentCubit extends Cubit<EventFeePaymentState> {
   Future<String?> _intentStatus(String intentId) async {
     final result = await _payments.status(_companyId, intentId);
     _lastStatus = result;
-    final intent = jsonObject(result['intent']);
-    if (const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent['status']) &&
-        (intent['providerAmountPaid'] as num? ?? 0) == 0) {
+    final intent = result.intent;
+    if (const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent.status) &&
+        (intent.providerAmountPaid ?? 0) == 0) {
       await _payments.attempts.remove(_accountId, _invoiceId);
     }
-    return jsonObject(result['invoice'])['status'] == 'VOID'
-        ? 'VOID'
-        : jsonObject(result['intent'])['status']?.toString();
+    return result.invoice.status == 'VOID' ? 'VOID' : result.intent.status?.toString();
   }
 }

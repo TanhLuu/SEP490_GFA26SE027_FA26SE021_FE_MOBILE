@@ -1,6 +1,7 @@
+import '../../domain/company_industry.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../data/company_repository.dart';
+
+import '../../domain/company_repository.dart';
 
 final class IndustryState {
   const IndustryState({
@@ -10,7 +11,7 @@ final class IndustryState {
     this.busy = false,
     this.failed = false,
   });
-  final List<Json> rows;
+  final List<CompanyIndustry> rows;
   final int page;
   final String search;
   final bool busy, failed;
@@ -26,7 +27,7 @@ class IndustryCubit extends Cubit<IndustryState> {
     final page = more ? old.page + 1 : 1;
     emit(IndustryState(rows: old.rows, page: old.page, search: search, busy: true));
     try {
-      final rows = await repository.industries(page, search);
+      final rows = await repository.industryCatalog(page, search);
       if (!isClosed) {
         emit(IndustryState(rows: more ? [...old.rows, ...rows] : rows, page: page, search: search));
       }

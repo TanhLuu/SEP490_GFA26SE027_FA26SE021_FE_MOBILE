@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bizconnect_mobile/features/payment/data/payment_mapping.dart';
 import 'package:bizconnect_mobile/core/auth/access_context.dart';
 import 'package:bizconnect_mobile/core/auth/auth_models.dart';
 import 'package:bizconnect_mobile/core/auth/session_gateway.dart';
@@ -67,12 +68,13 @@ final tokenPair = TokenPair(
 );
 
 class MemoryAttempts implements PaymentAttemptStore {
-  final values = <String, Json>{};
+  final values = <String, SavedPaymentAttempt>{};
   @override
-  Future<Json?> read(String accountId, String invoiceId) async => values['$accountId/$invoiceId'];
+  Future<SavedPaymentAttempt?> read(String accountId, String invoiceId) async =>
+      values['$accountId/$invoiceId'];
   @override
-  Future<void> write(String accountId, String invoiceId, Json attempt) async {
-    values['$accountId/$invoiceId'] = Map.of(attempt);
+  Future<void> write(String accountId, String invoiceId, SavedPaymentAttempt attempt) async {
+    values['$accountId/$invoiceId'] = attempt;
   }
 
   @override
@@ -93,11 +95,12 @@ class FakePayments implements PaymentRepository {
   final requestIds = <String>[];
   int refreshCalls = 0;
   @override
-  Future<Json> checkoutSummary(String companyId, String invoiceId) async => summary;
+  Future<InvoiceRecord> checkoutSummary(String companyId, String invoiceId) async =>
+      invoiceFromJson(summary);
   @override
-  Future<Json> launch(String companyId, String invoiceId, String requestId) async {
+  Future<PaymentLaunch> launch(String companyId, String invoiceId, String requestId) async {
     requestIds.add(requestId);
-    return onLaunch == null ? launched : await onLaunch!();
+    return paymentLaunchFromJson(onLaunch == null ? launched : await onLaunch!());
   }
 
   @override
@@ -106,7 +109,8 @@ class FakePayments implements PaymentRepository {
   }
 
   @override
-  Future<Json> status(String companyId, String id) async => launched;
+  Future<PaymentStatus> status(String companyId, String id) async =>
+      paymentStatusFromJson(launched);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

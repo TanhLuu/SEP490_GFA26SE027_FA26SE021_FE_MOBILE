@@ -1,8 +1,11 @@
+import '../../domain/verification_case.dart';
+import '../../domain/verification_case_view.dart';
+import '../../domain/company_profile_change.dart';
 import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
-import '../../data/verification_repository.dart';
+import '../../domain/verification_repository.dart';
 
 const openVerificationStatuses = {'AWAITING_OWNER', 'SUBMITTED', 'UNDER_REVIEW'};
 
@@ -15,25 +18,25 @@ final class VerificationState {
     this.busy = false,
     this.failure,
   });
-  final List<Json> cases;
-  final List<Json> changes;
+  final List<VerificationCaseView> cases;
+  final List<CompanyProfileChange> changes;
   final bool loaded;
   final bool loading;
   final bool busy;
   final AppFailure? failure;
 
   bool get writable => loaded && !loading && !busy;
-  List<Json> get open =>
+  List<VerificationCaseView> get open =>
       cases.where((view) => openVerificationStatuses.contains(caseStatus(view))).toList();
-  List<Json> get closed =>
+  List<VerificationCaseView> get closed =>
       cases.where((view) => !openVerificationStatuses.contains(caseStatus(view))).toList();
   bool get hasOpenChangeRequest => open.any((view) => caseKind(view) == 'CHANGE_REQUEST');
-  Json? get openReverification =>
+  VerificationCaseView? get openReverification =>
       open.where((view) => caseKind(view) == 'REVERIFICATION').firstOrNull;
 
   VerificationState copyWith({
-    List<Json>? cases,
-    List<Json>? changes,
+    List<VerificationCaseView>? cases,
+    List<CompanyProfileChange>? changes,
     bool? loaded,
     bool? loading,
     bool? busy,
@@ -49,21 +52,23 @@ final class VerificationState {
   );
 }
 
-Json caseOf(Json view) => jsonObject(view['case'] ?? {});
-String caseStatus(Json view) => textOf(caseOf(view), 'status');
-String caseKind(Json view) => textOf(caseOf(view), 'kind');
+VerificationCase caseOf(VerificationCaseView view) => view.record;
+String caseStatus(VerificationCaseView view) => view.record.status;
+String caseKind(VerificationCaseView view) => view.record.kind;
 
 class VerificationCubit extends Cubit<VerificationState> {
   VerificationCubit(this.repository, this.companyId) : super(const VerificationState());
   final VerificationRepository repository;
   final String companyId;
+  Future<Uint8List> document(VerificationCaseView view, String documentId) =>
+      repository.document(companyId, view.record.caseId, documentId);
 
   Future<void> load() async {
     if (state.loading || state.busy) return;
     emit(state.copyWith(loading: true));
     try {
-      final cases = await repository.cases(companyId);
-      final changes = await repository.profileChanges(companyId);
+      final cases = await repository.caseViews(companyId);
+      final changes = await repository.changes(companyId);
       if (!isClosed) {
         emit(VerificationState(cases: cases, changes: changes, loaded: true));
       }
@@ -78,8 +83,8 @@ class VerificationCubit extends Cubit<VerificationState> {
     emit(state.copyWith(busy: true, clearFailure: true));
     try {
       await action();
-      final cases = await repository.cases(companyId);
-      final changes = await repository.profileChanges(companyId);
+      final cases = await repository.caseViews(companyId);
+      final changes = await repository.changes(companyId);
       if (!isClosed) emit(VerificationState(cases: cases, changes: changes, loaded: true));
       return true;
     } catch (error) {
@@ -90,39 +95,51 @@ class VerificationCubit extends Cubit<VerificationState> {
 
   Future<bool> createChangeRequest(Json values) =>
       _write(() => repository.createChangeRequest(companyId, values));
-  Future<bool> updateChangeRequest(Json view, Json values) => _write(
+  Future<bool> updateChangeRequest(VerificationCaseView view, Json values) => _write(
     () => repository.updateChangeRequest(
       companyId,
-      textOf(caseOf(view), 'caseId'),
+      view.record.caseId,
       values,
-      versionOf(caseOf(view)),
+      _verificationVersion(view.record.version),
     ),
   );
-  Future<bool> submit(Json view) => _write(
-    () => repository.submit(companyId, textOf(caseOf(view), 'caseId'), versionOf(caseOf(view))),
+  Future<bool> submit(VerificationCaseView view) => _write(
+    () =>
+        repository.submit(companyId, view.record.caseId, _verificationVersion(view.record.version)),
   );
-  Future<bool> cancel(Json view) => _write(
-    () => repository.cancel(companyId, textOf(caseOf(view), 'caseId'), versionOf(caseOf(view))),
+  Future<bool> cancel(VerificationCaseView view) => _write(
+    () =>
+        repository.cancel(companyId, view.record.caseId, _verificationVersion(view.record.version)),
   );
-  Future<bool> upload(Json view, String documentType, String fileName, Uint8List bytes) => _write(
+  Future<bool> upload(
+    VerificationCaseView view,
+    String documentType,
+    String fileName,
+    Uint8List bytes,
+  ) => _write(
     () => repository.upload(
       companyId,
-      textOf(caseOf(view), 'caseId'),
-      versionOf(caseOf(view)),
+      view.record.caseId,
+      _verificationVersion(view.record.version),
       documentType,
       fileName,
       bytes,
     ),
   );
-  Future<bool> deleteDocument(Json view, String documentId) => _write(
+  Future<bool> deleteDocument(VerificationCaseView view, String documentId) => _write(
     () => repository.deleteDocument(
       companyId,
-      textOf(caseOf(view), 'caseId'),
+      view.record.caseId,
       documentId,
-      versionOf(caseOf(view)),
+      _verificationVersion(view.record.version),
     ),
   );
 
   AppFailure _failure(Object error) =>
       error is AppFailure ? error : const AppFailure(FailureCategory.unexpected);
+}
+
+int _verificationVersion(int? version) {
+  if (version == null || version < 0) throw const AppFailure(FailureCategory.unexpected);
+  return version;
 }

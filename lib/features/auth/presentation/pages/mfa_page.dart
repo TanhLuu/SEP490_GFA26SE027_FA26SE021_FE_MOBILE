@@ -89,6 +89,7 @@ class _MfaViewState extends State<_MfaView> {
           final terminal = failure != null && terminalChallengeCodes.contains(failure.code);
           final busy = state.isSubmitting;
           return FormScreen(
+            signedOut: true,
             title: 'Xác thực hai lớp',
             subtitle: _useRecoveryCode
                 ? 'Nhập một mã khôi phục chưa sử dụng.'
@@ -119,20 +120,7 @@ class _MfaViewState extends State<_MfaView> {
                       onFieldSubmitted: (_) => _submit(),
                     )
                   else
-                    AppTextField(
-                      key: const ValueKey('totp-code'),
-                      label: 'Mã xác thực 6 số',
-                      controller: _code,
-                      isRequired: true,
-                      keyboardType: TextInputType.number,
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      maxLength: 6,
-                      textInputAction: TextInputAction.done,
-                      validator: AuthValidators.totpCode,
-                      enabled: !busy && !terminal,
-                      onFieldSubmitted: (_) => _submit(),
-                    ),
+                    _MfaViewContent(code: _code, busy: busy, terminal: terminal, submit: _submit),
                   const SizedBox(height: AppSpacing.s6),
                   if (terminal)
                     LoadingButton(label: 'Đăng nhập lại', onPressed: _cancel)
@@ -159,6 +147,43 @@ class _MfaViewState extends State<_MfaView> {
           );
         },
       ),
+    );
+  }
+}
+
+class _MfaViewContent extends StatelessWidget {
+  const _MfaViewContent({
+    required this.code,
+    required this.busy,
+    required this.terminal,
+    required this.submit,
+  });
+
+  final TextEditingController code;
+  final bool busy;
+  final bool terminal;
+
+  final void Function() submit;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = this.code;
+    final busy = this.busy;
+    final terminal = this.terminal;
+    final submit = this.submit;
+    return AppTextField(
+      key: const ValueKey('totp-code'),
+      label: 'Mã xác thực 6 số',
+      controller: code,
+      isRequired: true,
+      keyboardType: TextInputType.number,
+      autofillHints: const [AutofillHints.oneTimeCode],
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      maxLength: 6,
+      textInputAction: TextInputAction.done,
+      validator: AuthValidators.totpCode,
+      enabled: !busy && !terminal,
+      onFieldSubmitted: (_) => submit(),
     );
   }
 }

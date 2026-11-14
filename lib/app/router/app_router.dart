@@ -20,7 +20,6 @@ import '../../features/auth/presentation/pages/password_recovery_pages.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/verify_email_page.dart';
-import '../../features/welcome/presentation/welcome_route_paths.dart';
 import '../../features/community/presentation/community_routes.dart';
 import '../../features/company/presentation/company_routes.dart';
 import '../../features/company/presentation/pages/company_access_page.dart';
@@ -28,7 +27,7 @@ import '../../features/membership/presentation/membership_routes.dart';
 import '../../features/networking/presentation/networking_routes.dart';
 import '../../features/notification/presentation/notification_routes.dart';
 import '../../features/payment/presentation/payment_routes.dart';
-import '../../features/support/presentation/support_pages.dart';
+import '../../features/support/presentation/support_routes.dart';
 import 'business_shell.dart';
 
 /// Where an authenticated account may be, decided only from the IAM-resolved access context.
@@ -99,7 +98,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
     redirect: (context, state) => resolveRedirect(authBloc.state, state.matchedLocation),
     routes: [
       GoRoute(path: AuthRoutePaths.splash, builder: (_, _) => const SplashPage()),
-      GoRoute(path: WelcomeRoutePaths.welcome, redirect: (_, _) => AuthRoutePaths.login),
+      GoRoute(path: AuthRoutePaths.welcome, redirect: (_, _) => AuthRoutePaths.login),
       GoRoute(
         path: AuthRoutePaths.login,
         builder: (_, state) =>
@@ -115,13 +114,12 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       GoRoute(path: AuthRoutePaths.forgotPassword, builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(
         path: AuthRoutePaths.resetPassword,
-        builder: (_, state) {
-          final tokens = state.uri.queryParametersAll['token'];
-          return ResetPasswordPage(
-            key: ValueKey(state.uri),
-            token: tokens != null && tokens.length == 1 ? tokens.single : null,
-          );
-        },
+        // From "forgot password" (email as extra) or the email's link (?email=…&code=…).
+        builder: (_, state) => ResetPasswordPage(
+          key: ValueKey(state.uri),
+          email: state.extra is String ? state.extra as String : state.uri.queryParameters['email'],
+          code: state.uri.queryParameters['code'],
+        ),
       ),
       GoRoute(path: AuthRoutePaths.webOnly, builder: (_, _) => const WebOnlyAccessPage()),
       GoRoute(

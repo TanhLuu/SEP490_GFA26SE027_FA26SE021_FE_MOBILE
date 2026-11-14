@@ -1,7 +1,7 @@
 import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../community/presentation/widgets/community_widgets.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 /// Matches `BusinessNeed.DefaultLifetimeDays` on the Backend.
 const defaultPostLifetimeDays = 30;

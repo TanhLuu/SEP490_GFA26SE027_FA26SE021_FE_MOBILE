@@ -1,5 +1,8 @@
+import 'status_palette.dart';
+export 'status_palette.dart' show statusToneOf;
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 import '../error/app_failure.dart';
@@ -31,8 +34,8 @@ class RecordError extends StatelessWidget {
   );
 }
 
-/// A record shown as a Web-style panel: title with its status badge, an optional subtitle, then
-/// the facts and actions given as [children].
+/// A record (design D): its name as a section heading with the status as a colored word, an
+/// optional line under it, then the facts and actions given as [children] on a quiet fill.
 class RecordCard extends StatelessWidget {
   const RecordCard({
     super.key,
@@ -53,31 +56,48 @@ class RecordCard extends StatelessWidget {
   final String? status;
   final List<Widget> children;
   final VoidCallback? onTap;
+
   @override
-  Widget build(BuildContext context) => AppPanel(
-    onTap: onTap,
-    children: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: AppTypography.titleMedium),
-          if (status != null && status!.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.s2),
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: StatusBadge(
-                label: statusLabel(status!),
-                tone: statusTone ?? statusToneOf(status!),
-              ),
-            ),
-          ],
-        ],
-      ),
-      if (subtitle != null && subtitle!.isNotEmpty)
-        Text(subtitle!, style: AppTypography.bodyMedium),
-      ...children,
-    ],
-  );
+  Widget build(BuildContext context) {
+    final hasStatus = status != null && status!.isNotEmpty;
+    final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: 10, bottom: children.isEmpty ? 14 : 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(header: true, child: Text(title, style: AppTypography.sectionTitle)),
+              if (hasStatus || hasSubtitle) ...[
+                const SizedBox(height: 3),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      if (hasStatus)
+                        TextSpan(
+                          text: statusLabel(status!),
+                          style: TextStyle(
+                            color: statusTextColor(statusTone ?? statusToneOf(status!)),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      if (hasStatus && hasSubtitle) const TextSpan(text: ' · '),
+                      if (hasSubtitle) TextSpan(text: subtitle),
+                    ],
+                  ),
+                  style: AppTypography.bodyMedium.copyWith(fontSize: 14),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (children.isNotEmpty) AppPanel(onTap: onTap, children: children),
+      ],
+    );
+  }
 }
 
 /// Label/value list like the Web `DetailList`: muted label above a semibold value, hairlines
@@ -97,7 +117,7 @@ class RecordFacts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < entries.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.s1),
+          if (i > 0) Divider(height: 1, color: AppColors.border),
           _Fact(label: entries[i].value, value: factValue(entries[i].key, row[entries[i].key])),
         ],
       ],
@@ -178,34 +198,3 @@ String statusLabel(String value) =>
       'PAYMENT': 'Thanh toán',
     }[value] ??
     value;
-
-/// Tone of a status code; unknown values and translated labels stay neutral.
-StatusTone statusToneOf(String value) => switch (value) {
-  'ACTIVE' ||
-  'APPROVED' ||
-  'PAID' ||
-  'SUCCEEDED' ||
-  'ACCEPTED' ||
-  'CONNECTED' ||
-  'RESPONDED' => StatusTone.success,
-  'PENDING_FEE' ||
-  'PENDING' ||
-  'SUBMITTED' ||
-  'UNDER_REVIEW' ||
-  'AWAITING_OWNER' ||
-  'NEED_MORE_INFO' ||
-  'ISSUED' ||
-  'OPEN' ||
-  'PROCESSING' ||
-  'REQUESTED' ||
-  'CREATED' => StatusTone.warning,
-  'REJECTED' ||
-  'SUSPENDED' ||
-  'FAILED' ||
-  'CANCELLED' ||
-  'VOID' ||
-  'DECLINED' ||
-  'BLOCKED' ||
-  'EXPIRED' => StatusTone.danger,
-  _ => StatusTone.neutral,
-};

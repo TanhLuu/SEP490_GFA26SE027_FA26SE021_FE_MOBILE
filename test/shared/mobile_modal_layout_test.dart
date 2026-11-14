@@ -1,7 +1,9 @@
+import 'package:bizconnect_mobile/features/company/domain/company_industry.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/connection_pages.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/bloc/networking_cubits.dart';
-import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:bizconnect_mobile/core/widgets/app_ui.dart';
+import 'package:bizconnect_mobile/core/widgets/d_list.dart';
+import 'package:bizconnect_mobile/features/community/presentation/widgets/community_widgets.dart';
 import 'package:bizconnect_mobile/core/widgets/record_form.dart';
 import 'package:bizconnect_mobile/core/widgets/confirm_sheet.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/pages/membership_package_review.dart';
@@ -37,8 +39,8 @@ class _Units extends Fake implements NetworkingRepository {
 
 class _Industries extends Fake implements CompanyRepository {
   @override
-  Future<List<Json>> industries(int page, String search) async => [
-    {'industryId': 'industry-a', 'name': 'Ngành nghề kiểm tra', 'code': '100'},
+  Future<List<CompanyIndustry>> industryCatalog(int page, String search) async => [
+    const CompanyIndustry(industryId: 'industry-a', name: 'Ngành nghề kiểm tra', code: '100'),
   ];
 }
 
@@ -86,13 +88,13 @@ void main() {
       (w) => w is TextField && w.decoration?.labelText == 'Đường dẫn họp',
     );
     expect(
-      tester.getTopLeft(place).dy - tester.getBottomLeft(find.byType(SegmentedButton<String>)).dy,
+      tester.getTopLeft(place).dy - tester.getBottomLeft(find.byType(SegmentedChoice<String>)).dy,
       greaterThanOrEqualTo(16),
     );
-    final duration = find.byType(DropdownButtonFormField<int>);
+    final duration = find.byType(ParticipationViewFilter);
     await tester.scrollUntilVisible(duration, 200, scrollable: find.byType(Scrollable).first);
     expect(
-      tester.getTopLeft(duration).dy - tester.getBottomLeft(find.byType(ListTile).first).dy,
+      tester.getTopLeft(duration).dy - tester.getBottomLeft(find.byType(DFactGroup)).dy,
       greaterThanOrEqualTo(16),
     );
     expect(tester.takeException(), isNull);
@@ -219,7 +221,7 @@ void main() {
             if (pick == 'Đơn vị') {
               expect((result as MeasurementUnit).id, 'unit-a');
             } else {
-              expect((result as Json)['industryId'], 'industry-a');
+              expect((result as CompanyIndustry).industryId, 'industry-a');
             }
             expect(tester.takeException(), isNull);
           }

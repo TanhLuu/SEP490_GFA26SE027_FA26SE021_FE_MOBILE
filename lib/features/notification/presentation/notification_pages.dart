@@ -11,8 +11,8 @@ import '../../../core/widgets/inline_alert.dart';
 import '../../../core/widgets/record_widgets.dart';
 import '../data/notification_repository.dart';
 import '../domain/notification_models.dart';
-import 'notification_cubits.dart';
-import 'mobile_push_cubit.dart';
+import 'bloc/notification_cubits.dart';
+import 'bloc/mobile_push_cubit.dart';
 import 'notification_routes.dart';
 import '../../../app/router/business_shell.dart';
 
@@ -139,16 +139,23 @@ class _NotificationTile extends StatelessWidget {
     final n = notification;
     final target = notificationTarget(n);
     return ListTile(
-      tileColor: n.unread ? AppColors.primarySubtle : AppColors.surface,
+      // A plain list: unread rows carry a green dot and a bold title (design D).
+      tileColor: AppColors.surface,
+      shape: Border(bottom: BorderSide(color: AppColors.border)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: Icon(
         Icons.circle,
         size: 10,
-        color: n.unread ? AppColors.primary : Colors.transparent,
+        color: n.unread ? AppColors.link : Colors.transparent,
         semanticLabel: n.unread ? 'Chưa đọc' : null,
       ),
       minLeadingWidth: 10,
-      title: Text(n.title, style: n.unread ? AppTypography.bodySemiBold : AppTypography.bodyMedium),
+      title: Text(
+        n.title,
+        style: n.unread
+            ? AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600)
+            : AppTypography.bodyLarge,
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

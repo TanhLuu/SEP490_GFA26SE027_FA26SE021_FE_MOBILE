@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../data/payment_repository.dart';
+
+import '../../domain/payment_repository.dart';
 
 final class InvoiceHistoryState {
   const InvoiceHistoryState({
@@ -14,7 +14,7 @@ final class InvoiceHistoryState {
     this.status = '',
     this.sourceType = '',
   });
-  final List<Json> items;
+  final List<InvoiceRecord> items;
   final int page;
   final int total;
   final bool loading;
@@ -27,7 +27,7 @@ final class InvoiceHistoryState {
   bool get loaded => page > 0;
 
   InvoiceHistoryState copyWith({
-    List<Json>? items,
+    List<InvoiceRecord>? items,
     int? page,
     int? total,
     bool? loading,

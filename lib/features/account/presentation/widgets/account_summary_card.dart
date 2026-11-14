@@ -49,52 +49,7 @@ class AccountSummaryCard extends StatelessWidget {
             style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
           ),
           const SizedBox(height: AppSpacing.s4),
-          Row(
-            children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: AppSpacing.s12 + AppSpacing.s4,
-                  height: AppSpacing.s12 + AppSpacing.s4,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.accentSurface, AppColors.accentOnDark],
-                    ),
-                    borderRadius: AppRadius.xl,
-                    border: Border.all(color: AppColors.inverseBorder),
-                    boxShadow: [AppColors.cardShadow],
-                  ),
-                  child: Text(
-                    _initials(account.displayName),
-                    style: AppTypography.titleLarge.copyWith(color: AppColors.inverseDeep),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      account.displayName,
-                      style: AppTypography.titleMedium.copyWith(color: AppColors.textInverse),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppSpacing.s1),
-                    Text(
-                      account.email,
-                      style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          _AccountSummaryCardActions(account: account),
           const SizedBox(height: AppSpacing.s5),
           Divider(height: 1, color: AppColors.inverseBorder),
           const SizedBox(height: AppSpacing.s3),
@@ -126,6 +81,56 @@ class AccountSummaryCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AccountSummaryCardActions extends StatelessWidget {
+  const _AccountSummaryCardActions({required this.account});
+
+  final AuthAccount account;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep palette updates when this extracted widget is const.
+    Theme.of(context);
+    final account = this.account;
+    return Row(
+      children: [
+        ExcludeSemantics(
+          child: Container(
+            width: AppSpacing.s12 + AppSpacing.s4,
+            height: AppSpacing.s12 + AppSpacing.s4,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.textInverse, shape: BoxShape.circle),
+            child: Text(
+              _initials(account.displayName),
+              style: AppTypography.titleLarge.copyWith(color: AppColors.inverseDeep),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                account.displayName,
+                style: AppTypography.titleMedium.copyWith(color: AppColors.textInverse),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: AppSpacing.s1),
+              Text(
+                account.email,
+                style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

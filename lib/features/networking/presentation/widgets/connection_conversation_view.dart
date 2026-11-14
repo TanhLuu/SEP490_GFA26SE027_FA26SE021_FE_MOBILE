@@ -1,0 +1,219 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../domain/networking_models.dart';
+import '../bloc/networking_cubits.dart';
+import '../networking_paths.dart';
+
+import 'conversation_body.dart';
+
+class ConnectionConversationView extends StatefulWidget {
+  const ConnectionConversationView({super.key, required this.connection});
+  final Connection connection;
+  bool get live => connection.status == 'CONNECTED';
+
+  @override
+  State<ConnectionConversationView> createState() => _ConversationViewState();
+}
+
+class _ConversationViewState extends State<ConnectionConversationView> with WidgetsBindingObserver {
+  final _draft = TextEditingController();
+  final _scroll = ScrollController();
+  final _inputFocus = FocusNode();
+  bool _newMessages = false;
+  bool _followingLatest = true;
+  bool _picking = false;
+  String? _attachmentError;
+  final List<ChatDraftFile> _files = [];
+  bool _forceScroll = false;
+  bool get _nearBottom => !_scroll.hasClients || _scroll.position.extentAfter < 80;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    _followingLatest = _nearBottom;
+    if (_newMessages && _nearBottom) setState(() => _newMessages = false);
+  }
+
+  void _toLatest() {
+    _followingLatest = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (_newMessages) setState(() => _newMessages = false);
+    });
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (_nearBottom) _toLatest();
+  }
+
+  Future<void> _send() async {
+    final cubit = context.read<ConversationCubit>();
+    if (!widget.live || cubit.state.sending || (_draft.text.trim().isEmpty && _files.isEmpty)) {
+      return;
+    }
+    final content = _draft.text;
+    _forceScroll = true;
+    final files = List<ChatDraftFile>.of(_files);
+    if (await cubit.send(content, files: files)) {
+      if (!mounted) return;
+      if (_draft.text == content) _draft.clear();
+      setState(() => _files.removeWhere(files.contains));
+      _forceScroll = false;
+      _toLatest();
+    } else if (mounted) {
+      _forceScroll = false;
+      context.read<ConnectionDetailCubit>().load();
+    }
+  }
+
+  Future<void> _pick(String kind) async {
+    if (_picking || context.read<ConversationCubit>().state.sending) return;
+    if (_files.length >= 5) {
+      setState(() => _attachmentError = 'Mỗi tin nhắn tối đa 5 tệp.');
+      return;
+    }
+    setState(() {
+      _picking = true;
+      _attachmentError = null;
+    });
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: kind == 'image'
+            ? ChatFilePolicy.imageExtensions
+            : ChatFilePolicy.documentExtensions,
+      );
+      if (file == null || !mounted) return;
+      final invalid = ChatFilePolicy.validate(file.name, await file.length() ?? 0);
+      if (invalid != null) throw StateError(invalid);
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      final changed = ChatFilePolicy.validate(file.name, bytes.length);
+      if (changed != null) throw StateError(changed);
+      setState(() => _files.add(ChatDraftFile(file.name, bytes)));
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _attachmentError = error is StateError
+              ? error.message.toString()
+              : 'Không đọc được tệp. Vui lòng chọn lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  KeyEventResult _onInputKey(FocusNode node, KeyEvent event) {
+    if (event.logicalKey != LogicalKeyboardKey.enter &&
+        event.logicalKey != LogicalKeyboardKey.numpadEnter) {
+      return KeyEventResult.ignored;
+    }
+    if (_draft.value.composing.isValid) return KeyEventResult.ignored;
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      if (event is KeyDownEvent) {
+        final value = _draft.value;
+        final selection = value.selection;
+        final start = selection.isValid ? selection.start : value.text.length;
+        final end = selection.isValid ? selection.end : value.text.length;
+        _draft.value = TextEditingValue(
+          text: value.text.replaceRange(start, end, '\n'),
+          selection: TextSelection.collapsed(offset: start + 1),
+        );
+      }
+      return KeyEventResult.handled;
+    }
+    if (event is KeyDownEvent) _send();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  void didUpdateWidget(covariant ConnectionConversationView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.live && widget.live) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.read<ConversationCubit>().load();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _draft.dispose();
+    _scroll.dispose();
+    _inputFocus.dispose();
+    super.dispose();
+  }
+
+  String? _latestId;
+
+  Future<void> _loadOlder() async {
+    final cubit = context.read<ConversationCubit>();
+    final offset = _scroll.hasClients ? _scroll.offset : 0.0;
+    final extent = _scroll.hasClients ? _scroll.position.maxScrollExtent : 0.0;
+    await cubit.loadOlder();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) {
+        _scroll.jumpTo(
+          (offset + _scroll.position.maxScrollExtent - extent).clamp(
+            0.0,
+            _scroll.position.maxScrollExtent,
+          ),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocConsumer<ConversationCubit, ConversationState>(
+    listener: (context, state) {
+      if (state.messages.isEmpty) return;
+      final latest = state.messages.last.messageId;
+      if (_latestId == latest) return;
+      if (_latestId == null || _nearBottom || _forceScroll) {
+        _toLatest();
+      } else {
+        setState(() => _newMessages = true);
+      }
+      _latestId = latest;
+      _forceScroll = false;
+    },
+
+    builder: (context, state) => ConversationBody(
+      state: state,
+      connection: widget.connection,
+      own: ownCompanyId(context),
+      scroll: _scroll,
+      draft: _draft,
+      inputFocus: _inputFocus,
+      onInputKey: _onInputKey,
+      onSend: _send,
+      onPick: _pick,
+      onRemove: (file) => setState(() {
+        _files.remove(file);
+        _attachmentError = null;
+      }),
+      onImageLoaded: () {
+        if (_followingLatest) _toLatest();
+      },
+      onLoadOlder: _loadOlder,
+      onLatest: _toLatest,
+      newMessages: _newMessages,
+      picking: _picking,
+      attachmentError: _attachmentError,
+      files: _files,
+    ),
+  );
+}

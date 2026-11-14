@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import 'networking_paths.dart';
-import '../../ai_assistant/presentation/assistant_page.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/ai_assistant_api.dart';
 import 'pages/card_pages.dart';
 import 'pages/connection_pages.dart';
 import 'pages/discovery_pages.dart';
@@ -54,7 +54,9 @@ List<RouteBase> networkingRoutes() => [
     path: '$networkingMeetingsPath/:id',
     builder: (_, s) => MeetingDetailPage(meetingId: s.pathParameters['id']!),
   ),
-  GoRoute(path: networkingCardsPath, builder: (_, _) => const BusinessCardsPage()),
+  GoRoute(
+    path: networkingCardsPath,
+    builder: (_, s) => BusinessCardsPage(scan: s.uri.queryParameters['scan'] == '1'),
+  ),
   GoRoute(path: networkingIntroductionsPath, builder: (_, _) => const IntroductionsPage()),
-  GoRoute(path: networkingHistoryPath, builder: (_, _) => const InteractionHistoryPage()),
 ];

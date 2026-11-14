@@ -134,70 +134,112 @@ class _LoginViewState extends State<_LoginView> {
           );
         }
         final feedback = _feedback(state, auth);
-        return LoginScreen(
-          title: 'Đăng nhập',
-          subtitle: 'Chào mừng trở lại. Tiếp tục kết nối cùng cộng đồng doanh nghiệp.',
-          footer: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+        return _LoginViewContent(
+          formKey: _formKey,
+          feedback: feedback,
+          email: _email,
+          passwordFocus: _passwordFocus,
+          password: _password,
+          state: state,
+          submit: _submit,
+        );
+      },
+    );
+  }
+}
+
+class _LoginViewContent extends StatelessWidget {
+  const _LoginViewContent({
+    required this.formKey,
+    required this.feedback,
+    required this.email,
+    required this.passwordFocus,
+    required this.password,
+    required this.state,
+    required this.submit,
+  });
+
+  final GlobalKey<FormState> formKey;
+  final Widget? feedback;
+  final TextEditingController email;
+  final FocusNode passwordFocus;
+  final TextEditingController password;
+
+  final SubmissionState<SignInOutcome> state;
+
+  final void Function() submit;
+
+  @override
+  Widget build(BuildContext context) {
+    final formKey = this.formKey;
+    final feedback = this.feedback;
+    final email = this.email;
+    final passwordFocus = this.passwordFocus;
+    final password = this.password;
+    final state = this.state;
+    final submit = this.submit;
+    return LoginScreen(
+      title: 'Đăng nhập',
+      subtitle: 'Chào mừng trở lại. Tiếp tục kết nối cùng cộng đồng doanh nghiệp.',
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Flexible(child: Text('Chưa có tài khoản?')),
+          TextButton(
+            onPressed: state.isSubmitting ? null : () => context.push(AuthRoutePaths.register),
+            child: const Text('Đăng ký'),
+          ),
+        ],
+      ),
+      child: AutofillGroup(
+        child: Form(
+          key: formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Flexible(child: Text('Chưa có tài khoản?')),
-              TextButton(
-                onPressed: state.isSubmitting ? null : () => context.push(AuthRoutePaths.register),
-                child: const Text('Đăng ký'),
+              if (feedback != null) ...[feedback, const SizedBox(height: AppSpacing.s4)],
+              AppTextField(
+                label: 'Email',
+                controller: email,
+                isRequired: true,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email, AutofillHints.username],
+                validator: AuthValidators.email,
+                enabled: !state.isSubmitting,
+                onFieldSubmitted: (_) => passwordFocus.requestFocus(),
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              PasswordTextField(
+                label: 'Mật khẩu',
+                controller: password,
+                focusNode: passwordFocus,
+                validator: AuthValidators.loginPassword,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                enabled: !state.isSubmitting,
+                onFieldSubmitted: (_) => submit(),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: state.isSubmitting
+                      ? null
+                      : () => context.push(AuthRoutePaths.forgotPassword),
+                  child: const Text('Quên mật khẩu?'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s2),
+              LoginActionSurface(
+                child: LoadingButton(
+                  label: state.isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập',
+                  loading: state.isSubmitting,
+                  onPressed: submit,
+                ),
               ),
             ],
           ),
-          child: AutofillGroup(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (feedback != null) ...[feedback, const SizedBox(height: AppSpacing.s4)],
-                  AppTextField(
-                    label: 'Email',
-                    controller: _email,
-                    isRequired: true,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email, AutofillHints.username],
-                    validator: AuthValidators.email,
-                    enabled: !state.isSubmitting,
-                    onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                  ),
-                  const SizedBox(height: AppSpacing.s4),
-                  PasswordTextField(
-                    label: 'Mật khẩu',
-                    controller: _password,
-                    focusNode: _passwordFocus,
-                    validator: AuthValidators.loginPassword,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    enabled: !state.isSubmitting,
-                    onFieldSubmitted: (_) => _submit(),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: state.isSubmitting
-                          ? null
-                          : () => context.push(AuthRoutePaths.forgotPassword),
-                      child: const Text('Quên mật khẩu?'),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s2),
-                  LoginActionSurface(
-                    child: LoadingButton(
-                      label: state.isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập',
-                      loading: state.isSubmitting,
-                      onPressed: _submit,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

@@ -1,13 +1,16 @@
+import '../bloc/company_standing_cubit.dart';
+import '../../domain/company_standing.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/auth/access_context.dart';
-import '../../../../core/network/json_readers.dart';
+
 import '../../../../core/widgets/inline_alert.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../data/company_repository.dart';
-import '../../../support/presentation/support_pages.dart';
+import 'package:bizconnect_mobile/features/auth/auth_api.dart';
+import '../../domain/company_repository.dart';
+import 'package:bizconnect_mobile/features/support/support_api.dart';
 
 /// Platform standing of the signed-in owner's company. A suspended company keeps read access
 /// (profile, memberships, invoices) while services refuse its business actions.
@@ -21,35 +24,30 @@ class CompanyStandingBuilder extends StatefulWidget {
 }
 
 class _CompanyStandingBuilderState extends State<CompanyStandingBuilder> {
-  bool _suspended = false;
-  String _reason = '';
-
+  CompanyStandingCubit? _cubit;
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
     final access = context.read<AuthBloc>().state.access;
-    if (access is! ResolvedAccess || access.scopeType != 'COMPANY' || access.scopeId == null) {
-      return;
-    }
-    try {
-      final profile = await context.read<CompanyRepository>().profile(access.scopeId!);
-      final company = jsonObject(profile['company']);
-      if (!mounted) return;
-      setState(() {
-        _suspended = textOf(company, 'status') == 'SUSPENDED';
-        _reason = textOf(company, 'statusReason');
-      });
-    } catch (_) {
-      // Unknown standing: services still refuse suspended companies, so nothing is assumed here.
+    if (access is ResolvedAccess && access.scopeType == 'COMPANY' && access.scopeId != null) {
+      _cubit = CompanyStandingCubit(context.read<CompanyRepository>(), access.scopeId!)..load();
     }
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _suspended, _reason);
+  void dispose() {
+    _cubit?.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _cubit == null
+      ? widget.builder(context, false, '')
+      : BlocBuilder<CompanyStandingCubit, LoadState<CompanyStanding>>(
+          bloc: _cubit,
+          builder: (context, state) =>
+              widget.builder(context, state.data?.suspended ?? false, state.data?.reason ?? ''),
+        );
 }
 
 /// Explains a platform suspension; renders nothing for an active company.

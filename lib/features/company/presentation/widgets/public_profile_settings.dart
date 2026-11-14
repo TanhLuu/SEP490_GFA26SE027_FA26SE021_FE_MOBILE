@@ -1,3 +1,5 @@
+import '../../domain/company_record.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -48,7 +50,7 @@ class PublicProfileSettings extends StatefulWidget {
     this.collapsible = false,
   });
 
-  final Json company;
+  final CompanyRecord company;
   final bool writable;
   final Future<bool> Function(Json values) onSave;
   final VoidCallback onPreview;
@@ -64,10 +66,10 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
   bool _saving = false;
   bool _saved = false;
 
-  Map<String, bool> _read(Json company) => {
+  Map<String, bool> _read(CompanyRecord company) => {
     for (final f in _fields)
-      f.input: textOf(company, f.field).isNotEmpty && company[f.flag] == true,
-    'showRepresentative': company['publicShowRepresentative'] == true,
+      f.input: company.text(f.field).isNotEmpty && company.field(f.flag) == true,
+    'showRepresentative': company.publicShowRepresentative == true,
   };
 
   @override
@@ -81,7 +83,7 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
   void didUpdateWidget(covariant PublicProfileSettings old) {
     super.didUpdateWidget(old);
     // A reloaded profile (new version) becomes the saved baseline.
-    if (old.company['version'] != widget.company['version']) {
+    if (old.company.version != widget.company.version) {
       _initial = _read(widget.company);
       _values = Map.of(_initial);
     }
@@ -161,10 +163,10 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
       _toggle(
         input: f.input,
         label: 'Công khai ${f.label.toLowerCase()}',
-        hint: textOf(widget.company, f.field).isEmpty
+        hint: widget.company.text(f.field).isEmpty
             ? 'Chưa có dữ liệu. Cập nhật thông tin doanh nghiệp trước khi bật.'
             : 'Đã có dữ liệu trong hồ sơ.',
-        enabled: widget.writable && !_saving && textOf(widget.company, f.field).isNotEmpty,
+        enabled: widget.writable && !_saving && widget.company.text(f.field).isNotEmpty,
       ),
     const Divider(height: 1),
     _toggle(

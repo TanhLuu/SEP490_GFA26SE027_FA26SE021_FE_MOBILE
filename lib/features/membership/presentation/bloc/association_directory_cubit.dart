@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../data/membership_repository.dart';
+
+import '../../domain/membership_repository.dart';
 
 final class AssociationDirectoryState {
   const AssociationDirectoryState({
@@ -13,7 +13,7 @@ final class AssociationDirectoryState {
     this.loaded = false,
     this.failure,
   });
-  final List<Json> items;
+  final List<AssociationSummary> items;
   final int page, total;
   final String search;
   final bool loading, loaded;
@@ -31,7 +31,7 @@ class AssociationDirectoryCubit extends Cubit<AssociationDirectoryState> {
     final old = state;
     final term = search?.trim() ?? old.search;
     final page = more ? old.page + 1 : 1;
-    final items = more ? old.items : const <Json>[];
+    final items = more ? old.items : const <AssociationSummary>[];
     emit(
       AssociationDirectoryState(
         items: items,
@@ -42,14 +42,8 @@ class AssociationDirectoryCubit extends Cubit<AssociationDirectoryState> {
       ),
     );
     try {
-      final relations = companyId == null
-          ? const <Json>[]
-          : await repository.relationships(companyId!);
-      final result = await repository.associations(term, page: page);
-      final annotated = result.items.map((item) {
-        final relation = relations.where((r) => r['tenantId'] == item['tenantId']).firstOrNull;
-        return {...item, 'relationship': ?relation};
-      });
+      final result = await repository.associationDirectory(companyId, term, page);
+      final annotated = result.items;
       if (!isClosed) {
         emit(
           AssociationDirectoryState(

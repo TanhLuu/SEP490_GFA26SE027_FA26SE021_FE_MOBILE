@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
-import '../../../community/presentation/widgets/community_widgets.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../data/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../bloc/networking_cubits.dart';
@@ -15,9 +17,38 @@ class PersonalBusinessCard extends StatelessWidget {
   final String companyId;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton(
-    child: const Text('Danh thiếp của tôi'),
-    onPressed: () => showPersonalBusinessCard(context, companyId),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+    child: Material(
+      color: AppColors.card,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => showPersonalBusinessCard(context, companyId),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.qr_code_2_rounded, size: 26, color: AppColors.textPrimary),
+              const SizedBox(width: AppSpacing.s4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Danh thiếp của tôi',
+                      style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    Text('Thông tin và mã QR của doanh nghiệp', style: AppTypography.caption),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: AppColors.textPlaceholder),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -50,7 +81,7 @@ class _PersonalCardDetails extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text('Danh thiếp của tôi', style: AppTypography.titleSmall)),
+                  Expanded(child: Text('Danh thiếp của tôi', style: AppTypography.titleMedium)),
                   IconButton(
                     tooltip: 'Đóng',
                     icon: const Icon(Icons.close),
@@ -74,8 +105,14 @@ class _PersonalCardDetails extends StatelessWidget {
                       label: 'Mã QR danh thiếp',
                       image: true,
                       excludeSemantics: true,
-                      child: ColoredBox(
-                        color: Colors.white,
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: AppRadius.xl,
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        clipBehavior: Clip.antiAlias,
                         child: QrImageView(
                           key: const ValueKey('business-card-qr'),
                           data: card.qrData,

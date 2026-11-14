@@ -10,6 +10,8 @@ const _codeMessages = <String, String>{
   'ACCOUNT_TEMPORARILY_LOCKED':
       'Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.',
   'ACCOUNT_SUSPENDED': 'Tài khoản đang bị tạm ngưng. Vui lòng liên hệ quản trị viên.',
+  'WEB_ONLY_ACCOUNT':
+      'Tài khoản quản trị (quản trị nền tảng, quản trị hoặc nhân sự hiệp hội) chỉ đăng nhập trên trang web BizConnect. Ứng dụng này dành cho doanh nghiệp.',
   'ACCOUNT_DEACTIVATED': 'Tài khoản đã ngừng hoạt động.',
   'DEVICE_REVOKED': 'Thiết bị này đã bị thu hồi quyền truy cập.',
   'EMAIL_ALREADY_REGISTERED': 'Email này đã được sử dụng để đăng ký.',
@@ -25,6 +27,10 @@ const _codeMessages = <String, String>{
   'PASSWORD_REQUIRES_NON_ALPHANUMERIC': 'Mật khẩu cần có ký tự đặc biệt.',
   'INVALID_ACTION_TOKEN': 'Mã không hợp lệ, đã được sử dụng hoặc đã hết hạn.',
   'MFA_INVALID_CODE': 'Mã xác thực không đúng. Vui lòng thử lại.',
+  'INVALID_VERIFICATION_CODE':
+      'Mã xác minh không đúng hoặc đã hết hạn. Kiểm tra lại email, hoặc bấm "Gửi lại mã".',
+  'VERIFICATION_CODE_LOCKED':
+      'Bạn đã nhập sai mã quá 5 lần nên mã này không còn dùng được. Bấm "Gửi lại mã" để nhận mã mới.',
   'MFA_CODE_REPLAYED': 'Mã này đã được sử dụng. Vui lòng chờ mã mới.',
   'MFA_RECOVERY_CODE_INVALID': 'Mã khôi phục không đúng hoặc đã được sử dụng.',
   'MFA_CHALLENGE_INVALID': 'Phiên xác thực đã hết hạn. Vui lòng đăng nhập lại.',

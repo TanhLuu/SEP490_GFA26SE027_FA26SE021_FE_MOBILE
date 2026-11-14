@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../bloc/company_posts_cubit.dart';
+import '../../../../core/widgets/d_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../community/domain/community_models.dart';
+
 import '../../data/networking_repository.dart';
-import '../../domain/networking_models.dart';
+
 import '../../domain/product_catalog.dart';
 import '../networking_paths.dart';
 
@@ -16,40 +18,44 @@ class CompanyBusinessPosts extends StatefulWidget {
 }
 
 class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
-  int _page = 1;
-  late Future<CommunityPage<BusinessNeed>> _future = _load();
-  Future<CommunityPage<BusinessNeed>> _load() {
-    final repository = context.read<NetworkingRepository>();
-    return repository.companyPosts(widget.tenantId, widget.companyId, _page);
+  late final _cubit = CompanyPostsCubit(
+    context.read<NetworkingRepository>(),
+    widget.tenantId,
+    widget.companyId,
+  )..load();
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Card(
+  // A section of the profile (design D), not a card.
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(),
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Sản phẩm/Dịch vụ', style: Theme.of(context).textTheme.titleLarge),
-          FutureBuilder<CommunityPage<BusinessNeed>>(
-            future: _future,
+          const DHeading('Bài đăng của doanh nghiệp'),
+          BlocBuilder<CompanyPostsCubit, CompanyPostsState>(
+            bloc: _cubit,
             builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
+              if (snapshot.loading) {
                 return const LinearProgressIndicator();
               }
-              if (snapshot.hasError) {
+              if (snapshot.failure != null) {
                 return TextButton(
-                  onPressed: () => setState(() {
-                    _future = _load();
-                  }),
+                  onPressed: _cubit.load,
                   child: const Text('Không tải được bài đăng. Thử lại'),
                 );
               }
-              final page = snapshot.requireData;
+              final page = snapshot.data!;
               final groups = groupActiveProducts(page.items);
               return Column(
                 children: [
-                  if (groups.isEmpty) const Text('Chưa có sản phẩm/dịch vụ đang hoạt động.'),
+                  if (groups.isEmpty) const Text('Chưa có bài đăng đang hiển thị.'),
                   for (final group in groups) ...[
                     Align(
                       alignment: Alignment.centerLeft,
@@ -73,22 +79,16 @@ class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         TextButton(
-                          onPressed: _page <= 1
+                          onPressed: snapshot.page <= 1
                               ? null
-                              : () => setState(() {
-                                  _page--;
-                                  _future = _load();
-                                }),
+                              : () => _cubit.load(page: snapshot.page - 1),
                           child: const Text('Trước'),
                         ),
-                        Text('Trang $_page'),
+                        Text('Trang $snapshot.page'),
                         TextButton(
-                          onPressed: _page * page.pageSize >= page.totalCount
+                          onPressed: snapshot.page * page.pageSize >= page.totalCount
                               ? null
-                              : () => setState(() {
-                                  _page++;
-                                  _future = _load();
-                                }),
+                              : () => _cubit.load(page: snapshot.page + 1),
                           child: const Text('Sau'),
                         ),
                       ],

@@ -7,8 +7,8 @@ import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../../core/widgets/qr_scanner.dart';
 import '../../../community/domain/community_messages.dart';
-import '../../../community/presentation/bloc/community_cubits.dart';
-import '../../../membership/presentation/membership_routes.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
+import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import '../../data/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../bloc/networking_cubits.dart';
@@ -18,7 +18,10 @@ import '../widgets/business_card_details.dart';
 import '../../../../app/router/business_shell.dart';
 
 class BusinessCardsPage extends StatelessWidget {
-  const BusinessCardsPage({super.key});
+  const BusinessCardsPage({super.key, this.scan = false});
+
+  /// Opened by "Quét mã": the camera starts at once.
+  final bool scan;
   @override
   Widget build(BuildContext context) {
     final own = ownCompanyId(context);
@@ -34,7 +37,7 @@ class BusinessCardsPage extends StatelessWidget {
               key: ValueKey(current.tenantId),
               create: (_) =>
                   CardResolveCubit(context.read<NetworkingRepository>(), own, current.tenantId),
-              child: const _ResolveCardPanel(),
+              child: _ResolveCardPanel(scanOnOpen: scan),
             )
           else
             TextButton(
@@ -48,7 +51,8 @@ class BusinessCardsPage extends StatelessWidget {
 }
 
 class _ResolveCardPanel extends StatefulWidget {
-  const _ResolveCardPanel();
+  const _ResolveCardPanel({this.scanOnOpen = false});
+  final bool scanOnOpen;
 
   @override
   State<_ResolveCardPanel> createState() => _ResolveCardPanelState();
@@ -56,6 +60,32 @@ class _ResolveCardPanel extends StatefulWidget {
 
 class _ResolveCardPanelState extends State<_ResolveCardPanel> {
   final _reason = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scanOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scan(opening: true));
+    }
+  }
+
+  /// Scans a partner's card QR and resolves it into the card and the way to connect.
+  Future<void> _scan({bool opening = false}) async {
+    final cubit = context.read<CardResolveCubit>();
+    final scanned = await QrScanner.scan(
+      context,
+      title: 'Quét danh thiếp',
+      hint: 'Hướng camera vào mã QR danh thiếp số của đối tác.',
+    );
+    if (!mounted) return;
+    if (scanned == null) {
+      // Opened straight into the camera ("Quét mã"): going back returns to where it came from,
+      // not to the card page underneath.
+      if (opening && context.canPop()) context.pop();
+      return;
+    }
+    await cubit.resolve(scanned);
+  }
 
   @override
   void dispose() {
@@ -87,17 +117,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
                 child: FilledButton(
-                  onPressed: state.busy
-                      ? null
-                      : () async {
-                          final scanned = await QrScanner.scan(
-                            context,
-                            title: 'Quét danh thiếp',
-                            hint: 'Hướng camera vào mã QR danh thiếp số của đối tác.',
-                          );
-                          if (scanned == null || !context.mounted) return;
-                          await cubit.resolve(scanned);
-                        },
+                  onPressed: state.busy ? null : _scan,
 
                   child: const Text('Quét QR danh thiếp'),
                 ),

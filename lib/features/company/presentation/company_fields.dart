@@ -34,7 +34,7 @@ const profileFields = [
   ),
   RecordField(
     'foundedDate',
-    'Ngày thành lập (YYYY-MM-DD)',
+    'Ngày thành lập',
     required: true,
     validator: validateCompanyDate,
     kind: FieldKind.date,

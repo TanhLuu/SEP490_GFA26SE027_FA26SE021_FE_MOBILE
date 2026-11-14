@@ -1,3 +1,8 @@
+import '../domain/verification_repository.dart';
+export '../domain/verification_repository.dart';
+import '../domain/verification_case_view.dart';
+import '../domain/company_profile_change.dart';
+import 'verification_mapping.dart';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../../core/error/app_failure.dart';
@@ -8,8 +13,8 @@ import 'company_repository.dart';
 
 /// Verification cases of the owner's company: change requests the platform approves before any
 /// verified value changes, and the platform's requests for documents again (reverification).
-class VerificationRepository {
-  const VerificationRepository(this.api);
+class ApiVerificationRepository implements VerificationRepository {
+  const ApiVerificationRepository(this.api);
   final ApiClient api;
 
   String _company(String companyId) => '$companyApi/companies/${Uri.encodeComponent(companyId)}';
@@ -20,6 +25,7 @@ class VerificationRepository {
   Future<List<Json>> cases(String companyId) async =>
       jsonRows(await api.get('${_company(companyId)}/verification-cases', authenticated: true));
 
+  @override
   /// Only the values that change are sent, with the owner's reason.
   Future<Json> createChangeRequest(String companyId, Json values) async => jsonObject(
     await api.post(
@@ -30,6 +36,7 @@ class VerificationRepository {
     ),
   );
 
+  @override
   Future<void> updateChangeRequest(String companyId, String caseId, Json values, int version) =>
       api.put(
         '${_company(companyId)}/change-requests/${Uri.encodeComponent(caseId)}',
@@ -38,6 +45,7 @@ class VerificationRepository {
         replayOnUnauthorized: false,
       );
 
+  @override
   Future<void> submit(String companyId, String caseId, int version) => api.post(
     '${_case(companyId, caseId)}/submit',
     body: {'version': version},
@@ -45,6 +53,7 @@ class VerificationRepository {
     replayOnUnauthorized: false,
   );
 
+  @override
   Future<void> cancel(String companyId, String caseId, int version) => api.post(
     '${_case(companyId, caseId)}/cancel',
     body: {'version': version},
@@ -52,6 +61,7 @@ class VerificationRepository {
     replayOnUnauthorized: false,
   );
 
+  @override
   Future<void> upload(
     String companyId,
     String caseId,
@@ -78,6 +88,7 @@ class VerificationRepository {
     await api.upload('${_case(companyId, caseId)}/documents/upload', form);
   }
 
+  @override
   Future<void> deleteDocument(String companyId, String caseId, String documentId, int version) =>
       api.delete(
         '${_case(companyId, caseId)}/documents/${Uri.encodeComponent(documentId)}',
@@ -86,6 +97,7 @@ class VerificationRepository {
         replayOnUnauthorized: false,
       );
 
+  @override
   /// Owner-only preview bytes, using the same verified document boundary as Web.
   Future<Uint8List> document(String companyId, String caseId, String documentId) =>
       api.download('${_case(companyId, caseId)}/documents/${Uri.encodeComponent(documentId)}/view');
@@ -93,4 +105,11 @@ class VerificationRepository {
   /// Append-only record of changed profile values (newest first).
   Future<List<Json>> profileChanges(String companyId) async =>
       jsonRows(await api.get('${_company(companyId)}/profile-changes', authenticated: true));
+
+  @override
+  Future<List<VerificationCaseView>> caseViews(String company) async =>
+      (await cases(company)).map(verificationViewFromJson).toList();
+  @override
+  Future<List<CompanyProfileChange>> changes(String company) async =>
+      (await profileChanges(company)).map(profileChangeFromJson).toList();
 }

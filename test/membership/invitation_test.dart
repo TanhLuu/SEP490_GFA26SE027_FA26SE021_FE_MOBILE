@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/core/network/json_readers.dart';
+
 import 'package:bizconnect_mobile/features/membership/data/membership_repository.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/bloc/membership_cubits.dart';
 
@@ -8,22 +8,21 @@ class FakeMemberships implements MembershipRepository {
   int responds = 0;
   bool fail = false;
   @override
-  Future<ResultPage> invitations(String companyId, int page) async => const ResultPage(
-    [
-      {'invitationId': 'invite-a', 'status': 'PENDING'},
-    ],
+  Future<MembershipResultPage<MembershipRecord>> entries(
+    String companyId,
+    int page, {
+    bool applications = false,
+    bool invitations = false,
+  }) async => const MembershipResultPage(
+    [MembershipRecord(invitationId: 'invite-a', status: 'PENDING')],
     1,
     1,
   );
   @override
-  Future<Json> respondInvitation(String companyId, String id, bool accept) async {
+  Future<String?> answerInvitation(String companyId, String id, bool accept) async {
     responds++;
     if (fail) throw const AppFailure(FailureCategory.conflict);
-    return {
-      'application': {
-        'application': {'applicationId': 'application-a'},
-      },
-    };
+    return 'application-a';
   }
 
   @override
@@ -45,7 +44,7 @@ void main() {
       await cubit.respond('invite-a', true);
       expect(cubit.state.acceptedApplicationId, 'application-a');
       expect(cubit.state.reloadRequired, isTrue);
-      expect(cubit.state.rows.single['status'], 'PENDING');
+      expect(cubit.state.rows.single.status, 'PENDING');
     },
   );
   test('MOB-MEMBER-002 [A] repeated acceptance requires reloading authoritative state', () async {

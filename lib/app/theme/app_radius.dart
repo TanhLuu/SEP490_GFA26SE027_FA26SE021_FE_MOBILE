@@ -12,9 +12,9 @@ abstract final class AppRadius {
   static const lg = BorderRadius.all(Radius.circular(14));
 
   /// Cards and panels.
-  static const xl = BorderRadius.all(Radius.circular(22));
+  static const xl = BorderRadius.all(Radius.circular(20));
 
   /// Hero blocks and the membership card.
-  static const xxl = BorderRadius.all(Radius.circular(26));
+  static const xxl = BorderRadius.all(Radius.circular(24));
   static const pill = BorderRadius.all(Radius.circular(9999));
 }

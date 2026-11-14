@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/core/network/json_readers.dart';
+import 'package:bizconnect_mobile/features/payment/domain/payment_repository.dart';
 import 'package:bizconnect_mobile/features/payment/presentation/bloc/invoice_history_cubit.dart';
 import '../support/fakes.dart';
 
@@ -8,7 +8,7 @@ class FakeInvoiceHistory extends FakePayments {
   final queries = <({int page, String? status, String? sourceType})>[];
   bool fail = false;
   @override
-  Future<ResultPage> invoices(
+  Future<InvoicePage> invoices(
     String companyId,
     int page, {
     String? status,
@@ -16,13 +16,7 @@ class FakeInvoiceHistory extends FakePayments {
   }) async {
     queries.add((page: page, status: status, sourceType: sourceType));
     if (fail) throw const AppFailure(FailureCategory.network);
-    return ResultPage(
-      [
-        {'invoiceId': 'invoice-$page'},
-      ],
-      page,
-      40,
-    );
+    return InvoicePage([InvoiceRecord(invoiceId: 'invoice-$page')], page, 40);
   }
 }
 
@@ -50,7 +44,7 @@ void main() {
     await cubit.load();
     repository.fail = true;
     await cubit.load(more: true);
-    expect(cubit.state.items.single['invoiceId'], 'invoice-1');
+    expect(cubit.state.items.single.invoiceId, 'invoice-1');
     expect(cubit.state.failure!.category, FailureCategory.network);
     expect(cubit.state.loading, isFalse);
   });

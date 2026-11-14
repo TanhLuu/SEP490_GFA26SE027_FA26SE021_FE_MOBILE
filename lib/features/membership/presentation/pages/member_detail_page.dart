@@ -1,4 +1,4 @@
-import '../../../support/presentation/report_support_problem.dart';
+import 'association_info_page.dart';
 import 'membership_package_panel.dart';
 import '../workflow_messages.dart';
 import '../membership_presentation.dart';
@@ -11,10 +11,10 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/date_format.dart';
 import '../widgets/membership_pass.dart';
-import '../../../../core/network/json_readers.dart';
+
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/record_widgets.dart';
-import '../../data/membership_repository.dart';
+import '../../domain/membership_repository.dart';
 import '../bloc/membership_cubits.dart';
 import 'membership_page.dart';
 
@@ -38,6 +38,103 @@ Future<bool> _confirmCancelPending(BuildContext context) => showConfirmSheet(
       'Hệ thống sẽ đóng khoản chưa thanh toán rồi kết thúc tư cách hội viên. Nếu đã nhận tiền, hệ thống sẽ không hủy.',
   confirmLabel: 'Hủy khoản chờ và rời hiệp hội',
 );
+
+/// Leaves the association after confirming; offers to close an unpaid purchase first.
+Future<void> _leave(BuildContext context, MemberDetailCubit cubit) async {
+  if (!await showConfirmSheet(
+    context,
+    title: 'Rời hiệp hội?',
+    message:
+        'Quyền hội viên sẽ kết thúc ngay. Muốn tham gia lại, bạn cần xin gia nhập và mua gói mới.',
+    confirmLabel: 'Rời hiệp hội',
+  )) {
+    return;
+  }
+  await cubit.leave();
+  if (!context.mounted || cubit.state.failure?.code != 'MEMBERSHIP_PAYMENT_IN_PROGRESS') return;
+  if (await _confirmCancelPending(context)) await cubit.leaveCancellingPending();
+}
+
+/// Three actions in plain sight: the association's introduction and contacts, reporting a
+/// problem to it, and leaving it.
+class _MembershipActions extends StatelessWidget {
+  const _MembershipActions({required this.member, required this.canLeave, this.onLeave});
+  final MembershipRecord member;
+  final bool canLeave;
+  final VoidCallback? onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final tenantId = member.tenantId;
+    final List<({IconData icon, String label, bool danger, VoidCallback? onTap})> actions = [
+      (
+        icon: Icons.info_outline_rounded,
+        label: 'Thông tin\nhiệp hội',
+        danger: false,
+        onTap: () => showAssociationInfo(context, tenantId: tenantId, name: member.tenantName),
+      ),
+      (
+        icon: Icons.support_agent_outlined,
+        label: 'Báo vấn đề',
+        danger: false,
+        onTap: () => context.push(
+          Uri(path: '/support', queryParameters: {'associationId': tenantId}).toString(),
+        ),
+      ),
+      if (canLeave)
+        (icon: Icons.logout_rounded, label: 'Rời hiệp hội', danger: true, onTap: onLeave),
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, action) in actions.indexed) ...[
+          if (index > 0) const SizedBox(width: 10),
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: action.label.replaceAll('\n', ' '),
+              excludeSemantics: true,
+              child: Material(
+                color: action.danger ? AppColors.dangerSurface : AppColors.card,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: action.onTap,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 88),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            action.icon,
+                            size: 24,
+                            color: action.danger ? AppColors.dangerAction : AppColors.textPrimary,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            action.label,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.bodySemiBold.copyWith(
+                              fontSize: 13.5,
+                              height: 1.25,
+                              color: action.danger ? AppColors.dangerAction : AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 class _DetailView extends StatelessWidget {
   const _DetailView();
@@ -68,6 +165,13 @@ class _DetailView extends StatelessWidget {
               ),
             if (state.member != null) ...[
               _Pass(member: state.member!, membershipId: cubit.id),
+              // Always in view under the card: the association, help, and leaving it.
+              _MembershipActions(
+                member: state.member!,
+                canLeave: state.member!.status != 'CANCELLED',
+                onLeave: state.writable ? () => _leave(context, cubit) : null,
+              ),
+              const SizedBox(height: AppSpacing.s4),
               MembershipPackagePanel(
                 key: ObjectKey(state.member),
                 companyId: cubit.companyId,
@@ -77,40 +181,8 @@ class _DetailView extends StatelessWidget {
                   companyId: cubit.companyId,
                   membershipId: cubit.id,
                   key: ObjectKey(state.member),
-                  suspended: state.member!['status'] == 'SUSPENDED',
+                  suspended: state.member!.status == 'SUSPENDED',
                 ),
-              ),
-              const SizedBox(height: AppSpacing.s6),
-              ExpansionTile(
-                title: const Text('Hỗ trợ & tuỳ chọn'),
-                children: [
-                  ReportSupportProblem(tenantId: textOf(state.member!, 'tenantId')),
-                  if (state.member!['status'] != 'CANCELLED')
-                    TextButton(
-                      style: TextButton.styleFrom(foregroundColor: AppColors.dangerAction),
-                      onPressed: !state.writable
-                          ? null
-                          : () async {
-                              if (await showConfirmSheet(
-                                context,
-                                title: 'Rời hiệp hội?',
-                                message:
-                                    'Quyền hội viên sẽ kết thúc ngay. Muốn tham gia lại, bạn cần xin gia nhập và mua gói mới.',
-                                confirmLabel: 'Rời hiệp hội',
-                              )) {
-                                await cubit.leave();
-                                if (!context.mounted ||
-                                    cubit.state.failure?.code != 'MEMBERSHIP_PAYMENT_IN_PROGRESS') {
-                                  return;
-                                }
-                                if (await _confirmCancelPending(context)) {
-                                  await cubit.leaveCancellingPending();
-                                }
-                              }
-                            },
-                      child: const Text('Rời hiệp hội'),
-                    ),
-                ],
               ),
             ],
           ],
@@ -123,52 +195,55 @@ class _DetailView extends StatelessWidget {
 /// The membership as a pass: association and status on the band; package and term underneath.
 class _Pass extends StatelessWidget {
   const _Pass({required this.member, required this.membershipId});
-  final Json member;
+  final MembershipRecord member;
   final String membershipId;
 
   @override
   Widget build(BuildContext context) {
-    final status = textOf(member, 'status');
-    final package = textOf(member, 'packageName');
+    final status = member.status;
+    final package = member.packageName;
     String day(String key) =>
-        formatDateTime(DateTime.tryParse(textOf(member, key)))?.split(' ').first ?? '—';
+        formatDateTime(DateTime.tryParse(member.text(key)))?.split(' ').first ?? '—';
     return MembershipPass(
-      associationName: textOf(member, 'tenantName'),
+      associationName: member.tenantName,
+      tenantId: member.tenantId,
       statusLabel: membershipStatusLabels[status] ?? status,
       active: status == 'ACTIVE',
       band: [
         PassFacts([
           ('Gói hiện tại', package.isEmpty ? 'Chưa chọn gói' : package),
-          if (member['currentTermEndsAt'] != null)
+          if (member.currentTermEndsAt != null)
             ('Kỳ đang dùng', '${day('currentTermStartsAt')} – ${day('currentTermEndsAt')}'),
         ]),
       ],
-      stub: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (status == 'PENDING_FEE')
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s3),
-                child: Text(
-                  'Hiệp hội đã chấp nhận. Chọn gói và thanh toán để kích hoạt quyền hội viên.',
-                  style: AppTypography.bodyMedium,
-                ),
+      stub: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (status == 'PENDING_FEE')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: Text(
+                'Hiệp hội đã chấp nhận. Chọn gói và thanh toán để kích hoạt quyền hội viên.',
+                style: AppTypography.bodyMedium.copyWith(color: passMuted),
               ),
-            if (member['billingInvoiceId'] != null)
-              TextButton(
-                onPressed: () async {
-                  await context.push('/payments/membership/$membershipId');
-                  if (context.mounted) await context.read<MemberDetailCubit>().load();
-                },
-
-                child: const Text('Khoản phí & thanh toán'),
-              )
-            else
-              Text('Kích hoạt ${day('activatedAt')}', style: AppTypography.caption),
-          ],
-        ),
+            ),
+          if (member.billingInvoiceId != null)
+            PassLink(
+              label: 'Khoản phí & thanh toán',
+              onTap: () async {
+                await context.push('/payments/membership/$membershipId');
+                if (context.mounted) await context.read<MemberDetailCubit>().load();
+              },
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+              child: Text(
+                'Kích hoạt ${day('activatedAt')}',
+                style: AppTypography.caption.copyWith(color: passMuted),
+              ),
+            ),
+        ],
       ),
     );
   }

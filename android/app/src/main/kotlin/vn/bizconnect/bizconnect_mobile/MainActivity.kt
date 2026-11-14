@@ -5,8 +5,26 @@ import android.app.NotificationManager
 import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.bizconnect/login-device")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "metadata") {
+                    result.notImplemented()
+                } else {
+                    val manufacturer = Build.MANUFACTURER.trim().replaceFirstChar { it.uppercase() }
+                    val model = Build.MODEL.trim()
+                    val name = if (model.startsWith(manufacturer, ignoreCase = true)) model
+                        else "$manufacturer $model".trim()
+                    result.success(mapOf("name" to name, "platform" to "Android ${Build.VERSION.RELEASE}"))
+                }
+            }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

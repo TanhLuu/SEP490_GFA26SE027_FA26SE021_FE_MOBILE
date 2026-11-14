@@ -1,8 +1,8 @@
 import 'package:go_router/go_router.dart';
 
-import '../../community/presentation/community_routes.dart';
-import '../../company/presentation/company_routes.dart';
-import '../../support/presentation/support_pages.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
+import 'package:bizconnect_mobile/features/company/company_api.dart';
+import 'package:bizconnect_mobile/features/support/support_api.dart';
 import '../domain/notification_models.dart';
 import 'notification_pages.dart';
 

@@ -1,3 +1,6 @@
+import 'features/company/data/business_registration_repository.dart';
+import 'features/company/data/verification_repository.dart';
+import 'features/support/data/support_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -20,7 +23,7 @@ import 'features/networking/data/networking_repository.dart';
 import 'features/notification/data/notification_repository.dart';
 import 'features/notification/data/native_mobile_push.dart';
 import 'features/notification/data/push_device_storage.dart';
-import 'features/notification/presentation/mobile_push_cubit.dart';
+import 'features/notification/presentation/bloc/mobile_push_cubit.dart';
 import 'features/payment/data/payment_repository.dart';
 
 Future<void> main() async {
@@ -69,9 +72,12 @@ Future<void> main() async {
       appearance: appearance,
       authRepository: IamAuthRepository(api),
       accountRepository: IamAccountRepository(api),
-      companyRepository: CompanyRepository(api),
-      membershipRepository: MembershipRepository(api),
-      paymentRepository: PaymentRepository(api, const SecurePaymentAttemptStore()),
+      companyRepository: ApiCompanyRepository(api),
+      businessRegistrationRepository: ApiBusinessRegistrationRepository(api),
+      verificationRepository: ApiVerificationRepository(api),
+      supportRepository: ApiSupportRepository(api),
+      membershipRepository: ApiMembershipRepository(api),
+      paymentRepository: ApiPaymentRepository(api, const SecurePaymentAttemptStore()),
       communityRepository: CommunityRepository(api),
       eventRepository: EventRepository(api),
       networkingRepository: NetworkingRepository(api, hub: b2bHub),

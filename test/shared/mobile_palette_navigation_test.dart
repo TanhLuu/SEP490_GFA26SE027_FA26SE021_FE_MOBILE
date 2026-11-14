@@ -4,7 +4,7 @@ import 'package:bizconnect_mobile/app/router/business_shell.dart';
 import 'package:bizconnect_mobile/app/theme/app_colors.dart';
 import 'package:bizconnect_mobile/app/theme/app_theme.dart';
 import 'package:bizconnect_mobile/app/theme/appearance.dart';
-import 'package:bizconnect_mobile/core/network/json_readers.dart';
+
 import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bizconnect_mobile/features/membership/data/membership_repository.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/membership_routes.dart';
@@ -20,19 +20,32 @@ import '../support/fakes.dart';
 class _Memberships extends Fake implements MembershipRepository {
   final reads = <String>[];
 
-  Future<ResultPage> _read(String companyId, int page, String section) async {
+  Future<MembershipResultPage<MembershipRecord>> _read(
+    String companyId,
+    int page,
+    String section,
+  ) async {
     expect(companyId, 'company-a');
     expect(page, 1);
     reads.add(section);
-    return const ResultPage([], 1, 0);
+    return const MembershipResultPage([], 1, 0);
   }
 
   @override
-  Future<ResultPage> memberships(String companyId, int page) => _read(companyId, page, 'joined');
-  @override
-  Future<ResultPage> applications(String companyId, int page) => _read(companyId, page, 'requests');
-  @override
-  Future<ResultPage> invitations(String companyId, int page) => _read(companyId, page, 'invites');
+  Future<MembershipResultPage<MembershipRecord>> entries(
+    String companyId,
+    int page, {
+    bool applications = false,
+    bool invitations = false,
+  }) => _read(
+    companyId,
+    page,
+    applications
+        ? 'requests'
+        : invitations
+        ? 'invites'
+        : 'joined',
+  );
 }
 
 double _contrast(Color a, Color b) {
@@ -87,7 +100,7 @@ void main() {
   for (final width in [320.0, 430.0]) {
     for (final brightness in Brightness.values) {
       testWidgets(
-        'Membership has one navigation and retains all three routes at $width $brightness',
+        'Association list opens the requests and invitations as sub-pages at $width $brightness',
         (tester) async {
           tester.view.physicalSize = Size(width, 880);
           tester.view.devicePixelRatio = 1;
@@ -134,42 +147,29 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('Đã tham gia'), findsOneWidget);
-          expect(find.text('Yêu cầu đã gửi'), findsOneWidget);
-          for (final label in ['Đã tham gia', 'Yêu cầu đã gửi', 'Lời mời']) {
-            final finder = find.text(label);
-            final text = tester.widget<Text>(finder);
-            final button = find
-                .ancestor(of: finder, matching: find.byType(AnimatedContainer))
-                .first;
-            final size = tester.getSize(button);
-            final paint = TextPainter(
-              text: TextSpan(text: label, style: text.style),
-              textDirection: TextDirection.ltr,
-              textScaler: const TextScaler.linear(1.5),
-            )..layout(maxWidth: size.width - 12);
-            expect(size.height, greaterThanOrEqualTo(paint.height + 16), reason: label);
-            paint.dispose();
-          }
-          await tester.drag(find.byType(ListView).first, const Offset(0, 320));
-          await tester.pumpAndSettle();
-          expect(repository.reads, ['joined', 'joined']);
-          expect(find.text('Yêu cầu'), findsNothing);
-          expect(find.text('Lời mời'), findsOneWidget);
+          // Design D: one large title, no segmented control; '+ Tham gia' opens the other lists.
+          expect(find.text('Hiệp hội'), findsOneWidget);
+          expect(find.text('Đã tham gia'), findsNothing);
           expect(find.text('Chưa tham gia hiệp hội nào'), findsOneWidget);
-          expect(tester.takeException(), isNull);
+          expect(repository.reads.toSet(), {'joined', 'invites'});
+          await tester.tap(find.text('Tham gia'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Yêu cầu đã gửi'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Yêu cầu đã gửi'));
           await tester.pumpAndSettle();
-          expect(router.routeInformationProvider.value.uri.path, applicationsPath);
           expect(find.text('Chưa có hồ sơ gia nhập'), findsOneWidget);
-          await tester.tap(find.text('Lời mời'));
+          expect(find.byType(BackButton), findsOneWidget);
+          await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();
-          expect(router.routeInformationProvider.value.uri.path, invitationsPath);
+          await tester.tap(find.text('Tham gia'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Lời mời đã nhận'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Lời mời đã nhận'));
+          await tester.pumpAndSettle();
           expect(find.text('Chưa có lời mời'), findsOneWidget);
-          await tester.tap(find.text('Đã tham gia'));
-          await tester.pumpAndSettle();
-          expect(router.routeInformationProvider.value.uri.path, membershipsPath);
-          expect(repository.reads, ['joined', 'joined', 'requests', 'invites', 'joined']);
+          expect(repository.reads, containsAll(['requests', 'invites']));
           expect(tester.takeException(), isNull);
         },
       );

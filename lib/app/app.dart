@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import '../core/auth/access_context.dart';
-import '../features/notification/presentation/mobile_push_cubit.dart';
+import '../features/notification/presentation/bloc/mobile_push_cubit.dart';
 import '../features/notification/presentation/notification_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -15,11 +16,11 @@ import '../features/community/data/community_repository.dart';
 import '../features/company/data/company_repository.dart';
 import '../features/company/data/business_registration_repository.dart';
 import '../features/company/data/verification_repository.dart';
-import '../features/membership/data/membership_repository.dart';
+import '../features/membership/domain/membership_repository.dart';
 import '../features/event/data/event_repository.dart';
 import '../features/networking/data/networking_repository.dart';
 import '../features/notification/data/notification_repository.dart';
-import '../features/payment/data/payment_repository.dart';
+import '../features/payment/domain/payment_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/support/data/support_repository.dart';
@@ -36,6 +37,9 @@ class BizConnectApp extends StatefulWidget {
     required this.accountRepository,
     required this.session,
     this.companyRepository,
+    this.businessRegistrationRepository,
+    this.verificationRepository,
+    this.supportRepository,
     this.membershipRepository,
     this.paymentRepository,
     this.communityRepository,
@@ -50,6 +54,9 @@ class BizConnectApp extends StatefulWidget {
   final AccountRepository accountRepository;
   final SessionGateway session;
   final CompanyRepository? companyRepository;
+  final BusinessRegistrationRepository? businessRegistrationRepository;
+  final VerificationRepository? verificationRepository;
+  final SupportRepository? supportRepository;
   final MembershipRepository? membershipRepository;
   final PaymentRepository? paymentRepository;
   final CommunityRepository? communityRepository;
@@ -166,17 +173,14 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
         RepositoryProvider<SessionGateway>.value(value: widget.session),
         if (widget.companyRepository != null)
           RepositoryProvider<CompanyRepository>.value(value: widget.companyRepository!),
-        if (widget.companyRepository != null)
-          RepositoryProvider<VerificationRepository>(
-            create: (_) => VerificationRepository(widget.companyRepository!.api),
+        if (widget.verificationRepository != null)
+          RepositoryProvider<VerificationRepository>.value(value: widget.verificationRepository!),
+        if (widget.businessRegistrationRepository != null)
+          RepositoryProvider<BusinessRegistrationRepository>.value(
+            value: widget.businessRegistrationRepository!,
           ),
-        RepositoryProvider<BusinessRegistrationRepository>(
-          create: (_) => BusinessRegistrationRepository(widget.companyRepository!.api),
-        ),
-        if (widget.companyRepository != null)
-          RepositoryProvider<SupportRepository>(
-            create: (_) => SupportRepository(widget.companyRepository!.api),
-          ),
+        if (widget.supportRepository != null)
+          RepositoryProvider<SupportRepository>.value(value: widget.supportRepository!),
         if (widget.membershipRepository != null)
           RepositoryProvider<MembershipRepository>.value(value: widget.membershipRepository!),
         if (widget.paymentRepository != null)
@@ -197,7 +201,14 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
           child: MaterialApp.router(
             title: 'BizConnect',
             debugShowCheckedModeBanner: false,
+            // Vietnamese system widgets: calendars, time pickers, copy/paste menus, tooltips.
+            locale: const Locale('vi'),
+            supportedLocales: const [Locale('vi'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             theme: theme,
+            // Pages read the palette directly, so a light/dark switch is one full rebuild; the
+            // default 200 ms theme tween would rebuild every page on each of its frames (jank).
+            themeAnimationDuration: Duration.zero,
             routerConfig: _router,
             builder: (context, child) {
               final page = AnnotatedRegion<SystemUiOverlayStyle>(

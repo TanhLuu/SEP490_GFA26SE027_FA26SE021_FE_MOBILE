@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../community/presentation/bloc/community_cubits.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../data/networking_repository.dart';
 import '../../domain/networking_models.dart';
 import '../../domain/networking_messages.dart';
@@ -89,30 +89,7 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
               ),
               if (selected != null) ...[
                 const SizedBox(height: AppSpacing.s3),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('leaf:${selected.id}:$leafId'),
-                  initialValue: leafId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Danh mục sản phẩm'),
-                  items: [
-                    if (widget.allowGroup)
-                      const DropdownMenuItem(value: '', child: Text('Tất cả danh mục trong nhóm')),
-                    for (final leaf in selected.children)
-                      DropdownMenuItem(
-                        value: leaf.id,
-                        child: Text(leaf.name, overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: !widget.enabled
-                      ? null
-                      : (id) => widget.onChanged(
-                          id?.isNotEmpty == true
-                              ? id
-                              : widget.allowGroup
-                              ? selected.id
-                              : null,
-                        ),
-                ),
+                _ProductCategoryPickerContent(selected: selected, leafId: leafId, widget: widget),
               ],
               if (field.hasError)
                 Padding(
@@ -128,4 +105,47 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
       },
     ),
   );
+}
+
+class _ProductCategoryPickerContent extends StatelessWidget {
+  const _ProductCategoryPickerContent({
+    required this.selected,
+    required this.leafId,
+    required this.widget,
+  });
+
+  final ProductCategoryNode selected;
+  final String? leafId;
+  final ProductCategoryPicker widget;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = this.selected;
+    final leafId = this.leafId;
+    final widget = this.widget;
+    return DropdownButtonFormField<String>(
+      key: ValueKey('leaf:${selected.id}:$leafId'),
+      initialValue: leafId,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Danh mục sản phẩm'),
+      items: [
+        if (widget.allowGroup)
+          const DropdownMenuItem(value: '', child: Text('Tất cả danh mục trong nhóm')),
+        for (final leaf in selected.children)
+          DropdownMenuItem(
+            value: leaf.id,
+            child: Text(leaf.name, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: !widget.enabled
+          ? null
+          : (id) => widget.onChanged(
+              id?.isNotEmpty == true
+                  ? id
+                  : widget.allowGroup
+                  ? selected.id
+                  : null,
+            ),
+    );
+  }
 }

@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+
+import '../../../app/theme/app_colors.dart';
+
+import '../../../app/theme/app_typography.dart';
+import '../../../core/widgets/d_list.dart';
+
+import '../data/assistant_repository.dart';
+
+/// Design D: what the assistant knows, how many questions are left, and questions to start from.
+class AssistantWelcome extends StatelessWidget {
+  const AssistantWelcome({
+    super.key,
+    required this.associationName,
+    required this.allowance,
+    required this.onPick,
+  });
+  final String associationName;
+  final AssistantAllowance? allowance;
+  final ValueChanged<String> onPick;
+
+  static const _suggestions = [
+    'Quyền lợi hội viên của doanh nghiệp tôi gồm những gì?',
+    'Hội phí của tôi bao nhiêu và khi nào đến hạn?',
+    'Hiệp hội sắp có sự kiện nào?',
+    'Điều lệ quy định gì về nghĩa vụ hội viên?',
+  ];
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+    children: [
+      Container(
+        width: 52,
+        height: 52,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: AppColors.primarySubtle, shape: BoxShape.circle),
+        child: Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 26),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        'Tôi có thể giúp gì?',
+        style: AppTypography.brandTitle.copyWith(fontSize: 28, height: 34 / 28, letterSpacing: -.6),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        'Hỏi về hiệp hội và quyền lợi của bạn. Trợ lý trả lời từ tài liệu của $associationName.',
+        style: AppTypography.bodyMedium.copyWith(fontSize: 15),
+      ),
+      if (allowance case final allowance? when allowance.included) ...[
+        const SizedBox(height: 10),
+        Text(
+          'Còn ${allowance.remaining}/${allowance.limit} lượt hỏi trong tháng',
+          style: AppTypography.bodySemiBold.copyWith(
+            fontSize: 14,
+            color: allowance.remaining == 0 ? AppColors.danger : AppColors.primary,
+          ),
+        ),
+      ],
+      const DHeading('Gợi ý câu hỏi'),
+      for (final (index, question) in _suggestions.indexed)
+        DListRow(
+          leading: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: AppColors.primary),
+          title: question,
+          titleLines: 2,
+          trailing: Icon(Icons.north_west_rounded, size: 18, color: AppColors.textMuted),
+          last: index == _suggestions.length - 1,
+          onTap: () => onPick(question),
+        ),
+    ],
+  );
+}

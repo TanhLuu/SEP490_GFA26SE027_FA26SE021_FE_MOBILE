@@ -6,10 +6,8 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/appearance.dart';
 import '../../../../core/widgets/app_ui.dart';
 import '../../../../core/auth/access_context.dart';
-import '../../../networking/presentation/widgets/personal_business_card.dart';
 import '../../../../core/widgets/loading_button.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../support/presentation/support_pages.dart';
+import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import '../account_route_paths.dart';
 import '../widgets/account_summary_card.dart';
 import '../widgets/settings_widgets.dart';
@@ -38,6 +36,7 @@ class _AccountPageState extends State<AccountPage> {
     final account = context.select((AuthBloc bloc) => bloc.state.account);
     if (account == null) return const Scaffold();
     final access = context.select((AuthBloc bloc) => bloc.state.access);
+    final businessOwner = access is ResolvedAccess && access.role == SystemRole.businessOwner;
 
     return Scaffold(
       appBar: businessAppBar(
@@ -53,35 +52,7 @@ class _AccountPageState extends State<AccountPage> {
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             AccountSummaryCard(account: account),
-            if (access case ResolvedAccess(
-              role: SystemRole.businessOwner,
-              scopeType: 'COMPANY',
-              scopeId: final String companyId,
-            )) ...[
-              const SizedBox(height: AppSpacing.s4),
-              SettingsGroup(
-                children: [
-                  SettingsTile(
-                    icon: Icons.qr_code_2_rounded,
-                    title: 'Danh thiếp của tôi',
-                    subtitle: 'Xem thông tin và mã QR của doanh nghiệp',
-                    onTap: () => showPersonalBusinessCard(context, companyId),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: AppSpacing.s4),
-            if (access is ResolvedAccess && access.role == SystemRole.businessOwner)
-              SettingsGroup(
-                children: [
-                  SettingsTile(
-                    icon: Icons.support_agent_outlined,
-                    title: 'Hỗ trợ',
-                    subtitle: 'Liên hệ BizConnect hoặc hiệp hội',
-                    onTap: () => context.push(supportPath),
-                  ),
-                ],
-              ),
+            const SizedBox(height: AppSpacing.s2),
             if (AppearanceScope.maybeOf(context) case final appearance?) ...[
               const SettingsSectionLabel('Giao diện'),
               SettingsGroup(
@@ -115,43 +86,56 @@ class _AccountPageState extends State<AccountPage> {
             ),
             const SizedBox(height: AppSpacing.s3),
             const SettingsSectionLabel('Bảo mật'),
-            SettingsGroup(
-              children: [
-                SettingsTile(
-                  icon: Icons.lock_outline,
-                  title: 'Đổi mật khẩu',
-                  onTap: () => context.push(AccountRoutePaths.password),
-                ),
-                SettingsTile(
-                  icon: Icons.verified_user_outlined,
-                  title: 'Xác thực hai lớp',
-                  subtitle: 'Ứng dụng xác thực và mã khôi phục',
-                  onTap: () => context.push(AccountRoutePaths.twoFactor),
-                ),
-                SettingsTile(
-                  icon: Icons.devices_outlined,
-                  title: 'Phiên đăng nhập',
-                  subtitle: 'Các phiên đang hoạt động',
-                  onTap: () => context.push(AccountRoutePaths.sessions),
-                ),
-                SettingsTile(
-                  icon: Icons.phone_iphone_outlined,
-                  title: 'Thiết bị',
-                  onTap: () => context.push(AccountRoutePaths.devices),
-                ),
-              ],
-            ),
+            const _AccountContent(),
             const SizedBox(height: AppSpacing.s8),
-            LoadingButton(label: 'Đăng xuất', loading: _signingOut, onPressed: () => _logout()),
-            const SizedBox(height: AppSpacing.s3),
-            LoadingButton(
-              label: 'Đăng xuất khỏi mọi thiết bị',
-              variant: LoadingButtonVariant.outline,
-              onPressed: _signingOut ? null : () => _logout(allDevices: true),
-            ),
+            // A business owner signs out (here or everywhere) from the Doanh nghiệp tab; other
+            // accounts have only this page.
+            if (!businessOwner) ...[
+              LoadingButton(label: 'Đăng xuất', loading: _signingOut, onPressed: () => _logout()),
+              const SizedBox(height: AppSpacing.s3),
+              LoadingButton(
+                label: 'Đăng xuất khỏi mọi thiết bị',
+                variant: LoadingButtonVariant.outline,
+                onPressed: _signingOut ? null : () => _logout(allDevices: true),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AccountContent extends StatelessWidget {
+  const _AccountContent();
+
+  @override
+  Widget build(BuildContext context) {
+    return SettingsGroup(
+      children: [
+        SettingsTile(
+          icon: Icons.lock_outline,
+          title: 'Đổi mật khẩu',
+          onTap: () => context.push(AccountRoutePaths.password),
+        ),
+        SettingsTile(
+          icon: Icons.verified_user_outlined,
+          title: 'Xác thực hai lớp',
+          subtitle: 'Ứng dụng xác thực và mã khôi phục',
+          onTap: () => context.push(AccountRoutePaths.twoFactor),
+        ),
+        SettingsTile(
+          icon: Icons.devices_outlined,
+          title: 'Phiên đăng nhập',
+          subtitle: 'Các phiên đang hoạt động',
+          onTap: () => context.push(AccountRoutePaths.sessions),
+        ),
+        SettingsTile(
+          icon: Icons.phone_iphone_outlined,
+          title: 'Thiết bị',
+          onTap: () => context.push(AccountRoutePaths.devices),
+        ),
+      ],
     );
   }
 }

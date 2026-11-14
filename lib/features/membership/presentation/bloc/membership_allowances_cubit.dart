@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../data/membership_repository.dart';
+
+import '../../domain/membership_repository.dart';
 
 class MembershipAllowancesState {
   const MembershipAllowancesState({
@@ -10,7 +10,8 @@ class MembershipAllowancesState {
     this.busy = false,
     this.failure,
   });
-  final List<Json> fields, usage;
+  final List<AllowanceField> fields;
+  final List<AllowanceUsage> usage;
   final bool busy;
   final AppFailure? failure;
 }
@@ -26,11 +27,11 @@ class MembershipAllowancesCubit extends Cubit<MembershipAllowancesState> {
     emit(MembershipAllowancesState(fields: state.fields, usage: state.usage, busy: true));
     var fields = state.fields;
     try {
-      fields = await repository.allowanceFields();
-      List<Json> usage = [];
+      fields = await repository.allowanceDefinitions();
+      List<AllowanceUsage> usage = [];
       if (active) {
         try {
-          usage = jsonRows((await repository.allowanceUsage(company, tenant))['allowances']);
+          usage = await repository.membershipUsage(company, tenant);
         } on AppFailure catch (error) {
           if (error.code != 'MEMBERSHIP_NOT_ACTIVE') rethrow;
         }

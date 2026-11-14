@@ -1,3 +1,5 @@
+import '../bloc/chat_file_cubit.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -108,18 +110,19 @@ class ChatReceivedFile extends StatefulWidget {
 }
 
 class _ChatReceivedFileState extends State<ChatReceivedFile> {
-  Future<Uint8List>? _future;
+  late final _cubit = ChatFileCubit(
+    context.read<NetworkingRepository>(),
+    ownCompanyId(context),
+    widget.file.id,
+  );
   bool _busy = false;
   bool _notified = false;
   String? _error;
 
-  Future<Uint8List> _load() =>
-      context.read<NetworkingRepository>().attachment(ownCompanyId(context), widget.file.id);
-
   @override
   void initState() {
     super.initState();
-    if (widget.file.image) _future = _load();
+    if (widget.file.image) _cubit.load();
   }
 
   Future<void> _download() async {
@@ -129,7 +132,7 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
       _error = null;
     });
     try {
-      final bytes = await (_future ??= _load());
+      final bytes = await _cubit.bytes();
       if (!mounted) return;
       await FilePicker.saveFile(
         fileName: widget.file.fileName,
@@ -139,7 +142,7 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _future = null;
+          _cubit.forget();
           _error = error is AppFailure
               ? networkingMessage(error)
               : 'Không lưu được tệp. Vui lòng thử lại.';
@@ -148,6 +151,12 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
   }
 
   void _preview(Uint8List bytes) => showDialog<void>(
@@ -184,8 +193,8 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.file.image)
-          FutureBuilder<Uint8List>(
-            future: _future,
+          BlocBuilder<ChatFileCubit, LoadState<Uint8List>>(
+            bloc: _cubit,
             builder: (context, snapshot) {
               final bytes = snapshot.data;
               if (bytes != null) {
@@ -196,31 +205,31 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
                     onTap: () => _preview(bytes),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.memory(
-                        bytes,
-                        height: 200,
-                        fit: BoxFit.contain,
-                        cacheWidth: 600,
-                        errorBuilder: (_, _, _) => const Text('Ảnh không hợp lệ.'),
-                        frameBuilder: (context, child, frame, synchronous) {
-                          if (frame != null && !_notified) {
-                            _notified = true;
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (mounted) widget.onImageLoaded();
-                            });
-                          }
-                          return child;
-                        },
+                      // Sized by the picture itself (no fixed height), so no empty band around it.
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 260),
+                        child: Image.memory(
+                          bytes,
+                          fit: BoxFit.contain,
+                          cacheWidth: 600,
+                          errorBuilder: (_, _, _) => const Text('Ảnh không hợp lệ.'),
+                          frameBuilder: (context, child, frame, synchronous) {
+                            if (frame != null && !_notified) {
+                              _notified = true;
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted) widget.onImageLoaded();
+                              });
+                            }
+                            return child;
+                          },
+                        ),
                       ),
                     ),
                   ),
                 );
               }
-              if (snapshot.hasError || _future == null) {
-                return TextButton(
-                  onPressed: () => setState(() => _future = _load()),
-                  child: const Text('Thử mở lại ảnh'),
-                );
+              if (snapshot.failure != null || !snapshot.loading) {
+                return TextButton(onPressed: _cubit.load, child: const Text('Thử mở lại ảnh'));
               }
               return const SizedBox(
                 height: 100,
@@ -247,27 +256,45 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
               ),
             ],
           ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              chatFileSize(widget.file.size),
-              style: AppTypography.caption.copyWith(
-                color: widget.foreground.withValues(alpha: .75),
-              ),
-            ),
-            const SizedBox(width: 8),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: widget.foreground),
-              onPressed: _busy ? null : _download,
-
-              child: Text(_busy ? 'Đang tải…' : 'Tải xuống'),
-            ),
-          ],
-        ),
+        _ChatReceivedFileActions(widget: widget, busy: _busy, download: _download),
         if (_error != null)
           Text(_error!, style: AppTypography.caption.copyWith(color: widget.foreground)),
       ],
     ),
   );
+}
+
+class _ChatReceivedFileActions extends StatelessWidget {
+  const _ChatReceivedFileActions({
+    required this.widget,
+    required this.busy,
+    required this.download,
+  });
+
+  final ChatReceivedFile widget;
+  final bool busy;
+
+  final Future<void> Function() download;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep palette updates when this extracted widget is const.
+    Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          chatFileSize(widget.file.size),
+          style: AppTypography.caption.copyWith(color: widget.foreground.withValues(alpha: .75)),
+        ),
+        const SizedBox(width: 8),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: widget.foreground),
+          onPressed: busy ? null : download,
+
+          child: Text(busy ? 'Đang tải…' : 'Tải xuống'),
+        ),
+      ],
+    );
+  }
 }

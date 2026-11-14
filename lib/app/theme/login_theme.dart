@@ -7,9 +7,10 @@ import 'app_typography.dart';
 
 /// Shared authentication styling follows the app's saved appearance choice.
 abstract final class LoginTheme {
-  static Color get background => palette.scaffold;
+  /// Sign-in pages are plain white (design D); fields sit on a light gray fill.
+  static Color get background => AppColors.isDark ? palette.scaffold : palette.surface;
   static Color get surface => palette.surface;
-  static Color get input => palette.inputFill;
+  static Color get input => AppColors.isDark ? palette.surface : const Color(0xFFF4F4F3);
   static Color get primary => palette.primary;
   static Color get accent => AppColors.isDark ? palette.accent : palette.inverseRaised;
   static LinearGradient get gradient =>
@@ -20,7 +21,7 @@ abstract final class LoginTheme {
     final base = Theme.of(context);
     final border = OutlineInputBorder(
       borderRadius: AppRadius.lg,
-      borderSide: BorderSide(color: palette.border),
+      borderSide: BorderSide(color: input),
     );
     return base.copyWith(
       brightness: base.brightness,
@@ -40,14 +41,14 @@ abstract final class LoginTheme {
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         fillColor: input,
         labelStyle: AppTypography.bodyLarge.copyWith(color: palette.textSecondary),
-        floatingLabelStyle: AppTypography.bodyMedium.copyWith(color: palette.link),
+        floatingLabelStyle: AppTypography.bodyMedium.copyWith(color: palette.textSecondary),
         suffixIconColor: palette.textSecondary,
         helperStyle: AppTypography.caption.copyWith(color: palette.textMuted),
         errorStyle: AppTypography.caption.copyWith(color: palette.danger),
         border: border,
         enabledBorder: border,
         disabledBorder: border,
-        focusedBorder: border.copyWith(borderSide: BorderSide(color: primary, width: 1.6)),
+        focusedBorder: border.copyWith(borderSide: BorderSide(color: primary, width: 1.5)),
         errorBorder: border.copyWith(borderSide: BorderSide(color: palette.danger)),
         focusedErrorBorder: border.copyWith(
           borderSide: BorderSide(color: palette.danger, width: 1.6),
@@ -62,7 +63,7 @@ abstract final class LoginTheme {
           disabledForegroundColor: palette.textInverseMuted,
           shadowColor: Colors.transparent,
           textStyle: AppTypography.button,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
+          shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

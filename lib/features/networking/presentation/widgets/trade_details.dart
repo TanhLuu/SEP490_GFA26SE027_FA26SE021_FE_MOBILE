@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/d_list.dart';
 import '../../domain/networking_models.dart';
-import '../../../community/presentation/widgets/community_widgets.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 class BusinessTradeDetails extends StatelessWidget {
   const BusinessTradeDetails({super.key, required this.need});
@@ -18,47 +19,69 @@ class BusinessTradeDetails extends StatelessWidget {
     final money = t.price == null
         ? 'Liên hệ trao đổi giá'
         : '${number(t.price)} đ${t.priceBasis == 'PER_UNIT' ? ' / ${need.unitName ?? 'đơn vị'}' : ' (tổng dự kiến)'}';
-    final rows = <String, String>{
-      need.needType == 'BUY' ? 'Ngân sách dự kiến' : 'Giá tham khảo': money,
-      need.needType == 'BUY' ? 'Số lượng cần mua' : 'Khả năng cung cấp': t.quantity == null
-          ? 'Chưa cung cấp'
-          : '${number(t.quantity)} ${need.unitName ?? ''}',
-      if (need.needType == 'SELL' && t.minOrderQuantity != null)
-        'Đơn tối thiểu': '${number(t.minOrderQuantity)} ${need.unitName ?? ''}',
-      if (t.packContentQuantity != null)
-        'Quy cách đóng gói':
-            '1 ${need.unitName ?? 'đơn vị'} = ${number(t.packContentQuantity)} ${need.packContentUnitName ?? ''}',
-      'Quy cách sản phẩm': t.specification ?? 'Chưa cung cấp',
-      'Địa điểm giao/triển khai': t.location ?? 'Chưa cung cấp',
-      'Thời gian giao/triển khai': t.requiredFrom == null && t.requiredUntil == null
-          ? 'Chưa cung cấp'
-          : '${t.requiredFrom == null ? '' : 'Từ ${when(t.requiredFrom)}'}${t.requiredUntil == null ? '' : ' đến ${when(t.requiredUntil)}'}',
-    };
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Thông tin giao thương', style: Theme.of(context).textTheme.titleMedium),
-            for (final row in rows.entries)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.s3),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(row.key, style: Theme.of(context).textTheme.labelMedium),
-                    Text(row.value),
-                  ],
-                ),
-              ),
-            const SizedBox(height: AppSpacing.s3),
-            const Text(
-              'Thông tin do doanh nghiệp tự khai, chưa được nền tảng xác minh. Hai bên cần trao đổi để xác nhận.',
-            ),
-          ],
-        ),
+    final rows = <DFact>[
+      (
+        icon: Icons.payments_outlined,
+        label: need.needType == 'BUY' ? 'Ngân sách dự kiến' : 'Giá tham khảo',
+        value: money,
+        onTap: null,
       ),
+      (
+        icon: Icons.inventory_2_outlined,
+        label: need.needType == 'BUY' ? 'Số lượng cần mua' : 'Khả năng cung cấp',
+        value: t.quantity == null
+            ? 'Chưa cung cấp'
+            : '${number(t.quantity)} ${need.unitName ?? ''}',
+        onTap: null,
+      ),
+      if (need.needType == 'SELL' && t.minOrderQuantity != null)
+        (
+          icon: Icons.shopping_cart_outlined,
+          label: 'Đơn tối thiểu',
+          value: '${number(t.minOrderQuantity)} ${need.unitName ?? ''}',
+          onTap: null,
+        ),
+      if (t.packContentQuantity != null)
+        (
+          icon: Icons.all_inbox_outlined,
+          label: 'Quy cách đóng gói',
+          value:
+              '1 ${need.unitName ?? 'đơn vị'} = ${number(t.packContentQuantity)} ${need.packContentUnitName ?? ''}',
+          onTap: null,
+        ),
+      (
+        icon: Icons.straighten_rounded,
+        label: 'Quy cách sản phẩm',
+        value: t.specification ?? 'Chưa cung cấp',
+        onTap: null,
+      ),
+      (
+        icon: Icons.place_outlined,
+        label: 'Địa điểm giao/triển khai',
+        value: t.location ?? 'Chưa cung cấp',
+        onTap: null,
+      ),
+      (
+        icon: Icons.event_outlined,
+        label: 'Thời gian giao/triển khai',
+        value: t.requiredFrom == null && t.requiredUntil == null
+            ? 'Chưa cung cấp'
+            : '${t.requiredFrom == null ? '' : 'Từ ${when(t.requiredFrom)}'}${t.requiredUntil == null ? '' : ' đến ${when(t.requiredUntil)}'}',
+        onTap: null,
+      ),
+    ];
+    // Design D: the trade terms as one grouped list, the caveat under it.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const DHeading('Thông tin giao thương'),
+        DFactGroup(rows),
+        const SizedBox(height: 8),
+        Text(
+          'Thông tin do doanh nghiệp tự khai, chưa được nền tảng xác minh. Hai bên cần trao đổi để xác nhận.',
+          style: AppTypography.caption,
+        ),
+      ],
     );
   }
 }

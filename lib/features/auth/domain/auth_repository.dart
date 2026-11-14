@@ -61,8 +61,16 @@ abstract interface class AuthRepository {
     required String newPassword,
   });
   Future<void> register(RegistrationRequest request);
-  Future<void> verifyEmail(String token);
+
+  /// Activates the account with the 6-digit code emailed at registration (or resent).
+  Future<void> verifyEmail(String email, String code);
   Future<void> resendVerification(String email);
   Future<void> forgotPassword(String email);
-  Future<void> resetPassword({required String token, required String newPassword});
+
+  /// Replaces the password with the 6-digit code from the reset email.
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
 }

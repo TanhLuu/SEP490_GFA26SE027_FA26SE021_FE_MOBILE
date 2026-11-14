@@ -1,12 +1,16 @@
-import '../../../support/presentation/report_support_problem.dart';
+import '../../../company/domain/company_document.dart';
+import 'package:bizconnect_mobile/features/support/support_api.dart';
 import 'package:file_picker/file_picker.dart';
 import '../workflow_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/network/json_readers.dart';
+import '../../../../core/utils/date_format.dart' show displayValue;
+import '../../../../core/widgets/d_list.dart';
+
 import '../../../../core/widgets/record_widgets.dart';
-import '../../data/membership_repository.dart';
+import '../../domain/membership_repository.dart';
 import '../bloc/membership_cubits.dart';
 import 'membership_page.dart';
 
@@ -29,7 +33,6 @@ class _ApplicationView extends StatelessWidget {
       final cubit = context.read<ApplicationCubit>();
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Yêu cầu gia nhập'),
           actions: [
             IconButton(
               tooltip: 'Tải lại',
@@ -39,8 +42,9 @@ class _ApplicationView extends StatelessWidget {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.all(AppSpacing.screen),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
           children: [
+            if (state.view == null) const DLargeTitle('Yêu cầu gia nhập'),
             if (state.loading || state.busy) const LinearProgressIndicator(),
             if (state.failure != null)
               RecordError(
@@ -49,12 +53,23 @@ class _ApplicationView extends StatelessWidget {
                 message: workflowFailure(state.failure!),
               ),
             if (state.view != null) ...[
+              DDetailHeader(
+                eyebrow: 'Yêu cầu gia nhập',
+                title: state.application.tenantName.isEmpty
+                    ? 'Hiệp hội'
+                    : state.application.tenantName,
+                status: statusLabel(state.application.status),
+                statusColor: dStatusColor(state.application.status),
+                detail: (state.application.submittedAt ?? '').isEmpty
+                    ? null
+                    : 'gửi ${displayValue((state.application.submittedAt ?? ''))}',
+              ),
+              const SizedBox(height: 8),
               RecordCard(
                 title: 'Thông tin yêu cầu',
-                status: textOf(state.application, 'status'),
                 children: [
                   RecordFacts(
-                    row: state.application,
+                    row: state.application.displayValues(),
                     fields: const {
                       'tenantName': 'Hiệp hội',
                       'decisionReason': 'Ghi chú / lý do từ chối',
@@ -62,37 +77,13 @@ class _ApplicationView extends StatelessWidget {
                       'reviewedAt': 'Ngày duyệt',
                     },
                   ),
-                  if (state.application['status'] == 'APPROVED')
+                  if (state.application.status == 'APPROVED')
                     const Text(
                       'Hiệp hội đã chấp nhận gia nhập. Vào Hội viên để chọn gói và thanh toán.',
                     ),
                 ],
               ),
-              RecordCard(
-                title: 'Hồ sơ doanh nghiệp',
-                children: [
-                  if (jsonObject(
-                        state.view!['approvedBusinessRegistration'] ?? const <String, dynamic>{},
-                      )['status'] ==
-                      'APPROVED')
-                    const Text(
-                      'Hiệp hội sử dụng hồ sơ này để quyết định gia nhập. Không cần nộp lại tài liệu.',
-                    )
-                  else
-                    const Text('Hồ sơ doanh nghiệp chưa được Super Admin duyệt.'),
-                  for (final document in jsonRows(
-                    jsonObject(
-                      state.view!['approvedBusinessRegistration'] ?? const <String, dynamic>{},
-                    )['documents'],
-                  ))
-                    TextButton(
-                      onPressed: state.busy ? null : () => _download(context, document),
-                      child: Text(
-                        '${textOf(document, 'documentTypeName').isEmpty ? 'Giấy tờ doanh nghiệp' : textOf(document, 'documentTypeName')} · ${textOf(document, 'fileName')}',
-                      ),
-                    ),
-                ],
-              ),
+              _ApplicationViewContent(state: state),
               if (state.editable)
                 FilledButton(
                   onPressed: state.canSubmit ? cubit.submit : null,
@@ -101,7 +92,7 @@ class _ApplicationView extends StatelessWidget {
               if (state.editable && !state.canSubmit)
                 const Text('Doanh nghiệp cần có hồ sơ được Super Admin duyệt trước khi gia nhập.'),
               const SizedBox(height: AppSpacing.s4),
-              ReportSupportProblem(tenantId: textOf(state.application, 'tenantId')),
+              ReportSupportProblem(tenantId: state.application.tenantId),
             ],
           ],
         ),
@@ -110,12 +101,50 @@ class _ApplicationView extends StatelessWidget {
   );
 }
 
-Future<void> _download(BuildContext context, Json document) async {
+class _ApplicationViewContent extends StatelessWidget {
+  const _ApplicationViewContent({required this.state});
+
+  final ApplicationState state;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep palette updates when this extracted widget is const.
+    Theme.of(context);
+    final state = this.state;
+    return RecordCard(
+      title: 'Hồ sơ doanh nghiệp',
+      children: [
+        if (state.view!.approvedRegistrationStatus == 'APPROVED')
+          const Text(
+            'Hiệp hội sử dụng hồ sơ này để quyết định gia nhập. Không cần nộp lại tài liệu.',
+          )
+        else
+          const Text('Hồ sơ doanh nghiệp chưa được Super Admin duyệt.'),
+        for (final document in state.view!.documents)
+          DListRow(
+            leading: Icon(Icons.description_outlined, color: AppColors.textSecondary),
+            title: document.documentTypeName.isEmpty
+                ? 'Giấy tờ doanh nghiệp'
+                : document.documentTypeName,
+            subtitle: document.fileName,
+            last: true,
+            trailing: IconButton(
+              tooltip: 'Tải ${document.fileName}',
+              onPressed: state.busy ? null : () => _download(context, document),
+              icon: Icon(Icons.download_rounded, color: AppColors.link),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+Future<void> _download(BuildContext context, CompanyDocument document) async {
   final cubit = context.read<ApplicationCubit>();
   try {
-    final bytes = await cubit.repository.downloadDocument(cubit.id, textOf(document, 'documentId'));
+    final bytes = await cubit.downloadDocument(document.documentId);
     await FilePicker.saveFile(
-      fileName: textOf(document, 'fileName').split(RegExp(r'[/\\]')).last,
+      fileName: document.fileName.split(RegExp(r'[/\\]')).last,
       bytes: bytes,
     );
   } catch (_) {

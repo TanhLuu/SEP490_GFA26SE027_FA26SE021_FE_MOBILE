@@ -18,7 +18,7 @@ class SplashPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const BrandMark(business: true),
+              const EntryBrandMark(),
               const SizedBox(height: AppSpacing.s6),
               SizedBox.square(
                 dimension: 28,

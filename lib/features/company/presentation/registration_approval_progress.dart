@@ -1,3 +1,4 @@
+import 'bloc/company_access_cubit.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,9 +6,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/auth/access_context.dart';
 import '../../../core/auth/session_gateway.dart';
-import '../../auth/presentation/bloc/auth_bloc.dart';
-import '../../membership/presentation/membership_routes.dart';
-import '../data/company_repository.dart';
+import 'package:bizconnect_mobile/features/auth/auth_api.dart';
+import 'package:bizconnect_mobile/features/membership/membership_api.dart';
+import '../domain/company_repository.dart';
 
 /// Polls while awaiting review, then opens the directory only after IAM confirms the same Company.
 class RegistrationApprovalProgress extends StatefulWidget {
@@ -30,6 +31,7 @@ class RegistrationApprovalProgress extends StatefulWidget {
 class _RegistrationApprovalProgressState extends State<RegistrationApprovalProgress>
     with WidgetsBindingObserver {
   Timer? timer;
+  late final _access = CompanyAccessCubit(widget.repository);
   bool checking = false;
   bool operationalOnEntry = false;
   String message = '';
@@ -79,7 +81,7 @@ class _RegistrationApprovalProgressState extends State<RegistrationApprovalProgr
         await widget.reload();
         return;
       }
-      final access = await widget.repository.discoverOwner();
+      final access = await _access.check();
       if (!mounted ||
           auth.state.status != AuthStatus.authenticated ||
           auth.state.account?.id != account.id) {
@@ -114,6 +116,7 @@ class _RegistrationApprovalProgressState extends State<RegistrationApprovalProgr
   @override
   void dispose() {
     timer?.cancel();
+    _access.close();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

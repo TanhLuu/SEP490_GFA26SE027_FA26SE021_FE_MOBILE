@@ -7,9 +7,10 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/error/app_failure.dart';
 import '../../../core/error/failure_messages.dart';
 import '../../../core/widgets/inline_alert.dart';
-import '../data/support_repository.dart';
+import '../domain/support_repository.dart';
+import 'bloc/support_image_cubit.dart';
 
-class SupportReceivedImage extends StatefulWidget {
+class SupportReceivedImage extends StatelessWidget {
   const SupportReceivedImage({
     super.key,
     required this.companyId,
@@ -22,38 +23,25 @@ class SupportReceivedImage extends StatefulWidget {
   final String attachmentId;
   final String fileName;
   @override
-  State<SupportReceivedImage> createState() => _SupportReceivedImageState();
+  Widget build(BuildContext context) => BlocProvider(
+    key: ValueKey('$companyId/$requestId/$attachmentId'),
+    create: (_) =>
+        SupportImageCubit(context.read<SupportRepository>(), companyId, requestId, attachmentId)
+          ..load(),
+    child: _SupportImageContent(fileName: fileName),
+  );
 }
 
-class _SupportReceivedImageState extends State<SupportReceivedImage> {
-  late Future<Uint8List> _image;
-  Future<Uint8List> _load() => context.read<SupportRepository>().imageBytes(
-    widget.companyId,
-    widget.requestId,
-    widget.attachmentId,
-  );
-  @override
-  void initState() {
-    super.initState();
-    _image = _load();
-  }
+class _SupportImageContent extends StatelessWidget {
+  const _SupportImageContent({required this.fileName});
+  final String fileName;
 
-  @override
-  void didUpdateWidget(covariant SupportReceivedImage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.companyId != widget.companyId ||
-        oldWidget.requestId != widget.requestId ||
-        oldWidget.attachmentId != widget.attachmentId) {
-      _image = _load();
-    }
-  }
-
-  void _preview(Uint8List bytes) => showDialog<void>(
+  void _preview(BuildContext context, Uint8List bytes) => showDialog<void>(
     context: context,
     builder: (context) => Dialog.fullscreen(
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.fileName),
+          title: Text(fileName),
           leading: IconButton(
             tooltip: 'Đóng ảnh',
             onPressed: () => Navigator.pop(context),
@@ -78,11 +66,10 @@ class _SupportReceivedImageState extends State<SupportReceivedImage> {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: AppSpacing.s3),
-    child: FutureBuilder<Uint8List>(
-      future: _image,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          final error = snapshot.error;
+    child: BlocBuilder<SupportImageCubit, SupportImageState>(
+      builder: (context, state) {
+        if (state.error != null) {
+          final error = state.error;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -91,25 +78,20 @@ class _SupportReceivedImageState extends State<SupportReceivedImage> {
                 message: error is AppFailure ? failureMessage(error) : 'Không tải được ảnh.',
               ),
               TextButton(
-                onPressed: () {
-                  final image = _load();
-                  setState(() {
-                    _image = image;
-                  });
-                },
-                child: Text('Thử tải lại ảnh ${widget.fileName}'),
+                onPressed: context.read<SupportImageCubit>().load,
+                child: Text('Thử tải lại ảnh $fileName'),
               ),
             ],
           );
         }
-        final bytes = snapshot.data;
-        if (bytes == null) return Text('Đang tải ảnh ${widget.fileName}…');
+        final bytes = state.bytes;
+        if (bytes == null) return Text('Đang tải ảnh $fileName…');
         return Semantics(
           button: true,
-          label: 'Xem ảnh ${widget.fileName}',
+          label: 'Xem ảnh $fileName',
           child: InkWell(
             borderRadius: AppRadius.md,
-            onTap: () => _preview(bytes),
+            onTap: () => _preview(context, bytes),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.s2),
               child: Column(
@@ -125,7 +107,7 @@ class _SupportReceivedImageState extends State<SupportReceivedImage> {
                       errorBuilder: (_, _, _) => const Text('Không hiển thị được ảnh.'),
                     ),
                   ),
-                  Text('Xem ảnh: ${widget.fileName}'),
+                  Text('Xem ảnh: $fileName'),
                 ],
               ),
             ),

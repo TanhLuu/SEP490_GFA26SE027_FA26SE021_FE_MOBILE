@@ -13,6 +13,7 @@ class AccountSession {
     required this.mfaVerified,
     required this.revokedAt,
     required this.isCurrent,
+    this.deviceId,
   });
 
   final String id;
@@ -27,6 +28,7 @@ class AccountSession {
   final bool mfaVerified;
   final DateTime? revokedAt;
   final bool isCurrent;
+  final String? deviceId;
 
   bool isActiveAt(DateTime now) =>
       revokedAt == null && idleExpiresAt.isAfter(now) && absoluteExpiresAt.isAfter(now);
@@ -43,6 +45,7 @@ class AccountDevice {
     required this.firstSeenAt,
     required this.lastSeenAt,
     required this.revokedAt,
+    this.isCurrent = false,
   });
 
   final String id;
@@ -52,6 +55,7 @@ class AccountDevice {
   final DateTime firstSeenAt;
   final DateTime lastSeenAt;
   final DateTime? revokedAt;
+  final bool isCurrent;
 }
 
 /// IAM `MfaStatus` (`GET /api/accounts/me/mfa`).
@@ -82,10 +86,14 @@ class TotpSetup {
     required this.issuer,
     required this.digits,
     required this.period,
+    this.otpauthUri = '',
   });
 
   final String factorId;
   final String manualKey;
+
+  /// `otpauth://totp/...` from IAM: shown as a QR code and opened in an authenticator app.
+  final String otpauthUri;
   final String accountName;
   final String issuer;
   final int digits;

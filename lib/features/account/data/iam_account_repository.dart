@@ -51,7 +51,11 @@ class IamAccountRepository implements AccountRepository {
       _api.delete(IamPaths.mySession(sessionId), authenticated: true);
 
   @override
-  Future<List<AccountDevice>> devices() async => _pages(IamPaths.myDevices, _device);
+  Future<List<AccountDevice>> devices() async {
+    final current = (await sessions()).where((session) => session.isCurrent);
+    final currentDeviceId = current.isEmpty ? null : current.first.deviceId;
+    return _pages(IamPaths.myDevices, (row) => _device(row, currentDeviceId: currentDeviceId));
+  }
 
   @override
   Future<void> revokeDevice(String deviceId) =>
@@ -88,6 +92,7 @@ class IamAccountRepository implements AccountRepository {
       issuer: _string(json['issuer']),
       digits: (json['digits'] as num?)?.toInt() ?? 6,
       period: (json['period'] as num?)?.toInt() ?? 30,
+      otpauthUri: _string(json['otpauthUri']),
     );
   }
 
@@ -162,6 +167,7 @@ class IamAccountRepository implements AccountRepository {
 
   static AccountSession _session(Map<String, Object?> json) => AccountSession(
     id: _string(json['sessionId']),
+    deviceId: json['deviceId'] as String?,
     deviceName: json['deviceName'] as String?,
     platform: json['platform'] as String?,
     browser: json['browser'] as String?,
@@ -175,13 +181,15 @@ class IamAccountRepository implements AccountRepository {
     isCurrent: json['isCurrent'] == true,
   );
 
-  static AccountDevice _device(Map<String, Object?> json) => AccountDevice(
-    id: _string(json['deviceId']),
-    deviceName: json['deviceName'] as String?,
-    platform: json['platform'] as String?,
-    browser: json['browser'] as String?,
-    firstSeenAt: _requiredDate(json['firstSeenAt']),
-    lastSeenAt: _requiredDate(json['lastSeenAt']),
-    revokedAt: _date(json['revokedAt']),
-  );
+  static AccountDevice _device(Map<String, Object?> json, {String? currentDeviceId}) =>
+      AccountDevice(
+        id: _string(json['deviceId']),
+        isCurrent: currentDeviceId != null && json['deviceId'] == currentDeviceId,
+        deviceName: json['deviceName'] as String?,
+        platform: json['platform'] as String?,
+        browser: json['browser'] as String?,
+        firstSeenAt: _requiredDate(json['firstSeenAt']),
+        lastSeenAt: _requiredDate(json['lastSeenAt']),
+        revokedAt: _date(json['revokedAt']),
+      );
 }

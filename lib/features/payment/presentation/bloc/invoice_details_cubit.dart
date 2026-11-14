@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../data/payment_repository.dart';
+
+import '../../domain/payment_repository.dart';
 
 final class InvoiceDetailsState {
   const InvoiceDetailsState({
@@ -13,11 +13,11 @@ final class InvoiceDetailsState {
     this.failure,
     this.synchronizationFailure,
   });
-  final Json? summary;
-  final List<Json> attempts;
+  final InvoiceRecord? summary;
+  final List<PaymentIntent> attempts;
 
   /// Internal receipt of the verified payment; null until it is issued.
-  final Json? receipt;
+  final PaymentReceipt? receipt;
   final bool loading;
   final AppFailure? failure, synchronizationFailure;
 }
@@ -49,12 +49,12 @@ class InvoiceDetailsCubit extends Cubit<InvoiceDetailsState> {
         known
             .where(
               (item) =>
-                  item['provider'] == 'PAYOS' &&
-                  RegExp(r'^\d{1,16}$').hasMatch(textOf(item, 'providerReference')),
+                  item.provider == 'PAYOS' &&
+                  RegExp(r'^\d{1,16}$').hasMatch(item.providerReference ?? ''),
             )
             .map((item) async {
               try {
-                await repository.refresh(company, textOf(item, 'paymentIntentId'));
+                await repository.refresh(company, item.paymentIntentId);
               } catch (error) {
                 synchronizationFailure ??= _failure(error);
               }
@@ -64,14 +64,16 @@ class InvoiceDetailsCubit extends Cubit<InvoiceDetailsState> {
         repository.checkoutSummary(company, invoice),
         repository.paymentAttempts(company, invoice),
       ]);
-      final attempts = data[1] as List<Json>;
-      final receipt = attempts.any((item) => item['status'] == 'SUCCEEDED')
-          ? await repository.receipt(company, invoice).then<Json?>((r) => r, onError: (_) => null)
+      final attempts = data[1] as List<PaymentIntent>;
+      final receipt = attempts.any((item) => item.status == 'SUCCEEDED')
+          ? await repository
+                .receipt(company, invoice)
+                .then<PaymentReceipt?>((r) => r, onError: (_) => null)
           : null;
       if (isClosed) return;
       emit(
         InvoiceDetailsState(
-          summary: data[0] as Json,
+          summary: data[0] as InvoiceRecord,
           attempts: attempts,
           receipt: receipt,
           synchronizationFailure: synchronizationFailure,

@@ -70,7 +70,12 @@ void main() {
                     ],
                     stub: TextButton(onPressed: () => taps++, child: const Text('Xem gói')),
                   ),
-                  PillChoice(label: 'Lọc trạng thái', selected: false, onTap: () => taps++),
+                  ParticipationViewFilter(
+                    label: 'Lọc trạng thái',
+                    value: '',
+                    options: const {'': 'Tất cả', 'A': 'Đang hiển thị'},
+                    onChanged: (_) => taps++,
+                  ),
                 ],
               ),
             ),
@@ -84,8 +89,9 @@ void main() {
         await tester.tap(find.text('Xem gói'));
         await tester.pump();
         expect(taps, 1);
-        expect(tester.getSize(find.byType(PillChoice)).height, greaterThanOrEqualTo(48));
-        await tester.tap(find.byType(PillChoice));
+        final pill = find.ancestor(of: find.text('Đang hiển thị'), matching: find.byType(InkWell));
+        expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
+        await tester.tap(find.text('Đang hiển thị'));
         expect(taps, 2);
         expect(tester.takeException(), isNull);
       });
@@ -213,8 +219,6 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.text('Hiệp hội & gói')).height, lessThan(40));
     expect(find.text('Bài đăng phù hợp'), findsNothing);
-    expect(find.text('Đã tham gia'), findsOneWidget);
-    expect(find.text('Lời mời'), findsOneWidget);
     expect(find.byKey(const ValueKey('business-header')), findsOneWidget);
     await tester.tap(find.byTooltip('Thao tác trang'));
     await tester.pumpAndSettle();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_ui.dart';
 import '../../domain/networking_models.dart';
@@ -17,6 +18,12 @@ const _statuses = {
   'UNKNOWN': ('Chưa đủ thông tin', StatusTone.neutral),
 };
 
+Color _color(String status) => switch (status) {
+  'MET' => AppColors.successText,
+  'NOT_MET' => AppColors.warningText,
+  _ => AppColors.textMuted,
+};
+
 /// Trade terms of the partner's related post compared with the user's post, shown apart from the
 /// relevance score and never summed into a percentage. Missing data reads "Chưa đủ thông tin".
 class TradeConditionList extends StatelessWidget {
@@ -29,42 +36,64 @@ class TradeConditionList extends StatelessWidget {
         .where((x) => _labels.containsKey(x.code) && _statuses.containsKey(x.status))
         .toList();
     if (known.isEmpty) return const SizedBox.shrink();
+    // Design D: one quiet group; each term on a line with its state in colour at the end.
     return Semantics(
       container: true,
       label: 'Đối chiếu điều kiện giao dịch',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final condition in known)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: AppRadius.md,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, condition) in known.indexed) ...[
+                if (index > 0) Divider(height: 1, indent: 12, color: AppColors.border),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(
-                        width: 104,
-                        child: Text(
-                          _labels[condition.code]!,
-                          style: AppTypography.bodySemiBold.copyWith(fontSize: 13),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _labels[condition.code]!,
+                              style: AppTypography.bodySemiBold.copyWith(fontSize: 14),
+                            ),
+                          ),
+                          Icon(
+                            switch (condition.status) {
+                              'MET' => Icons.check_circle_rounded,
+                              'NOT_MET' => Icons.error_outline_rounded,
+                              _ => Icons.help_outline_rounded,
+                            },
+                            size: 16,
+                            color: _color(condition.status),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _statuses[condition.status]!.$1,
+                            style: AppTypography.bodySemiBold.copyWith(
+                              fontSize: 13,
+                              color: _color(condition.status),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (condition.detail.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(condition.detail, style: AppTypography.caption),
                         ),
-                      ),
-                      StatusBadge(
-                        label: _statuses[condition.status]!.$1,
-                        tone: _statuses[condition.status]!.$2,
-                      ),
                     ],
                   ),
-                  if (condition.detail.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 104, top: 2),
-                      child: Text(condition.detail, style: AppTypography.caption),
-                    ),
-                ],
-              ),
-            ),
-        ],
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

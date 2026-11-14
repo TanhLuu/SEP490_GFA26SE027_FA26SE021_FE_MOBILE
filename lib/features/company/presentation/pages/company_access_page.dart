@@ -1,3 +1,4 @@
+import '../bloc/company_access_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/auth/session_gateway.dart';
@@ -5,16 +6,8 @@ import '../../../../core/auth/access_context.dart';
 import '../../../../core/widgets/form_screen.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../../core/widgets/inline_alert.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../auth/presentation/bloc/submission_cubit.dart';
-import '../../data/company_repository.dart';
-
-/// Re-runs IAM Company discovery; the Company is never typed in, stored or read from a registration.
-class CompanyAccessCubit extends SubmissionCubit<ResolvedAccess?> {
-  CompanyAccessCubit(this.repository);
-  final CompanyRepository repository;
-  Future<void> discover() => run(repository.discoverOwner);
-}
+import 'package:bizconnect_mobile/features/auth/auth_api.dart';
+import '../../domain/company_repository.dart';
 
 class CompanyAccessPage extends StatelessWidget {
   const CompanyAccessPage({super.key});

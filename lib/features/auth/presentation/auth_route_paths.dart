@@ -2,6 +2,9 @@
 abstract final class AuthRoutePaths {
   static const splash = '/';
   static const login = '/login';
+
+  /// Kept for old links; the router redirects visitors to login.
+  static const welcome = '/welcome';
   static const mfa = '/login/mfa';
   static const register = '/register';
   static const verifyEmail = '/verify-email';

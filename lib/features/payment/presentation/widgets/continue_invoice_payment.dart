@@ -3,9 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../membership/presentation/workflow_messages.dart';
-import '../../data/payment_repository.dart';
+import 'package:bizconnect_mobile/features/auth/auth_api.dart';
+import 'package:bizconnect_mobile/features/membership/membership_api.dart';
+import '../../domain/payment_repository.dart';
 import '../bloc/invoice_checkout_cubit.dart';
 
 class ContinueInvoicePayment extends StatelessWidget {

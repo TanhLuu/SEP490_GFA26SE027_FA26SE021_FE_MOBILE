@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/d_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -50,7 +51,7 @@ class _SessionsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<RevocableListCubit<AccountSession>>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Phiên đăng nhập')),
+      appBar: dLargeTitleBar('Phiên đăng nhập'),
       body: SafeArea(
         child: BlocBuilder<RevocableListCubit<AccountSession>, RevocableListState<AccountSession>>(
           builder: (context, state) {

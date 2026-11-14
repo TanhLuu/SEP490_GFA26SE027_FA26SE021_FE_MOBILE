@@ -1,3 +1,5 @@
+import '../bloc/meeting_history_cubit.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,9 +7,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/json_readers.dart';
+import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
-import '../../../../core/widgets/record_widgets.dart';
-import '../../../community/presentation/widgets/community_widgets.dart';
 import '../../data/networking_repository.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_cubits.dart';
@@ -69,31 +70,45 @@ class _MeetingRescheduleState extends State<MeetingReschedule> {
     await context.read<MeetingCubit>().reschedule(start, end);
   }
 
-  Widget _slot(String label, DateTime? value, ValueChanged<DateTime> onPicked) => OutlinedButton(
-    onPressed: widget.busy
+  DFact _slot(String label, IconData icon, DateTime? value, ValueChanged<DateTime> onPicked) => (
+    icon: icon,
+    label: label,
+    value: value == null ? 'Chọn thời gian' : when(value),
+    onTap: widget.busy
         ? null
         : () async {
             final picked = await _pick(value);
             if (picked != null) setState(() => onPicked(picked));
           },
-
-    child: Text(value == null ? label : '$label: ${when(value)}'),
   );
 
   @override
-  Widget build(BuildContext context) => RecordCard(
-    title: 'Đổi thời gian',
-    subtitle:
-        'Cả hai bên đều có thể đổi thời gian. Bên đổi đồng ý với giờ mới; bên còn lại cần xác nhận lại.',
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _slot('Bắt đầu', _start, (value) {
-        _start = value;
-        final end = _end;
-        if (end == null || !end.isAfter(value)) _end = value.add(const Duration(hours: 1));
-      }),
-      _slot('Kết thúc', _end, (value) => _end = value),
-      if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),
-      FilledButton(onPressed: widget.busy ? null : _submit, child: const Text('Đổi thời gian')),
+      const DHeading('Đổi thời gian'),
+      Text(
+        'Cả hai bên đều có thể đổi thời gian. Bên đổi đồng ý với giờ mới; bên còn lại cần xác nhận lại.',
+        style: AppTypography.bodyMedium.copyWith(fontSize: 14),
+      ),
+      const SizedBox(height: 12),
+      DFactGroup([
+        _slot('Bắt đầu', Icons.play_circle_outline_rounded, _start, (value) {
+          _start = value;
+          final end = _end;
+          if (end == null || !end.isAfter(value)) _end = value.add(const Duration(hours: 1));
+        }),
+        _slot('Kết thúc', Icons.stop_circle_outlined, _end, (value) => _end = value),
+      ]),
+      if (_error != null) ...[
+        const SizedBox(height: 10),
+        InlineAlert(tone: AlertTone.danger, message: _error!),
+      ],
+      const SizedBox(height: 12),
+      OutlinedButton(
+        onPressed: widget.busy ? null : _submit,
+        child: const Text('Đổi sang thời gian này'),
+      ),
     ],
   );
 }
@@ -109,36 +124,36 @@ class MeetingHistory extends StatefulWidget {
 }
 
 class _MeetingHistoryState extends State<MeetingHistory> {
-  late Future<List<Json>> _history = context.read<NetworkingRepository>().meetingHistory(
+  late final _cubit = MeetingHistoryCubit(
+    context.read<NetworkingRepository>(),
     widget.companyId,
     widget.meetingId,
-  );
+  )..load();
 
   @override
-  Widget build(BuildContext context) => RecordCard(
-    title: 'Lịch sử',
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      FutureBuilder<List<Json>>(
-        future: _history,
+      const DHeading('Lịch sử'),
+      BlocBuilder<MeetingHistoryCubit, LoadState<List<Json>>>(
+        bloc: _cubit,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
+          if (snapshot.loading) {
             return const LinearProgressIndicator();
           }
-          if (snapshot.hasError) {
+          if (snapshot.failure != null) {
             return InlineAlert(
               tone: AlertTone.danger,
               message: 'Không tải được lịch sử lịch hẹn.',
               action: Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => setState(
-                    () => _history = context.read<NetworkingRepository>().meetingHistory(
-                      widget.companyId,
-                      widget.meetingId,
-                    ),
-                  ),
-                  child: const Text('Thử lại'),
-                ),
+                child: TextButton(onPressed: _cubit.load, child: const Text('Thử lại')),
               ),
             );
           }

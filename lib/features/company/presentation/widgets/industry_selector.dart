@@ -1,19 +1,21 @@
+import '../../domain/company_industry.dart';
 import '../../../../core/widgets/scrollable_modal_content.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../data/company_repository.dart';
+
+import '../../domain/company_repository.dart';
 import '../bloc/industry_cubit.dart';
 
-Future<Json?> showIndustrySelector(BuildContext context) => showModalBottomSheet<Json>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  builder: (_) => BlocProvider(
-    create: (_) => IndustryCubit(context.read<CompanyRepository>())..load(''),
-    child: const _IndustrySelector(),
-  ),
-);
+Future<CompanyIndustry?> showIndustrySelector(BuildContext context) =>
+    showModalBottomSheet<CompanyIndustry>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => BlocProvider(
+        create: (_) => IndustryCubit(context.read<CompanyRepository>())..load(''),
+        child: const _IndustrySelector(),
+      ),
+    );
 
 class _IndustrySelector extends StatefulWidget {
   const _IndustrySelector();
@@ -63,8 +65,8 @@ class _IndustrySelectorState extends State<_IndustrySelector> {
           children: [
             for (final item in state.rows)
               ListTile(
-                title: Text(textOf(item, 'name')),
-                subtitle: Text(textOf(item, 'code')),
+                title: Text(item.name),
+                subtitle: Text(item.code),
                 enabled: !state.busy && !state.failed,
                 onTap: () => Navigator.pop(context, item),
               ),

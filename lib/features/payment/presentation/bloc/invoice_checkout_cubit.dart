@@ -1,8 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bizconnect_mobile/core/network/request_id.dart';
 
 import '../../../../core/error/app_failure.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../data/payment_repository.dart';
+
+import '../../domain/payment_repository.dart';
 
 final class InvoiceCheckoutState {
   const InvoiceCheckoutState({this.busy = false, this.failure, this.refreshInvoice = false});
@@ -18,10 +19,10 @@ class InvoiceCheckoutCubit extends Cubit<InvoiceCheckoutState> {
   final PaymentRepository repository;
   final String accountId, companyId, invoiceId;
 
-  static bool _collected(Json intent) => (intent['providerAmountPaid'] as num? ?? 0) > 0;
-  static bool _finished(Json intent) =>
-      intent['status'] == 'SUCCEEDED' ||
-      (const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent['status']) && !_collected(intent));
+  static bool _collected(PaymentIntent intent) => (intent.providerAmountPaid ?? 0) > 0;
+  static bool _finished(PaymentIntent intent) =>
+      intent.status == 'SUCCEEDED' ||
+      (const ['FAILED', 'CANCELLED', 'EXPIRED'].contains(intent.status) && !_collected(intent));
 
   Future<String?> resume() async {
     if (isClosed || state.busy) return null;
@@ -29,38 +30,38 @@ class InvoiceCheckoutCubit extends Cubit<InvoiceCheckoutState> {
     try {
       final summary = await repository.checkoutSummary(companyId, invoiceId);
       if (isClosed) return null;
-      if (summary['status'] != 'ISSUED' || (summary['remainingAmount'] as num? ?? 0) <= 0) {
-        if (const ['PAID', 'VOID'].contains(summary['status'])) {
+      if (summary.status != 'ISSUED' || (summary.remainingAmount ?? 0) <= 0) {
+        if (const ['PAID', 'VOID'].contains(summary.status)) {
           await repository.attempts.remove(accountId, invoiceId);
         }
         if (!isClosed) emit(const InvoiceCheckoutState(refreshInvoice: true));
         return null;
       }
-      if ((summary['paidAmount'] as num? ?? 0) > 0) throw _reconciliation;
+      if ((summary.paidAmount ?? 0) > 0) throw _reconciliation;
       final attempt =
           await repository.attempts.read(accountId, invoiceId) ??
-          {'clientRequestId': newPaymentRequestId()};
+          SavedPaymentAttempt(clientRequestId: newClientRequestId());
       // Persist before POST; interrupted requests and a reopened screen reuse the same reservation.
       await repository.attempts.write(accountId, invoiceId, attempt);
       if (isClosed) return null;
-      final result = await repository.launch(
-        companyId,
+      final result = await repository.launch(companyId, invoiceId, attempt.clientRequestId);
+      final intent = result.intent;
+      await repository.attempts.write(
+        accountId,
         invoiceId,
-        textOf(attempt, 'clientRequestId'),
+        SavedPaymentAttempt(
+          clientRequestId: intent.clientRequestId ?? attempt.clientRequestId,
+          paymentIntentId: intent.paymentIntentId,
+        ),
       );
-      final intent = jsonObject(result['intent']);
-      await repository.attempts.write(accountId, invoiceId, {
-        'clientRequestId': intent['clientRequestId'] ?? attempt['clientRequestId'],
-        'paymentIntentId': intent['paymentIntentId'],
-      });
       if (_finished(intent)) {
         await repository.attempts.remove(accountId, invoiceId);
         if (!isClosed) emit(const InvoiceCheckoutState(refreshInvoice: true));
         return null;
       }
       if (_collected(intent)) throw _reconciliation;
-      final url = Uri.tryParse(textOf(result, 'payUrl'));
-      if (!const ['CREATED', 'PENDING'].contains(intent['status']) ||
+      final url = Uri.tryParse(result.payUrl ?? '');
+      if (!const ['CREATED', 'PENDING'].contains(intent.status) ||
           url == null ||
           url.scheme != 'https' ||
           url.userInfo.isNotEmpty ||
@@ -82,12 +83,11 @@ class InvoiceCheckoutCubit extends Cubit<InvoiceCheckoutState> {
     emit(const InvoiceCheckoutState(busy: true));
     try {
       final saved = await repository.attempts.read(accountId, invoiceId);
-      final intentId = saved?['paymentIntentId'] as String?;
+      final intentId = saved?.paymentIntentId;
       if (intentId != null) {
         await repository.refresh(companyId, intentId);
         final status = await repository.status(companyId, intentId);
-        if (_finished(jsonObject(status['intent'])) ||
-            const ['PAID', 'VOID'].contains(jsonObject(status['invoice'])['status'])) {
+        if (_finished(status.intent) || const ['PAID', 'VOID'].contains(status.invoice.status)) {
           await repository.attempts.remove(accountId, invoiceId);
         }
       }

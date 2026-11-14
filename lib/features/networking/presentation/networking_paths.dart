@@ -12,7 +12,6 @@ const networkingConnectionHistoryPath = '/networking/connections/history';
 const networkingMeetingsPath = '/networking/meetings';
 const networkingCardsPath = '/networking/cards';
 const networkingIntroductionsPath = '/networking/introductions';
-const networkingHistoryPath = '/networking/history';
 String networkingCompanyPath(String id) => '$networkingCompaniesPath/${Uri.encodeComponent(id)}';
 String networkingNeedPath(String id) => '$networkingNeedsPath/${Uri.encodeComponent(id)}';
 String networkingConnectionPath(String id) =>

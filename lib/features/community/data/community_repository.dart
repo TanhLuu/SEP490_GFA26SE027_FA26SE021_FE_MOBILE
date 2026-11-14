@@ -3,7 +3,7 @@ import '../../../core/error/app_failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
 import '../../company/data/company_repository.dart';
-import '../../membership/data/membership_repository.dart';
+import '../../membership/data/membership_repository.dart' show associationDirectoryApi;
 import '../domain/community_models.dart';
 
 /// Tenant-scoped Community & Event route through the API Gateway.

@@ -1,0 +1,17 @@
+class AssistantCitation {
+  const AssistantCitation({
+    this.title,
+    this.excerpt = '',
+    this.sourceType = '',
+    this.externalDocumentId = '',
+    this.score,
+    this.sourceVersion = '',
+  });
+
+  final String? title;
+  final String excerpt;
+  final String sourceType;
+  final String externalDocumentId;
+  final double? score;
+  final String sourceVersion;
+}

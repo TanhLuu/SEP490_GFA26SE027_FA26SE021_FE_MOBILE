@@ -1,7 +1,5 @@
 import 'package:bizconnect_mobile/app/theme/app_theme.dart';
 import 'package:bizconnect_mobile/core/widgets/record_form.dart';
-import 'package:bizconnect_mobile/features/networking/domain/networking_models.dart';
-import 'package:bizconnect_mobile/features/networking/presentation/pages/discovery_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,45 +21,6 @@ void main() {
     ),
     home: child,
   );
-
-  for (final size in [const Size(320, 640), const Size(600, 960)]) {
-    for (final brightness in Brightness.values) {
-      testWidgets('Business post opens once with long content at 2x $size $brightness', (
-        tester,
-      ) async {
-        viewport(tester, size);
-        var opened = 0;
-        const need = BusinessNeed(
-          businessNeedId: 'need-1',
-          companyId: 'company-1',
-          needType: 'SELL',
-          status: 'ACTIVE',
-          title: 'Hợp tác phân phối sản phẩm công nghệ cho doanh nghiệp Việt Nam',
-          description:
-              'Tìm đối tác phân phối với kinh nghiệm triển khai và hỗ trợ khách hàng doanh nghiệp.',
-        );
-        await tester.pumpWidget(
-          app(
-            Scaffold(
-              body: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [NeedCard(need: need, onTap: () => opened++)],
-              ),
-            ),
-            brightness: brightness,
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(find.text(need.title), findsOneWidget);
-        expect(find.text(need.description), findsOneWidget);
-        await tester.tap(find.text(need.title));
-        await tester.pumpAndSettle();
-        expect(opened, 1);
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
 
   testWidgets('Business sheet keeps validation and returns only editable fields with keyboard', (
     tester,

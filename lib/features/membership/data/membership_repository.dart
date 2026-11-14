@@ -1,27 +1,30 @@
+import '../domain/membership_repository.dart';
+export '../domain/membership_repository.dart';
+import 'package_mapping.dart';
+
+import 'membership_record_mapping.dart';
+import 'membership_resource_mapping.dart';
+
 import 'dart:typed_data';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_readers.dart';
 import '../../company/data/company_repository.dart';
+part 'membership_package_requests.dart';
+part 'membership_directory_requests.dart';
 
 const associationDirectoryApi = '/platform-tenant/api/associations';
 
-class MembershipRepository {
-  const MembershipRepository(this.api);
+class ApiMembershipRepository implements MembershipRepository {
+  const ApiMembershipRepository(this.api);
   final ApiClient api;
+
   Future<Json> associationAvailability(String tenantId) async => jsonObject(
     await api.get(
       '$associationDirectoryApi/${Uri.encodeComponent(tenantId)}/availability',
       authenticated: true,
     ),
   );
-  Future<List<Json>> allowanceFields() async =>
-      jsonRows(await api.get('$companyApi/membership-allowance-fields', authenticated: true));
-  Future<Json> allowanceUsage(String companyId, String tenantId) async => jsonObject(
-    await api.get(
-      '${company(companyId)}/tenants/${Uri.encodeComponent(tenantId)}/membership-allowances',
-      authenticated: true,
-    ),
-  );
+
   String company(String id) => '$companyApi/companies/$id';
   String member(String companyId, String id) => '${company(companyId)}/memberships/$id';
   String applicationPath(String id) => '$companyApi/membership-applications/$id';
@@ -75,9 +78,6 @@ class MembershipRepository {
     return ResultPage(items, result.page, result.total);
   }
 
-  Future<List<Json>> relationships(String companyId) async => jsonRows(
-    await api.get('${company(companyId)}/association-relationships', authenticated: true),
-  );
   Future<List<Json>> history(String companyId, String id) async =>
       jsonRows(await api.get('${member(companyId, id)}/history', authenticated: true));
   Future<Json> membership(String companyId, String id) async =>
@@ -141,59 +141,30 @@ class MembershipRepository {
       replayOnUnauthorized: false,
     ),
   );
-  Future<List<Json>> packageSubscriptions(String companyId, String id) async => jsonRows(
-    await api.get('${member(companyId, id)}/package-subscriptions', authenticated: true),
-  );
+
+  @override
   Future<void> reconcilePackage(String companyId, String id, String subscriptionId) async =>
       api.post(
         '${member(companyId, id)}/package-subscriptions/$subscriptionId/reconcile',
         authenticated: true,
         replayOnUnauthorized: false,
       );
+  @override
   Future<void> cancelPackage(String companyId, String id, String subscriptionId) async => api.post(
     '${member(companyId, id)}/package-subscriptions/${Uri.encodeComponent(subscriptionId)}/cancel',
     authenticated: true,
     replayOnUnauthorized: false,
   );
-  Future<Json> renewalPreview(String companyId, String id) async => jsonObject(
-    await api.get(
-      '${member(companyId, id)}/package-subscriptions/renewal-preview',
-      authenticated: true,
-    ),
-  );
-  Future<Json> purchasePackage(
-    String companyId,
-    String id,
-    Json input, {
-    String operation = 'purchase',
-  }) async => jsonObject(
-    await api.post(
-      '${member(companyId, id)}/package-subscriptions${operation == 'renew'
-          ? '/renew'
-          : operation == 'change'
-          ? '/change-plan'
-          : ''}',
-      body: input,
-      authenticated: true,
-      replayOnUnauthorized: false,
-    ),
-  );
-  Future<Json> retryPackageInvoice(String companyId, String id, String subscriptionId) async =>
-      jsonObject(
-        await api.post(
-          '${member(companyId, id)}/package-subscriptions/$subscriptionId/billing-invoice/retry',
-          body: {},
-          authenticated: true,
-          replayOnUnauthorized: false,
-        ),
-      );
+
   Future<Json> application(String id) async {
     final view = jsonObject(await api.get(applicationPath(id), authenticated: true));
     return {...view, 'application': await _displayNames(jsonObject(view['application']))};
   }
 
+  @override
   Future<Uint8List> downloadDocument(String id, String documentId) =>
       api.download('${applicationPath(id)}/approved-business-documents/$documentId/download');
+  @override
   Future<void> submit(String id, int version) async => api.post(
     '${applicationPath(id)}/submit',
     body: {'version': version},
@@ -201,6 +172,7 @@ class MembershipRepository {
     replayOnUnauthorized: false,
   );
 
+  @override
   /// With [cancelPendingPurchase] the pending purchase is cancelled first, unless money was collected.
   Future<void> leave(
     String companyId,
@@ -212,5 +184,115 @@ class MembershipRepository {
     body: {'version': version, if (cancelPendingPurchase) 'cancelPendingPurchase': true},
     authenticated: true,
     replayOnUnauthorized: false,
+  );
+
+  @override
+  Future<AssociationProfile> readAssociationProfile(String tenant) async =>
+      associationProfileFromJson(await associationProfile(tenant));
+  @override
+  Future<AssociationAvailability> readAssociationAvailability(String tenant) async =>
+      associationAvailabilityFromJson(await associationAvailability(tenant));
+  @override
+  Future<List<MembershipHistoryEntry>> membershipHistory(String company, String member) async =>
+      (await history(company, member)).map(membershipHistoryFromJson).toList();
+  @override
+  Future<List<AllowanceField>> allowanceDefinitions() async =>
+      (await allowanceFields()).map(allowanceFieldFromJson).toList();
+  @override
+  Future<List<AllowanceUsage>> membershipUsage(String company, String tenant) async => jsonRows(
+    (await allowanceUsage(company, tenant))['allowances'],
+  ).map(allowanceUsageFromJson).toList();
+  @override
+  Future<MembershipResultPage<AssociationSummary>> associationDirectory(
+    String? company,
+    String term,
+    int page,
+  ) async {
+    final relations = company == null ? const <Json>[] : await relationships(company);
+    final result = await associations(term, page: page);
+    return MembershipResultPage(
+      result.items.map((item) {
+        final relation = relations.where((r) => r['tenantId'] == item['tenantId']).firstOrNull;
+        return associationSummaryFromJson(item, relationship: relation);
+      }).toList(),
+      result.page,
+      result.total,
+    );
+  }
+
+  @override
+  Future<MembershipResultPage<MembershipRecord>> entries(
+    String company,
+    int page, {
+    bool applications = false,
+    bool invitations = false,
+  }) async {
+    final result = await (applications
+        ? this.applications(company, page)
+        : invitations
+        ? this.invitations(company, page)
+        : memberships(company, page));
+    return MembershipResultPage(
+      result.items.map(membershipRecordFromJson).toList(),
+      result.page,
+      result.total,
+    );
+  }
+
+  @override
+  Future<MembershipRecord> readMembership(String company, String member) async =>
+      membershipRecordFromJson(await membership(company, member));
+  @override
+  Future<MembershipApplicationView> readApplication(String id) async =>
+      applicationViewFromJson(await application(id));
+  @override
+  Future<MembershipApplicationView> startApplication(String company, String tenant) async =>
+      applicationViewFromJson(await createApplication(company, tenant));
+  @override
+  Future<String?> answerInvitation(String company, String id, bool accept) async {
+    final result = await respondInvitation(company, id, accept);
+    return accept
+        ? textOf(jsonObject(jsonObject(result['application'])['application']), 'applicationId')
+        : null;
+  }
+
+  @override
+  Future<MembershipOptions> packageOptions(String company, String tenant) async =>
+      membershipOptionsFromJson(await options(company, tenant));
+  @override
+  Future<List<PackageSubscriptionView>> subscriptions(String company, String member) async =>
+      (await packageSubscriptions(company, member)).map(packageSubscriptionViewFromJson).toList();
+  @override
+  Future<PackageRenewalQuote> previewRenewal(String company, String member) async =>
+      packageRenewalQuoteFromJson(await renewalPreview(company, member));
+  @override
+  Future<PackagePurchaseResult> buyPackage(
+    String company,
+    String member,
+    Json input, {
+    String operation = 'purchase',
+  }) async => packagePurchaseResultFromJson(
+    await purchasePackage(company, member, input, operation: operation),
+  );
+  @override
+  Future<PackagePurchaseResult> retryInvoice(
+    String company,
+    String member,
+    String subscription,
+  ) async =>
+      packagePurchaseResultFromJson(await retryPackageInvoice(company, member, subscription));
+  @override
+  Future<AssociationIdentity> associationIdentity(String tenant) async {
+    final row = await associationColors(tenant);
+    return AssociationIdentity(
+      subdomain: textOf(row, 'subdomain'),
+      logoUrl: textOf(row, 'logoUrl'),
+      primaryColor: textOf(row, 'primaryColor'),
+    );
+  }
+
+  @override
+  Future<Uint8List> associationLogo(String subdomain) => api.download(
+    '/platform-tenant/api/public/tenant-sites/${Uri.encodeComponent(subdomain)}/logo',
   );
 }

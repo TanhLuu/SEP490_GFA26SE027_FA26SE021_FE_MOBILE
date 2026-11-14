@@ -116,7 +116,8 @@ class AccountActionCubit extends SubmissionCubit<void> {
     ),
   );
 
-  Future<void> verifyEmail(String token) => run(() => _repository.verifyEmail(token.trim()));
+  Future<void> verifyEmail(String email, String code) =>
+      run(() => _repository.verifyEmail(AuthValidators.normalizeEmail(email), code.trim()));
 
   Future<void> resendVerification(String email) =>
       run(() => _repository.resendVerification(AuthValidators.normalizeEmail(email)));
@@ -124,6 +125,15 @@ class AccountActionCubit extends SubmissionCubit<void> {
   Future<void> forgotPassword(String email) =>
       run(() => _repository.forgotPassword(AuthValidators.normalizeEmail(email)));
 
-  Future<void> resetPassword({required String token, required String newPassword}) =>
-      run(() => _repository.resetPassword(token: token.trim(), newPassword: newPassword));
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => run(
+    () => _repository.resetPassword(
+      email: AuthValidators.normalizeEmail(email),
+      code: code.trim(),
+      newPassword: newPassword,
+    ),
+  );
 }

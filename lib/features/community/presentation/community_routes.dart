@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
 
-import '../../event/presentation/pages/event_pages.dart';
+import 'package:bizconnect_mobile/features/event/event_api.dart';
 import 'pages/community_pages.dart';
 import 'pages/notice_pages.dart';
 

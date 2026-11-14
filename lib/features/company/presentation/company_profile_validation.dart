@@ -50,7 +50,7 @@ String? validateCompanyDate(String? supplied) {
       date.toIso8601String().substring(0, 10) != value ||
       value.compareTo('1900-01-01') < 0 ||
       value.compareTo(today) > 0) {
-    return 'Nhập ngày hợp lệ từ 01/01/1900 đến hôm nay (YYYY-MM-DD).';
+    return 'Chọn ngày thành lập từ 01/01/1900 đến hôm nay.';
   }
   return null;
 }

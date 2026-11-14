@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/d_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/date_format.dart';
@@ -49,7 +51,7 @@ class _DevicesView extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<RevocableListCubit<AccountDevice>>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Thiết bị')),
+      appBar: dLargeTitleBar('Thiết bị'),
       body: SafeArea(
         child: BlocBuilder<RevocableListCubit<AccountDevice>, RevocableListState<AccountDevice>>(
           builder: (context, state) {
@@ -117,7 +119,35 @@ class _DeviceCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(device.deviceName ?? 'Thiết bị không tên', style: AppTypography.bodySemiBold),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      device.deviceName ?? 'Thiết bị không tên',
+                      style: AppTypography.bodySemiBold,
+                    ),
+                  ),
+                  if (device.isCurrent) ...[
+                    const SizedBox(width: AppSpacing.s2),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySubtle,
+                        borderRadius: AppRadius.sm,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s2,
+                          vertical: AppSpacing.s1,
+                        ),
+                        child: Text(
+                          'Thiết bị này',
+                          style: AppTypography.caption.copyWith(color: AppColors.primary),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
               if (details.isNotEmpty) Text(details, style: AppTypography.caption),
               const SizedBox(height: AppSpacing.s2),
               Text('Lần đầu: ${formatDateTime(device.firstSeenAt)}', style: AppTypography.caption),

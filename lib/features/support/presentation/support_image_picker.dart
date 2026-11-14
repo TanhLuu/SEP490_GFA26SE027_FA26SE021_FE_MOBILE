@@ -3,7 +3,20 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/widgets/inline_alert.dart';
-import '../data/support_images.dart';
+import '../domain/support_draft_image.dart';
+
+/// Lets the user choose one support image; null when cancelled. Throws [StateError] with a
+/// readable message when the file is not an accepted image or is too large.
+Future<SupportDraftImage?> pickSupportImage() async {
+  final file = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: SupportDraftImage.types.keys.toList(),
+  );
+  if (file == null) return null;
+  final invalid = SupportDraftImage.validate(file.name, await file.length() ?? 0);
+  if (invalid != null) throw StateError(invalid);
+  return SupportDraftImage(file.name, await file.readAsBytes());
+}
 
 class SupportImagePicker extends StatefulWidget {
   const SupportImagePicker({
@@ -26,17 +39,6 @@ class _SupportImagePickerState extends State<SupportImagePicker> {
   bool _picking = false;
   String? _error;
 
-  Future<SupportDraftImage?> _readImage() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: SupportDraftImage.types.keys.toList(),
-    );
-    if (file == null) return null;
-    final invalid = SupportDraftImage.validate(file.name, await file.length() ?? 0);
-    if (invalid != null) throw StateError(invalid);
-    return SupportDraftImage(file.name, await file.readAsBytes());
-  }
-
   Future<void> _pick() async {
     if (!widget.enabled || _picking || _images.length >= 3) return;
     setState(() {
@@ -45,7 +47,7 @@ class _SupportImagePickerState extends State<SupportImagePicker> {
     });
     widget.onPickingChanged?.call(true);
     try {
-      final image = await (widget.pickImage ?? _readImage)();
+      final image = await (widget.pickImage ?? pickSupportImage)();
       if (image == null || !mounted) return;
       final invalid = SupportDraftImage.validate(image.name, image.bytes.length);
       if (invalid != null) throw StateError(invalid);

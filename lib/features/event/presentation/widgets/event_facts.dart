@@ -1,0 +1,81 @@
+import '../../../../core/utils/date_format.dart';
+
+import 'package:flutter/material.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../app/theme/app_colors.dart';
+
+import '../../../../app/theme/app_typography.dart';
+
+import 'package:bizconnect_mobile/features/community/community_api.dart';
+
+import '../../domain/event_models.dart';
+
+import 'event_facts_content.dart';
+
+class EventFacts extends StatelessWidget {
+  const EventFacts({super.key, required this.event});
+  final EventDetail event;
+
+  @override
+  Widget build(BuildContext context) {
+    String time(DateTime value) {
+      final local = vietnamWallTime(value);
+      return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    }
+
+    Widget fact(IconData icon, String title, String? subtitle, {VoidCallback? onTap}) => InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 22, color: AppColors.textSecondary),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
+                  if (subtitle != null) Text(subtitle, style: AppTypography.caption),
+                ],
+              ),
+            ),
+            if (onTap != null) Icon(Icons.chevron_right_rounded, color: AppColors.textPlaceholder),
+          ],
+        ),
+      ),
+    );
+    final facts = [
+      fact(
+        Icons.calendar_today_outlined,
+        '${when(event.startsAt)} – ${when(event.endsAt)}',
+        event.registrationClosesAt == null
+            ? null
+            : 'Hạn đăng ký: ${when(event.registrationClosesAt)}',
+      ),
+      if (event.venueName != null || event.addressText != null)
+        fact(
+          Icons.place_outlined,
+          event.venueName ?? event.addressText!,
+          event.venueName != null && event.addressText != null ? event.addressText! : null,
+        ),
+      if (event.onlineUrl != null)
+        fact(
+          Icons.videocam_outlined,
+          'Tham gia trực tuyến',
+          event.onlineUrl!,
+          onTap: () => launchUrl(Uri.parse(event.onlineUrl!), mode: LaunchMode.externalApplication),
+        ),
+      fact(
+        Icons.confirmation_number_outlined,
+        event.paymentRequired
+            ? (event.feeAmount == null ? 'Chưa có thông tin phí' : formatMoney(event.feeAmount!))
+            : 'Miễn phí',
+        event.capacity == null ? 'Không giới hạn chỗ' : '${event.capacity} chỗ',
+      ),
+    ];
+    return EventFactsContent(facts: facts, event: event, time: time);
+  }
+}

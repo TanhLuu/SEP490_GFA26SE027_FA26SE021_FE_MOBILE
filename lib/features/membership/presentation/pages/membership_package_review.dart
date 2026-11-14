@@ -29,7 +29,7 @@ Future<bool> showPackageReview(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, style: AppTypography.titleLarge),
+                Text(title, style: AppTypography.display),
                 const SizedBox(height: AppSpacing.s3),
                 for (final detail in details)
                   Padding(

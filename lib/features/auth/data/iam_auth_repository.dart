@@ -1,4 +1,5 @@
 import '../../../core/auth/auth_models.dart';
+import '../../../core/auth/login_device.dart';
 import '../../../core/error/app_failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/iam_paths.dart';
@@ -7,13 +8,19 @@ import '../domain/auth_repository.dart';
 /// IAM-backed [AuthRepository]. Request bodies contain exactly the IAM DTO members: IAM rejects
 /// unknown JSON members (`UnmappedMemberHandling.Disallow`).
 class IamAuthRepository implements AuthRepository {
-  const IamAuthRepository(this._api);
+  IamAuthRepository(this._api, {LoginDeviceStore? device}) : _device = device ?? LoginDeviceStore();
 
   final ApiClient _api;
+  final LoginDeviceStore _device;
 
   @override
   Future<LoginResult> login({required String email, required String password}) async {
-    final body = await _api.post(IamPaths.login, body: {'email': email, 'password': password});
+    final device = await _device.load();
+    final body = await _api.post(
+      IamPaths.login,
+      // The Business app: IAM refuses administration accounts here, before any MFA step.
+      body: {'email': email, 'password': password, 'device': device, 'channel': 'BUSINESS_MOBILE'},
+    );
     if (body is Map && body['authenticationStatus'] is String) {
       if (body['authenticationStatus'] == 'MFA_ENROLLMENT_REQUIRED') {
         return const LoginNeedsMfaEnrollment();
@@ -81,7 +88,8 @@ class IamAuthRepository implements AuthRepository {
   );
 
   @override
-  Future<void> verifyEmail(String token) => _api.post(IamPaths.verifyEmail, body: {'token': token});
+  Future<void> verifyEmail(String email, String code) =>
+      _api.post(IamPaths.verifyEmail, body: {'email': email, 'code': code});
 
   @override
   Future<void> resendVerification(String email) =>
@@ -92,6 +100,12 @@ class IamAuthRepository implements AuthRepository {
       _api.post(IamPaths.forgotPassword, body: {'email': email});
 
   @override
-  Future<void> resetPassword({required String token, required String newPassword}) =>
-      _api.post(IamPaths.resetPassword, body: {'token': token, 'newPassword': newPassword});
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => _api.post(
+    IamPaths.resetPassword,
+    body: {'email': email, 'code': code, 'newPassword': newPassword},
+  );
 }

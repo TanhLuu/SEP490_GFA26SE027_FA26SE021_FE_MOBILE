@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
-import '../../../../core/network/json_readers.dart';
-import '../../../membership/data/membership_repository.dart';
+
+import '../../../membership/domain/membership_repository.dart';
 
 /// What the Business home needs to follow, as on the Web home: memberships and their next step,
 /// fees waiting for payment, join requests not yet sent and invitations waiting for an answer.
@@ -15,15 +15,15 @@ final class HomeOverviewState {
     this.loading = false,
     this.failure,
   });
-  final List<Json> memberships;
+  final List<MembershipRecord> memberships;
   final int membershipTotal, draftApplications, pendingInvitations;
   final bool loading;
   final AppFailure? failure;
 
   /// Memberships whose fee invoice is issued and waits for the owner.
-  List<Json> get awaitingPayment => [
+  List<MembershipRecord> get awaitingPayment => [
     for (final m in memberships)
-      if (m['status'] == 'PENDING_FEE' && m['billingInvoiceId'] != null) m,
+      if (m.status == 'PENDING_FEE' && m.billingInvoiceId != null) m,
   ];
   bool get loaded => !loading && failure == null;
 }
@@ -49,18 +49,18 @@ class HomeOverviewCubit extends Cubit<HomeOverviewState> {
     );
     try {
       final results = await Future.wait([
-        repository.memberships(companyId, 1),
-        repository.applications(companyId, 1),
-        repository.invitations(companyId, 1),
+        repository.entries(companyId, 1),
+        repository.entries(companyId, 1, applications: true),
+        repository.entries(companyId, 1, invitations: true),
       ]);
       if (isClosed) return;
       emit(
         HomeOverviewState(
           memberships: results[0].items,
           membershipTotal: results[0].total,
-          draftApplications: results[1].items.where((a) => a['status'] == 'DRAFT').length,
+          draftApplications: results[1].items.where((a) => a.status == 'DRAFT').length,
           pendingInvitations: results[2].items
-              .where((i) => jsonObject(i['invitation'])['status'] == 'PENDING')
+              .where((i) => i.invitation?.status == 'PENDING')
               .length,
         ),
       );

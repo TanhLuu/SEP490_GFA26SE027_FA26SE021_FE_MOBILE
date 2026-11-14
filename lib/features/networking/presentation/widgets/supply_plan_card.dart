@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:bizconnect_mobile/features/company/company_api.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_ui.dart';
+import '../../../../core/widgets/d_list.dart';
 import '../../domain/networking_models.dart';
 
 const _times = {
@@ -41,7 +43,7 @@ class SupplyPlanCard extends StatelessWidget {
     final title = plan.buying ? 'Phương án gom nguồn cung' : 'Phương án phân phối lô hàng';
     final target = _number(plan.targetQuantity ?? 0);
     if (plan.status == 'NOT_APPLICABLE' || plan.status == 'SINGLE_PARTNER') {
-      return Card(
+      return DQuietBox(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s3),
           child: Text(
@@ -55,10 +57,44 @@ class SupplyPlanCard extends StatelessWidget {
       );
     }
     final combined = plan.status == 'COMBINED';
+    return _SupplyPlanCardContent(
+      title: title,
+      combined: combined,
+      plan: plan,
+      target: target,
+      unit: unit,
+    );
+  }
+}
+
+class _SupplyPlanCardContent extends StatelessWidget {
+  const _SupplyPlanCardContent({
+    required this.title,
+    required this.combined,
+    required this.plan,
+    required this.target,
+    required this.unit,
+  });
+
+  final String title;
+  final bool combined;
+  final SupplyPlan plan;
+  final String target;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep palette updates when this extracted widget is const.
+    Theme.of(context);
+    final title = this.title;
+    final combined = this.combined;
+    final plan = this.plan;
+    final target = this.target;
+    final unit = this.unit;
     return Semantics(
       container: true,
       label: title,
-      child: Card(
+      child: DQuietBox(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s3),
           child: Column(
@@ -84,50 +120,7 @@ class SupplyPlanCard extends StatelessWidget {
                 'từ ${plan.parts.length} ${plan.buying ? 'nhà cung cấp' : 'bên mua'}.',
               ),
               for (final part in plan.parts)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.s2),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Theme.of(context).dividerColor),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.s2),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(part.displayName, style: AppTypography.bodySemiBold),
-                          if (part.postTitle.isNotEmpty)
-                            Text(part.postTitle, style: AppTypography.caption),
-                          Text(
-                            'Phân bổ ${_number(part.allocatedQuantity)} $unit (${part.sharePercent}%) · '
-                            '${plan.buying ? 'có' : 'cần'} ${part.partnerQuantityText}',
-                          ),
-                          if (part.minOrderQuantity != null)
-                            Text(
-                              'Đơn tối thiểu ${_number(part.minOrderQuantity!)} $unit',
-                              style: AppTypography.caption,
-                            ),
-                          if (part.unitPrice != null || part.partAmount != null)
-                            Text(
-                              '${part.unitPrice == null ? '' : '${_money(part.unitPrice)}/$unit · '}'
-                              '${plan.buying ? 'Thành tiền' : 'Doanh thu'} ${_money(part.partAmount)}',
-                              style: AppTypography.caption,
-                            ),
-                          if (part.specification != null)
-                            Text('Quy cách: ${part.specification}', style: AppTypography.caption),
-                          if (part.location != null)
-                            Text(part.location!, style: AppTypography.caption),
-                          const SizedBox(height: AppSpacing.s1),
-                          StatusBadge(
-                            label: (_times[part.timeStatus] ?? _times['UNKNOWN']!).$1,
-                            tone: (_times[part.timeStatus] ?? _times['UNKNOWN']!).$2,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                _SupplyPlanCardSection(unit: unit, plan: plan, part: part),
               if (plan.estimatedAmount != null || plan.amountStatus != null) ...[
                 const SizedBox(height: AppSpacing.s2),
                 Text(
@@ -152,6 +145,70 @@ class SupplyPlanCard extends StatelessWidget {
               Text(
                 'Hệ thống chỉ đề xuất; doanh nghiệp tự thỏa thuận và quyết định với từng đối tác.',
                 style: AppTypography.caption,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SupplyPlanCardSection extends StatelessWidget {
+  const _SupplyPlanCardSection({required this.unit, required this.plan, required this.part});
+  final SupplyPlanPart part;
+
+  final String unit;
+  final SupplyPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep palette updates when this extracted widget is const.
+    Theme.of(context);
+    final unit = this.unit;
+    final plan = this.plan;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(context).dividerColor),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CompanyAvatar(companyId: part.companyId, name: part.displayName, size: 28),
+                  const SizedBox(width: AppSpacing.s2),
+                  Expanded(child: Text(part.displayName, style: AppTypography.bodySemiBold)),
+                ],
+              ),
+              if (part.postTitle.isNotEmpty) Text(part.postTitle, style: AppTypography.caption),
+              Text(
+                'Phân bổ ${_number(part.allocatedQuantity)} $unit (${part.sharePercent}%) · '
+                '${plan.buying ? 'có' : 'cần'} ${part.partnerQuantityText}',
+              ),
+              if (part.minOrderQuantity != null)
+                Text(
+                  'Đơn tối thiểu ${_number(part.minOrderQuantity!)} $unit',
+                  style: AppTypography.caption,
+                ),
+              if (part.unitPrice != null || part.partAmount != null)
+                Text(
+                  '${part.unitPrice == null ? '' : '${_money(part.unitPrice)}/$unit · '}'
+                  '${plan.buying ? 'Thành tiền' : 'Doanh thu'} ${_money(part.partAmount)}',
+                  style: AppTypography.caption,
+                ),
+              if (part.specification != null)
+                Text('Quy cách: ${part.specification}', style: AppTypography.caption),
+              if (part.location != null) Text(part.location!, style: AppTypography.caption),
+              const SizedBox(height: AppSpacing.s1),
+              StatusBadge(
+                label: (_times[part.timeStatus] ?? _times['UNKNOWN']!).$1,
+                tone: (_times[part.timeStatus] ?? _times['UNKNOWN']!).$2,
               ),
             ],
           ),

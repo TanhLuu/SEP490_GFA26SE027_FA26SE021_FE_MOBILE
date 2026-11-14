@@ -1,0 +1,74 @@
+part of 'membership_package_panel.dart';
+
+class _MembershipPackageContent extends StatelessWidget {
+  const _MembershipPackageContent({required this.member, required this.historyFooter});
+  final MembershipRecord member;
+  final Widget? historyFooter;
+  @override
+  Widget build(BuildContext context) => BlocBuilder<PackagePurchaseCubit, PackagePurchaseState>(
+    builder: (context, state) {
+      final cubit = context.read<PackagePurchaseCubit>();
+      final benefits = context.watch<MembershipAllowancesCubit>().state;
+      bool isPending(PackageSubscriptionView r) => r.subscription.status == 'PENDING';
+      final pendingTerms = state.terms.where(isPending).toList();
+      bool isScheduled(PackageSubscriptionView r) {
+        final term = r.subscription;
+        final starts = DateTime.tryParse((term.startsAt ?? ''));
+        return term.status == 'PAID' &&
+            term.replacedAt == null &&
+            starts != null &&
+            starts.isAfter(DateTime.now());
+      }
+
+      final scheduledTerms = state.terms.where(isScheduled).toList()
+        ..sort((a, b) => (a.subscription.startsAt ?? '').compareTo(b.subscription.startsAt ?? ''));
+      final pastTerms = state.terms.where((r) => !isPending(r) && !isScheduled(r)).toList();
+      final canBuy = const ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].contains(member.status);
+      final end = DateTime.tryParse((member.currentTermEndsAt ?? ''));
+      final paidTermOpen = member.status == 'ACTIVE' && end != null && end.isAfter(DateTime.now());
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (state.busy) const LinearProgressIndicator(),
+          if (state.failure != null)
+            RecordError(
+              failure: state.failure!,
+              reload: cubit.load,
+              message: workflowFailure(state.failure!),
+            ),
+          if (state.notice != null) InlineAlert(tone: AlertTone.warning, message: state.notice!),
+          MembershipSections(
+            needsPayment: pendingTerms.isNotEmpty,
+            overview: [_MembershipPackageOverview(benefits: benefits)],
+            packages: [
+              _MembershipPackages(
+                state: state,
+                benefits: benefits,
+                member: member,
+                pendingTerms: pendingTerms,
+                scheduledTerms: scheduledTerms,
+                canBuy: canBuy,
+                paidTermOpen: paidTermOpen,
+                onRenew: () => renewCurrentMembership(context, cubit, benefits, state),
+                onBuy: (offer) => _purchaseOffer(context, cubit, offer, paidTermOpen),
+              ),
+            ],
+            history: [
+              if (pastTerms.isNotEmpty || historyFooter != null) ...[
+                const SizedBox(height: AppSpacing.s3),
+                MembershipPackagePanelTermHistory(
+                  terms: pastTerms,
+                  busy: state.busy,
+                  id: cubit.id,
+                  footer: historyFooter,
+                ),
+              ],
+              if (pastTerms.isEmpty && historyFooter == null)
+                const Text('Chưa có lịch sử gói hội viên.'),
+            ],
+          ),
+        ],
+      );
+    },
+  );
+}

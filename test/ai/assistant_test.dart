@@ -1,8 +1,8 @@
+import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_repository.dart';
-import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_cubit.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/presentation/bloc/assistant_cubit.dart';
 
 class FakeAssistant implements AssistantRepository {
   AssistantAllowance quota = const AssistantAllowance(100, 10, 10, true);
@@ -10,13 +10,14 @@ class FakeAssistant implements AssistantRepository {
   bool fail = false;
   int deactivated = 0;
   @override
-  Future<Json> policy(String company, String tenant) async => {'disclaimer': 'Chỉ để tham khảo'};
+  Future<AssistantPolicy> policy(String company, String tenant) async =>
+      assistantPolicyFromJson({'disclaimer': 'Chỉ để tham khảo'});
   @override
   Future<AssistantAllowance> allowance(String company, String tenant) async => quota;
   @override
   Future<String> create(String company, String tenant) async => 'conversation-a';
   @override
-  Future<Json> answer(
+  Future<AssistantAnswer> answer(
     String company,
     String tenant,
     String conversation,
@@ -26,14 +27,14 @@ class FakeAssistant implements AssistantRepository {
   }) async {
     requests.add(id);
     if (fail) throw const AppFailure(FailureCategory.network);
-    return {
+    return assistantAnswerFromJson({
       'status': 'SUCCEEDED',
       'content': 'Thông tin hội viên',
       'disclaimer': 'Chỉ để tham khảo',
       'citations': [
         {'title': 'Quyền lợi', 'excerpt': 'Hạn mức theo gói'},
       ],
-    };
+    });
   }
 
   @override

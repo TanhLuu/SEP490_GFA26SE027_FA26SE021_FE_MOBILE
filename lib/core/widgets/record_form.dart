@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 import '../network/json_readers.dart';
+import 'date_form_field.dart';
 
 enum FieldKind { text, multiline, date, instant, reference, checksum, email, phone, url, toggle }
 
@@ -107,7 +108,7 @@ class _RecordFormState extends State<_RecordForm> {
     if (field.kind == FieldKind.date &&
         (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||
             DateTime.tryParse(value)?.toIso8601String().substring(0, 10) != value)) {
-      return 'Nhập ngày YYYY-MM-DD hợp lệ.';
+      return 'Chọn ngày hợp lệ.';
     }
     if (field.kind == FieldKind.instant &&
         (DateTime.tryParse(value) == null || !RegExp(r'(Z|[+-]\d\d:\d\d)$').hasMatch(value))) {
@@ -148,6 +149,13 @@ class _RecordFormState extends State<_RecordForm> {
         validator: (value) => field.required && (value == null || value.isEmpty)
             ? 'Vui lòng chọn ${field.label.toLowerCase()}.'
             : null,
+      );
+    }
+    if (field.kind == FieldKind.date) {
+      return DateFormField(
+        controller: _controllers[field.key]!,
+        label: field.label,
+        validator: (value) => _validate(field, value),
       );
     }
     return TextFormField(

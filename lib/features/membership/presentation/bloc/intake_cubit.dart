@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
-import '../../data/membership_repository.dart';
+import '../../domain/membership_repository.dart';
 
 final class IntakeState {
   const IntakeState({
@@ -12,7 +12,7 @@ final class IntakeState {
     this.failure,
     this.createdId,
   });
-  final Json? options;
+  final MembershipOptions? options;
   final String tenant;
   final bool busy, uncertain;
   final AppFailure? failure;
@@ -35,7 +35,7 @@ class IntakeCubit extends Cubit<IntakeState> {
     }
     emit(IntakeState(tenant: id, busy: true));
     try {
-      final options = await repository.options(companyId, id);
+      final options = await repository.packageOptions(companyId, id);
       if (!isClosed) emit(IntakeState(options: options, tenant: id));
     } catch (error) {
       if (!isClosed) {
@@ -54,13 +54,13 @@ class IntakeCubit extends Cubit<IntakeState> {
     final old = state;
     emit(IntakeState(options: old.options, tenant: old.tenant, busy: true));
     try {
-      final view = await repository.createApplication(companyId, old.tenant);
+      final view = await repository.startApplication(companyId, old.tenant);
       if (!isClosed) {
         emit(
           IntakeState(
             options: old.options,
             tenant: old.tenant,
-            createdId: textOf(jsonObject(view['application']), 'applicationId'),
+            createdId: view.application.applicationId,
           ),
         );
       }

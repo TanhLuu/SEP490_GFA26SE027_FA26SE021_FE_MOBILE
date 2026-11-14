@@ -1,65 +1,14 @@
+import '../bloc/recommendation_explanation_cubit.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'dart:async';
-import 'dart:collection';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/network/request_id.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_typography.dart';
+
 import '../../../../core/widgets/ai_markdown.dart';
 import '../../data/networking_repository.dart';
-
-// Weakly scoped to the repository, bounded in size/time, and keyed by company + snapshot.
-final _caches = Expando<_ExplanationCache>();
-
-class _ExplanationCache {
-  final rows = <String, ({DateTime at, String text})>{};
-  final pending = <String, Future<String>>{};
-  Future<String> load(String key, Future<String> Function() request) {
-    final previous = rows[key];
-    if (previous != null && DateTime.now().difference(previous.at) < const Duration(minutes: 5)) {
-      return Future.value(previous.text);
-    }
-    return pending.putIfAbsent(
-      key,
-      () => _pool
-          .run(request)
-          .then((value) {
-            rows.remove(key);
-            rows[key] = (at: DateTime.now(), text: value);
-            while (rows.length > 100) {
-              rows.remove(rows.keys.first);
-            }
-            return value;
-          })
-          .whenComplete(() {
-            pending.remove(key);
-          }),
-    );
-  }
-}
-
-final _pool = _RequestPool();
-
-class _RequestPool {
-  int active = 0;
-  final waiting = Queue<Completer<void>>();
-  Future<T> run<T>(Future<T> Function() request) async {
-    if (active >= 2) {
-      final ready = Completer<void>();
-      waiting.add(ready);
-      await ready.future;
-    } else {
-      active++;
-    }
-    try {
-      return await request();
-    } finally {
-      if (waiting.isEmpty) {
-        active--;
-      } else {
-        waiting.removeFirst().complete();
-      }
-    }
-  }
-}
 
 class RecommendationExplanation extends StatefulWidget {
   const RecommendationExplanation({
@@ -80,8 +29,16 @@ class RecommendationExplanation extends StatefulWidget {
 
 class _RecommendationExplanationState extends State<RecommendationExplanation> {
   ScrollPosition? _position;
-  bool _started = false, _busy = false, _failed = false;
-  String? _text;
+  bool _started = false;
+  late RecommendationExplanationCubit _cubit = _create();
+  RecommendationExplanationCubit _create() => RecommendationExplanationCubit(
+    context.read<NetworkingRepository>(),
+    widget.company,
+    widget.tenant,
+    widget.need,
+    widget.partner,
+    widget.snapshot,
+  );
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -96,7 +53,8 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
     super.didUpdateWidget(old);
     if (old.snapshot != widget.snapshot || old.enabled != widget.enabled) {
       _started = false;
-      _text = null;
+      _cubit.close();
+      _cubit = _create();
       WidgetsBinding.instance.addPostFrameCallback((_) => _visible());
     }
   }
@@ -104,6 +62,7 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
   @override
   void dispose() {
     _position?.removeListener(_visible);
+    _cubit.close();
     super.dispose();
   }
 
@@ -117,46 +76,41 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load() {
     _started = true;
-    final snapshot = widget.snapshot;
-    final company = widget.company,
-        need = widget.need,
-        tenant = widget.tenant,
-        partner = widget.partner;
-    setState(() {
-      _busy = true;
-      _failed = false;
-    });
-    final repository = context.read<NetworkingRepository>();
-    final cache = _caches[repository] ??= _ExplanationCache();
-    final key = '${widget.company}:${widget.tenant}:${widget.need}:${widget.partner}:$snapshot';
-    try {
-      final text = await cache.load(
-        key,
-        () =>
-            repository.explainRecommendation(company, need, tenant, partner, newClientRequestId()),
-      );
-      if (mounted && snapshot == widget.snapshot) setState(() => _text = text);
-    } catch (_) {
-      if (mounted && snapshot == widget.snapshot) setState(() => _failed = true);
-    } finally {
-      if (mounted && snapshot == widget.snapshot) setState(() => _busy = false);
-    }
+    return _cubit.load();
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        _text == null ? 'Nhận xét đối chiếu nội dung' : 'Nhận xét AI',
-        style: Theme.of(context).textTheme.labelLarge,
-      ),
-      AiMarkdown(data: _text ?? widget.fallback),
-      if (_busy) const Text('Đang bổ sung nhận xét AI…'),
-      if (_failed)
-        TextButton(onPressed: _busy ? null : _load, child: const Text('Thử lại nhận xét AI')),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      BlocBuilder<RecommendationExplanationCubit, LoadState<String>>(
+        bloc: _cubit,
+        builder: (context, state) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.primary),
+                const SizedBox(width: 6),
+                Text(
+                  state.data == null ? 'Nhận xét đối chiếu nội dung' : 'Nhận xét AI',
+                  style: AppTypography.bodySemiBold.copyWith(
+                    fontSize: 14,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            AiMarkdown(data: state.data ?? widget.fallback),
+            if (state.loading) const Text('Đang bổ sung nhận xét AI…'),
+            if (state.failure != null)
+              TextButton(
+                onPressed: state.loading ? null : _load,
+                child: const Text('Thử lại nhận xét AI'),
+              ),
+          ],
+        ),
+      );
 }

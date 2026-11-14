@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:bizconnect_mobile/features/payment/presentation/bloc/invoice_checkout_cubit.dart';
+import 'package:bizconnect_mobile/features/payment/domain/payment_repository.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -16,10 +17,7 @@ void main() {
   test('MOB-PAY-001 [N] pending invoice opens the verified HTTPS PayOS URL', () async {
     expect(await cubit.resume(), 'https://pay.payos.vn/checkout/fixture');
     expect(repository.requestIds, hasLength(1));
-    expect(
-      await repository.attempts.read('account-a', 'invoice-a'),
-      containsPair('paymentIntentId', 'intent-a'),
-    );
+    expect((await repository.attempts.read('account-a', 'invoice-a'))?.paymentIntentId, 'intent-a');
   });
   test('MOB-PAY-002 [A] failed network attempt retains its identity for retry', () async {
     repository.onLaunch = () async => throw const AppFailure(FailureCategory.network);
@@ -52,7 +50,11 @@ void main() {
   test(
     'MOB-PAY-006 [N] paid invoice removes pending reference and does not launch again',
     () async {
-      await repository.attempts.write('account-a', 'invoice-a', {'clientRequestId': 'old-request'});
+      await repository.attempts.write(
+        'account-a',
+        'invoice-a',
+        const SavedPaymentAttempt(clientRequestId: 'old-request'),
+      );
       repository.summary = {'status': 'PAID', 'remainingAmount': 0};
       expect(await cubit.resume(), isNull);
       expect(repository.requestIds, isEmpty);

@@ -1,59 +1,16 @@
+export 'registration_list_cubit.dart';
+import '../../domain/company_record.dart';
+import '../../domain/registration_record.dart';
+import '../../domain/registration_view.dart';
+import '../../domain/document_requirement.dart';
+import '../../domain/company_document.dart';
+import '../../domain/registration_history_entry.dart';
 import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
-import '../../data/business_registration_repository.dart';
-
-AppFailure _failure(Object error) =>
-    error is AppFailure ? error : const AppFailure(FailureCategory.unexpected);
-
-final class RegistrationListState {
-  const RegistrationListState({
-    this.items = const [],
-    this.page = 0,
-    this.total = 0,
-    this.loading = false,
-    this.failure,
-  });
-  final List<Json> items;
-  final int page, total;
-  final bool loading;
-  final AppFailure? failure;
-}
-
-class RegistrationListCubit extends Cubit<RegistrationListState> {
-  RegistrationListCubit(this.repository) : super(const RegistrationListState());
-  final BusinessRegistrationRepository repository;
-  Future<void> load({bool more = false}) async {
-    if (state.loading) return;
-    final old = state;
-    emit(RegistrationListState(items: old.items, page: old.page, total: old.total, loading: true));
-    try {
-      final result = await repository.mine(more ? old.page + 1 : 1);
-      final items = jsonRows(result['items']);
-      if (!isClosed) {
-        emit(
-          RegistrationListState(
-            items: more ? [...old.items, ...items] : items,
-            page: (result['page'] as num).toInt(),
-            total: (result['total'] as num).toInt(),
-          ),
-        );
-      }
-    } catch (error) {
-      if (!isClosed) {
-        emit(
-          RegistrationListState(
-            items: old.items,
-            page: old.page,
-            total: old.total,
-            failure: _failure(error),
-          ),
-        );
-      }
-    }
-  }
-}
+import '../../domain/business_registration_repository.dart';
+import '../../../../core/error/as_failure.dart';
 
 final class BusinessRegistrationState {
   const BusinessRegistrationState({
@@ -66,21 +23,22 @@ final class BusinessRegistrationState {
     this.failure,
     this.success = '',
   });
-  final Json? view;
-  final List<Json> documents, history;
+  final RegistrationView? view;
+  final List<CompanyDocument> documents;
+  final List<RegistrationHistoryEntry> history;
   final bool loading, busy, reloadRequired;
   final AppFailure? failure;
   final String success;
-  Json get registration => jsonObject(view?['registration'] ?? const <String, dynamic>{});
-  Json get documentChecklist => jsonObject(view?['documentChecklist'] ?? const <String, dynamic>{});
-  List<Json> get documentTypes => jsonRows(documentChecklist['types']);
-  List<Json> get availableDocumentTypes => documentTypes
-      .where((type) => !documents.any((doc) => doc['documentType'] == type['code']))
+  RegistrationRecord get registration => view?.registration ?? const RegistrationRecord();
+  RegistrationChecklist get documentChecklist => view?.checklist ?? const RegistrationChecklist();
+  List<DocumentRequirement> get documentTypes => documentChecklist.types;
+  List<DocumentRequirement> get availableDocumentTypes => documentTypes
+      .where((type) => !documents.any((doc) => doc.documentType == type.code))
       .toList();
-  List<Json> get missingDocumentTypes => jsonRows(documentChecklist['missingTypes']);
-  bool get documentsComplete => documentChecklist['isComplete'] == true;
-  Json get company => jsonObject(view?['company'] ?? const <String, dynamic>{});
-  bool get editable => const ['DRAFT', 'NEED_MORE_INFO'].contains(registration['status']);
+  List<DocumentRequirement> get missingDocumentTypes => documentChecklist.missingTypes;
+  bool get documentsComplete => documentChecklist.isComplete;
+  CompanyRecord get company => view?.company ?? const CompanyRecord();
+  bool get editable => const ['DRAFT', 'NEED_MORE_INFO'].contains(registration.status);
   bool get writable => !loading && !busy && !reloadRequired;
 }
 
@@ -88,6 +46,7 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
   BusinessRegistrationCubit(this.repository, this.id) : super(const BusinessRegistrationState());
   final BusinessRegistrationRepository repository;
   final String? id;
+  Future<Uint8List> download(String document) => repository.download(id!, document);
   BusinessRegistrationState _with({
     bool loading = false,
     bool busy = false,
@@ -106,19 +65,19 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
   );
   Future<void> _read({String success = ''}) async {
     final result = await Future.wait<Object>([
-      repository.detail(id!),
-      repository.documents(id!),
-      repository.history(id!),
+      repository.detailView(id!),
+      repository.documentRecords(id!),
+      repository.historyEntries(id!),
     ]);
-    final view = result[0] as Json;
-    versionOf(jsonObject(view['registration']));
-    versionOf(jsonObject(view['company']));
+    final view = result[0] as RegistrationView;
+    _requireRegistrationVersion(view.registration.version);
+    _requireRegistrationVersion(view.company.version);
     if (!isClosed) {
       emit(
         BusinessRegistrationState(
           view: view,
-          documents: result[1] as List<Json>,
-          history: result[2] as List<Json>,
+          documents: result[1] as List<CompanyDocument>,
+          history: result[2] as List<RegistrationHistoryEntry>,
           success: success,
         ),
       );
@@ -130,8 +89,8 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
     emit(_with(loading: true));
     try {
       if (id == null) {
-        final mine = await repository.mine(1);
-        final exists = (mine['total'] as num) > 0 || jsonRows(mine['items']).isNotEmpty;
+        final mine = await repository.minePage(1);
+        final exists = mine.total > 0 || mine.items.isNotEmpty;
         if (!isClosed) {
           emit(
             _with(
@@ -150,7 +109,7 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
       }
       await _read();
     } catch (error) {
-      if (!isClosed) emit(_with(reloadRequired: true, failure: _failure(error)));
+      if (!isClosed) emit(_with(reloadRequired: true, failure: asFailure(error)));
     }
   }
 
@@ -158,13 +117,13 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
     if (id != null || !state.writable) return null;
     emit(_with(busy: true));
     try {
-      final result = await repository.create(fields);
-      final created = textOf(jsonObject(result['registration']), 'registrationId');
+      final result = await repository.createView(fields);
+      final created = result.registration.registrationId;
       if (created.isEmpty) throw const AppFailure(FailureCategory.unexpected);
       if (!isClosed) emit(_with(reloadRequired: true));
       return created;
     } catch (error) {
-      final failure = _failure(error);
+      final failure = asFailure(error);
       final uncertain =
           failure.code == 'REGISTRATION_ALREADY_EXISTS' ||
           failure.statusCode == null ||
@@ -185,7 +144,7 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
       await _read(success: 'Đã lưu thay đổi.');
       return true;
     } catch (error) {
-      final failure = _failure(error);
+      final failure = asFailure(error);
       if (failure.code == 'REGISTRATION_DOCUMENTS_REQUIRED') {
         try {
           await _read();
@@ -211,24 +170,30 @@ class BusinessRegistrationCubit extends Cubit<BusinessRegistrationState> {
   }
 
   Future<bool> save(Json fields) {
-    final version = versionOf(state.registration), companyVersion = versionOf(state.company);
+    final version = _requireRegistrationVersion(state.registration.version),
+        companyVersion = _requireRegistrationVersion(state.company.version);
     return _write(() => repository.save(id!, fields, version, companyVersion));
   }
 
   Future<bool> submit() {
     if (!state.documentsComplete) return Future.value(false);
-    final version = versionOf(state.registration);
-    final resubmit = state.registration['status'] != 'DRAFT';
+    final version = _requireRegistrationVersion(state.registration.version);
+    final resubmit = state.registration.status != 'DRAFT';
     return _write(() => repository.submit(id!, version, resubmit: resubmit));
   }
 
   Future<bool> deleteDocument(String documentId) {
-    final version = versionOf(state.registration);
+    final version = _requireRegistrationVersion(state.registration.version);
     return _write(() => repository.deleteDocument(id!, documentId, version));
   }
 
   Future<bool> upload(String type, String name, Uint8List bytes) {
-    final version = versionOf(state.registration);
+    final version = _requireRegistrationVersion(state.registration.version);
     return _write(() => repository.upload(id!, version, type, name, bytes));
   }
+}
+
+int _requireRegistrationVersion(int? version) {
+  if (version == null || version < 0) throw const AppFailure(FailureCategory.unexpected);
+  return version;
 }

@@ -17,16 +17,9 @@ class SettingsSectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.s3, bottom: AppSpacing.s2),
       child: Semantics(
         header: true,
-        child: Row(
-          children: [
-            Container(
-              width: AppSpacing.s1,
-              height: AppSpacing.s4,
-              decoration: BoxDecoration(color: AppColors.accent, borderRadius: AppRadius.pill),
-            ),
-            const SizedBox(width: AppSpacing.s2),
-            Expanded(child: Text(text, style: AppTypography.bodySemiBold)),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.s4),
+          child: Text(text.toUpperCase(), style: AppTypography.eyebrow),
         ),
       ),
     );
@@ -43,17 +36,11 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     // The surface is a Material (not a colored DecoratedBox) so ListTile ink ripples stay visible.
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.xl,
-        boxShadow: [AppColors.cardShadow, AppColors.cardShadowSoft],
-      ),
+      decoration: const BoxDecoration(borderRadius: AppRadius.xl),
       child: Material(
-        color: AppColors.surface,
+        color: AppColors.card,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.xl,
-          side: BorderSide(color: AppColors.border),
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
         child: Column(
           children: [
             for (final (index, child) in children.indexed) ...[
@@ -93,24 +80,12 @@ class SettingsTile extends StatelessWidget {
       minTileHeight: AppSpacing.s12 + AppSpacing.s5,
       minVerticalPadding: AppSpacing.s3,
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
-      leading: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.subtle, AppColors.primaryContainer],
-          ),
-          border: Border.all(color: AppColors.border),
-          borderRadius: AppRadius.md,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s2),
-          child: Icon(icon, size: 20, color: AppColors.primary),
-        ),
-      ),
-      title: Text(title, style: AppTypography.bodySemiBold),
+      leading: Icon(icon, size: 22, color: AppColors.textSecondary),
+      title: Text(title, style: AppTypography.bodyLarge),
       subtitle: subtitle == null ? null : Text(subtitle!, style: AppTypography.caption),
-      trailing: onTap == null ? null : Icon(Icons.chevron_right, color: AppColors.textMuted),
+      trailing: onTap == null
+          ? null
+          : Icon(Icons.chevron_right_rounded, color: AppColors.textPlaceholder),
       onTap: onTap,
     );
   }
