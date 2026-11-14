@@ -110,7 +110,7 @@ void main() {
           final auth = AuthBloc(session: session);
           auth.add(const AuthSessionEstablished(businessSession));
           await auth.stream.firstWhere((state) => state.account != null);
-          addTearDown(auth.close);
+          addTearDown(() => auth.close().ignore());
           addTearDown(session.lost.close);
           final repository = _Memberships();
           final router = GoRouter(

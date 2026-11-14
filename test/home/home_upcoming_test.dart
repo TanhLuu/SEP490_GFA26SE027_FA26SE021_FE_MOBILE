@@ -1,9 +1,10 @@
+import 'package:bizconnect_mobile/core/bloc/load_bloc.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/event/domain/event_repository.dart';
 import 'package:bizconnect_mobile/features/event/domain/event_models.dart';
-import 'package:bizconnect_mobile/features/home/presentation/bloc/home_upcoming_cubit.dart';
+import 'package:bizconnect_mobile/features/home/presentation/bloc/home_upcoming_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Events implements EventRepository {
@@ -61,18 +62,20 @@ class _Community implements CommunityRepository {
 
 void main() {
   test('Home aggregates events and votes with their existing destinations', () async {
-    final cubit = HomeUpcomingCubit(_Events(), _Community(), 'tenant');
-    addTearDown(cubit.close);
-    await cubit.load();
-    expect(cubit.state.data!.map((item) => item.title), ['Sự kiện mẫu', 'Biểu quyết mẫu']);
-    expect(cubit.state.data!.first.flag, 'có phí tham dự');
-    expect(cubit.state.data!.first.path, contains('event'));
+    final bloc = HomeUpcomingBloc(_Events(), _Community(), 'tenant');
+    addTearDown(bloc.close);
+    bloc.add(LoadRequested());
+    await pumpEventQueue();
+    expect(bloc.state.data!.map((item) => item.title), ['Sự kiện mẫu', 'Biểu quyết mẫu']);
+    expect(bloc.state.data!.first.flag, 'có phí tham dự');
+    expect(bloc.state.data!.first.path, contains('event'));
   });
   test('An unavailable event source still leaves voting activities visible', () async {
-    final cubit = HomeUpcomingCubit(_Events()..fail = true, _Community(), 'tenant');
-    addTearDown(cubit.close);
-    await cubit.load();
-    expect(cubit.state.data!.single.title, 'Biểu quyết mẫu');
-    expect(cubit.state.failure, isNull);
+    final bloc = HomeUpcomingBloc(_Events()..fail = true, _Community(), 'tenant');
+    addTearDown(bloc.close);
+    bloc.add(LoadRequested());
+    await pumpEventQueue();
+    expect(bloc.state.data!.single.title, 'Biểu quyết mẫu');
+    expect(bloc.state.failure, isNull);
   });
 }

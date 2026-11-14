@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/community_repository.dart';
 
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import '../widgets/community_widgets.dart';
 
@@ -19,7 +19,8 @@ class BallotPage extends StatelessWidget {
     title: 'Biểu quyết',
     child: (context, association) => BlocProvider(
       create: (_) =>
-          BallotCubit(context.read<CommunityRepository>(), association.tenantId, sessionId)..load(),
+          BallotBloc(context.read<CommunityRepository>(), association.tenantId, sessionId)
+            ..add(const BallotLoadRequested()),
       child: CommunityBallot(associationName: association.name),
     ),
   );

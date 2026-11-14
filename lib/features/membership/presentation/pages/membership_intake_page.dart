@@ -1,5 +1,5 @@
-import '../bloc/intake_cubit.dart';
-import '../bloc/association_directory_cubit.dart';
+import '../bloc/intake_bloc.dart';
+import '../bloc/association_directory_bloc.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,13 +15,13 @@ class MembershipIntakePage extends StatelessWidget {
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(
-        create: (_) => IntakeCubit(context.read<MembershipRepository>(), ownerCompanyId(context)),
+        create: (_) => IntakeBloc(context.read<MembershipRepository>(), ownerCompanyId(context)),
       ),
       BlocProvider(
-        create: (_) => AssociationDirectoryCubit(
+        create: (_) => AssociationDirectoryBloc(
           context.read<MembershipRepository>(),
           companyId: ownerCompanyId(context),
-        )..load(),
+        )..add(const AssociationDirectoryLoadRequested()),
       ),
     ],
     child: const MembershipIntakeForm(),

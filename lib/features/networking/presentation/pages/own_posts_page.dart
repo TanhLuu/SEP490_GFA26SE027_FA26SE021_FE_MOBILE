@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/d_list.dart';
@@ -28,14 +29,14 @@ class _OwnPostsPageState extends State<OwnPostsPage> {
   @override
   Widget build(BuildContext context) => BlocProvider(
     key: ValueKey('$_status|$_categoryId'),
-    create: (_) => PagedCubit<BusinessNeed>(
+    create: (_) => PagedBloc<BusinessNeed>(
       (page) => context.read<NetworkingRepository>().myPosts(
         ownCompanyId(context),
         page,
         status: _status.isEmpty ? null : _status,
         productCategoryId: _categoryId,
       ),
-    )..refresh(),
+    )..add(PageRefreshRequested()),
     child: Builder(
       builder: (context) => Scaffold(
         appBar: businessAppBar(
@@ -47,7 +48,9 @@ class _OwnPostsPageState extends State<OwnPostsPage> {
                 label: 'Đăng',
                 onTap: () async {
                   await context.push('$networkingMyPostsPath/new');
-                  if (context.mounted) await context.read<PagedCubit<BusinessNeed>>().refresh();
+                  if (context.mounted) {
+                    await context.read<PagedBloc<BusinessNeed>>().ask(PageRefreshRequested());
+                  }
                 },
               ),
             ],
@@ -90,7 +93,9 @@ class _OwnPostsPageState extends State<OwnPostsPage> {
               await context.push(
                 '$networkingMyPostsPath/${Uri.encodeComponent(post.businessNeedId)}',
               );
-              if (context.mounted) await context.read<PagedCubit<BusinessNeed>>().refresh();
+              if (context.mounted) {
+                await context.read<PagedBloc<BusinessNeed>>().ask(PageRefreshRequested());
+              }
             },
           ),
         ),

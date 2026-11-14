@@ -6,7 +6,7 @@ import '../../../community/domain/community_messages.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
-import '../bloc/event_detail_cubit.dart';
+import '../bloc/event_detail_bloc.dart';
 
 import 'event_join_bar.dart';
 import 'event_hero.dart';
@@ -21,9 +21,9 @@ class EventDetailView extends StatelessWidget {
   final String tenantId;
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<EventDetailCubit, EventDetailState>(
+  Widget build(BuildContext context) => BlocBuilder<EventDetailBloc, EventDetailState>(
     builder: (context, state) {
-      final cubit = context.read<EventDetailCubit>();
+      final bloc = context.read<EventDetailBloc>();
       final event = state.event;
       final registration = state.registration;
       final canRegister =
@@ -32,7 +32,11 @@ class EventDetailView extends StatelessWidget {
           event.registrationOpenAt(DateTime.now());
       return Scaffold(
         bottomNavigationBar: canRegister
-            ? EventJoinBar(event: event, busy: state.busy, onJoin: cubit.register)
+            ? EventJoinBar(
+                event: event,
+                busy: state.busy,
+                onJoin: () => bloc.add(const EventDetailRegisterRequested()),
+              )
             : null,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,7 +44,7 @@ class EventDetailView extends StatelessWidget {
             EventHero(event: event, associationName: associationName, tenantId: tenantId),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: cubit.load,
+                onRefresh: () => bloc.ask(EventDetailLoadRequested()),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -50,7 +54,7 @@ class EventDetailView extends StatelessWidget {
                       FailureNotice(
                         failure: state.failure!,
                         message: communityMessage(state.failure!, eventCopy),
-                        onRetry: cubit.load,
+                        onRetry: () => bloc.add(EventDetailLoadRequested()),
                       ),
                     if (event != null) ...[
                       EventFacts(event: event),

@@ -16,7 +16,7 @@ import '../../../../core/widgets/loading_button.dart';
 
 import '../../domain/community_messages.dart';
 
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import 'community_widgets.dart';
 
@@ -40,13 +40,13 @@ class CommunityBallot extends StatelessWidget {
       message: 'Bạn chọn: ${option.optionText}. Sau khi bỏ phiếu không thể thay đổi.',
       confirmLabel: 'Bỏ phiếu',
     );
-    if (confirmed && context.mounted) await context.read<BallotCubit>().cast();
+    if (confirmed && context.mounted) await context.read<BallotBloc>().ask(BallotCastRequested());
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<BallotCubit, BallotState>(
+  Widget build(BuildContext context) => BlocBuilder<BallotBloc, BallotState>(
     builder: (context, state) {
-      final cubit = context.read<BallotCubit>();
+      final bloc = context.read<BallotBloc>();
       final ballot = state.ballot;
       final open = ballot != null && !ballot.hasVoted && ballot.acceptsVotesAt(DateTime.now());
       // Design D: the closing time over a large question, the choices as filled rows, the rules
@@ -59,7 +59,7 @@ class CommunityBallot extends StatelessWidget {
           title: CommunityBackTo(label: shortAssociationName(associationName)),
         ),
         bottomNavigationBar: open ? _BallotSubmitBar(state: state, confirm: _confirm) : null,
-        body: _CommunityBallotList(ballot: ballot, cubit: cubit, open: open, state: state),
+        body: _CommunityBallotList(ballot: ballot, bloc: bloc, open: open, state: state),
       );
     },
   );
@@ -68,13 +68,13 @@ class CommunityBallot extends StatelessWidget {
 class _CommunityBallotList extends StatelessWidget {
   const _CommunityBallotList({
     required this.ballot,
-    required this.cubit,
+    required this.bloc,
     required this.open,
     required this.state,
   });
 
   final VotingParticipation? ballot;
-  final BallotCubit cubit;
+  final BallotBloc bloc;
   final bool open;
   final BallotState state;
 
@@ -89,7 +89,7 @@ class _CommunityBallotList extends StatelessWidget {
           FailureNotice(
             failure: state.failure!,
             message: communityMessage(state.failure!, votingCopy),
-            onRetry: cubit.load,
+            onRetry: () => bloc.add(const BallotLoadRequested()),
           ),
         if (ballot != null) ...[
           Text(
@@ -137,7 +137,7 @@ class _CommunityBallotList extends StatelessWidget {
           if (!ballot.hasVoted && !open)
             const InlineAlert(message: 'Phiên không nhận phiếu vào thời điểm này.'),
           const SizedBox(height: AppSpacing.s2),
-          BallotOptions(open: open, cubit: cubit, ballot: ballot, state: state),
+          BallotOptions(open: open, bloc: bloc, ballot: ballot, state: state),
           const SizedBox(height: AppSpacing.s3),
           CommunityBallotPanel(ballot: ballot),
           if (state.results != null) CommunityResults(results: state.results!),

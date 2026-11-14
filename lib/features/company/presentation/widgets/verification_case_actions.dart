@@ -7,14 +7,14 @@ import '../../../../app/theme/app_spacing.dart';
 
 import '../../../../core/widgets/confirm_sheet.dart';
 
-import '../bloc/verification_cubit.dart';
+import '../bloc/verification_bloc.dart';
 
 class VerificationCaseActions extends StatelessWidget {
   const VerificationCaseActions({
     super.key,
     required this.awaiting,
     required this.state,
-    required this.cubit,
+    required this.bloc,
     required this.view,
     required this.kind,
     required this.item,
@@ -24,7 +24,7 @@ class VerificationCaseActions extends StatelessWidget {
 
   final bool awaiting;
   final VerificationState state;
-  final VerificationCubit cubit;
+  final VerificationBloc bloc;
   final VerificationCaseView view;
   final String kind;
   final VerificationCase item;
@@ -38,7 +38,7 @@ class VerificationCaseActions extends StatelessWidget {
       children: [
         if (awaiting)
           FilledButton(
-            onPressed: state.writable ? () => cubit.submit(view) : null,
+            onPressed: state.writable ? () => bloc.ask(VerificationSubmitted(view)) : null,
             child: Text(
               kind == 'CHANGE_REQUEST'
                   ? (item.submittedAt == null ? 'Gửi duyệt' : 'Gửi duyệt lại')
@@ -61,7 +61,7 @@ class VerificationCaseActions extends StatelessWidget {
                       message: 'Hủy yêu cầu thay đổi thông tin này?',
                       confirmLabel: 'Hủy yêu cầu',
                     )) {
-                      await cubit.cancel(view);
+                      await bloc.ask(VerificationCancelRequested(view));
                     }
                   }
                 : null,

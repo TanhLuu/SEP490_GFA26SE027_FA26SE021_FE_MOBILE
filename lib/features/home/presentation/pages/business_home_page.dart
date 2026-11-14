@@ -16,7 +16,7 @@ import '../../../membership/domain/membership_repository.dart';
 
 import 'package:bizconnect_mobile/features/membership/membership_api.dart' show ownerCompanyId;
 
-import '../bloc/home_overview_cubit.dart';
+import '../bloc/home_overview_bloc.dart';
 import '../widgets/business_home_view.dart';
 
 /// `/home` ("Hôm nay", design D): the date and greeting, the fee waiting for payment on an ink
@@ -26,7 +26,9 @@ class BusinessHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => HomeOverviewCubit(_memberships(context), ownerCompanyId(context))..load(),
+    create: (_) =>
+        HomeOverviewBloc(_memberships(context), ownerCompanyId(context))
+          ..add(HomeOverviewLoadRequested()),
     child: const BusinessHomeView(),
   );
 

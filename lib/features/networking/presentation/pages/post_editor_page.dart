@@ -1,4 +1,5 @@
-import '../bloc/post_editor_cubit.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/post_editor_bloc.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/d_list.dart';
@@ -24,18 +25,18 @@ class PostEditorPage extends StatelessWidget {
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Bài đăng của tôi',
     child: (context, association) => BlocProvider(
-      create: (_) => LoadCubit<BusinessNeed?>(
+      create: (_) => LoadBloc<BusinessNeed?>(
         () async => postId == null && copyFrom == null
             ? null
             : await context.read<NetworkingRepository>().ownPost(
                 ownCompanyId(context),
                 postId ?? copyFrom!,
               ),
-      )..load(),
+      )..add(LoadRequested()),
       child: Builder(
         builder: (context) => Scaffold(
           appBar: dLargeTitleBar(postId == null ? 'Đăng bài B2B' : 'Quản lý bài đăng'),
-          body: BlocBuilder<LoadCubit<BusinessNeed?>, LoadState<BusinessNeed?>>(
+          body: BlocBuilder<LoadBloc<BusinessNeed?>, LoadState<BusinessNeed?>>(
             builder: (context, state) {
               if (state.loading) {
                 return const Center(child: CircularProgressIndicator());
@@ -46,13 +47,13 @@ class PostEditorPage extends StatelessWidget {
                   child: FailureNotice(
                     failure: state.failure!,
                     message: networkingMessage(state.failure!),
-                    onRetry: context.read<LoadCubit<BusinessNeed?>>().load,
+                    onRetry: () => context.read<LoadBloc<BusinessNeed?>>().add(LoadRequested()),
                   ),
                 );
               }
-              return BlocProvider<PostEditorCubit>(
+              return BlocProvider<PostEditorBloc>(
                 create: (_) =>
-                    PostEditorCubit(context.read<NetworkingRepository>(), ownCompanyId(context)),
+                    PostEditorBloc(context.read<NetworkingRepository>(), ownCompanyId(context)),
                 child: PostForm(
                   key: ValueKey(state.data?.version),
                   post: postId == null ? null : state.data,

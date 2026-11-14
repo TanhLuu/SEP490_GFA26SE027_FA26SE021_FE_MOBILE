@@ -4,7 +4,7 @@ import '../../../app/theme/app_spacing.dart';
 
 import '../../../app/theme/app_typography.dart';
 
-import 'bloc/assistant_cubit.dart';
+import 'bloc/assistant_bloc.dart';
 
 class AssistantSourcesTile extends StatelessWidget {
   const AssistantSourcesTile({super.key, required this.message});

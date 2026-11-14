@@ -9,7 +9,7 @@ import '../../../../core/widgets/loading_button.dart';
 import '../../../../core/widgets/status_message_view.dart';
 
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import 'community_widgets.dart';
 
@@ -18,7 +18,7 @@ import 'community_survey_progress.dart';
 import 'survey_step_body.dart';
 
 /// Design D: one question per page with the survey name above it, "Trước" / "Tiếp" at the
-/// bottom and "Gửi câu trả lời" on the last page. Answers live in [SurveyFormCubit] as before.
+/// bottom and "Gửi câu trả lời" on the last page. Answers live in [SurveyFormBloc] as before.
 class CommunitySurveyForm extends StatefulWidget {
   const CommunitySurveyForm({super.key});
 
@@ -35,7 +35,7 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<SurveyFormCubit, SurveyFormState>(
+  Widget build(BuildContext context) => BlocConsumer<SurveyFormBloc, SurveyFormState>(
     // A failed submit opens the first question that still needs an answer.
     listenWhen: (previous, next) => previous.errors != next.errors && next.errors.isNotEmpty,
     listener: (context, state) {
@@ -44,7 +44,7 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
       if (first >= 0) _go(first);
     },
     builder: (context, state) {
-      final cubit = context.read<SurveyFormCubit>();
+      final bloc = context.read<SurveyFormBloc>();
       final survey = state.survey;
       // Opened again from "Đã trả lời": the survey and its standing, not a fresh confirmation.
       if (survey != null &&
@@ -80,7 +80,7 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
         step: step,
         survey: survey,
         last: last,
-        cubit: cubit,
+        bloc: bloc,
         state: state,
         go: _go,
       );
@@ -94,7 +94,7 @@ class _SurveyFormScaffold extends StatelessWidget {
     required this.step,
     required this.survey,
     required this.last,
-    required this.cubit,
+    required this.bloc,
     required this.state,
     required this.go,
   });
@@ -103,7 +103,7 @@ class _SurveyFormScaffold extends StatelessWidget {
   final int step;
   final SurveyParticipation? survey;
   final bool last;
-  final SurveyFormCubit cubit;
+  final SurveyFormBloc bloc;
   final SurveyFormState state;
   final void Function(int) go;
 
@@ -139,7 +139,7 @@ class _SurveyFormScaffold extends StatelessWidget {
                           ? LoadingButton(
                               label: 'Gửi câu trả lời',
                               loading: state.submitting,
-                              onPressed: cubit.submit,
+                              onPressed: () => bloc.add(const SurveyFormSubmitted()),
                             )
                           : FilledButton(onPressed: () => go(step + 1), child: const Text('Tiếp')),
                     ),
@@ -150,7 +150,7 @@ class _SurveyFormScaffold extends StatelessWidget {
       body: SurveyStepBody(
         step: step,
         survey: survey,
-        cubit: cubit,
+        bloc: bloc,
         questions: questions,
         state: state,
       ),

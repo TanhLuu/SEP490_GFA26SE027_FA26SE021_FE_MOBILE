@@ -15,13 +15,13 @@ class _EventRegistrationStatus extends StatelessWidget {
   final VoidCallback onCancel;
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<EventDetailCubit>();
+    final bloc = context.read<EventDetailBloc>();
     final children = <Widget>[];
     children
       ..add(StatusChip(eventRegistrationLabels[registration.status]!))
       ..add(Text('Đăng ký lúc ${when(registration.registeredAt)}', style: AppTypography.caption));
     if (registration.status == RegistrationStatus.pendingPayment) {
-      children.add(_EventRegistrationPendingFee(registration: registration, cubit: cubit));
+      children.add(_EventRegistrationPendingFee(registration: registration, bloc: bloc));
     }
     if (registration.status == RegistrationStatus.waitlisted) {
       children.add(
@@ -32,7 +32,7 @@ class _EventRegistrationStatus extends StatelessWidget {
       children.add(_AttendanceLine(state: state));
       // Only a confirmed registration within the check-in window can open the venue scanner.
       if (state.attendance == null && registration.checkInEligibleFor(event, now)) {
-        children.add(_VenueCheckIn(registration: registration, cubit: cubit, event: event));
+        children.add(_VenueCheckIn(registration: registration, bloc: bloc, event: event));
       } else if (state.attendance == null) {
         children.add(
           Text(

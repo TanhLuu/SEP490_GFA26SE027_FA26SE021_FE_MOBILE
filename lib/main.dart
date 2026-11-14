@@ -24,7 +24,7 @@ import 'features/networking/data/networking_repository.dart';
 import 'features/notification/data/notification_repository.dart';
 import 'features/notification/data/native_mobile_push.dart';
 import 'features/notification/data/push_device_storage.dart';
-import 'features/notification/presentation/bloc/mobile_push_cubit.dart';
+import 'features/notification/presentation/bloc/mobile_push_bloc.dart';
 import 'features/payment/data/payment_repository.dart';
 
 Future<void> main() async {
@@ -60,7 +60,7 @@ Future<void> main() async {
   });
 
   final notifications = ApiNotificationRepository(api, hub: notificationHub);
-  final mobilePush = MobilePushCubit(
+  final mobilePush = MobilePushBloc(
     notifications,
     FirebaseNativeMobilePush(),
     const SecurePushDeviceStorage(),

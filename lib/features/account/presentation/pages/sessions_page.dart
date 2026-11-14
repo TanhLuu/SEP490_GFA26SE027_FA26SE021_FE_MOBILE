@@ -12,7 +12,7 @@ import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/account_error_messages.dart';
 import '../../domain/account_models.dart';
 import '../../domain/account_repository.dart';
-import '../bloc/account_cubits.dart';
+import '../bloc/account_blocs.dart';
 import '../widgets/settings_widgets.dart';
 
 /// Active sessions of the account (IAM also returns ended ones; they are filtered out here).
@@ -24,10 +24,10 @@ class SessionsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final repository = context.read<AccountRepository>();
     return BlocProvider(
-      create: (_) => RevocableListCubit<AccountSession>(
+      create: (_) => RevocableListBloc<AccountSession>(
         load: repository.sessions,
         revoke: repository.revokeSession,
-      )..load(),
+      )..add(RevocableListLoadRequested()),
       child: const _SessionsView(),
     );
   }
@@ -37,29 +37,29 @@ class _SessionsView extends StatelessWidget {
   const _SessionsView();
 
   Future<void> _revoke(BuildContext context, AccountSession session) async {
-    final cubit = context.read<RevocableListCubit<AccountSession>>();
+    final bloc = context.read<RevocableListBloc<AccountSession>>();
     final confirmed = await showConfirmSheet(
       context,
       title: 'Kết thúc phiên đăng nhập?',
       message: 'Thiết bị đang dùng phiên này sẽ bị đăng xuất.',
       confirmLabel: 'Kết thúc phiên',
     );
-    if (confirmed) await cubit.revoke(session.id);
+    if (confirmed) await bloc.ask(RevocableListRevokeRequested(session.id));
   }
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<RevocableListCubit<AccountSession>>();
+    final bloc = context.read<RevocableListBloc<AccountSession>>();
     return Scaffold(
       appBar: dLargeTitleBar('Phiên đăng nhập'),
       body: SafeArea(
-        child: BlocBuilder<RevocableListCubit<AccountSession>, RevocableListState<AccountSession>>(
+        child: BlocBuilder<RevocableListBloc<AccountSession>, RevocableListState<AccountSession>>(
           builder: (context, state) {
             final now = DateTime.now();
             final active = state.items.where((s) => s.isActiveAt(now)).toList()
               ..sort((a, b) => a.isCurrent == b.isCurrent ? 0 : (a.isCurrent ? -1 : 1));
             return RefreshIndicator(
-              onRefresh: cubit.load,
+              onRefresh: () => bloc.ask(RevocableListLoadRequested()),
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.screen),
                 children: [
@@ -76,7 +76,7 @@ class _SessionsView extends StatelessWidget {
                     ListStateView.message(
                       icon: Icons.cloud_off_outlined,
                       message: accountFailureMessage(state.loadFailure!),
-                      onRetry: cubit.load,
+                      onRetry: () => bloc.add(RevocableListLoadRequested()),
                     )
                   else if (active.isEmpty)
                     const ListStateView.message(

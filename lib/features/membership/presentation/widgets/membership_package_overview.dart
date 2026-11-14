@@ -13,7 +13,9 @@ class _MembershipPackageOverview extends StatelessWidget {
           if (benefits.failure != null)
             RecordError(
               failure: benefits.failure!,
-              reload: context.read<MembershipAllowancesCubit>().load,
+              reload: () => context.read<MembershipAllowancesBloc>().add(
+                const MembershipAllowancesLoadRequested(),
+              ),
               message: workflowFailure(benefits.failure!),
             ),
           if (benefits.usage.isNotEmpty) MembershipAllowanceUsageList(usage: benefits.usage),

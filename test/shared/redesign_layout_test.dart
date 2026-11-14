@@ -1,3 +1,4 @@
+import 'package:bizconnect_mobile/core/bloc/paged_bloc.dart';
 import 'package:bizconnect_mobile/app/router/business_shell.dart';
 import 'package:bizconnect_mobile/app/theme/app_theme.dart';
 import 'package:bizconnect_mobile/core/widgets/form_screen.dart';
@@ -5,7 +6,6 @@ import 'package:bizconnect_mobile/core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_messages.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
-import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
 import 'package:bizconnect_mobile/features/community/presentation/widgets/community_widgets.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/widgets/membership_pass.dart';
 import 'package:flutter/material.dart';
@@ -135,16 +135,17 @@ void main() {
     viewport(tester, const Size(360, 640));
     final requested = <int>[];
     var builds = 0;
-    final cubit = PagedCubit<int>((page) async {
+    final bloc = PagedBloc<int>((page) async {
       requested.add(page);
       return CommunityPage(List.generate(40, (i) => (page - 1) * 40 + i), 80, page, 40);
     });
-    addTearDown(cubit.close);
-    await cubit.refresh();
+    addTearDown(() => bloc.close().ignore());
+    bloc.add(PageRefreshRequested());
+    await tester.pump();
     await tester.pumpWidget(
       app(
         BlocProvider.value(
-          value: cubit,
+          value: bloc,
           child: Scaffold(
             body: PagedListView<int>(
               copy: const CommunityCopy(),
@@ -168,7 +169,7 @@ void main() {
     await tester.tap(find.text('Tải thêm'));
     await tester.pumpAndSettle();
     expect(requested, [1, 2]);
-    expect(cubit.state.items, List.generate(80, (i) => i));
+    expect(bloc.state.items, List.generate(80, (i) => i));
     await tester.scrollUntilVisible(find.text('Mục 79'), 500, maxScrolls: 15);
     expect(find.text('Mục 79'), findsOneWidget);
     expect(find.text('Tải thêm'), findsNothing);
@@ -187,7 +188,7 @@ void main() {
     });
     final session = FakeSession();
     final auth = AuthBloc(session: session);
-    addTearDown(auth.close);
+    addTearDown(() => auth.close().ignore());
     addTearDown(session.lost.close);
     var calls = 0;
     await tester.pumpWidget(
@@ -234,7 +235,7 @@ void main() {
     viewport(tester, const Size(320, 640));
     final session = FakeSession();
     final auth = AuthBloc(session: session);
-    addTearDown(auth.close);
+    addTearDown(() => auth.close().ignore());
     addTearDown(session.lost.close);
     var actions = 0;
     await tester.pumpWidget(

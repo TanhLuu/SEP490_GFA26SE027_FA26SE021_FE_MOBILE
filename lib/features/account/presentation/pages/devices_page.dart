@@ -12,7 +12,7 @@ import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/account_error_messages.dart';
 import '../../domain/account_models.dart';
 import '../../domain/account_repository.dart';
-import '../bloc/account_cubits.dart';
+import '../bloc/account_blocs.dart';
 import '../widgets/settings_widgets.dart';
 
 /// Devices IAM recorded for the account. A device exists only when a client sent a device
@@ -24,10 +24,10 @@ class DevicesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final repository = context.read<AccountRepository>();
     return BlocProvider(
-      create: (_) => RevocableListCubit<AccountDevice>(
+      create: (_) => RevocableListBloc<AccountDevice>(
         load: repository.devices,
         revoke: repository.revokeDevice,
-      )..load(),
+      )..add(RevocableListLoadRequested()),
       child: const _DevicesView(),
     );
   }
@@ -37,26 +37,26 @@ class _DevicesView extends StatelessWidget {
   const _DevicesView();
 
   Future<void> _revoke(BuildContext context, AccountDevice device) async {
-    final cubit = context.read<RevocableListCubit<AccountDevice>>();
+    final bloc = context.read<RevocableListBloc<AccountDevice>>();
     final confirmed = await showConfirmSheet(
       context,
       title: 'Thu hồi thiết bị?',
       message: 'Thiết bị sẽ bị đăng xuất và không thể đăng nhập lại bằng định danh này.',
       confirmLabel: 'Thu hồi thiết bị',
     );
-    if (confirmed) await cubit.revoke(device.id);
+    if (confirmed) await bloc.ask(RevocableListRevokeRequested(device.id));
   }
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<RevocableListCubit<AccountDevice>>();
+    final bloc = context.read<RevocableListBloc<AccountDevice>>();
     return Scaffold(
       appBar: dLargeTitleBar('Thiết bị'),
       body: SafeArea(
-        child: BlocBuilder<RevocableListCubit<AccountDevice>, RevocableListState<AccountDevice>>(
+        child: BlocBuilder<RevocableListBloc<AccountDevice>, RevocableListState<AccountDevice>>(
           builder: (context, state) {
             return RefreshIndicator(
-              onRefresh: cubit.load,
+              onRefresh: () => bloc.ask(RevocableListLoadRequested()),
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.screen),
                 children: [
@@ -73,7 +73,7 @@ class _DevicesView extends StatelessWidget {
                     ListStateView.message(
                       icon: Icons.cloud_off_outlined,
                       message: accountFailureMessage(state.loadFailure!),
-                      onRetry: cubit.load,
+                      onRetry: () => bloc.add(RevocableListLoadRequested()),
                     )
                   else if (state.items.isEmpty)
                     const ListStateView.message(

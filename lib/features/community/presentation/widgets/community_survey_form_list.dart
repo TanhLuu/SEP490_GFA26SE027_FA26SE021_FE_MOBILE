@@ -5,7 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import 'community_widgets.dart';
 

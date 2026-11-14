@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 
-import '../bloc/verification_cubit.dart';
+import '../bloc/verification_bloc.dart';
 
 import '../pages/verification_page_helpers.dart';
 

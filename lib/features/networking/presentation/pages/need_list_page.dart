@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import '../../../../core/widgets/d_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,7 +35,7 @@ class _NeedListPageState extends State<NeedListPage> {
     title: 'Bài đăng B2B',
     child: (context, association) => BlocProvider(
       key: ValueKey('${association.tenantId}|$_keyword|$_needType|$_categoryId'),
-      create: (_) => PagedCubit<BusinessNeed>(
+      create: (_) => PagedBloc<BusinessNeed>(
         (page) => context.read<NetworkingRepository>().needs(
           association.tenantId,
           page,
@@ -42,7 +43,7 @@ class _NeedListPageState extends State<NeedListPage> {
           needType: _needType.isEmpty ? null : _needType,
           productCategoryId: _categoryId,
         ),
-      )..refresh(),
+      )..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(
           context,

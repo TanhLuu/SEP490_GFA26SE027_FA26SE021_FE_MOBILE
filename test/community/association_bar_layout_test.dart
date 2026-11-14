@@ -1,7 +1,7 @@
 import 'package:bizconnect_mobile/app/theme/app_theme.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
-import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
+import 'package:bizconnect_mobile/features/community/presentation/bloc/community_blocs.dart';
 import 'package:bizconnect_mobile/features/community/presentation/widgets/business_association_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,9 +30,10 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          final scope = CommunityScopeCubit(AssociationRepository(), 'company-a');
-          addTearDown(scope.close);
-          await scope.load();
+          final scope = CommunityScopeBloc(AssociationRepository(), 'company-a');
+          addTearDown(() => scope.close().ignore());
+          scope.add(CommunityScopeLoadRequested());
+          await tester.pump();
           await tester.pumpWidget(
             MaterialApp(
               theme: AppTheme.forBrightness(brightness),

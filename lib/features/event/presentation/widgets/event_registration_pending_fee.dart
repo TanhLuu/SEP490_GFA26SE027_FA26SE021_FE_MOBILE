@@ -1,9 +1,9 @@
 part of 'event_registration_card.dart';
 
 class _EventRegistrationPendingFee extends StatelessWidget {
-  const _EventRegistrationPendingFee({required this.registration, required this.cubit});
+  const _EventRegistrationPendingFee({required this.registration, required this.bloc});
   final EventRegistration registration;
-  final EventDetailCubit cubit;
+  final EventDetailBloc bloc;
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[];
@@ -27,7 +27,7 @@ class _EventRegistrationPendingFee extends StatelessWidget {
         ),
       );
     } else if (payments != null) {
-      children.add(_FeePayment(invoiceId: invoiceId, payments: payments, cubit: cubit));
+      children.add(_FeePayment(invoiceId: invoiceId, payments: payments, bloc: bloc));
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);

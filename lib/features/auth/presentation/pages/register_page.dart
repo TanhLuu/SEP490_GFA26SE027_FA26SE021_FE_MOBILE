@@ -11,8 +11,8 @@ import '../../domain/auth_error_messages.dart';
 import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
 import '../auth_route_paths.dart';
-import '../bloc/registration_cubit.dart';
-import '../bloc/submission_cubit.dart';
+import '../bloc/registration_bloc.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 import '../widgets/password_requirements.dart';
 import '../widgets/login_screen.dart';
 part 'register_form.dart';
@@ -26,7 +26,7 @@ class RegisterPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => RegistrationCubit(context.read<AuthRepository>()),
+      create: (context) => RegistrationBloc(context.read<AuthRepository>()),
       child: const _RegisterView(),
     );
   }
@@ -59,17 +59,19 @@ class _RegisterViewState extends State<_RegisterView> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     // The confirmation is checked locally only; IAM's RegisterRequest has no such member.
-    context.read<RegistrationCubit>().submit(
-      displayName: _displayName.text,
-      email: _email.text,
-      phone: _phone.text,
-      password: _password.text,
+    context.read<RegistrationBloc>().add(
+      RegistrationSubmitted(
+        displayName: _displayName.text,
+        email: _email.text,
+        phone: _phone.text,
+        password: _password.text,
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<RegistrationCubit, SubmissionState<String>>(
+    return BlocBuilder<RegistrationBloc, SubmissionState<String>>(
       builder: (context, state) {
         final registeredEmail = state.result;
         if (state.status == SubmissionStatus.success && registeredEmail != null) {

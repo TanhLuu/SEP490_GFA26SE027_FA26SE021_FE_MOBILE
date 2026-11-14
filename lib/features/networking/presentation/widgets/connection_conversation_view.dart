@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_identity.dart';
 
 import 'conversation_body.dart';
@@ -58,14 +58,14 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   }
 
   Future<void> _send() async {
-    final cubit = context.read<ConversationCubit>();
-    if (!widget.live || cubit.state.sending || (_draft.text.trim().isEmpty && _files.isEmpty)) {
+    final bloc = context.read<ConversationBloc>();
+    if (!widget.live || bloc.state.sending || (_draft.text.trim().isEmpty && _files.isEmpty)) {
       return;
     }
     final content = _draft.text;
     _forceScroll = true;
     final files = List<ChatDraftFile>.of(_files);
-    if (await cubit.send(content, files: files)) {
+    if (await bloc.ask(ConversationSendRequested(content, files: files))) {
       if (!mounted) return;
       if (_draft.text == content) _draft.clear();
       setState(() => _files.removeWhere(files.contains));
@@ -73,12 +73,12 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
       _toLatest();
     } else if (mounted) {
       _forceScroll = false;
-      context.read<ConnectionDetailCubit>().load();
+      context.read<ConnectionDetailBloc>().add(ConnectionDetailLoadRequested());
     }
   }
 
   Future<void> _pick(String kind) async {
-    if (_picking || context.read<ConversationCubit>().state.sending) return;
+    if (_picking || context.read<ConversationBloc>().state.sending) return;
     if (_files.length >= 5) {
       setState(() => _attachmentError = 'Mỗi tin nhắn tối đa 5 tệp.');
       return;
@@ -143,7 +143,7 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.live && widget.live) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.read<ConversationCubit>().load();
+        if (mounted) context.read<ConversationBloc>().add(const ConversationLoadRequested());
       });
     }
   }
@@ -160,10 +160,10 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   String? _latestId;
 
   Future<void> _loadOlder() async {
-    final cubit = context.read<ConversationCubit>();
+    final bloc = context.read<ConversationBloc>();
     final offset = _scroll.hasClients ? _scroll.offset : 0.0;
     final extent = _scroll.hasClients ? _scroll.position.maxScrollExtent : 0.0;
-    await cubit.loadOlder();
+    await bloc.ask(ConversationLoadOlderRequested());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _scroll.hasClients) {
         _scroll.jumpTo(
@@ -177,7 +177,7 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<ConversationCubit, ConversationState>(
+  Widget build(BuildContext context) => BlocConsumer<ConversationBloc, ConversationState>(
     listener: (context, state) {
       if (state.messages.isEmpty) return;
       final latest = state.messages.last.messageId;

@@ -2,7 +2,7 @@ part of 'connection_list_workspace.dart';
 
 extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
   Widget _card(Connection connection, bool busy, ConnectionSection section, bool last) {
-    final scope = context.read<CommunityScopeCubit>().state;
+    final scope = context.read<CommunityScopeBloc>().state;
     final own = ownCompanyId(context);
     final canInteract = scope.associations.any(
       (a) => a.membershipStatus == 'ACTIVE' && connection.tenantIds.contains(a.tenantId),
@@ -36,7 +36,9 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
       );
     }
     Future<void> action(String command) async {
-      final ok = await context.read<ConnectionWorkspaceCubit>().transition(connection, command);
+      final ok = await context.read<ConnectionWorkspaceBloc>().ask(
+        ConnectionWorkspaceTransitionRequested(connection, command),
+      );
       if (!mounted || !ok) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

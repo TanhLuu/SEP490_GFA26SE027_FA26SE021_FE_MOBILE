@@ -1,6 +1,6 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../bloc/measurement_units_cubit.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../bloc/measurement_units_bloc.dart';
 import '../../../../core/widgets/scrollable_modal_content.dart';
 
 import 'package:flutter/material.dart';
@@ -25,11 +25,11 @@ class TradeFieldsUnitSheet extends StatefulWidget {
 /// never reloads the list or makes the sheet jump.
 class _UnitSheetState extends State<TradeFieldsUnitSheet> {
   final _search = TextEditingController();
-  late final _cubit = MeasurementUnitsCubit(widget.repository)..load();
+  late final _bloc = MeasurementUnitsBloc(widget.repository)..add(LoadRequested());
 
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     _search.dispose();
     super.dispose();
   }
@@ -41,8 +41,8 @@ class _UnitSheetState extends State<TradeFieldsUnitSheet> {
 
   @override
   Widget build(BuildContext context) =>
-      BlocBuilder<MeasurementUnitsCubit, LoadState<List<MeasurementUnit>>>(
-        bloc: _cubit,
+      BlocBuilder<MeasurementUnitsBloc, LoadState<List<MeasurementUnit>>>(
+        bloc: _bloc,
         builder: (context, snapshot) {
           final catalog = snapshot.data ?? const <MeasurementUnit>[];
           final units = rankUnits(catalog, _search.text);
@@ -100,7 +100,10 @@ class _UnitSheetState extends State<TradeFieldsUnitSheet> {
                               : const AppFailure(FailureCategory.unexpected),
                         ),
                       ),
-                      TextButton(onPressed: _cubit.load, child: const Text('Thử lại')),
+                      TextButton(
+                        onPressed: () => _bloc.add(LoadRequested()),
+                        child: const Text('Thử lại'),
+                      ),
                     ],
                   )
                 : snapshot.loading

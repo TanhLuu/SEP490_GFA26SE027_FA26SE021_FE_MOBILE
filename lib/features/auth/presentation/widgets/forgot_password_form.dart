@@ -8,7 +8,7 @@ import '../../domain/auth_error_messages.dart';
 
 import '../../domain/auth_validators.dart';
 
-import '../bloc/submission_cubit.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 
 import 'login_screen.dart';
 import 'password_recovery_back_to_login.dart';

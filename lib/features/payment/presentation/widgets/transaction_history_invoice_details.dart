@@ -7,8 +7,8 @@ import '../../domain/payment_repository.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
 
-import '../bloc/invoice_history_cubit.dart';
-import '../bloc/invoice_details_cubit.dart';
+import '../bloc/invoice_history_bloc.dart';
+import '../bloc/invoice_details_bloc.dart';
 import 'continue_invoice_payment.dart';
 import 'payos_facts.dart';
 import 'transaction_history_helpers.dart';
@@ -28,16 +28,16 @@ class TransactionHistoryInvoiceDetails extends StatefulWidget {
 }
 
 class _InvoiceDetailsState extends State<TransactionHistoryInvoiceDetails> {
-  late final InvoiceDetailsCubit _details;
+  late final InvoiceDetailsBloc _details;
 
   @override
   void initState() {
     super.initState();
-    _details = InvoiceDetailsCubit(
+    _details = InvoiceDetailsBloc(
       context.read<PaymentRepository>(),
       widget.companyId,
       widget.invoiceId,
-    )..load();
+    )..add(InvoiceDetailsLoadRequested());
   }
 
   @override
@@ -47,12 +47,12 @@ class _InvoiceDetailsState extends State<TransactionHistoryInvoiceDetails> {
   }
 
   Future<void> _reload() async {
-    await _details.load();
-    if (mounted) await context.read<InvoiceHistoryCubit>().load();
+    await _details.ask(InvoiceDetailsLoadRequested());
+    if (mounted) await context.read<InvoiceHistoryBloc>().ask(InvoiceHistoryLoadRequested());
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<InvoiceDetailsCubit, InvoiceDetailsState>(
+  Widget build(BuildContext context) => BlocBuilder<InvoiceDetailsBloc, InvoiceDetailsState>(
     bloc: _details,
     builder: (context, data) {
       if (data.loading && data.summary == null) {

@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 
 import 'package:bizconnect_mobile/features/payment/payment_api.dart';
-import '../bloc/package_purchase_cubit.dart';
+import '../bloc/package_purchase_bloc.dart';
 import '../pages/membership_package_panel_helpers.dart';
 
 /// "Thanh toán gói" or "Thử tạo lại hóa đơn" for a pending term; nothing for other terms.
@@ -30,7 +30,7 @@ class MembershipPackagePanelTermActions extends StatelessWidget {
             onPressed: busy
                 ? null
                 : () async {
-                    final cubit = context.read<PackagePurchaseCubit>();
+                    final bloc = context.read<PackagePurchaseBloc>();
                     await context.push(
                       '/payments/membership/$id',
                       extra: MembershipCheckoutRequest(
@@ -38,8 +38,8 @@ class MembershipPackagePanelTermActions extends StatelessWidget {
                         invoiceId: (term.billingInvoiceId ?? ''),
                       ),
                     );
-                    if (!cubit.isClosed) await cubit.load();
-                    if (context.mounted && !cubit.isClosed) cubit.onChanged?.call();
+                    if (!bloc.isClosed) await bloc.ask(PackagePurchaseLoadRequested());
+                    if (context.mounted && !bloc.isClosed) bloc.onChanged?.call();
                   },
             child: const Text('Thanh toán gói'),
           )
@@ -47,11 +47,11 @@ class MembershipPackagePanelTermActions extends StatelessWidget {
             onPressed: busy
                 ? null
                 : () {
-                    final cubit = context.read<PackagePurchaseCubit>();
+                    final bloc = context.read<PackagePurchaseBloc>();
                     membershipPackagePanelPurchaseAndCheckout(
                       context,
-                      cubit,
-                      cubit.retry((term.subscriptionId ?? '')),
+                      bloc,
+                      bloc.ask(PackagePurchaseRetryRequested((term.subscriptionId ?? ''))),
                     );
                   },
             child: const Text('Thử lại thanh toán'),
@@ -72,7 +72,9 @@ class MembershipPackagePanelTermActions extends StatelessWidget {
                     confirmLabel: 'Hủy yêu cầu',
                   );
                   if (confirmed && context.mounted) {
-                    await context.read<PackagePurchaseCubit>().cancel((term.subscriptionId ?? ''));
+                    await context.read<PackagePurchaseBloc>().ask(
+                      PackagePurchaseCancelRequested((term.subscriptionId ?? '')),
+                    );
                   }
                 },
           child: const Text('Hủy yêu cầu mua / gia hạn'),

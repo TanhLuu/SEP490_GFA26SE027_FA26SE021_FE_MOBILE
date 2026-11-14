@@ -15,7 +15,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_identity.dart';
 import '../pages/company_name.dart';
 
@@ -43,14 +43,14 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
   }
 
   void _showDetails({bool meeting = false}) {
-    final cubit = context.read<ConnectionDetailCubit>();
+    final bloc = context.read<ConnectionDetailBloc>();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
       builder: (sheetContext) => BlocProvider.value(
-        value: cubit,
+        value: bloc,
         child: ScrollableModalContent(
           heightFactor: .85,
           header: [
@@ -70,7 +70,7 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
               ],
             ),
           ],
-          body: BlocBuilder<ConnectionDetailCubit, ConnectionDetailState>(
+          body: BlocBuilder<ConnectionDetailBloc, ConnectionDetailState>(
             builder: (context, state) {
               if (state.detail == null) return const SizedBox.shrink();
               return meeting
@@ -87,7 +87,7 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
   Widget build(BuildContext context) {
     final connection = widget.detail.connection;
     final own = ownCompanyId(context);
-    final tenant = context.watch<CommunityScopeCubit>().state.current?.tenantId ?? '';
+    final tenant = context.watch<CommunityScopeBloc>().state.current?.tenantId ?? '';
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,

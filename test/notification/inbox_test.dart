@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/notification/domain/notification_repository.dart';
 import 'package:bizconnect_mobile/features/notification/domain/notification_models.dart';
-import 'package:bizconnect_mobile/features/notification/presentation/bloc/notification_cubits.dart';
+import 'package:bizconnect_mobile/features/notification/presentation/bloc/notification_blocs.dart';
 
 InAppNotification item(String id) => InAppNotification(
   id: id,
@@ -44,36 +44,42 @@ class FakeNotifications implements NotificationRepository {
 
 void main() {
   late FakeNotifications repository;
-  late NotificationInboxCubit cubit;
+  late NotificationInboxBloc bloc;
   setUp(() {
     repository = FakeNotifications();
-    cubit = NotificationInboxCubit(repository, clock: () => DateTime.utc(2026, 10, 29));
+    bloc = NotificationInboxBloc(repository, clock: () => DateTime.utc(2026, 10, 29));
   });
-  tearDown(() => cubit.close());
+  tearDown(() => bloc.close());
   test('MOB-NOTIFY-001 [N] load more removes duplicate notifications across pages', () async {
-    await cubit.refresh();
-    await cubit.loadMore();
-    expect(cubit.state.items.map((n) => n.id), ['a', 'b']);
+    bloc.add(NotificationInboxRefreshRequested());
+    await pumpEventQueue();
+    bloc.add(const NotificationInboxLoadMoreRequested());
+    await pumpEventQueue();
+    expect(bloc.state.items.map((n) => n.id), ['a', 'b']);
   });
   test('MOB-NOTIFY-002 [N] successful read updates badge only once', () async {
-    await cubit.refresh();
-    expect(await cubit.markRead(cubit.state.items.single), isTrue);
-    expect(cubit.state.unreadCount, 1);
-    await cubit.markRead(cubit.state.items.single);
+    bloc.add(NotificationInboxRefreshRequested());
+    await pumpEventQueue();
+    expect(await bloc.ask(NotificationInboxMarkReadRequested(bloc.state.items.single)), isTrue);
+    expect(bloc.state.unreadCount, 1);
+    await bloc.ask(NotificationInboxMarkReadRequested(bloc.state.items.single));
     expect(repository.readCalls, 1);
   });
   test('MOB-NOTIFY-003 [A] failed read retains unread state', () async {
-    await cubit.refresh();
+    bloc.add(NotificationInboxRefreshRequested());
+    await pumpEventQueue();
     repository.fail = true;
-    expect(await cubit.markRead(cubit.state.items.single), isFalse);
-    expect(cubit.state.items.single.unread, isTrue);
-    expect(cubit.state.unreadCount, 2);
-    expect(cubit.state.actionFailure, isNotNull);
+    expect(await bloc.ask(NotificationInboxMarkReadRequested(bloc.state.items.single)), isFalse);
+    expect(bloc.state.items.single.unread, isTrue);
+    expect(bloc.state.unreadCount, 2);
+    expect(bloc.state.actionFailure, isNotNull);
   });
   test('MOB-NOTIFY-004 [N] mark all read clears badge and read indicators', () async {
-    await cubit.refresh();
-    await cubit.markAllRead();
-    expect(cubit.state.unreadCount, 0);
-    expect(cubit.state.items.every((n) => !n.unread), isTrue);
+    bloc.add(NotificationInboxRefreshRequested());
+    await pumpEventQueue();
+    bloc.add(const NotificationInboxMarkAllReadRequested());
+    await pumpEventQueue();
+    expect(bloc.state.unreadCount, 0);
+    expect(bloc.state.items.every((n) => !n.unread), isTrue);
   });
 }

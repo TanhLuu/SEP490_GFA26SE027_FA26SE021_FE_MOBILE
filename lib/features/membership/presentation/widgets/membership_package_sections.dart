@@ -5,10 +5,10 @@ class _MembershipPackageSections extends StatelessWidget {
   final MembershipRecord member;
   final Widget? historyFooter;
   @override
-  Widget build(BuildContext context) => BlocBuilder<PackagePurchaseCubit, PackagePurchaseState>(
+  Widget build(BuildContext context) => BlocBuilder<PackagePurchaseBloc, PackagePurchaseState>(
     builder: (context, state) {
-      final cubit = context.read<PackagePurchaseCubit>();
-      final benefits = context.watch<MembershipAllowancesCubit>().state;
+      final bloc = context.read<PackagePurchaseBloc>();
+      final benefits = context.watch<MembershipAllowancesBloc>().state;
       bool isPending(PackageSubscriptionView r) => r.subscription.status == 'PENDING';
       final pendingTerms = state.terms.where(isPending).toList();
       bool isScheduled(PackageSubscriptionView r) {
@@ -33,7 +33,7 @@ class _MembershipPackageSections extends StatelessWidget {
           if (state.failure != null)
             RecordError(
               failure: state.failure!,
-              reload: cubit.load,
+              reload: () => bloc.add(PackagePurchaseLoadRequested()),
               message: workflowFailure(state.failure!),
             ),
           if (state.notice != null) InlineAlert(tone: AlertTone.warning, message: state.notice!),
@@ -49,8 +49,8 @@ class _MembershipPackageSections extends StatelessWidget {
                 scheduledTerms: scheduledTerms,
                 canBuy: canBuy,
                 paidTermOpen: paidTermOpen,
-                onRenew: () => renewCurrentMembership(context, cubit, benefits, state),
-                onBuy: (offer) => _purchaseOffer(context, cubit, offer, paidTermOpen),
+                onRenew: () => renewCurrentMembership(context, bloc, benefits, state),
+                onBuy: (offer) => _purchaseOffer(context, bloc, offer, paidTermOpen),
               ),
             ],
             history: [
@@ -59,7 +59,7 @@ class _MembershipPackageSections extends StatelessWidget {
                 MembershipPackagePanelTermHistory(
                   terms: pastTerms,
                   busy: state.busy,
-                  id: cubit.id,
+                  id: bloc.id,
                   footer: historyFooter,
                 ),
               ],

@@ -13,8 +13,8 @@ import '../../../../core/widgets/record_form.dart';
 
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 
-import '../bloc/company_cubit.dart';
-import '../bloc/verification_cubit.dart';
+import '../bloc/company_bloc.dart';
+import '../bloc/verification_bloc.dart';
 
 import '../company_fields.dart';
 import '../company_routes.dart';
@@ -31,7 +31,7 @@ import '../widgets/public_company_preview.dart';
 
 /// Picks a PNG/JPEG (≤ 2 MB) and uploads it as the company logo.
 Future<void> companyPickLogo(BuildContext context) async {
-  final cubit = context.read<CompanyCubit>();
+  final bloc = context.read<CompanyBloc>();
   final messenger = ScaffoldMessenger.of(context);
   final file = await FilePicker.pickFile(
     type: FileType.custom,
@@ -45,19 +45,19 @@ Future<void> companyPickLogo(BuildContext context) async {
     return;
   }
   final bytes = await file.readAsBytes();
-  await cubit.setLogo(file.name, bytes);
-  CompanyAvatar.forget(cubit.companyId);
-  if (cubit.state.failure == null) {
+  await bloc.ask(CompanySetLogoRequested(file.name, bytes));
+  CompanyAvatar.forget(bloc.companyId);
+  if (bloc.state.failure == null) {
     messenger.showSnackBar(const SnackBar(content: Text('Đã cập nhật logo.')));
   }
 }
 
 /// A plain row of the company page (design D): label and chevron over a hairline.
 /// Opens the company's full profile (details, contacts, introduction, industries and the
-/// public page settings) on its own page, with the same cubits as the tab.
+/// public page settings) on its own page, with the same blocs as the tab.
 void companyOpenProfile(BuildContext context) {
-  final company = context.read<CompanyCubit>();
-  final verification = context.read<VerificationCubit>();
+  final company = context.read<CompanyBloc>();
+  final verification = context.read<VerificationBloc>();
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => MultiBlocProvider(
@@ -72,7 +72,7 @@ void companyOpenProfile(BuildContext context) {
 }
 
 List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
-  final cubit = context.read<CompanyCubit>();
+  final bloc = context.read<CompanyBloc>();
   final company = state.profile?.company ?? const CompanyRecord();
   final industries = state.profile?.industries ?? const <CompanyIndustry>[];
   final owner = context.watch<AuthBloc>().state.account;
@@ -85,7 +85,7 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
           children: [
             CompanyAvatar(
               key: ValueKey('logo:${company.logoObjectKey}'),
-              companyId: cubit.companyId,
+              companyId: bloc.companyId,
               name: company.displayName,
               size: 72,
             ),
@@ -110,8 +110,8 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
                                 confirmLabel: 'Xóa logo',
                               );
                               if (!confirmed || !context.mounted) return;
-                              await cubit.setLogo(null, null);
-                              CompanyAvatar.forget(cubit.companyId);
+                              await bloc.ask(CompanySetLogoRequested(null, null));
+                              CompanyAvatar.forget(bloc.companyId);
                             }
                           : null,
                       child: const Text('Xóa'),
@@ -175,7 +175,9 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
                       'Tên, mã số thuế, thông tin liên hệ và ngày thành lập được quản trị nền tảng xác minh. Muốn thay đổi, hãy gửi yêu cầu thay đổi thông tin.',
                 );
                 if (fields != null) {
-                  await cubit.save('', null, {'description': fields['description']});
+                  await bloc.ask(
+                    CompanySaveRequested('', null, {'description': fields['description']}),
+                  );
                 }
               }
             : null,
@@ -196,7 +198,7 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
             ? () async {
                 final industry = await showIndustrySelector(context);
                 if (industry != null) {
-                  await cubit.save('industries', industry.industryId, {});
+                  await bloc.ask(CompanySaveRequested('industries', industry.industryId, {}));
                 }
               }
             : null,
@@ -218,7 +220,7 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
                         message: 'Bỏ ngành ${industry.name} khỏi doanh nghiệp?',
                         confirmLabel: 'Bỏ ngành nghề',
                       )) {
-                        await cubit.remove('industries', industry.industryId);
+                        await bloc.ask(CompanyRemoveRequested('industries', industry.industryId));
                       }
                     }
                   : null,
@@ -231,26 +233,26 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
       collapsible: true,
       company: company,
       writable: state.writable,
-      onSave: cubit.savePublicSettings,
-      onPreview: () => companyOpenPreview(context, cubit),
+      onSave: (value) => bloc.ask(CompanySavePublicSettingsRequested(value)),
+      onPreview: () => companyOpenPreview(context, bloc),
     ),
   ];
 }
 
 Future<void> companyOpenVerification(BuildContext context) async {
-  final verification = context.read<VerificationCubit>();
-  final company = context.read<CompanyCubit>();
+  final verification = context.read<VerificationBloc>();
+  final company = context.read<CompanyBloc>();
   await context.push(companyVerificationPath);
-  await verification.load();
-  await company.load();
+  await verification.ask(VerificationLoadRequested());
+  await company.ask(CompanyLoadRequested());
 }
 
-void companyOpenPreview(BuildContext context, CompanyCubit cubit) => showModalBottomSheet<void>(
+void companyOpenPreview(BuildContext context, CompanyBloc bloc) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   builder: (_) => FractionallySizedBox(
     heightFactor: 0.9,
-    child: PublicCompanyPreview(repository: cubit.repository, companyId: cubit.companyId),
+    child: PublicCompanyPreview(repository: bloc.repository, companyId: bloc.companyId),
   ),
 );

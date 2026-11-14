@@ -1,4 +1,4 @@
-part of 'payment_cubit.dart';
+part of 'payment_bloc.dart';
 
 final class PaymentState {
   const PaymentState({

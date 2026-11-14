@@ -8,7 +8,7 @@ import '../../../../app/theme/app_spacing.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
-import '../bloc/membership_cubits.dart';
+import '../bloc/membership_blocs.dart';
 import '../membership_routes.dart';
 
 import 'membership_request_row.dart';
@@ -20,13 +20,13 @@ import 'membership_pending_invitations.dart';
 class MembershipListBody extends StatelessWidget {
   const MembershipListBody({
     super.key,
-    required this.cubit,
+    required this.bloc,
     required this.invitations,
     required this.applications,
     required this.state,
   });
 
-  final MembershipListCubit cubit;
+  final MembershipListBloc bloc;
   final bool invitations;
   final bool applications;
   final MembershipListState state;
@@ -34,7 +34,7 @@ class MembershipListBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
-      onRefresh: cubit.load,
+      onRefresh: () => bloc.ask(MembershipListLoadRequested()),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -43,7 +43,7 @@ class MembershipListBody extends StatelessWidget {
           if (state.failure != null)
             RecordError(
               failure: state.failure!,
-              reload: cubit.load,
+              reload: () => bloc.add(MembershipListLoadRequested()),
               message: workflowFailure(state.failure!),
             ),
           if (!state.loading && state.rows.isEmpty && state.failure == null)
@@ -76,7 +76,9 @@ class MembershipListBody extends StatelessWidget {
             MembershipAssociationList(rows: state.rows, total: state.total),
           if (state.hasMore)
             TextButton(
-              onPressed: state.loading || state.busy ? null : () => cubit.load(more: true),
+              onPressed: state.loading || state.busy
+                  ? null
+                  : () => bloc.add(MembershipListLoadRequested(more: true)),
               child: const Text('Tải thêm'),
             ),
           if ((applications || invitations) &&

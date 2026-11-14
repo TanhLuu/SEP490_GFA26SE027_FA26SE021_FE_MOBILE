@@ -8,7 +8,7 @@ class _CaseDocumentRow extends StatelessWidget {
     required this.documents,
     required this.awaiting,
     required this.state,
-    required this.cubit,
+    required this.bloc,
     required this.view,
     required this.viewDocument,
   });
@@ -19,7 +19,7 @@ class _CaseDocumentRow extends StatelessWidget {
   final List<CompanyDocument> documents;
   final bool awaiting;
   final VerificationState state;
-  final VerificationCubit cubit;
+  final VerificationBloc bloc;
   final VerificationCaseView view;
   final Future<void> Function(CompanyDocument) viewDocument;
 
@@ -44,7 +44,7 @@ class _CaseDocumentRow extends StatelessWidget {
                         message: 'Xóa "${doc.fileName}" khỏi hồ sơ?',
                         confirmLabel: 'Xóa tệp',
                       )) {
-                        await cubit.deleteDocument(view, doc.documentId);
+                        await bloc.ask(VerificationDeleteDocumentRequested(view, doc.documentId));
                       }
                     }
                   : null,

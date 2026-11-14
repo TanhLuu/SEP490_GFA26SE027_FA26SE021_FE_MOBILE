@@ -13,9 +13,9 @@ import '../../../../core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import '../../../membership/domain/membership_repository.dart';
 import '../../domain/payment_repository.dart';
-import '../bloc/payment_cubit.dart';
+import '../bloc/payment_bloc.dart';
 import '../widgets/transaction_history.dart';
-import '../bloc/invoice_history_cubit.dart';
+import '../bloc/invoice_history_bloc.dart';
 import '../../../../app/router/business_shell.dart';
 
 /// `Thanh toán`: the Company's invoice history (as on BizConnect Web) and fees per membership.
@@ -26,12 +26,13 @@ class PaymentsPage extends StatelessWidget {
     providers: [
       BlocProvider(
         create: (_) =>
-            MembershipListCubit(context.read<MembershipRepository>(), ownerCompanyId(context))
-              ..load(),
+            MembershipListBloc(context.read<MembershipRepository>(), ownerCompanyId(context))
+              ..add(MembershipListLoadRequested()),
       ),
       BlocProvider(
         create: (_) =>
-            InvoiceHistoryCubit(context.read<PaymentRepository>(), ownerCompanyId(context))..load(),
+            InvoiceHistoryBloc(context.read<PaymentRepository>(), ownerCompanyId(context))
+              ..add(InvoiceHistoryLoadRequested()),
       ),
     ],
     child: DefaultTabController(
@@ -78,11 +79,11 @@ class _MembershipFees extends StatelessWidget {
   const _MembershipFees();
   @override
   Widget build(BuildContext context) => SizedBox.expand(
-    child: BlocBuilder<MembershipListCubit, MembershipListState>(
+    child: BlocBuilder<MembershipListBloc, MembershipListState>(
       builder: (context, state) {
-        final cubit = context.read<MembershipListCubit>();
+        final bloc = context.read<MembershipListBloc>();
         return RefreshIndicator(
-          onRefresh: cubit.load,
+          onRefresh: () => bloc.ask(MembershipListLoadRequested()),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -91,7 +92,7 @@ class _MembershipFees extends StatelessWidget {
               if (state.failure != null)
                 RecordError(
                   failure: state.failure!,
-                  reload: cubit.load,
+                  reload: () => bloc.add(MembershipListLoadRequested()),
                   message: workflowFailure(state.failure!),
                 ),
               if (!state.loading && state.rows.isEmpty)
@@ -114,7 +115,9 @@ class _MembershipFees extends StatelessWidget {
                 ),
               if (state.hasMore)
                 TextButton(
-                  onPressed: state.loading ? null : () => cubit.load(more: true),
+                  onPressed: state.loading
+                      ? null
+                      : () => bloc.add(MembershipListLoadRequested(more: true)),
                   child: const Text('Tải thêm'),
                 ),
             ],
@@ -131,13 +134,13 @@ class PaymentPage extends StatelessWidget {
   final String membershipId;
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => PaymentCubit(
+    create: (_) => PaymentBloc(
       context.read<PaymentRepository>(),
       context.read<MembershipRepository>(),
       context.read<AuthBloc>().state.account!.id,
       ownerCompanyId(context),
       membershipId,
-    )..load(),
+    )..add(PaymentLoadRequested()),
     child: MembershipPaymentView(checkout: checkout),
   );
 }

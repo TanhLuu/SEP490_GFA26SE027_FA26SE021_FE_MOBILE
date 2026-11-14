@@ -1,5 +1,5 @@
 // Public integration surface; feature internals remain in their own layer.
-export 'presentation/bloc/membership_cubits.dart';
+export 'presentation/bloc/membership_blocs.dart';
 export 'presentation/membership_routes.dart';
 export 'presentation/pages/membership_package_review.dart';
 export 'presentation/pages/membership_page.dart';

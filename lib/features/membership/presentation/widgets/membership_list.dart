@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../bloc/membership_cubits.dart';
+import '../bloc/membership_blocs.dart';
 
 import '../../../../app/router/business_shell.dart';
 import 'membership_join_pill.dart';
@@ -14,14 +14,14 @@ class MembershipList extends StatelessWidget {
   final bool applications;
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<MembershipListCubit, MembershipListState>(
+  Widget build(BuildContext context) => BlocConsumer<MembershipListBloc, MembershipListState>(
     listenWhen: (previous, next) =>
         previous.acceptedApplicationId != next.acceptedApplicationId &&
         next.acceptedApplicationId != null,
     listener: (context, state) =>
         context.push('/memberships/applications/${state.acceptedApplicationId}'),
     builder: (context, state) {
-      final cubit = context.read<MembershipListCubit>();
+      final bloc = context.read<MembershipListBloc>();
       return Scaffold(
         appBar: businessAppBar(
           context,
@@ -38,7 +38,7 @@ class MembershipList extends StatelessWidget {
           ),
         ),
         body: MembershipListBody(
-          cubit: cubit,
+          bloc: bloc,
           invitations: invitations,
           applications: applications,
           state: state,

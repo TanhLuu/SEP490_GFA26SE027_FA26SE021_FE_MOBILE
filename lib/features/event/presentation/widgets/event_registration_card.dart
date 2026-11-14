@@ -16,9 +16,9 @@ import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 
 import '../../domain/event_repository.dart';
 import '../../domain/event_models.dart';
-import '../bloc/event_detail_cubit.dart';
-import '../bloc/event_fee_payment_cubit.dart';
-import '../bloc/venue_check_in_cubit.dart';
+import '../bloc/event_detail_bloc.dart';
+import '../bloc/event_fee_payment_bloc.dart';
+import '../bloc/venue_check_in_bloc.dart';
 
 import '../pages/event_pages_helpers.dart';
 import 'event_fee_payment_section.dart';
@@ -40,7 +40,9 @@ class EventRegistrationCard extends StatelessWidget {
           : 'Doanh nghiệp sẽ không còn trong danh sách tham dự.',
       confirmLabel: 'Hủy đăng ký',
     );
-    if (confirmed && context.mounted) await context.read<EventDetailCubit>().cancel();
+    if (confirmed && context.mounted) {
+      await context.read<EventDetailBloc>().ask(EventDetailCancelRequested());
+    }
   }
 
   @override
@@ -124,21 +126,21 @@ class _AttendanceLine extends StatelessWidget {
 }
 
 class _VenueCheckIn extends StatelessWidget {
-  const _VenueCheckIn({required this.registration, required this.cubit, required this.event});
+  const _VenueCheckIn({required this.registration, required this.bloc, required this.event});
 
   final EventRegistration registration;
-  final EventDetailCubit cubit;
+  final EventDetailBloc bloc;
   final EventDetail event;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       key: ValueKey('venue-${registration.registrationId}'),
-      create: (_) => VenueCheckInCubit(
+      create: (_) => VenueCheckInBloc(
         context.read<EventRepository>(),
-        cubit.tenantId,
+        bloc.tenantId,
         event.eventId,
-        onCheckedIn: cubit.load,
+        onCheckedIn: () => bloc.ask(EventDetailLoadRequested()),
       ),
       child: const EventVenueScanSection(),
     );
@@ -146,23 +148,23 @@ class _VenueCheckIn extends StatelessWidget {
 }
 
 class _FeePayment extends StatelessWidget {
-  const _FeePayment({required this.invoiceId, required this.payments, required this.cubit});
+  const _FeePayment({required this.invoiceId, required this.payments, required this.bloc});
 
   final String invoiceId;
   final PaymentRepository payments;
-  final EventDetailCubit cubit;
+  final EventDetailBloc bloc;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       key: ValueKey('fee-$invoiceId'),
-      create: (_) => EventFeePaymentCubit(
+      create: (_) => EventFeePaymentBloc(
         payments,
         context.read<AuthBloc>().state.account!.id,
         ownerCompanyId(context),
         invoiceId,
-        onPaid: cubit.load,
-      )..start(),
+        onPaid: () => bloc.ask(EventDetailLoadRequested()),
+      )..add(const EventFeePaymentStartRequested()),
       child: const EventFeePaymentSection(),
     );
   }

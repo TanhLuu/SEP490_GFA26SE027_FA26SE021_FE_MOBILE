@@ -25,8 +25,8 @@ class _NetworkingHomeFeed extends StatelessWidget {
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: () => Future.wait([
-        context.read<LoadCubit<CommunityPage<NeedRecommendationsSummary>>>().load(),
-        context.read<LoadCubit<CommunityPage<BusinessNeed>>>().load(),
+        context.read<LoadBloc<CommunityPage<NeedRecommendationsSummary>>>().ask(LoadRequested()),
+        context.read<LoadBloc<CommunityPage<BusinessNeed>>>().ask(LoadRequested()),
       ]),
       child: _NetworkingHomeSections(
         tools: tools,

@@ -7,7 +7,7 @@ import '../../../../core/widgets/record_widgets.dart';
 
 import '../../../../core/utils/date_format.dart';
 
-import '../bloc/payment_cubit.dart';
+import '../bloc/payment_bloc.dart';
 
 class PaymentInvoiceCard extends StatelessWidget {
   const PaymentInvoiceCard({

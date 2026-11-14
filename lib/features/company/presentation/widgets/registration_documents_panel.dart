@@ -18,7 +18,7 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
   final Future<void> Function(CompanyDocument) onDownload, onDelete;
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<BusinessRegistrationCubit>();
+    final bloc = context.read<BusinessRegistrationBloc>();
     return RecordCard(
       title: 'Giấy tờ doanh nghiệp',
       children: [
@@ -85,7 +85,9 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
             ],
           ],
           FilledButton(
-            onPressed: state.writable && !editing && state.documentsComplete ? cubit.submit : null,
+            onPressed: state.writable && !editing && state.documentsComplete
+                ? () => bloc.ask(BusinessRegistrationSubmitted())
+                : null,
             child: Text(state.registration.status == 'DRAFT' ? 'Nộp hồ sơ' : 'Nộp lại hồ sơ'),
           ),
         ],

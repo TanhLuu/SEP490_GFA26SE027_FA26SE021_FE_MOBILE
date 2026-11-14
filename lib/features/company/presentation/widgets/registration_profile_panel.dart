@@ -11,7 +11,7 @@ class _RegistrationProfilePanel extends StatelessWidget {
   final VoidCallback onToggle;
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<BusinessRegistrationCubit>();
+    final bloc = context.read<BusinessRegistrationBloc>();
     return RecordCard(
       title: 'Thông tin hồ sơ',
       children: [
@@ -37,7 +37,7 @@ class _RegistrationProfilePanel extends StatelessWidget {
             companyId: state.company.companyId,
             repository: context.read<CompanyRepository>(),
             busy: state.loading || state.busy,
-            reload: cubit.load,
+            reload: () => bloc.ask(BusinessRegistrationLoadRequested()),
           ),
         if (state.editable)
           OutlinedButton(

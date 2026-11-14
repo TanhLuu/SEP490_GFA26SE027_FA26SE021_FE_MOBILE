@@ -7,7 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 
 class MeetingReschedule extends StatefulWidget {
   const MeetingReschedule({super.key, required this.meeting, required this.busy});
@@ -52,7 +52,7 @@ class _MeetingRescheduleState extends State<MeetingReschedule> {
       return;
     }
     setState(() => _error = null);
-    await context.read<MeetingCubit>().reschedule(start, end);
+    await context.read<MeetingBloc>().ask(MeetingRescheduleRequested(start, end));
   }
 
   DFact _slot(String label, IconData icon, DateTime? value, ValueChanged<DateTime> onPicked) => (

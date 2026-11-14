@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import '../core/auth/access_context.dart';
-import '../features/notification/presentation/bloc/mobile_push_cubit.dart';
+import '../features/notification/presentation/bloc/mobile_push_bloc.dart';
 import '../features/notification/presentation/notification_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -66,7 +66,7 @@ class BizConnectApp extends StatefulWidget {
   final NetworkingRepository? networkingRepository;
   final NotificationRepository? notificationRepository;
   final AssistantRepository? assistantRepository;
-  final MobilePushCubit? mobilePush;
+  final MobilePushBloc? mobilePush;
 
   /// Light/dark choice; tests leave it out and get the system setting, without storage.
   final AppearanceController? appearance;
@@ -78,7 +78,10 @@ class BizConnectApp extends StatefulWidget {
 class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserver {
   late final AuthBloc _authBloc = AuthBloc(
     session: widget.session,
-    beforeSignOut: widget.mobilePush?.beforeSignOut,
+    beforeSignOut: widget.mobilePush == null
+        ? null
+        : ({required bool allDevices}) =>
+              widget.mobilePush!.ask(MobilePushBeforeSignOutRequested(allDevices: allDevices)),
   )..add(const AuthStarted());
   late final GoRouter _router = createAppRouter(_authBloc);
 
@@ -105,9 +108,9 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
           state.account != null &&
           state.access is ResolvedAccess &&
           (state.access as ResolvedAccess).role == SystemRole.businessOwner) {
-        unawaited(push.bind(state.account!.id));
+        push.add(MobilePushBindRequested(state.account!.id));
       } else if (state.status != AuthStatus.unknown) {
-        unawaited(push.signedOut());
+        push.add(const MobilePushSignedOutRequested());
       }
     });
     _pushOpens = widget.mobilePush?.opens.listen((notification) {
@@ -125,7 +128,7 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(widget.mobilePush?.resume());
+      widget.mobilePush?.add(const MobilePushResumeRequested());
     }
   }
 
@@ -232,7 +235,7 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
               );
               return widget.mobilePush == null
                   ? page
-                  : BlocProvider<MobilePushCubit>.value(value: widget.mobilePush!, child: page);
+                  : BlocProvider<MobilePushBloc>.value(value: widget.mobilePush!, child: page);
             },
           ),
         ),

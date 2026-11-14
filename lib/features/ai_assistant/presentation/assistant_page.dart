@@ -11,7 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../domain/assistant_repository.dart';
-import 'bloc/assistant_cubit.dart';
+import 'bloc/assistant_bloc.dart';
 
 import 'assistant_chat_view.dart';
 
@@ -24,11 +24,11 @@ class AssistantPage extends StatelessWidget {
       final identity = context.read<NetworkingIdentity>();
       return BlocProvider(
         key: ValueKey('${identity.companyId}:${association.tenantId}'),
-        create: (_) => AssistantCubit(
+        create: (_) => AssistantBloc(
           context.read<AssistantRepository>(),
           identity.companyId,
           association.tenantId,
-        )..loadPolicy(),
+        )..add(AssistantLoadPolicyRequested()),
         child: AssistantChatView(associationName: association.name),
       );
     },

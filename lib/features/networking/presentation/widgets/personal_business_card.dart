@@ -9,7 +9,7 @@ import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import 'business_card_details.dart';
 
 class PersonalBusinessCard extends StatelessWidget {
@@ -59,7 +59,8 @@ Future<void> showPersonalBusinessCard(BuildContext context, String companyId) {
     useSafeArea: true,
     isScrollControlled: true,
     builder: (_) => BlocProvider(
-      create: (_) => PersonalCardCubit(repository, companyId)..load(),
+      create: (_) =>
+          PersonalCardBloc(repository, companyId)..add(const PersonalCardLoadRequested()),
       child: const _PersonalCardSheet(),
     ),
   );
@@ -72,7 +73,7 @@ class _PersonalCardSheet extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.screen),
-      child: BlocBuilder<PersonalCardCubit, PersonalCardState>(
+      child: BlocBuilder<PersonalCardBloc, PersonalCardState>(
         builder: (context, state) {
           final card = state.card;
           return Column(
@@ -95,7 +96,8 @@ class _PersonalCardSheet extends StatelessWidget {
                 FailureNotice(
                   failure: state.failure!,
                   message: networkingMessage(state.failure!),
-                  onRetry: context.read<PersonalCardCubit>().load,
+                  onRetry: () =>
+                      context.read<PersonalCardBloc>().add(const PersonalCardLoadRequested()),
                 ),
               if (card != null) ...[
                 BusinessCardDetails(details: card.details),

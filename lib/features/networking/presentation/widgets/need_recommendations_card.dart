@@ -11,7 +11,7 @@ import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_identity.dart';
 
 import 'need_recommendations_header.dart';
@@ -36,33 +36,36 @@ class NeedRecommendationsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     key: ValueKey('$tenantId:$needId:${ownCompanyId(context)}'),
-    create: (_) => NeedRecommendationsCubit(
+    create: (_) => NeedRecommendationsBloc(
       context.read<NetworkingRepository>(),
       ownCompanyId(context),
       needId,
       tenantId,
-    )..load(),
-    child: BlocConsumer<NeedRecommendationsCubit, NeedRecommendationsState>(
+    )..add(const NeedRecommendationsLoadRequested()),
+    child: BlocConsumer<NeedRecommendationsBloc, NeedRecommendationsState>(
       listenWhen: (previous, current) =>
           current.hidden != null && !identical(previous.hidden, current.hidden),
       listener: (context, state) {
-        final cubit = context.read<NeedRecommendationsCubit>();
+        final bloc = context.read<NeedRecommendationsBloc>();
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
               content: Text('Đã ẩn ${state.hidden!.company.displayName} khỏi gợi ý.'),
-              action: SnackBarAction(label: 'Hoàn tác', onPressed: cubit.restore),
+              action: SnackBarAction(
+                label: 'Hoàn tác',
+                onPressed: () => bloc.add(const NeedRecommendationsRestoreRequested()),
+              ),
             ),
           );
       },
       builder: (context, state) {
-        final cubit = context.read<NeedRecommendationsCubit>();
+        final bloc = context.read<NeedRecommendationsBloc>();
         final data = state.data;
         final items = data?.items ?? const <RecommendedCompany>[];
         return _RecommendationList(
           data: data,
-          cubit: cubit,
+          bloc: bloc,
           items: items,
           needId: needId,
           needTitle: needTitle,
@@ -77,7 +80,7 @@ class NeedRecommendationsCard extends StatelessWidget {
 class _RecommendationList extends StatelessWidget {
   const _RecommendationList({
     required this.data,
-    required this.cubit,
+    required this.bloc,
     required this.items,
     required this.needId,
     required this.needTitle,
@@ -86,7 +89,7 @@ class _RecommendationList extends StatelessWidget {
   });
 
   final StoredRecommendations? data;
-  final NeedRecommendationsCubit cubit;
+  final NeedRecommendationsBloc bloc;
   final List<RecommendedCompany> items;
   final String needId;
   final String needTitle;
@@ -100,7 +103,7 @@ class _RecommendationList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        NeedRecommendationsHeader(data: data, cubit: cubit, state: state),
+        NeedRecommendationsHeader(data: data, bloc: bloc, state: state),
         Text(
           'Doanh nghiệp hội viên có hồ sơ phù hợp với bài đăng này; danh sách tự cập nhật khi '
           'bài đăng hoặc hội viên thay đổi.',
@@ -141,7 +144,7 @@ class _RecommendationList extends StatelessWidget {
             item: item,
             last: index == items.length - 1,
             busy: state.busy,
-            onDismiss: () => cubit.dismiss(item),
+            onDismiss: () => bloc.add(NeedRecommendationsDismissRequested(item)),
             onTap: () => discoveryShowPartnerAssessment(
               context,
               needId: needId,

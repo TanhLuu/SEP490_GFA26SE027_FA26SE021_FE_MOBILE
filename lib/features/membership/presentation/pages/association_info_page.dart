@@ -1,5 +1,5 @@
-import '../bloc/association_profile_cubit.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/association_profile_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,21 +31,21 @@ class AssociationInfoPage extends StatefulWidget {
 }
 
 class _AssociationInfoPageState extends State<AssociationInfoPage> {
-  late final _cubit = AssociationProfileCubit(context.read<MembershipRepository>(), widget.tenantId)
-    ..load();
+  late final _bloc = AssociationProfileBloc(context.read<MembershipRepository>(), widget.tenantId)
+    ..add(LoadRequested());
 
-  void _reload() => _cubit.load();
+  void _reload() => _bloc.add(LoadRequested());
 
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: BlocBuilder<AssociationProfileCubit, LoadState<AssociationProfile>>(
-      bloc: _cubit,
+    body: BlocBuilder<AssociationProfileBloc, LoadState<AssociationProfile>>(
+      bloc: _bloc,
       builder: (context, snapshot) {
         final profile = snapshot.data ?? const AssociationProfile();
         final name = profile.displayName.isNotEmpty

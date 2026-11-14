@@ -4,7 +4,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/support_repository.dart';
-import '../bloc/support_detail_cubit.dart';
+import '../bloc/support_detail_bloc.dart';
 import '../widgets/support_composer.dart';
 import '../widgets/support_message_entry.dart';
 import '../widgets/support_request_summary.dart';
@@ -15,11 +15,11 @@ class SupportDetailPage extends StatelessWidget {
   final String requestId;
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => SupportDetailCubit(
+    create: (_) => SupportDetailBloc(
       context.read<SupportRepository>(),
       supportOwnerCompany(context),
       requestId,
-    )..load(),
+    )..add(SupportDetailLoadRequested()),
     child: _SupportDetailView(requestId: requestId),
   );
 }
@@ -40,11 +40,11 @@ class _SupportDetailViewState extends State<_SupportDetailView> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<SupportDetailCubit, SupportDetailState>(
+  Widget build(BuildContext context) => BlocConsumer<SupportDetailBloc, SupportDetailState>(
     listenWhen: (previous, current) => previous.sentCount != current.sentCount,
     listener: (_, _) => _body.clear(),
     builder: (context, state) {
-      final cubit = context.read<SupportDetailCubit>();
+      final bloc = context.read<SupportDetailBloc>();
       final request = state.request;
       final composing = state.canReply;
       return Scaffold(
@@ -53,7 +53,7 @@ class _SupportDetailViewState extends State<_SupportDetailView> {
           children: [
             Expanded(
               child: RefreshIndicator(
-                onRefresh: cubit.load,
+                onRefresh: () => bloc.ask(SupportDetailLoadRequested()),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -70,7 +70,7 @@ class _SupportDetailViewState extends State<_SupportDetailView> {
                           child: TextButton(
                             onPressed: state.loading || state.busy
                                 ? null
-                                : () => cubit.load(page: state.page + 1),
+                                : () => bloc.add(SupportDetailLoadRequested(page: state.page + 1)),
                             child: const Text('Xem trao đổi cũ hơn'),
                           ),
                         ),
@@ -81,7 +81,7 @@ class _SupportDetailViewState extends State<_SupportDetailView> {
                           child: TextButton(
                             onPressed: state.loading || state.busy
                                 ? null
-                                : () => cubit.load(page: state.page - 1),
+                                : () => bloc.add(SupportDetailLoadRequested(page: state.page - 1)),
                             child: const Text('Xem trao đổi mới hơn'),
                           ),
                         ),

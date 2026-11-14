@@ -10,8 +10,8 @@ class _NetworkingHomeBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Builder(
       builder: (context) {
-        final fits = context.watch<LoadCubit<CommunityPage<NeedRecommendationsSummary>>>().state;
-        final latest = context.watch<LoadCubit<CommunityPage<BusinessNeed>>>().state;
+        final fits = context.watch<LoadBloc<CommunityPage<NeedRecommendationsSummary>>>().state;
+        final latest = context.watch<LoadBloc<CommunityPage<BusinessNeed>>>().state;
         final summaries = fits.data?.items ?? const <NeedRecommendationsSummary>[];
         // Every suggested partner with the own post it was suggested for, best first.
         final partners = [

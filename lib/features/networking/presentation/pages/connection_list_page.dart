@@ -6,7 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/networking_repository.dart';
 
-import '../bloc/connection_workspace_cubit.dart';
+import '../bloc/connection_workspace_bloc.dart';
 import '../networking_identity.dart';
 
 import '../widgets/connection_list_workspace.dart';
@@ -17,8 +17,8 @@ class ConnectionListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) =>
-        ConnectionWorkspaceCubit(context.read<NetworkingRepository>(), ownCompanyId(context))
-          ..refresh(),
+        ConnectionWorkspaceBloc(context.read<NetworkingRepository>(), ownCompanyId(context))
+          ..add(ConnectionWorkspaceRefreshRequested()),
     child: const ConnectionListWorkspace(),
   );
 }

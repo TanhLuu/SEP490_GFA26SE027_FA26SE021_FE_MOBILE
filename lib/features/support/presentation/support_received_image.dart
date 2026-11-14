@@ -8,7 +8,7 @@ import '../../../core/error/app_failure.dart';
 import '../../../core/error/failure_messages.dart';
 import '../../../core/widgets/inline_alert.dart';
 import '../domain/support_repository.dart';
-import 'bloc/support_image_cubit.dart';
+import 'bloc/support_image_bloc.dart';
 
 class SupportReceivedImage extends StatelessWidget {
   const SupportReceivedImage({
@@ -26,8 +26,8 @@ class SupportReceivedImage extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
     key: ValueKey('$companyId/$requestId/$attachmentId'),
     create: (_) =>
-        SupportImageCubit(context.read<SupportRepository>(), companyId, requestId, attachmentId)
-          ..load(),
+        SupportImageBloc(context.read<SupportRepository>(), companyId, requestId, attachmentId)
+          ..add(const SupportImageLoadRequested()),
     child: _SupportImageContent(fileName: fileName),
   );
 }
@@ -66,7 +66,7 @@ class _SupportImageContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: AppSpacing.s3),
-    child: BlocBuilder<SupportImageCubit, SupportImageState>(
+    child: BlocBuilder<SupportImageBloc, SupportImageState>(
       builder: (context, state) {
         if (state.error != null) {
           final error = state.error;
@@ -78,7 +78,8 @@ class _SupportImageContent extends StatelessWidget {
                 message: error is AppFailure ? failureMessage(error) : 'Không tải được ảnh.',
               ),
               TextButton(
-                onPressed: context.read<SupportImageCubit>().load,
+                onPressed: () =>
+                    context.read<SupportImageBloc>().add(const SupportImageLoadRequested()),
                 child: Text('Thử tải lại ảnh $fileName'),
               ),
             ],

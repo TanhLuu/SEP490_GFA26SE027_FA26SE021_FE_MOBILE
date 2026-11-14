@@ -15,16 +15,16 @@ import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 
 import '../../domain/company_repository.dart';
 import '../registration_approval_progress.dart';
-import '../bloc/business_registration_cubit.dart';
+import '../bloc/business_registration_bloc.dart';
 
 import '../company_routes.dart';
 
 class BusinessRegistrationList extends StatelessWidget {
   const BusinessRegistrationList({super.key});
   @override
-  Widget build(BuildContext context) => BlocBuilder<RegistrationListCubit, RegistrationListState>(
+  Widget build(BuildContext context) => BlocBuilder<RegistrationListBloc, RegistrationListState>(
     builder: (context, state) {
-      final cubit = context.read<RegistrationListCubit>();
+      final bloc = context.read<RegistrationListBloc>();
       final verified = context.select(
         (AuthBloc bloc) => bloc.state.account?.emailVerifiedAt != null,
       );
@@ -43,23 +43,23 @@ class BusinessRegistrationList extends StatelessWidget {
             ),
           ],
         ),
-        body: _RegistrationListBody(cubit: cubit, verified: verified, state: state),
+        body: _RegistrationListBody(bloc: bloc, verified: verified, state: state),
       );
     },
   );
 }
 
 class _RegistrationListBody extends StatelessWidget {
-  const _RegistrationListBody({required this.cubit, required this.verified, required this.state});
+  const _RegistrationListBody({required this.bloc, required this.verified, required this.state});
 
-  final RegistrationListCubit cubit;
+  final RegistrationListBloc bloc;
   final bool verified;
   final RegistrationListState state;
 
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
-      onRefresh: cubit.load,
+      onRefresh: () => bloc.ask(RegistrationListLoadRequested()),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [
@@ -87,27 +87,33 @@ class _RegistrationListBody extends StatelessWidget {
               companyId: state.items.first.companyId,
               repository: context.read<CompanyRepository>(),
               busy: state.loading,
-              reload: () => cubit.load(),
+              reload: () => bloc.ask(RegistrationListLoadRequested()),
             ),
           if (state.page > 0 && state.total == 0 && state.items.isEmpty && state.failure == null)
             FilledButton(
               onPressed: verified && !state.loading
                   ? () async {
                       await context.push('$businessRegistrationsPath/new');
-                      if (context.mounted) await cubit.load();
+                      if (context.mounted) await bloc.ask(RegistrationListLoadRequested());
                     }
                   : null,
               child: const Text('Tạo hồ sơ doanh nghiệp'),
             ),
           if (state.loading) const LinearProgressIndicator(),
-          if (state.failure != null) RecordError(failure: state.failure!, reload: cubit.load),
+          if (state.failure != null)
+            RecordError(
+              failure: state.failure!,
+              reload: () => bloc.add(RegistrationListLoadRequested()),
+            ),
           if (!state.loading && state.items.isEmpty && state.failure == null)
             const Text('Bạn chưa có hồ sơ doanh nghiệp.'),
           for (final (index, item) in state.items.indexed)
             _RegistrationRow(item: item, index: index, state: state),
           if (state.page * 20 < state.total)
             OutlinedButton(
-              onPressed: state.loading ? null : () => cubit.load(more: true),
+              onPressed: state.loading
+                  ? null
+                  : () => bloc.add(RegistrationListLoadRequested(more: true)),
               child: const Text('Xem thêm'),
             ),
         ],

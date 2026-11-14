@@ -7,8 +7,8 @@ import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/auth/domain/auth_repository.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/bloc/sign_in_outcome.dart';
-import 'package:bizconnect_mobile/features/auth/presentation/bloc/login_cubit.dart';
-import 'package:bizconnect_mobile/features/auth/presentation/bloc/submission_cubit.dart';
+import 'package:bizconnect_mobile/features/auth/presentation/bloc/login_bloc.dart';
+import 'package:bizconnect_mobile/core/bloc/submission_bloc.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/pages/login_page.dart';
 import '../support/fakes.dart';
 
@@ -24,7 +24,7 @@ void main() {
   });
   Future<void> mount(WidgetTester tester) async {
     final auth = AuthBloc(session: session);
-    addTearDown(auth.close);
+    addTearDown(() => auth.close().ignore());
     await tester.pumpWidget(
       MultiRepositoryProvider(
         providers: [
@@ -81,32 +81,35 @@ void main() {
   });
   test('MOB-AUTH-004 [N] successful login establishes the returned session', () async {
     repository.onLogin = (_, _) async => LoginSucceeded(tokenPair);
-    final cubit = LoginCubit(repository: repository, session: session);
-    addTearDown(cubit.close);
-    await cubit.submit(email: ' Owner@Example.com ', password: 'fixture-password');
+    final bloc = LoginBloc(repository: repository, session: session);
+    addTearDown(() => bloc.close().ignore());
+    bloc.add(const LoginSubmitted(email: ' Owner@Example.com ', password: 'fixture-password'));
+    await pumpEventQueue();
     expect(repository.email, 'owner@example.com');
-    expect(cubit.state.result, isA<SignedIn>());
+    expect(bloc.state.result, isA<SignedIn>());
     expect(session.establishCalls, 1);
   });
   test('MOB-AUTH-005 [A] MFA enrollment requirement never establishes a mobile session', () async {
     repository.onLogin = (_, _) async => const LoginNeedsMfaEnrollment();
-    final cubit = LoginCubit(repository: repository, session: session);
-    addTearDown(cubit.close);
-    await cubit.submit(email: 'owner@example.com', password: 'fixture-password');
-    expect(cubit.state.result, isA<MfaEnrollmentOnWeb>());
+    final bloc = LoginBloc(repository: repository, session: session);
+    addTearDown(() => bloc.close().ignore());
+    bloc.add(const LoginSubmitted(email: 'owner@example.com', password: 'fixture-password'));
+    await pumpEventQueue();
+    expect(bloc.state.result, isA<MfaEnrollmentOnWeb>());
     expect(session.establishCalls, 0);
   });
   test('MOB-AUTH-006 [A] duplicate submission while pending sends only one request', () async {
     final pending = Completer<LoginResult>();
     repository.onLogin = (_, _) => pending.future;
-    final cubit = LoginCubit(repository: repository, session: session);
-    addTearDown(cubit.close);
-    final first = cubit.submit(email: 'owner@example.com', password: 'fixture-password');
-    await cubit.submit(email: 'owner@example.com', password: 'fixture-password');
+    final bloc = LoginBloc(repository: repository, session: session);
+    addTearDown(() => bloc.close().ignore());
+    bloc.add(const LoginSubmitted(email: 'owner@example.com', password: 'fixture-password'));
+    bloc.add(const LoginSubmitted(email: 'owner@example.com', password: 'fixture-password'));
+    await pumpEventQueue();
     expect(repository.loginCalls, 1);
-    expect(cubit.state.status, SubmissionStatus.submitting);
+    expect(bloc.state.status, SubmissionStatus.submitting);
     pending.complete(LoginSucceeded(tokenPair));
-    await first;
-    expect(cubit.state.status, SubmissionStatus.success);
+    await pumpEventQueue();
+    expect(bloc.state.status, SubmissionStatus.success);
   });
 }

@@ -1,4 +1,5 @@
-import '../bloc/home_upcoming_cubit.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/home_upcoming_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -50,9 +51,9 @@ class BusinessHomeUpcoming extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    CommunityScopeCubit? scope;
+    CommunityScopeBloc? scope;
     try {
-      scope = context.watch<CommunityScopeCubit>();
+      scope = context.watch<CommunityScopeBloc>();
     } on ProviderNotFoundException {
       scope = null;
     }
@@ -65,8 +66,8 @@ class BusinessHomeUpcoming extends StatelessWidget {
     }
     return BlocProvider(
       key: ValueKey(tenantId),
-      create: (_) => HomeUpcomingCubit(events, community, tenantId)..load(),
-      child: BlocBuilder<HomeUpcomingCubit, LoadState<List<BusinessHomeUpcomingItem>>>(
+      create: (_) => HomeUpcomingBloc(events, community, tenantId)..add(LoadRequested()),
+      child: BlocBuilder<HomeUpcomingBloc, LoadState<List<BusinessHomeUpcomingItem>>>(
         builder: (context, state) =>
             BusinessHomeUpcomingList(items: [...?state.data, ...terms], loading: state.loading),
       ),

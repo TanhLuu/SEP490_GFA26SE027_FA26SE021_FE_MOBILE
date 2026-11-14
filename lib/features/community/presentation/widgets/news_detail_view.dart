@@ -1,3 +1,4 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,7 +11,6 @@ import '../../../../core/widgets/app_ui.dart';
 
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
 
 import 'community_widgets.dart';
 import 'article_content.dart';
@@ -43,7 +43,7 @@ class NewsDetailView extends StatelessWidget {
             FailureNotice(
               failure: state.failure!,
               message: communityMessage(state.failure!, readerCopy),
-              onRetry: context.read<LoadCubit<Article>>().load,
+              onRetry: () => context.read<LoadBloc<Article>>().add(LoadRequested()),
             ),
           if (article != null)
             FadeSlideIn(

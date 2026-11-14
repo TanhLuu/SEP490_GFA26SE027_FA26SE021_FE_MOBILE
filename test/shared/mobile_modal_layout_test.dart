@@ -1,6 +1,6 @@
 import 'package:bizconnect_mobile/features/company/domain/company_industry.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/connection_pages.dart';
-import 'package:bizconnect_mobile/features/networking/presentation/bloc/networking_cubits.dart';
+import 'package:bizconnect_mobile/features/networking/presentation/bloc/networking_blocs.dart';
 import 'package:bizconnect_mobile/core/widgets/app_ui.dart';
 import 'package:bizconnect_mobile/core/widgets/d_list.dart';
 import 'package:bizconnect_mobile/features/community/presentation/widgets/community_widgets.dart';
@@ -15,7 +15,7 @@ import 'package:bizconnect_mobile/features/networking/domain/trade_details.dart'
 import 'package:bizconnect_mobile/features/networking/presentation/widgets/trade_fields.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
-import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
+import 'package:bizconnect_mobile/features/community/presentation/bloc/community_blocs.dart';
 import 'package:bizconnect_mobile/features/community/presentation/widgets/business_association_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,7 +56,8 @@ class _ManyAssociations extends Fake implements CommunityRepository {
   ];
 }
 
-class _Meetings extends Cubit<MeetingProposalState> implements MeetingProposalCubit {
+class _Meetings extends Bloc<MeetingProposalEvent, MeetingProposalState>
+    implements MeetingProposalBloc {
   _Meetings() : super(const MeetingProposalState(loading: false));
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -68,8 +69,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final cubit = _Meetings();
-    addTearDown(cubit.close);
+    final bloc = _Meetings();
+    addTearDown(() => bloc.close().ignore());
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
@@ -77,8 +78,8 @@ void main() {
           data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
           child: child!,
         ),
-        home: BlocProvider<MeetingProposalCubit>.value(
-          value: cubit,
+        home: BlocProvider<MeetingProposalBloc>.value(
+          value: bloc,
           child: const Scaffold(body: MeetingProposalForm()),
         ),
       ),
@@ -262,9 +263,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final scope = CommunityScopeCubit(_ManyAssociations(), 'company-a');
-    addTearDown(scope.close);
-    await scope.load();
+    final scope = CommunityScopeBloc(_ManyAssociations(), 'company-a');
+    addTearDown(() => scope.close().ignore());
+    scope.add(CommunityScopeLoadRequested());
+    await tester.pump();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
@@ -340,9 +342,10 @@ void main() {
   testWidgets('Selected association popup clips its highlight inside the rounded menu', (
     tester,
   ) async {
-    final scope = CommunityScopeCubit(_Associations(), 'company-a');
-    addTearDown(scope.close);
-    await scope.load();
+    final scope = CommunityScopeBloc(_Associations(), 'company-a');
+    addTearDown(() => scope.close().ignore());
+    scope.add(CommunityScopeLoadRequested());
+    await tester.pump();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),

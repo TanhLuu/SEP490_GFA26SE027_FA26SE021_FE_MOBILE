@@ -1,4 +1,4 @@
-import '../../features/membership/presentation/bloc/membership_navigation_cubit.dart';
+import '../../features/membership/presentation/bloc/membership_navigation_bloc.dart';
 import '../../core/widgets/app_ui.dart';
 
 import 'package:flutter/material.dart';
@@ -8,7 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/auth/access_context.dart';
 import '../../features/community/presentation/community_routes.dart';
 
-import '../../features/community/presentation/bloc/community_cubits.dart';
+import '../../features/community/presentation/bloc/community_blocs.dart';
 import '../../features/community/presentation/widgets/business_association_bar.dart';
 
 import '../../features/community/domain/community_models.dart' show CommunityAssociation;
@@ -48,8 +48,8 @@ class BusinessShellAssociationHeader extends StatelessWidget {
   Future<void> _openFees(BuildContext context) async {
     final access = context.read<AuthBloc>().state.access;
     final companyId = access is ResolvedAccess ? access.scopeId ?? '' : '';
-    final lookup = MembershipNavigationCubit(context.read<MembershipRepository>(), companyId);
-    final membershipId = await lookup.find(association.tenantId);
+    final lookup = MembershipNavigationBloc(context.read<MembershipRepository>(), companyId);
+    final membershipId = await lookup.ask(MembershipNavigationFindRequested(association.tenantId));
     await lookup.close();
     if (!context.mounted) return;
     if (membershipId == null) {
@@ -61,9 +61,7 @@ class BusinessShellAssociationHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final several = context.select(
-      (CommunityScopeCubit cubit) => cubit.state.associations.length > 1,
-    );
+    final several = context.select((CommunityScopeBloc bloc) => bloc.state.associations.length > 1);
     final selected = businessShellBulletinPages.contains(location) ? communityPath : location;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

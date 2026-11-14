@@ -14,8 +14,8 @@ import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/sign_in_outcome.dart';
-import '../bloc/mfa_cubit.dart';
-import '../bloc/submission_cubit.dart';
+import '../bloc/mfa_bloc.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 
 /// Login-time MFA verification with a TOTP code or a one-time recovery code.
 class MfaPage extends StatelessWidget {
@@ -27,7 +27,7 @@ class MfaPage extends StatelessWidget {
     // The router leaves this screen as soon as the challenge disappears.
     if (challenge == null) return const SizedBox.shrink();
     return BlocProvider(
-      create: (context) => MfaCubit(
+      create: (context) => MfaBloc(
         repository: context.read<AuthRepository>(),
         session: context.read<SessionGateway>(),
       ),
@@ -61,11 +61,11 @@ class _MfaViewState extends State<_MfaView> {
   void _submit() {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    final cubit = context.read<MfaCubit>();
+    final bloc = context.read<MfaBloc>();
     if (_useRecoveryCode) {
-      cubit.verifyRecoveryCode(widget.challenge, _code.text.trim().toUpperCase());
+      bloc.add(MfaVerifyRecoveryCodeRequested(widget.challenge, _code.text.trim().toUpperCase()));
     } else {
-      cubit.verifyCode(widget.challenge, _code.text.trim());
+      bloc.add(MfaVerifyCodeRequested(widget.challenge, _code.text.trim()));
     }
   }
 
@@ -83,7 +83,7 @@ class _MfaViewState extends State<_MfaView> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _cancel();
       },
-      child: BlocConsumer<MfaCubit, SubmissionState<SignInOutcome>>(
+      child: BlocConsumer<MfaBloc, SubmissionState<SignInOutcome>>(
         listener: _onSubmission,
         builder: (context, state) {
           final failure = state.failure;
@@ -135,7 +135,7 @@ class _MfaViewState extends State<_MfaView> {
                           : () => setState(() {
                               _useRecoveryCode = !_useRecoveryCode;
                               _code.clear();
-                              context.read<MfaCubit>().reset();
+                              context.read<MfaBloc>().add(const MfaResetRequested());
                             }),
                       child: Text(
                         _useRecoveryCode ? 'Dùng mã từ ứng dụng xác thực' : 'Dùng mã khôi phục',

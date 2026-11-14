@@ -8,26 +8,26 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/utils/date_format.dart' show formatDateTime;
 
-import '../bloc/membership_allowances_cubit.dart';
+import '../bloc/membership_allowances_bloc.dart';
 
 import 'package:bizconnect_mobile/features/payment/payment_api.dart';
-import '../bloc/package_purchase_cubit.dart';
+import '../bloc/package_purchase_bloc.dart';
 import '../widgets/membership_package_panel_term_detail.dart';
 
 Future<void> membershipPackagePanelPurchaseAndCheckout(
   BuildContext context,
-  PackagePurchaseCubit cubit,
+  PackagePurchaseBloc bloc,
   Future<PackagePurchaseResult?> action, {
   num? expectedAmount,
 }) async {
   final result = await action;
-  if (!context.mounted || cubit.isClosed || result == null) return;
+  if (!context.mounted || bloc.isClosed || result == null) return;
   final term = result.purchase?.subscription;
   final invoice = term?.billingInvoiceId ?? '';
   final subscription = term?.subscriptionId ?? '';
   if (isReference(invoice) && isReference(subscription)) {
     await context.push(
-      '/payments/membership/${cubit.id}',
+      '/payments/membership/${bloc.id}',
       extra: MembershipCheckoutRequest(
         subscriptionId: subscription,
         invoiceId: invoice,
@@ -35,8 +35,8 @@ Future<void> membershipPackagePanelPurchaseAndCheckout(
       ),
     );
   }
-  if (!cubit.isClosed) await cubit.load();
-  if (context.mounted && !cubit.isClosed) cubit.onChanged?.call();
+  if (!bloc.isClosed) await bloc.ask(PackagePurchaseLoadRequested());
+  if (context.mounted && !bloc.isClosed) bloc.onChanged?.call();
 }
 
 String membershipPackagePanelCycle(Object? value) =>
@@ -60,8 +60,8 @@ Future<void> membershipPackagePanelShowTerm(
   required bool busy,
   required String id,
 }) {
-  final purchase = context.read<PackagePurchaseCubit>();
-  final benefits = context.read<MembershipAllowancesCubit>();
+  final purchase = context.read<PackagePurchaseBloc>();
+  final benefits = context.read<MembershipAllowancesBloc>();
   return showModalBottomSheet<void>(
     useSafeArea: true,
     context: context,

@@ -17,7 +17,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import '../../domain/networking_messages.dart';
 
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_paths.dart';
 
 import '../pages/connection_pages_helpers.dart';
@@ -82,15 +82,17 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
     }
     setState(() => _error = error);
     if (error != null) return;
-    context.read<MeetingProposalCubit>().submit(
-      tenantId: context.read<CommunityScopeCubit>().state.current?.tenantId,
-      title: _title.text.trim(),
-      meetingType: _type,
-      startsAt: start!,
-      endsAt: start.add(_length),
-      invited: invited,
-      meetingUrl: _type == 'ONLINE' ? place : null,
-      locationText: _type == 'OFFLINE' ? place : null,
+    context.read<MeetingProposalBloc>().add(
+      MeetingProposalSubmitted(
+        tenantId: context.read<CommunityScopeBloc>().state.current?.tenantId,
+        title: _title.text.trim(),
+        meetingType: _type,
+        startsAt: start!,
+        endsAt: start.add(_length),
+        invited: invited,
+        meetingUrl: _type == 'ONLINE' ? place : null,
+        locationText: _type == 'OFFLINE' ? place : null,
+      ),
     );
   }
 
@@ -100,7 +102,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<MeetingProposalCubit, MeetingProposalState>(
+  Widget build(BuildContext context) => BlocConsumer<MeetingProposalBloc, MeetingProposalState>(
     listenWhen: (previous, current) => current.createdMeetingId != previous.createdMeetingId,
     listener: _created,
     builder: (context, state) {

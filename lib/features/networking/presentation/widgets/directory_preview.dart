@@ -1,5 +1,5 @@
-import '../bloc/directory_preview_cubit.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/directory_preview_bloc.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,14 +28,14 @@ class DirectoryPreview extends StatefulWidget {
 }
 
 class _DirectoryPreviewState extends State<DirectoryPreview> {
-  late DirectoryPreviewCubit _cubit = DirectoryPreviewCubit(
+  late DirectoryPreviewBloc _bloc = DirectoryPreviewBloc(
     context.read<NetworkingRepository>(),
     widget.tenantId,
     ownCompanyId(context),
-  )..load();
+  )..add(LoadRequested());
 
   void _reload() {
-    _cubit.load();
+    _bloc.add(LoadRequested());
     widget.onChanged();
   }
 
@@ -43,25 +43,25 @@ class _DirectoryPreviewState extends State<DirectoryPreview> {
   void didUpdateWidget(DirectoryPreview old) {
     super.didUpdateWidget(old);
     if (old.tenantId != widget.tenantId) {
-      _cubit.close();
-      _cubit = DirectoryPreviewCubit(
+      _bloc.close();
+      _bloc = DirectoryPreviewBloc(
         context.read<NetworkingRepository>(),
         widget.tenantId,
         ownCompanyId(context),
-      )..load();
+      )..add(LoadRequested());
     }
   }
 
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) =>
-      BlocBuilder<DirectoryPreviewCubit, LoadState<List<CompanyProfile>>>(
-        bloc: _cubit,
+      BlocBuilder<DirectoryPreviewBloc, LoadState<List<CompanyProfile>>>(
+        bloc: _bloc,
         builder: (context, snapshot) {
           if (snapshot.loading) {
             return const Padding(

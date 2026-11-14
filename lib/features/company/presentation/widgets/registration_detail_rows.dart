@@ -70,8 +70,8 @@ class _RegistrationDocumentRow extends StatelessWidget {
 extension _RegistrationDownload on _RegistrationDetailState {
   Future<void> download(CompanyDocument document) async {
     try {
-      final cubit = context.read<BusinessRegistrationCubit>();
-      final bytes = await cubit.download(document.documentId);
+      final bloc = context.read<BusinessRegistrationBloc>();
+      final bytes = await bloc.ask(BusinessRegistrationDownloadRequested(document.documentId));
       await FilePicker.saveFile(
         fileName: document.fileName.split(RegExp(r'[/\\]')).last,
         bytes: bytes,

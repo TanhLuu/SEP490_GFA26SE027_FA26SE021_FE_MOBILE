@@ -13,7 +13,7 @@ import '../../../../core/widgets/loading_button.dart';
 
 import '../../../community/domain/community_messages.dart';
 
-import '../bloc/event_fee_payment_cubit.dart';
+import '../bloc/event_fee_payment_bloc.dart';
 
 import '../pages/event_pages_helpers.dart';
 
@@ -22,9 +22,9 @@ class EventFeePaymentSection extends StatelessWidget {
   const EventFeePaymentSection({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<EventFeePaymentCubit, EventFeePaymentState>(
+  Widget build(BuildContext context) => BlocBuilder<EventFeePaymentBloc, EventFeePaymentState>(
     builder: (context, state) {
-      final cubit = context.read<EventFeePaymentCubit>();
+      final bloc = context.read<EventFeePaymentBloc>();
       final payUrl = state.payUrl;
       final status = switch (state.intentStatus) {
         'VOID' =>
@@ -47,13 +47,13 @@ class EventFeePaymentSection extends StatelessWidget {
               LoadingButton(
                 label: 'Thanh toán phí tham dự',
                 loading: state.busy,
-                onPressed: cubit.pay,
+                onPressed: () => bloc.add(EventFeePaymentPayRequested()),
               ),
             if (payUrl != null && !state.paid && !state.closed && !state.requiresReconciliation)
               FilledButton(
                 onPressed: () async {
-                  await cubit.pay();
-                  final verified = cubit.state.payUrl;
+                  await bloc.ask(EventFeePaymentPayRequested());
+                  final verified = bloc.state.payUrl;
                   if (verified != null) {
                     // PayOS opens in a Custom Tab over the app, like membership payments.
                     await launchUrl(Uri.parse(verified), mode: LaunchMode.inAppBrowserView);
@@ -63,7 +63,9 @@ class EventFeePaymentSection extends StatelessWidget {
               ),
             if (state.started && !state.paid && !state.closed)
               TextButton(
-                onPressed: state.busy ? null : cubit.check,
+                onPressed: state.busy
+                    ? null
+                    : () => bloc.add(const EventFeePaymentCheckRequested()),
                 child: const Text('Tôi đã thanh toán — kiểm tra lại'),
               ),
             if (state.failure != null)

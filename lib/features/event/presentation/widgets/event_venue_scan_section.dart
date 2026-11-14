@@ -9,7 +9,7 @@ import '../../../../core/widgets/loading_button.dart';
 import '../../../../core/widgets/qr_scanner.dart';
 import '../../../community/domain/community_messages.dart';
 
-import '../bloc/venue_check_in_cubit.dart';
+import '../bloc/venue_check_in_bloc.dart';
 
 import '../pages/event_pages_helpers.dart';
 
@@ -18,9 +18,9 @@ class EventVenueScanSection extends StatelessWidget {
   const EventVenueScanSection({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<VenueCheckInCubit, VenueCheckInState>(
+  Widget build(BuildContext context) => BlocBuilder<VenueCheckInBloc, VenueCheckInState>(
     builder: (context, state) {
-      final cubit = context.read<VenueCheckInCubit>();
+      final bloc = context.read<VenueCheckInBloc>();
       final message = switch (state.outcome) {
         VenueCheckInOutcome.checkedIn => (AlertTone.success, 'Điểm danh thành công.'),
         VenueCheckInOutcome.alreadyCheckedIn => (
@@ -55,7 +55,7 @@ class EventVenueScanSection extends StatelessWidget {
                   title: 'Quét QR điểm danh',
                   hint: 'Hướng camera vào mã QR ban tổ chức đang chiếu tại sự kiện.',
                 );
-                await cubit.submit(scanned);
+                await bloc.ask(VenueCheckInSubmitted(scanned));
               },
             ),
             if (message != null)

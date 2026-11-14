@@ -1,4 +1,4 @@
-import 'bloc/company_access_cubit.dart';
+import 'bloc/company_access_bloc.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,7 +31,7 @@ class RegistrationApprovalProgress extends StatefulWidget {
 class _RegistrationApprovalProgressState extends State<RegistrationApprovalProgress>
     with WidgetsBindingObserver {
   Timer? timer;
-  late final _access = CompanyAccessCubit(widget.repository);
+  late final _access = CompanyAccessBloc(widget.repository);
   bool checking = false;
   bool operationalOnEntry = false;
   String message = '';
@@ -81,7 +81,7 @@ class _RegistrationApprovalProgressState extends State<RegistrationApprovalProgr
         await widget.reload();
         return;
       }
-      final access = await _access.check();
+      final access = await _access.ask(CompanyAccessCheckRequested());
       if (!mounted ||
           auth.state.status != AuthStatus.authenticated ||
           auth.state.account?.id != account.id) {

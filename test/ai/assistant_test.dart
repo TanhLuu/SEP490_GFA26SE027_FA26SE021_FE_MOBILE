@@ -2,7 +2,7 @@ import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_mapping.d
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_repository.dart';
-import 'package:bizconnect_mobile/features/ai_assistant/presentation/bloc/assistant_cubit.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/presentation/bloc/assistant_bloc.dart';
 
 class FakeAssistant implements AssistantRepository {
   AssistantAllowance quota = const AssistantAllowance(100, 10, 10, true);
@@ -48,50 +48,62 @@ class FakeAssistant implements AssistantRepository {
 
 void main() {
   late FakeAssistant repository;
-  late AssistantCubit cubit;
+  late AssistantBloc bloc;
   setUp(() {
     repository = FakeAssistant();
-    cubit = AssistantCubit(repository, 'company-a', 'tenant-a');
+    bloc = AssistantBloc(repository, 'company-a', 'tenant-a');
   });
-  tearDown(() => cubit.close());
+  tearDown(() => bloc.close());
   test('MOB-AI-001 [N] successful response retains disclaimer and source citations', () async {
-    await cubit.loadPolicy();
-    await cubit.send('Quyền lợi hội viên là gì?');
-    expect(cubit.state.messages, hasLength(2));
-    expect(cubit.state.messages.last.citations.single.title, 'Quyền lợi');
-    expect(cubit.state.messages.last.disclaimer, 'Chỉ để tham khảo');
+    bloc.add(AssistantLoadPolicyRequested());
+    await pumpEventQueue();
+    bloc.add(const AssistantSendRequested('Quyền lợi hội viên là gì?'));
+    await pumpEventQueue();
+    expect(bloc.state.messages, hasLength(2));
+    expect(bloc.state.messages.last.citations.single.title, 'Quyền lợi');
+    expect(bloc.state.messages.last.disclaimer, 'Chỉ để tham khảo');
   });
   test('MOB-AI-002 [A] exhausted quota blocks an AI request locally', () async {
     repository.quota = const AssistantAllowance(100, 10, 0, true);
-    await cubit.loadPolicy();
-    await cubit.send('Hỏi quyền lợi');
+    bloc.add(AssistantLoadPolicyRequested());
+    await pumpEventQueue();
+    bloc.add(const AssistantSendRequested('Hỏi quyền lợi'));
+    await pumpEventQueue();
     expect(repository.requests, isEmpty);
-    expect(cubit.state.failure!.code, 'MEMBERSHIP_BENEFIT_LIMIT_REACHED');
+    expect(bloc.state.failure!.code, 'MEMBERSHIP_BENEFIT_LIMIT_REACHED');
   });
   test('MOB-AI-003 [B] question beyond configured character limit is blocked', () async {
-    await cubit.loadPolicy();
-    await cubit.send('a' * 101);
+    bloc.add(AssistantLoadPolicyRequested());
+    await pumpEventQueue();
+    bloc.add(AssistantSendRequested('a' * 101));
+    await pumpEventQueue();
     expect(repository.requests, isEmpty);
-    expect(cubit.state.failure!.code, 'AI_QUESTION_TOO_LONG');
+    expect(bloc.state.failure!.code, 'AI_QUESTION_TOO_LONG');
   });
   test('MOB-AI-004 [A] uncertain network retry reuses client request ID', () async {
-    await cubit.loadPolicy();
+    bloc.add(AssistantLoadPolicyRequested());
+    await pumpEventQueue();
     repository.fail = true;
-    await cubit.send('Hỏi quyền lợi');
+    bloc.add(const AssistantSendRequested('Hỏi quyền lợi'));
+    await pumpEventQueue();
     repository.fail = false;
-    await cubit.send('Hỏi quyền lợi');
+    bloc.add(const AssistantSendRequested('Hỏi quyền lợi'));
+    await pumpEventQueue();
     expect(repository.requests, hasLength(2));
     expect(repository.requests[0], repository.requests[1]);
-    expect(cubit.state.failure, isNull);
+    expect(bloc.state.failure, isNull);
   });
   test(
     'MOB-AI-005 [N] resetting conversation deactivates it before clearing visible messages',
     () async {
-      await cubit.loadPolicy();
-      await cubit.send('Hỏi quyền lợi');
-      await cubit.reset();
+      bloc.add(AssistantLoadPolicyRequested());
+      await pumpEventQueue();
+      bloc.add(const AssistantSendRequested('Hỏi quyền lợi'));
+      await pumpEventQueue();
+      bloc.add(const AssistantResetRequested());
+      await pumpEventQueue();
       expect(repository.deactivated, 1);
-      expect(cubit.state.messages, isEmpty);
+      expect(bloc.state.messages, isEmpty);
     },
   );
 }

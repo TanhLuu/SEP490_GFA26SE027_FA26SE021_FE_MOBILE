@@ -16,7 +16,7 @@ import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import '../../domain/account_error_messages.dart';
 import '../../domain/account_models.dart';
 
-import '../bloc/account_cubits.dart';
+import '../bloc/account_blocs.dart';
 import 'recovery_codes_view.dart';
 import 'settings_widgets.dart';
 import 'two_factor_status_card.dart';
@@ -70,14 +70,14 @@ class _TwoFactorViewState extends State<TwoFactorView> {
     action(code);
   }
 
-  Future<void> _disable(TwoFactorCubit cubit) async {
+  Future<void> _disable(TwoFactorBloc bloc) async {
     final confirmed = await showConfirmSheet(
       context,
       title: 'Tắt xác thực hai lớp?',
       message: 'Tài khoản sẽ kém an toàn hơn. Mọi phiên đăng nhập sẽ kết thúc.',
       confirmLabel: 'Tắt xác thực hai lớp',
     );
-    if (confirmed) _withPassword(cubit.disable);
+    if (confirmed) _withPassword((value) => bloc.add(TwoFactorDisableRequested(value)));
   }
 
   @override
@@ -88,10 +88,10 @@ class _TwoFactorViewState extends State<TwoFactorView> {
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusScope.of(context).unfocus(),
         child: SafeArea(
-          child: BlocConsumer<TwoFactorCubit, TwoFactorState>(
+          child: BlocConsumer<TwoFactorBloc, TwoFactorState>(
             listener: _onState,
             builder: (context, state) {
-              final cubit = context.read<TwoFactorCubit>();
+              final bloc = context.read<TwoFactorBloc>();
               return ListView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -104,7 +104,7 @@ class _TwoFactorViewState extends State<TwoFactorView> {
                     ),
                     const SizedBox(height: AppSpacing.s4),
                   ],
-                  ..._content(context, state, cubit),
+                  ..._content(context, state, bloc),
                 ],
               );
             },
@@ -114,20 +114,22 @@ class _TwoFactorViewState extends State<TwoFactorView> {
     );
   }
 
-  List<Widget> _content(BuildContext context, TwoFactorState state, TwoFactorCubit cubit) {
+  List<Widget> _content(BuildContext context, TwoFactorState state, TwoFactorBloc bloc) {
     final codes = state.codes;
     if (codes != null) {
       return [
         RecoveryCodesView(
           codes: codes,
-          onDone: codes.requiresReauthentication ? _endSession : cubit.dismissCodes,
+          onDone: codes.requiresReauthentication
+              ? _endSession
+              : () => bloc.add(const TwoFactorDismissCodesRequested()),
         ),
       ];
     }
     final setup = state.setup;
     if (setup != null) {
-      if (state.needsReverify) return _reverifyStep(state, cubit);
-      return _setupStep(setup, state, cubit);
+      if (state.needsReverify) return _reverifyStep(state, bloc);
+      return _setupStep(setup, state, bloc);
     }
     if (state.loading && state.status == null) return const [ListStateView.loading()];
     final status = state.status;
@@ -138,7 +140,7 @@ class _TwoFactorViewState extends State<TwoFactorView> {
           message: state.loadFailure == null
               ? 'Không thể tải trạng thái xác thực hai lớp.'
               : accountFailureMessage(state.loadFailure!),
-          onRetry: cubit.load,
+          onRetry: () => bloc.add(const TwoFactorLoadRequested()),
         ),
       ];
     }
@@ -146,10 +148,10 @@ class _TwoFactorViewState extends State<TwoFactorView> {
       TwoFactorStatusCard(status: status),
       const SizedBox(height: AppSpacing.s6),
       if (state.needsReverify) ...[
-        ..._reverifyStep(state, cubit),
+        ..._reverifyStep(state, bloc),
         const SizedBox(height: AppSpacing.s6),
       ],
-      if (!status.enabled) ..._enableStep(state, cubit) else ..._manageStep(status, state, cubit),
+      if (!status.enabled) ..._enableStep(state, bloc) else ..._manageStep(status, state, bloc),
     ];
   }
 
@@ -173,7 +175,7 @@ class _TwoFactorViewState extends State<TwoFactorView> {
     enabled: !busy,
   );
 
-  List<Widget> _enableStep(TwoFactorState state, TwoFactorCubit cubit) => [
+  List<Widget> _enableStep(TwoFactorState state, TwoFactorBloc bloc) => [
     const SettingsSectionLabel('Bật xác thực hai lớp'),
     Text(
       'Nhập mật khẩu để bắt đầu. Bạn cần một ứng dụng xác thực (ví dụ Google Authenticator hoặc '
@@ -186,11 +188,11 @@ class _TwoFactorViewState extends State<TwoFactorView> {
     LoadingButton(
       label: 'Bắt đầu thiết lập',
       loading: state.busy,
-      onPressed: () => _withPassword(cubit.startSetup),
+      onPressed: () => _withPassword((value) => bloc.add(TwoFactorStartSetupRequested(value))),
     ),
   ];
 
-  List<Widget> _setupStep(TotpSetup setup, TwoFactorState state, TwoFactorCubit cubit) => [
+  List<Widget> _setupStep(TotpSetup setup, TwoFactorState state, TwoFactorBloc bloc) => [
     TotpSetupInstructions(setup: setup),
     const SizedBox(height: AppSpacing.s6),
     _codeField(state.busy),
@@ -198,7 +200,7 @@ class _TwoFactorViewState extends State<TwoFactorView> {
     LoadingButton(
       label: state.replacingAuthenticator ? 'Xác nhận thay ứng dụng' : 'Xác nhận và bật',
       loading: state.busy,
-      onPressed: () => _withCode(cubit.confirm),
+      onPressed: () => _withCode((value) => bloc.add(TwoFactorConfirmRequested(value))),
     ),
     const SizedBox(height: AppSpacing.s2),
     TextButton(
@@ -206,13 +208,13 @@ class _TwoFactorViewState extends State<TwoFactorView> {
           ? null
           : () {
               _code.clear();
-              cubit.cancelSetup();
+              bloc.add(const TwoFactorCancelSetupRequested());
             },
       child: const Text('Hủy thiết lập'),
     ),
   ];
 
-  List<Widget> _reverifyStep(TwoFactorState state, TwoFactorCubit cubit) => [
+  List<Widget> _reverifyStep(TwoFactorState state, TwoFactorBloc bloc) => [
     InlineAlert(
       tone: AlertTone.warning,
       message:
@@ -224,11 +226,11 @@ class _TwoFactorViewState extends State<TwoFactorView> {
     LoadingButton(
       label: 'Xác minh',
       loading: state.busy,
-      onPressed: () => _withCode(cubit.reverify),
+      onPressed: () => _withCode((value) => bloc.add(TwoFactorReverifyRequested(value))),
     ),
   ];
 
-  List<Widget> _manageStep(MfaStatus status, TwoFactorState state, TwoFactorCubit cubit) => [
+  List<Widget> _manageStep(MfaStatus status, TwoFactorState state, TwoFactorBloc bloc) => [
     const SettingsSectionLabel('Quản lý'),
     _passwordField(state.busy),
     const SizedBox(height: AppSpacing.s4),
@@ -236,7 +238,7 @@ class _TwoFactorViewState extends State<TwoFactorView> {
       label: 'Thay ứng dụng xác thực',
       variant: LoadingButtonVariant.outline,
       loading: state.busy,
-      onPressed: () => _withPassword(cubit.startReset),
+      onPressed: () => _withPassword((value) => bloc.add(TwoFactorStartResetRequested(value))),
     ),
     const SizedBox(height: AppSpacing.s3),
     Text(
@@ -248,7 +250,7 @@ class _TwoFactorViewState extends State<TwoFactorView> {
       label: 'Tạo mã khôi phục (dự phòng) mới',
       variant: LoadingButtonVariant.outline,
       loading: state.busy,
-      onPressed: () => _withPassword(cubit.regenerate),
+      onPressed: () => _withPassword((value) => bloc.add(TwoFactorRegenerateRequested(value))),
     ),
     const SizedBox(height: AppSpacing.s2),
     Text(
@@ -264,7 +266,7 @@ class _TwoFactorViewState extends State<TwoFactorView> {
     else
       TextButton(
         style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-        onPressed: state.busy ? null : () => _disable(cubit),
+        onPressed: state.busy ? null : () => _disable(bloc),
         child: const Text('Tắt xác thực hai lớp'),
       ),
   ];

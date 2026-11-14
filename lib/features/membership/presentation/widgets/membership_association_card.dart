@@ -44,10 +44,10 @@ class MembershipAssociationCard extends StatelessWidget {
     final days = ends?.difference(DateTime.now()).inDays;
     final active = status == 'ACTIVE';
     final soon = active && days != null && days <= 30;
-    final scope = context.read<CommunityScopeCubit>();
+    final scope = context.read<CommunityScopeBloc>();
     final inSpace = active && scope.state.associations.any((a) => a.tenantId == tenantId);
     void openSpace(String path) {
-      scope.select(tenantId);
+      scope.add(CommunityScopeSelectRequested(tenantId));
       context.go(path);
     }
 

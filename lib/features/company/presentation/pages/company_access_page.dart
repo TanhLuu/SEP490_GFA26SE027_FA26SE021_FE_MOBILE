@@ -1,4 +1,5 @@
-import '../bloc/company_access_cubit.dart';
+import '../../../../core/bloc/submission_bloc.dart';
+import '../bloc/company_access_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/auth/session_gateway.dart';
@@ -13,7 +14,7 @@ class CompanyAccessPage extends StatelessWidget {
   const CompanyAccessPage({super.key});
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => CompanyAccessCubit(context.read<CompanyRepository>()),
+    create: (_) => CompanyAccessBloc(context.read<CompanyRepository>()),
     child: const _AccessCheck(),
   );
 }
@@ -24,7 +25,7 @@ class _AccessCheck extends StatelessWidget {
   @override
   Widget build(
     BuildContext context,
-  ) => BlocConsumer<CompanyAccessCubit, SubmissionState<ResolvedAccess?>>(
+  ) => BlocConsumer<CompanyAccessBloc, SubmissionState<ResolvedAccess?>>(
     listener: (context, state) {
       final auth = context.read<AuthBloc>();
       if (state.status == SubmissionStatus.success &&
@@ -61,7 +62,8 @@ class _AccessCheck extends StatelessWidget {
           LoadingButton(
             label: 'Kiểm tra quyền doanh nghiệp',
             loading: state.isSubmitting,
-            onPressed: () => context.read<CompanyAccessCubit>().discover(),
+            onPressed: () =>
+                context.read<CompanyAccessBloc>().add(const CompanyAccessDiscoverRequested()),
           ),
         ],
       ),

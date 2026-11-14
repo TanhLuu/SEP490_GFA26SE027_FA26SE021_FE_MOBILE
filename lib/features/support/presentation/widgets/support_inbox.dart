@@ -7,7 +7,7 @@ import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/support_models.dart';
-import '../bloc/support_list_cubit.dart';
+import '../bloc/support_list_bloc.dart';
 import 'support_view_helpers.dart';
 
 class SupportInbox extends StatelessWidget {
@@ -23,10 +23,13 @@ class SupportInbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<SupportListCubit>();
+    final bloc = context.read<SupportListBloc>();
     final items = state.items ?? const <SupportRequest>[];
     return RefreshIndicator(
-      onRefresh: () async => Future.wait([cubit.load(), cubit.loadRecipients()]),
+      onRefresh: () async => Future.wait([
+        bloc.ask(SupportListLoadRequested()),
+        bloc.ask(SupportListLoadRecipientsRequested()),
+      ]),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
@@ -43,7 +46,7 @@ class SupportInbox extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                onPressed: cubit.loadRecipients,
+                onPressed: () => bloc.add(SupportListLoadRecipientsRequested()),
                 child: const Text('Thử lại danh sách hiệp hội'),
               ),
             ),
@@ -104,14 +107,18 @@ class _SupportPagination extends StatelessWidget {
       TextButton(
         onPressed: state.loading || state.page <= 1
             ? null
-            : () => context.read<SupportListCubit>().load(page: state.page - 1),
+            : () => context.read<SupportListBloc>().add(
+                SupportListLoadRequested(page: state.page - 1),
+              ),
         child: const Text('Trang trước'),
       ),
       Text('${state.page} / ${(state.total / 20).ceil()}', style: AppTypography.caption),
       TextButton(
         onPressed: state.loading || state.page * 20 >= state.total
             ? null
-            : () => context.read<SupportListCubit>().load(page: state.page + 1),
+            : () => context.read<SupportListBloc>().add(
+                SupportListLoadRequested(page: state.page + 1),
+              ),
         child: const Text('Trang sau'),
       ),
     ],

@@ -1,11 +1,11 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/company_mark.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../bloc/company_logo_cache.dart';
 import '../../domain/company_repository.dart';
-import '../bloc/company_logo_cubit.dart';
+import '../bloc/company_logo_bloc.dart';
 
 /// Feature-owned loading wrapper around the shared logo/initials display.
 class CompanyAvatar extends StatelessWidget {
@@ -23,8 +23,8 @@ class CompanyAvatar extends StatelessWidget {
     }
     return BlocProvider(
       key: ValueKey(companyId),
-      create: (_) => CompanyLogoCubit(repository, companyId)..load(),
-      child: BlocBuilder<CompanyLogoCubit, LoadState<Uint8List?>>(
+      create: (_) => CompanyLogoBloc(repository, companyId)..add(LoadRequested()),
+      child: BlocBuilder<CompanyLogoBloc, LoadState<Uint8List?>>(
         builder: (context, state) => CompanyMark(name: name, bytes: state.data, size: size),
       ),
     );

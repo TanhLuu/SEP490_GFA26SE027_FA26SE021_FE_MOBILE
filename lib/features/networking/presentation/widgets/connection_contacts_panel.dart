@@ -28,7 +28,7 @@ class _ConnectionContactsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tenantId = this.tenantId;
     final current = this.current;
-    final cubit = context.read<ConnectionWorkspaceCubit>();
+    final bloc = context.read<ConnectionWorkspaceBloc>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -67,7 +67,9 @@ class _ConnectionContactsPanel extends StatelessWidget {
           TextButton(
             onPressed: state.list(ConnectionSection.messages).loading
                 ? null
-                : () => cubit.load(ConnectionSection.messages, more: true),
+                : () => bloc.add(
+                    const ConnectionWorkspaceLoadRequested(ConnectionSection.messages, more: true),
+                  ),
             child: const Text('Xem thêm trò chuyện cũ'),
           ),
       ],

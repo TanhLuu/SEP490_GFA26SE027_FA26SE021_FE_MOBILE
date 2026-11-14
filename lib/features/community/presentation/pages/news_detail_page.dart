@@ -1,3 +1,4 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,7 +8,6 @@ import 'dart:async';
 import '../../domain/community_repository.dart';
 
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
 
 import '../widgets/community_widgets.dart';
 
@@ -23,7 +23,7 @@ class NewsDetailPage extends StatelessWidget {
     title: 'Tin tức',
     child: (context, association) => BlocProvider(
       key: ValueKey('${tenantId ?? association.tenantId}:$articleId'),
-      create: (_) => LoadCubit<Article>(() async {
+      create: (_) => LoadBloc<Article>(() async {
         final repository = context.read<CommunityRepository>();
         final article = await repository.article(tenantId ?? association.tenantId, articleId);
         unawaited(
@@ -32,8 +32,8 @@ class NewsDetailPage extends StatelessWidget {
               .catchError((Object _) {}),
         );
         return article;
-      })..load(),
-      child: BlocBuilder<LoadCubit<Article>, LoadState<Article>>(
+      })..add(LoadRequested()),
+      child: BlocBuilder<LoadBloc<Article>, LoadState<Article>>(
         builder: (context, state) {
           final article = state.data;
           return NewsDetailView(

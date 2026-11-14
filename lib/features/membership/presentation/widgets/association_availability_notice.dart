@@ -1,5 +1,5 @@
-import '../bloc/association_availability_cubit.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/association_availability_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -21,31 +21,31 @@ class AssociationAvailabilityNotice extends StatefulWidget {
 }
 
 class _AssociationAvailabilityNoticeState extends State<AssociationAvailabilityNotice> {
-  late AssociationAvailabilityCubit _cubit = AssociationAvailabilityCubit(
+  late AssociationAvailabilityBloc _bloc = AssociationAvailabilityBloc(
     context.read<MembershipRepository>(),
     widget.tenantId,
-  )..load();
+  )..add(LoadRequested());
   @override
   void didUpdateWidget(covariant AssociationAvailabilityNotice oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.tenantId != widget.tenantId) {
-      _cubit.close();
-      _cubit = AssociationAvailabilityCubit(context.read<MembershipRepository>(), widget.tenantId);
+      _bloc.close();
+      _bloc = AssociationAvailabilityBloc(context.read<MembershipRepository>(), widget.tenantId);
     }
-    _cubit.load();
+    _bloc.add(LoadRequested());
   }
 
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
   @override
   Widget build(
     BuildContext context,
-  ) => BlocBuilder<AssociationAvailabilityCubit, LoadState<AssociationAvailability>>(
-    bloc: _cubit,
+  ) => BlocBuilder<AssociationAvailabilityBloc, LoadState<AssociationAvailability>>(
+    bloc: _bloc,
     builder: (context, snapshot) => snapshot.data?.status == 'SUSPENDED'
         ? Padding(
             padding: widget.padding,

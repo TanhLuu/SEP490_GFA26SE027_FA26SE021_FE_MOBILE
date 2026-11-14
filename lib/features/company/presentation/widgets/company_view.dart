@@ -13,8 +13,8 @@ import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 
-import '../bloc/company_cubit.dart';
-import '../bloc/verification_cubit.dart';
+import '../bloc/company_bloc.dart';
+import '../bloc/verification_bloc.dart';
 
 import '../pages/verification_page.dart';
 
@@ -32,22 +32,26 @@ import 'company_sign_out.dart';
 class CompanyView extends StatelessWidget {
   const CompanyView({super.key});
   @override
-  Widget build(BuildContext context) => BlocBuilder<CompanyCubit, CompanyState>(
+  Widget build(BuildContext context) => BlocBuilder<CompanyBloc, CompanyState>(
     builder: (context, state) {
-      final cubit = context.read<CompanyCubit>();
+      final bloc = context.read<CompanyBloc>();
       final company = state.profile?.company ?? const CompanyRecord();
       final industries = state.profile?.industries ?? const <CompanyIndustry>[];
       final owner = context.watch<AuthBloc>().state.account;
       return Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Doanh nghiệp'))),
         body: RefreshIndicator(
-          onRefresh: cubit.load,
+          onRefresh: () => bloc.ask(CompanyLoadRequested()),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             children: [
               if (state.loading || state.busy) const LinearProgressIndicator(),
-              if (state.failure != null) RecordError(failure: state.failure!, reload: cubit.load),
+              if (state.failure != null)
+                RecordError(
+                  failure: state.failure!,
+                  reload: () => bloc.add(CompanyLoadRequested()),
+                ),
               if (state.suspended)
                 InlineAlert(
                   tone: AlertTone.danger,
@@ -61,7 +65,7 @@ class CompanyView extends StatelessWidget {
                   ownerEmail: owner?.email,
                   suspended: state.suspended,
                 ),
-                BlocBuilder<VerificationCubit, VerificationState>(
+                BlocBuilder<VerificationBloc, VerificationState>(
                   builder: (context, verification) => VerificationBanner(
                     state: verification,
                     onOpen: () => companyOpenVerification(context),

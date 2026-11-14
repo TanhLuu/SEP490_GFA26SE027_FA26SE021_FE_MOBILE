@@ -7,7 +7,7 @@ import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 
 import '../../domain/community_messages.dart';
 
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import '../widgets/community_widgets.dart';
 
@@ -18,14 +18,14 @@ class CommunityHomePage extends StatelessWidget {
   const CommunityHomePage({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<CommunityScopeCubit, CommunityScopeState>(
+  Widget build(BuildContext context) => BlocBuilder<CommunityScopeBloc, CommunityScopeState>(
     builder: (context, scope) {
-      final cubit = context.read<CommunityScopeCubit>();
+      final bloc = context.read<CommunityScopeBloc>();
       final current = scope.current;
       return Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Cộng đồng'))),
         body: RefreshIndicator(
-          onRefresh: cubit.load,
+          onRefresh: () => bloc.ask(CommunityScopeLoadRequested()),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -35,7 +35,7 @@ class CommunityHomePage extends StatelessWidget {
                 FailureNotice(
                   failure: scope.failure!,
                   message: communityMessage(scope.failure!),
-                  onRetry: cubit.load,
+                  onRetry: () => bloc.add(CommunityScopeLoadRequested()),
                 ),
               if (!scope.loading && scope.failure == null && current == null) ...[
                 const EmptyNotice(

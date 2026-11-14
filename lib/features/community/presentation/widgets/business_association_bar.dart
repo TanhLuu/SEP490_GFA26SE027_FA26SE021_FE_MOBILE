@@ -10,7 +10,7 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 import 'business_association_bar_helpers.dart';
 import 'business_association_bar_line.dart';
 import 'business_association_bar_band.dart';
@@ -49,13 +49,17 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) context.read<CommunityScopeCubit>().load();
+    if (state == AppLifecycleState.resumed) {
+      context.read<CommunityScopeBloc>().add(CommunityScopeLoadRequested());
+    }
   }
 
   @override
   void didUpdateWidget(covariant BusinessAssociationBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.location != widget.location) context.read<CommunityScopeCubit>().load();
+    if (oldWidget.location != widget.location) {
+      context.read<CommunityScopeBloc>().add(CommunityScopeLoadRequested());
+    }
   }
 
   void _select(String tenantId) => selectAssociation(context, widget.location, tenantId);
@@ -63,10 +67,10 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
   Future<void> _pick(CommunityScopeState scope) => pickAssociation(context, widget.location);
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<CommunityScopeCubit, CommunityScopeState>(
+  Widget build(BuildContext context) => BlocBuilder<CommunityScopeBloc, CommunityScopeState>(
     builder: (context, scope) {
       final current = scope.current;
-      final cubit = context.read<CommunityScopeCubit>();
+      final bloc = context.read<CommunityScopeBloc>();
       final onDark = widget.onDark;
       if (widget.compact) {
         return BusinessAssociationBarLine(
@@ -79,7 +83,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
           active: current?.membershipStatus == 'ACTIVE',
           canPick: current != null && scope.associations.length > 1,
           onTap: scope.failure != null
-              ? cubit.load
+              ? () => bloc.add(CommunityScopeLoadRequested())
               : current == null
               ? (scope.loading ? null : () => context.go(intakePath))
               : scope.associations.length > 1
@@ -91,7 +95,10 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
           ? BusinessAssociationBarBand(
               label: 'Chưa tải được hiệp hội',
               onDark: onDark,
-              trailing: TextButton(onPressed: cubit.load, child: const Text('Thử lại')),
+              trailing: TextButton(
+                onPressed: () => bloc.add(CommunityScopeLoadRequested()),
+                child: const Text('Thử lại'),
+              ),
             )
           : scope.loading && current == null
           ? const Padding(
@@ -108,7 +115,7 @@ class _BusinessAssociationBarState extends State<BusinessAssociationBar>
               ),
             )
           : scope.associations.length == 1
-          ? _AssociationBarHeader(current: current, onDark: onDark, cubit: cubit, scope: scope)
+          ? _AssociationBarHeader(current: current, onDark: onDark, bloc: bloc, scope: scope)
           : _AssociationPickerRow(current: current, scope: scope, select: _select);
       return DecoratedBox(
         decoration: BoxDecoration(
@@ -126,13 +133,13 @@ class _AssociationBarHeader extends StatelessWidget {
   const _AssociationBarHeader({
     required this.current,
     required this.onDark,
-    required this.cubit,
+    required this.bloc,
     required this.scope,
   });
 
   final CommunityAssociation current;
   final bool onDark;
-  final CommunityScopeCubit cubit;
+  final CommunityScopeBloc bloc;
   final CommunityScopeState scope;
 
   @override
@@ -157,7 +164,7 @@ class _AssociationBarHeader extends StatelessWidget {
               child: Text('${item.name} · ${businessAssociationBarStatus(item.membershipStatus)}'),
             ),
         ],
-        onSelected: cubit.select,
+        onSelected: (value) => bloc.add(CommunityScopeSelectRequested(value)),
       ),
     );
   }

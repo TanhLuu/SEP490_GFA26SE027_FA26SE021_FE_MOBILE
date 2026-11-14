@@ -1,4 +1,4 @@
-import '../bloc/join_counts_cubit.dart';
+import '../bloc/join_counts_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -23,11 +23,11 @@ class MembershipJoinLinks extends StatefulWidget {
 }
 
 class _JoinLinksState extends State<MembershipJoinLinks> {
-  late final _cubit = JoinCountsCubit(context.read<MembershipRepository>(), ownerCompanyId(context))
-    ..load();
+  late final _bloc = JoinCountsBloc(context.read<MembershipRepository>(), ownerCompanyId(context))
+    ..add(const JoinCountsLoadRequested());
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
@@ -39,8 +39,8 @@ class _JoinLinksState extends State<MembershipJoinLinks> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<JoinCountsCubit, JoinCountsState>(
-    bloc: _cubit,
+  Widget build(BuildContext context) => BlocBuilder<JoinCountsBloc, JoinCountsState>(
+    bloc: _bloc,
     builder: (context, state) {
       final links = [
         (

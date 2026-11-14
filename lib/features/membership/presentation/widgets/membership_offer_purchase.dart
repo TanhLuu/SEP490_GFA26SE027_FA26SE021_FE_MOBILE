@@ -2,7 +2,7 @@ part of 'membership_package_panel.dart';
 
 Future<void> _purchaseOffer(
   BuildContext context,
-  PackagePurchaseCubit cubit,
+  PackagePurchaseBloc bloc,
   PackageOffer offer,
   bool paidTermOpen,
 ) async {
@@ -28,10 +28,12 @@ Future<void> _purchaseOffer(
   if (confirmed && context.mounted) {
     await membershipPackagePanelPurchaseAndCheckout(
       context,
-      cubit,
-      cubit.purchase(
-        (offer.currentVersionId ?? ''),
-        operation: paidTermOpen ? 'change' : 'purchase',
+      bloc,
+      bloc.ask(
+        PackagePurchasePurchaseRequested(
+          (offer.currentVersionId ?? ''),
+          operation: paidTermOpen ? 'change' : 'purchase',
+        ),
       ),
       expectedAmount: packagePayableAmount(offer, renewal: false),
     );

@@ -15,7 +15,7 @@ import '../widgets/membership_pass.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../domain/membership_repository.dart';
-import '../bloc/membership_cubits.dart';
+import '../bloc/membership_blocs.dart';
 import 'membership_page.dart';
 
 class MemberDetailPage extends StatelessWidget {
@@ -24,8 +24,8 @@ class MemberDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) =>
-        MemberDetailCubit(context.read<MembershipRepository>(), ownerCompanyId(context), id)
-          ..load(),
+        MemberDetailBloc(context.read<MembershipRepository>(), ownerCompanyId(context), id)
+          ..add(MemberDetailLoadRequested()),
     child: const _DetailView(),
   );
 }
@@ -40,7 +40,7 @@ Future<bool> _confirmCancelPending(BuildContext context) => showConfirmSheet(
 );
 
 /// Leaves the association after confirming; offers to close an unpaid purchase first.
-Future<void> _leave(BuildContext context, MemberDetailCubit cubit) async {
+Future<void> _leave(BuildContext context, MemberDetailBloc bloc) async {
   if (!await showConfirmSheet(
     context,
     title: 'Rời hiệp hội?',
@@ -50,9 +50,11 @@ Future<void> _leave(BuildContext context, MemberDetailCubit cubit) async {
   )) {
     return;
   }
-  await cubit.leave();
-  if (!context.mounted || cubit.state.failure?.code != 'MEMBERSHIP_PAYMENT_IN_PROGRESS') return;
-  if (await _confirmCancelPending(context)) await cubit.leaveCancellingPending();
+  await bloc.ask(MemberDetailLeaveRequested());
+  if (!context.mounted || bloc.state.failure?.code != 'MEMBERSHIP_PAYMENT_IN_PROGRESS') return;
+  if (await _confirmCancelPending(context)) {
+    await bloc.ask(MemberDetailLeaveCancellingPendingRequested());
+  }
 }
 
 /// Three actions in plain sight: the association's introduction and contacts, reporting a
@@ -139,16 +141,16 @@ class _MembershipActions extends StatelessWidget {
 class _DetailView extends StatelessWidget {
   const _DetailView();
   @override
-  Widget build(BuildContext context) => BlocBuilder<MemberDetailCubit, MemberDetailState>(
+  Widget build(BuildContext context) => BlocBuilder<MemberDetailBloc, MemberDetailState>(
     builder: (context, state) {
-      final cubit = context.read<MemberDetailCubit>();
+      final bloc = context.read<MemberDetailBloc>();
       return Scaffold(
         appBar: AppBar(
           title: const Text('Hội viên của tôi'),
           actions: [
             IconButton(
               tooltip: 'Tải lại',
-              onPressed: state.busy ? null : cubit.load,
+              onPressed: state.busy ? null : () => bloc.add(MemberDetailLoadRequested()),
               icon: const Icon(Icons.refresh),
             ),
           ],
@@ -160,26 +162,26 @@ class _DetailView extends StatelessWidget {
             if (state.failure != null)
               RecordError(
                 failure: state.failure!,
-                reload: cubit.load,
+                reload: () => bloc.add(MemberDetailLoadRequested()),
                 message: workflowFailure(state.failure!),
               ),
             if (state.member != null) ...[
-              _Pass(member: state.member!, membershipId: cubit.id),
+              _Pass(member: state.member!, membershipId: bloc.id),
               // Always in view under the card: the association, help, and leaving it.
               _MembershipActions(
                 member: state.member!,
                 canLeave: state.member!.status != 'CANCELLED',
-                onLeave: state.writable ? () => _leave(context, cubit) : null,
+                onLeave: state.writable ? () => _leave(context, bloc) : null,
               ),
               const SizedBox(height: AppSpacing.s4),
               MembershipPackagePanel(
                 key: ObjectKey(state.member),
-                companyId: cubit.companyId,
+                companyId: bloc.companyId,
                 member: state.member!,
-                onChanged: cubit.load,
+                onChanged: () => bloc.add(MemberDetailLoadRequested()),
                 historyFooter: MembershipHistory(
-                  companyId: cubit.companyId,
-                  membershipId: cubit.id,
+                  companyId: bloc.companyId,
+                  membershipId: bloc.id,
                   key: ObjectKey(state.member),
                   suspended: state.member!.status == 'SUSPENDED',
                 ),
@@ -232,7 +234,9 @@ class _Pass extends StatelessWidget {
               label: 'Khoản phí & thanh toán',
               onTap: () async {
                 await context.push('/payments/membership/$membershipId');
-                if (context.mounted) await context.read<MemberDetailCubit>().load();
+                if (context.mounted) {
+                  await context.read<MemberDetailBloc>().ask(MemberDetailLoadRequested());
+                }
               },
             )
           else

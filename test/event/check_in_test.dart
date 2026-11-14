@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/event/domain/event_repository.dart';
 import 'package:bizconnect_mobile/features/event/domain/event_models.dart';
-import 'package:bizconnect_mobile/features/event/presentation/bloc/venue_check_in_cubit.dart';
+import 'package:bizconnect_mobile/features/event/presentation/bloc/venue_check_in_bloc.dart';
 
 class FakeEvents implements EventRepository {
   int calls = 0;
@@ -25,12 +25,12 @@ void main() {
   const code =
       'cevq1.11111111111111111111111111111111.22222222222222222222222222222222.fixture.signature';
   late FakeEvents repository;
-  late VenueCheckInCubit cubit;
+  late VenueCheckInBloc bloc;
   int refreshed = 0;
   setUp(() {
     refreshed = 0;
     repository = FakeEvents();
-    cubit = VenueCheckInCubit(
+    bloc = VenueCheckInBloc(
       repository,
       tenant,
       event,
@@ -39,34 +39,40 @@ void main() {
       },
     );
   });
-  tearDown(() => cubit.close());
+  tearDown(() => bloc.close());
   test('MOB-EVENT-001 [A] business card QR cannot be used as event check-in', () async {
-    await cubit.submit('bizconnect:company:v1:$tenant');
-    expect(cubit.state.outcome, VenueCheckInOutcome.notVenueCode);
+    bloc.add(VenueCheckInSubmitted('bizconnect:company:v1:$tenant'));
+    await pumpEventQueue();
+    expect(bloc.state.outcome, VenueCheckInOutcome.notVenueCode);
     expect(repository.calls, 0);
   });
   test('MOB-EVENT-002 [A] venue code for another event is rejected before API call', () async {
-    await cubit.submit(
-      code.replaceFirst('22222222222222222222222222222222', '33333333333333333333333333333333'),
+    await bloc.ask(
+      VenueCheckInSubmitted(
+        code.replaceFirst('22222222222222222222222222222222', '33333333333333333333333333333333'),
+      ),
     );
-    expect(cubit.state.outcome, VenueCheckInOutcome.otherEvent);
+    expect(bloc.state.outcome, VenueCheckInOutcome.otherEvent);
     expect(repository.calls, 0);
   });
   test('MOB-EVENT-003 [N] accepted check-in refreshes attendance on the screen', () async {
-    await cubit.submit(code);
-    expect(cubit.state.outcome, VenueCheckInOutcome.checkedIn);
+    bloc.add(VenueCheckInSubmitted(code));
+    await pumpEventQueue();
+    expect(bloc.state.outcome, VenueCheckInOutcome.checkedIn);
     expect(refreshed, 1);
   });
   test('MOB-EVENT-004 [N] server duplicate displays already checked in', () async {
     repository.duplicate = true;
-    await cubit.submit(code);
-    expect(cubit.state.outcome, VenueCheckInOutcome.alreadyCheckedIn);
+    bloc.add(VenueCheckInSubmitted(code));
+    await pumpEventQueue();
+    expect(bloc.state.outcome, VenueCheckInOutcome.alreadyCheckedIn);
   });
   test('MOB-EVENT-005 [A] server failure never displays successful check-in', () async {
     repository.failure = const AppFailure(FailureCategory.forbidden);
-    await cubit.submit(code);
-    expect(cubit.state.outcome, isNull);
-    expect(cubit.state.failure!.category, FailureCategory.forbidden);
+    bloc.add(VenueCheckInSubmitted(code));
+    await pumpEventQueue();
+    expect(bloc.state.outcome, isNull);
+    expect(bloc.state.failure!.category, FailureCategory.forbidden);
     expect(refreshed, 0);
   });
 }

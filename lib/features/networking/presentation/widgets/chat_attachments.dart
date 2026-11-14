@@ -1,5 +1,5 @@
-import '../bloc/chat_file_cubit.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/chat_file_bloc.dart';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -112,7 +112,7 @@ class ChatReceivedFile extends StatefulWidget {
 }
 
 class _ChatReceivedFileState extends State<ChatReceivedFile> {
-  late final _cubit = ChatFileCubit(
+  late final ChatFileBloc _bloc = ChatFileBloc(
     context.read<NetworkingRepository>(),
     ownCompanyId(context),
     widget.file.id,
@@ -124,7 +124,7 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
   @override
   void initState() {
     super.initState();
-    if (widget.file.image) _cubit.load();
+    if (widget.file.image) _bloc.add(const ChatFileLoadRequested());
   }
 
   Future<void> _download() async {
@@ -134,7 +134,7 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
       _error = null;
     });
     try {
-      final bytes = await _cubit.bytes();
+      final bytes = await _bloc.ask(ChatFileBytesRequested());
       if (!mounted) return;
       await FilePicker.saveFile(
         fileName: widget.file.fileName,
@@ -144,7 +144,7 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _cubit.forget();
+          _bloc.add(const ChatFileForgetRequested());
           _error = error is AppFailure
               ? networkingMessage(error)
               : 'Không lưu được tệp. Vui lòng thử lại.';
@@ -157,7 +157,7 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
 
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
@@ -195,8 +195,8 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.file.image)
-          BlocBuilder<ChatFileCubit, LoadState<Uint8List>>(
-            bloc: _cubit,
+          BlocBuilder<ChatFileBloc, LoadState<Uint8List>>(
+            bloc: _bloc,
             builder: (context, snapshot) {
               final bytes = snapshot.data;
               if (bytes != null) {
@@ -231,7 +231,10 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
                 );
               }
               if (snapshot.failure != null || !snapshot.loading) {
-                return TextButton(onPressed: _cubit.load, child: const Text('Thử mở lại ảnh'));
+                return TextButton(
+                  onPressed: () => _bloc.add(const ChatFileLoadRequested()),
+                  child: const Text('Thử mở lại ảnh'),
+                );
               }
               return const SizedBox(
                 height: 100,
@@ -245,19 +248,7 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
             },
           )
         else
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.description_outlined, color: widget.foreground),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  widget.file.fileName,
-                  style: AppTypography.bodyMedium.copyWith(color: widget.foreground),
-                ),
-              ),
-            ],
-          ),
+          _ReceivedFileName(name: widget.file.fileName, color: widget.foreground),
         _ChatReceivedFileActions(
           file: widget.file,
           foreground: widget.foreground,

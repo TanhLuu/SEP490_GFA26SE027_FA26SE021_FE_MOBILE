@@ -1,3 +1,4 @@
+import '../../../../core/bloc/submission_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +15,7 @@ import '../../../auth/domain/auth_validators.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import '../../domain/account_error_messages.dart';
 import '../../domain/account_repository.dart';
-import '../bloc/account_cubits.dart';
+import '../bloc/account_blocs.dart';
 import '../widgets/settings_widgets.dart';
 
 /// Edits the fields IAM `UpdateProfileRequest` owns: display name and phone. Email is read-only.
@@ -26,7 +27,7 @@ class EditProfilePage extends StatelessWidget {
     final account = context.select((AuthBloc bloc) => bloc.state.account);
     if (account == null) return const Scaffold();
     return BlocProvider(
-      create: (context) => ProfileCubit(context.read<AccountRepository>()),
+      create: (context) => ProfileBloc(context.read<AccountRepository>()),
       child: _EditProfileView(account: account),
     );
   }
@@ -56,7 +57,9 @@ class _EditProfileViewState extends State<_EditProfileView> {
   void _save() {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    context.read<ProfileCubit>().save(displayName: _displayName.text, phone: _phone.text);
+    context.read<ProfileBloc>().add(
+      ProfileSaveRequested(displayName: _displayName.text, phone: _phone.text),
+    );
   }
 
   void _onSubmission(BuildContext context, SubmissionState<AuthAccount> state) {
@@ -71,7 +74,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ProfileCubit, SubmissionState<AuthAccount>>(
+    return BlocConsumer<ProfileBloc, SubmissionState<AuthAccount>>(
       listener: _onSubmission,
       builder: (context, state) {
         final failure = state.failure;

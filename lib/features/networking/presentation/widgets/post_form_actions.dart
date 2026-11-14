@@ -21,7 +21,9 @@ extension _PostFormActions on _PostFormState {
       'associationScopeTenantIds': _scopes.toList(),
       if (widget.post != null) 'expectedVersion': widget.post!.version,
     };
-    final ok = await context.read<PostEditorCubit>().save(widget.post?.businessNeedId, input);
+    final ok = await context.read<PostEditorBloc>().ask(
+      PostEditorSaveRequested(widget.post?.businessNeedId, input),
+    );
     if (ok && mounted) context.pop(true);
   }
 
@@ -41,7 +43,9 @@ extension _PostFormActions on _PostFormState {
       ),
     );
     if (yes != true || !mounted) return;
-    final ok = await context.read<PostEditorCubit>().transition(widget.post!, action);
-    if (ok && mounted) await context.read<LoadCubit<BusinessNeed?>>().load();
+    final ok = await context.read<PostEditorBloc>().ask(
+      PostEditorTransitionRequested(widget.post!, action),
+    );
+    if (ok && mounted) await context.read<LoadBloc<BusinessNeed?>>().ask(LoadRequested());
   }
 }

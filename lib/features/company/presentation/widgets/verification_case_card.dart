@@ -19,7 +19,7 @@ import '../../../../core/widgets/record_widgets.dart';
 
 import '../../domain/registration_document_policy.dart';
 
-import '../bloc/verification_cubit.dart';
+import '../bloc/verification_bloc.dart';
 import '../company_fields.dart';
 import '../pages/verification_page_helpers.dart';
 import 'verification_case_actions.dart';
@@ -50,8 +50,8 @@ class _CaseCardState extends State<VerificationCaseCard> {
     if (_openingDocument) return;
     setState(() => _openingDocument = true);
     try {
-      final cubit = context.read<VerificationCubit>();
-      final bytes = await cubit.document(widget.view, document.documentId);
+      final bloc = context.read<VerificationBloc>();
+      final bytes = await bloc.ask(VerificationDocumentRequested(widget.view, document.documentId));
       if (!mounted) return;
       final type = document.contentType;
       if (type.startsWith('image/')) {
@@ -88,7 +88,7 @@ class _CaseCardState extends State<VerificationCaseCard> {
   }
 
   Future<void> _upload() async {
-    final cubit = context.read<VerificationCubit>();
+    final bloc = context.read<VerificationBloc>();
     final type = documentType;
     if (type == null) return;
     try {
@@ -103,7 +103,7 @@ class _CaseCardState extends State<VerificationCaseCard> {
       }
       final bytes = await file.readAsBytes();
       if (!mounted) return;
-      await cubit.upload(widget.view, type, file.name, bytes);
+      await bloc.ask(VerificationUploadRequested(widget.view, type, file.name, bytes));
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -121,8 +121,8 @@ class _CaseCardState extends State<VerificationCaseCard> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<VerificationCubit>().state;
-    final cubit = context.read<VerificationCubit>();
+    final state = context.watch<VerificationBloc>().state;
+    final bloc = context.read<VerificationBloc>();
     final view = widget.view;
     final item = caseOf(view);
     final kind = caseKind(view);
@@ -161,7 +161,7 @@ class _CaseCardState extends State<VerificationCaseCard> {
             documents: documents,
             awaiting: awaiting,
             state: state,
-            cubit: cubit,
+            bloc: bloc,
             view: view,
             viewDocument: _viewDocument,
           ),
@@ -180,7 +180,7 @@ class _CaseCardState extends State<VerificationCaseCard> {
         VerificationCaseActions(
           awaiting: awaiting,
           state: state,
-          cubit: cubit,
+          bloc: bloc,
           view: view,
           kind: kind,
           item: item,

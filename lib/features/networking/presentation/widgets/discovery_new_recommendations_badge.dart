@@ -1,4 +1,4 @@
-import '../bloc/new_recommendations_cubit.dart';
+import '../bloc/new_recommendations_bloc.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,22 +23,22 @@ class DiscoveryNewRecommendationsBadge extends StatefulWidget {
 }
 
 class _NewRecommendationsBadgeState extends State<DiscoveryNewRecommendationsBadge> {
-  late final _cubit = NewRecommendationsCubit(
+  late final _bloc = NewRecommendationsBloc(
     context.read<NetworkingRepository>(),
     ownCompanyId(context),
     widget.tenantId,
-  )..start();
+  )..add(const NewRecommendationsStartRequested());
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
   @override
   // New suggestions as a small count on the tool's icon; nothing when there are none.
   Widget build(BuildContext context) =>
-      BlocBuilder<NewRecommendationsCubit, NewRecommendationsState>(
-        bloc: _cubit,
+      BlocBuilder<NewRecommendationsBloc, NewRecommendationsState>(
+        bloc: _bloc,
         builder: (context, state) => state.count == 0
             ? const SizedBox.shrink()
             : Semantics(

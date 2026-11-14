@@ -7,7 +7,7 @@ import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import 'chat_attachments.dart';
 import 'conversation_footer.dart';
 import 'conversation_composer.dart';
@@ -117,7 +117,7 @@ class _ClearConversationHistory extends StatelessWidget {
                 confirmLabel: 'Xóa lịch sử',
               );
               if (confirmed && context.mounted) {
-                await context.read<ConversationCubit>().clearHistory();
+                await context.read<ConversationBloc>().ask(ConversationClearHistoryRequested());
               }
             },
       child: const Text('Xóa lịch sử trò chuyện'),
@@ -131,8 +131,8 @@ class _ConversationAvailability extends StatelessWidget {
   final String own;
   @override
   Widget build(BuildContext context) {
-    final detail = context.watch<ConnectionDetailCubit>().state;
-    final tenant = context.watch<CommunityScopeCubit>().state.current?.tenantId;
+    final detail = context.watch<ConnectionDetailBloc>().state;
+    final tenant = context.watch<CommunityScopeBloc>().state.current?.tenantId;
 
     return ConversationFooter(
       blockedByMe:
@@ -144,8 +144,9 @@ class _ConversationAvailability extends StatelessWidget {
       detail: detail,
       canRequest: ['CLOSED', 'CANCELLED', 'DECLINED'].contains(connection.status),
       tenant: tenant,
-      transition: (command) =>
-          context.read<ConnectionDetailCubit>().transition(command, tenantId: tenant),
+      transition: (command) => context.read<ConnectionDetailBloc>().ask(
+        ConnectionDetailTransitionRequested(command, tenantId: tenant),
+      ),
     );
   }
 }

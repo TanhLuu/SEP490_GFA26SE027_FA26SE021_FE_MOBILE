@@ -1,5 +1,5 @@
-import '../bloc/connection_request_cubit.dart';
-import '../bloc/command_cubit.dart';
+import '../bloc/connection_request_bloc.dart';
+import '../../../../core/bloc/command_bloc.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 
 import 'dart:async';
@@ -40,29 +40,31 @@ class DiscoveryCompanyCard extends StatefulWidget {
 }
 
 class _DiscoveryCompanyCardState extends State<DiscoveryCompanyCard> {
-  late final _cubit = ConnectionRequestCubit(
+  late final ConnectionRequestBloc _bloc = ConnectionRequestBloc(
     context.read<NetworkingRepository>(),
     ownCompanyId(context),
   );
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
   Future<void> connect() async {
-    final ok = await _cubit.send(
-      tenant: widget.tenantId,
-      target: widget.company.companyId,
-      sourceType: 'DIRECT',
+    final ok = await _bloc.ask(
+      ConnectionRequestSendRequested(
+        tenant: widget.tenantId,
+        target: widget.company.companyId,
+        sourceType: 'DIRECT',
+      ),
     );
     if (ok && mounted) widget.onProfileClosed();
   }
 
   @override
   Widget build(BuildContext context) =>
-      BlocBuilder<ConnectionRequestCubit, CommandState<Connection>>(
-        bloc: _cubit,
+      BlocBuilder<ConnectionRequestBloc, CommandState<Connection>>(
+        bloc: _bloc,
         builder: (context, state) {
           final busy = state.busy;
           final error = state.failure == null ? null : networkingMessage(state.failure!);
@@ -80,7 +82,7 @@ class _DiscoveryCompanyCardState extends State<DiscoveryCompanyCard> {
           Future<void> openProfile() async {
             await context.push(networkingCompanyPath(company.companyId));
             if (mounted) {
-              _cubit.reset();
+              _bloc.add(const ConnectionRequestResetRequested());
               widget.onProfileClosed();
             }
           }

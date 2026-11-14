@@ -14,8 +14,8 @@ import '../auth_route_paths.dart';
 import 'initial_password_form.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/sign_in_outcome.dart';
-import '../bloc/login_cubit.dart';
-import '../bloc/submission_cubit.dart';
+import '../bloc/login_bloc.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 import '../widgets/login_screen.dart';
 
 const _noticeMessages = {
@@ -33,7 +33,7 @@ class LoginPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final notice = this.notice;
     return BlocProvider(
-      create: (context) => LoginCubit(
+      create: (context) => LoginBloc(
         repository: context.read<AuthRepository>(),
         session: context.read<SessionGateway>(),
       ),
@@ -68,7 +68,7 @@ class _LoginViewState extends State<_LoginView> {
   void _submit() {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    context.read<LoginCubit>().submit(email: _email.text, password: _password.text);
+    context.read<LoginBloc>().add(LoginSubmitted(email: _email.text, password: _password.text));
   }
 
   void _onSubmission(BuildContext context, SubmissionState<SignInOutcome> state) {
@@ -121,17 +121,17 @@ class _LoginViewState extends State<_LoginView> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
-    return BlocConsumer<LoginCubit, SubmissionState<SignInOutcome>>(
+    return BlocConsumer<LoginBloc, SubmissionState<SignInOutcome>>(
       listener: _onSubmission,
       builder: (context, state) {
         if (state.result case InitialPasswordRequired(:final challenge)) {
           return InitialPasswordForm(
             challenge: challenge,
-            onCancel: () => context.read<LoginCubit>().reset(),
+            onCancel: () => context.read<LoginBloc>().add(const LoginResetRequested()),
             onSuccess: () {
               _password.clear();
               context.go(AuthRoutePaths.login, extra: LoginNotice.passwordReset);
-              context.read<LoginCubit>().reset();
+              context.read<LoginBloc>().add(const LoginResetRequested());
             },
           );
         }

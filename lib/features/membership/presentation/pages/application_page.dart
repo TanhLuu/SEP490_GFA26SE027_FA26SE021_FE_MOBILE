@@ -11,7 +11,7 @@ import '../../../../core/widgets/d_list.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 import '../../domain/membership_repository.dart';
-import '../bloc/membership_cubits.dart';
+import '../bloc/membership_blocs.dart';
 import 'membership_page.dart';
 
 class ApplicationPage extends StatelessWidget {
@@ -20,7 +20,8 @@ class ApplicationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) =>
-        ApplicationCubit(context.read<MembershipRepository>(), ownerCompanyId(context), id)..load(),
+        ApplicationBloc(context.read<MembershipRepository>(), ownerCompanyId(context), id)
+          ..add(const ApplicationLoadRequested()),
     child: const _ApplicationView(),
   );
 }
@@ -28,15 +29,15 @@ class ApplicationPage extends StatelessWidget {
 class _ApplicationView extends StatelessWidget {
   const _ApplicationView();
   @override
-  Widget build(BuildContext context) => BlocBuilder<ApplicationCubit, ApplicationState>(
+  Widget build(BuildContext context) => BlocBuilder<ApplicationBloc, ApplicationState>(
     builder: (context, state) {
-      final cubit = context.read<ApplicationCubit>();
+      final bloc = context.read<ApplicationBloc>();
       return Scaffold(
         appBar: AppBar(
           actions: [
             IconButton(
               tooltip: 'Tải lại',
-              onPressed: state.busy ? null : cubit.load,
+              onPressed: state.busy ? null : () => bloc.add(const ApplicationLoadRequested()),
               icon: const Icon(Icons.refresh),
             ),
           ],
@@ -49,7 +50,7 @@ class _ApplicationView extends StatelessWidget {
             if (state.failure != null)
               RecordError(
                 failure: state.failure!,
-                reload: cubit.load,
+                reload: () => bloc.add(const ApplicationLoadRequested()),
                 message: workflowFailure(state.failure!),
               ),
             if (state.view != null) ...[
@@ -86,7 +87,7 @@ class _ApplicationView extends StatelessWidget {
               _ApplicationCompanyRecord(state: state),
               if (state.editable)
                 FilledButton(
-                  onPressed: state.canSubmit ? cubit.submit : null,
+                  onPressed: state.canSubmit ? () => bloc.add(const ApplicationSubmitted()) : null,
                   child: const Text('Gửi yêu cầu gia nhập'),
                 ),
               if (state.editable && !state.canSubmit)
@@ -137,9 +138,9 @@ class _ApplicationCompanyRecord extends StatelessWidget {
 }
 
 Future<void> _download(BuildContext context, CompanyDocument document) async {
-  final cubit = context.read<ApplicationCubit>();
+  final bloc = context.read<ApplicationBloc>();
   try {
-    final bytes = await cubit.downloadDocument(document.documentId);
+    final bytes = await bloc.ask(ApplicationDownloadDocumentRequested(document.documentId));
     await FilePicker.saveFile(
       fileName: document.fileName.split(RegExp(r'[/\\]')).last,
       bytes: bytes,

@@ -10,7 +10,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_identity.dart';
 
 import '../widgets/connection_workspace.dart';
@@ -22,14 +22,14 @@ class ConnectionDetailPage extends StatelessWidget {
   final bool openMeeting;
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<CommunityScopeCubit, CommunityScopeState>(
+  Widget build(BuildContext context) => BlocBuilder<CommunityScopeBloc, CommunityScopeState>(
     builder: (context, scope) => BlocProvider(
-      create: (_) => ConnectionDetailCubit(
+      create: (_) => ConnectionDetailBloc(
         context.read<NetworkingRepository>(),
         ownCompanyId(context),
         connectionId,
-      )..load(),
-      child: BlocBuilder<ConnectionDetailCubit, ConnectionDetailState>(
+      )..add(ConnectionDetailLoadRequested()),
+      child: BlocBuilder<ConnectionDetailBloc, ConnectionDetailState>(
         builder: (context, state) {
           final detail = state.detail;
           if (detail == null) {
@@ -49,7 +49,8 @@ class ConnectionDetailPage extends StatelessWidget {
                               'Không tìm thấy kết nối, hoặc doanh nghiệp của bạn không tham gia kết nối này.',
                         ),
                       ),
-                      onRetry: context.read<ConnectionDetailCubit>().load,
+                      onRetry: () =>
+                          context.read<ConnectionDetailBloc>().add(ConnectionDetailLoadRequested()),
                     ),
                 ],
               ),

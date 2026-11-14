@@ -3,12 +3,12 @@ part of 'connection_list_workspace.dart';
 class _ConnectionDirectoryPreview extends StatelessWidget {
   const _ConnectionDirectoryPreview({
     required this.current,
-    required this.cubit,
+    required this.bloc,
     required this.state,
   });
 
   final CommunityAssociation current;
-  final ConnectionWorkspaceCubit cubit;
+  final ConnectionWorkspaceBloc bloc;
   final ConnectionWorkspaceState state;
 
   @override
@@ -19,7 +19,7 @@ class _ConnectionDirectoryPreview extends StatelessWidget {
           for (final c in state.list(section).items) '${c.connectionId}:${c.status}'].join(',')}',
       ),
       tenantId: current.tenantId,
-      onChanged: () => cubit.refresh(),
+      onChanged: () => bloc.add(ConnectionWorkspaceRefreshRequested()),
     );
   }
 }

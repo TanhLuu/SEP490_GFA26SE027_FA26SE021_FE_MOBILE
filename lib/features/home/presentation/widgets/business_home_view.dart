@@ -13,7 +13,7 @@ import 'package:bizconnect_mobile/features/company/company_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 
 import 'package:bizconnect_mobile/features/payment/payment_api.dart';
-import '../bloc/home_overview_cubit.dart';
+import '../bloc/home_overview_bloc.dart';
 import 'business_home_today_header.dart';
 import 'business_home_due_card.dart';
 import 'business_home_upcoming.dart';
@@ -27,9 +27,9 @@ class BusinessHomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = context.select((AuthBloc bloc) => bloc.state.account?.displayName);
-    return BlocBuilder<HomeOverviewCubit, HomeOverviewState>(
+    return BlocBuilder<HomeOverviewBloc, HomeOverviewState>(
       builder: (context, state) {
-        final cubit = context.read<HomeOverviewCubit>();
+        final bloc = context.read<HomeOverviewBloc>();
         final follow = [
           (
             icon: Icons.receipt_long_outlined,
@@ -55,7 +55,7 @@ class BusinessHomeView extends StatelessWidget {
         ];
         final followTotal = follow.fold<int>(0, (sum, item) => sum + item.count);
         return _HomeScaffold(
-          cubit: cubit,
+          bloc: bloc,
           name: name,
           followTotal: followTotal,
           follow: follow,
@@ -68,14 +68,14 @@ class BusinessHomeView extends StatelessWidget {
 
 class _HomeScaffold extends StatelessWidget {
   const _HomeScaffold({
-    required this.cubit,
+    required this.bloc,
     required this.name,
     required this.followTotal,
     required this.follow,
     required this.state,
   });
 
-  final HomeOverviewCubit cubit;
+  final HomeOverviewBloc bloc;
   final String? name;
   final int followTotal;
   final List<({int count, bool gold, IconData icon, String label, void Function() onTap})> follow;
@@ -87,7 +87,7 @@ class _HomeScaffold extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          onRefresh: cubit.load,
+          onRefresh: () => bloc.ask(HomeOverviewLoadRequested()),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, AppSpacing.s8),
             children: [
@@ -102,7 +102,7 @@ class _HomeScaffold extends StatelessWidget {
               if (state.failure != null)
                 RecordError(
                   failure: state.failure!,
-                  reload: cubit.load,
+                  reload: () => bloc.add(HomeOverviewLoadRequested()),
                   message: workflowFailure(state.failure!),
                 ),
               // The one thing that needs the owner now, on an ink card.

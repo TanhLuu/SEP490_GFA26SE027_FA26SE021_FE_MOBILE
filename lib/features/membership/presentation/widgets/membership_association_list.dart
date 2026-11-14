@@ -41,7 +41,7 @@ class _AssociationListState extends State<MembershipAssociationList> {
         children: [for (final row in rows) MembershipAssociationCard(row: row)],
       );
     }
-    final current = context.select((CommunityScopeCubit cubit) => cubit.state.current?.tenantId);
+    final current = context.select((CommunityScopeBloc bloc) => bloc.state.current?.tenantId);
     final featured = rows.firstWhere(
       (row) => row.tenantId == current,
       orElse: () => rows.firstWhere((row) => row.status == 'ACTIVE', orElse: () => rows.first),

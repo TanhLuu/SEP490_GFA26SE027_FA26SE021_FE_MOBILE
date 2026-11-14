@@ -6,7 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-import '../bloc/business_registration_cubit.dart';
+import '../bloc/business_registration_bloc.dart';
 
 class RegistrationDocumentTypeStatus extends StatelessWidget {
   const RegistrationDocumentTypeStatus({super.key, required this.type, required this.state});

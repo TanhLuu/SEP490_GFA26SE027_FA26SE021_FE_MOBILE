@@ -11,7 +11,7 @@ import '../../../../core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 import '../../../../core/utils/date_format.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
-import '../bloc/payment_cubit.dart';
+import '../bloc/payment_bloc.dart';
 import '../membership_checkout_request.dart';
 import 'payos_facts.dart';
 import 'payment_invoice_card.dart';
@@ -42,7 +42,9 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) context.read<PaymentCubit>().synchronize();
+    if (state == AppLifecycleState.resumed) {
+      context.read<PaymentBloc>().add(const PaymentSynchronizeRequested());
+    }
   }
 
   Future<void> _pay({MembershipCheckoutRequest? expected}) async {
@@ -51,10 +53,10 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
       _opening = true;
       _launchError = null;
     });
-    final cubit = context.read<PaymentCubit>();
+    final bloc = context.read<PaymentBloc>();
     try {
-      if (expected == null && cubit.state.failure != null) await cubit.load();
-      final url = await cubit.checkout(expected: expected);
+      if (expected == null && bloc.state.failure != null) await bloc.ask(PaymentLoadRequested());
+      final url = await bloc.ask(PaymentCheckoutRequested(expected: expected));
       if (url == null || !mounted) return;
       final uri = Uri.tryParse(url);
       if (uri == null ||
@@ -78,7 +80,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
 
   @override
   Widget build(BuildContext context) => CompanyStandingBuilder(
-    builder: (context, suspended, _) => BlocConsumer<PaymentCubit, PaymentState>(
+    builder: (context, suspended, _) => BlocConsumer<PaymentBloc, PaymentState>(
       listener: (context, state) {
         if (!_autoTried &&
             widget.checkout != null &&
@@ -90,7 +92,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
         }
       },
       builder: (context, state) {
-        final cubit = context.read<PaymentCubit>();
+        final bloc = context.read<PaymentBloc>();
         final invoice = state.status?.invoice ?? const InvoiceRecord();
         final pending = state.paymentPending;
         final amount = invoice.remainingAmount ?? invoice.totalAmount ?? 0;
@@ -102,7 +104,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
             actions: [
               IconButton(
                 tooltip: 'Cập nhật thanh toán',
-                onPressed: busy ? null : cubit.synchronize,
+                onPressed: busy ? null : () => bloc.add(const PaymentSynchronizeRequested()),
                 icon: const Icon(Icons.refresh),
               ),
             ],
@@ -126,7 +128,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
                               confirmLabel: 'Hủy yêu cầu',
                             );
                             if (confirmed && context.mounted) {
-                              await cubit.cancelPendingPurchase();
+                              await bloc.ask(PaymentCancelPendingPurchaseRequested());
                             }
                           },
                     state: state,
@@ -137,7 +139,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
           body: _MembershipPaymentBody(
             busy: busy,
             changedPrice: changedPrice,
-            cubit: cubit,
+            bloc: bloc,
             launchError: _launchError,
             pending: pending,
             operation: operation,

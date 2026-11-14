@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/community/presentation/community_routes.dart';
 
-import '../../features/community/presentation/bloc/community_cubits.dart';
+import '../../features/community/presentation/bloc/community_blocs.dart';
 
 import '../../features/company/presentation/company_routes.dart';
 import '../../features/community/domain/community_models.dart' show CommunityAssociation;
@@ -177,7 +177,7 @@ PreferredSizeWidget businessAppBar(BuildContext context, AppBar appBar) {
   final group = scope.group;
   // The association space has its own colored header (design D).
   if (group == 3) {
-    final current = context.watch<CommunityScopeCubit>().state.current;
+    final current = context.watch<CommunityScopeBloc>().state.current;
     if (current != null) return businessShellAssociationAppBar(context, appBar, location, current);
   }
   final parent = subPageParents[location];

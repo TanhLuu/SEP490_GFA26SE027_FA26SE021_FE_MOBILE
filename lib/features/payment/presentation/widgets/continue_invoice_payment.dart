@@ -6,7 +6,7 @@ import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import '../../domain/payment_repository.dart';
-import '../bloc/invoice_checkout_cubit.dart';
+import '../bloc/invoice_checkout_bloc.dart';
 
 class ContinueInvoicePayment extends StatelessWidget {
   const ContinueInvoicePayment({
@@ -24,7 +24,7 @@ class ContinueInvoicePayment extends StatelessWidget {
     if (account == null) return const SizedBox.shrink();
     return BlocProvider(
       create: (_) =>
-          InvoiceCheckoutCubit(context.read<PaymentRepository>(), account.id, companyId, invoiceId),
+          InvoiceCheckoutBloc(context.read<PaymentRepository>(), account.id, companyId, invoiceId),
       child: _ContinueView(onUpdated: onUpdated),
     );
   }
@@ -58,7 +58,7 @@ class _ContinueViewState extends State<_ContinueView> with WidgetsBindingObserve
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_away || state != AppLifecycleState.resumed) return;
     _away = false;
-    context.read<InvoiceCheckoutCubit>().synchronize();
+    context.read<InvoiceCheckoutBloc>().add(const InvoiceCheckoutSynchronizeRequested());
   }
 
   Future<void> _resume() async {
@@ -67,7 +67,7 @@ class _ContinueViewState extends State<_ContinueView> with WidgetsBindingObserve
       _opening = true;
       _launchError = null;
     });
-    final url = await context.read<InvoiceCheckoutCubit>().resume();
+    final url = await context.read<InvoiceCheckoutBloc>().ask(InvoiceCheckoutResumeRequested());
     if (!mounted) return;
     if (url != null) {
       try {
@@ -85,7 +85,7 @@ class _ContinueViewState extends State<_ContinueView> with WidgetsBindingObserve
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<InvoiceCheckoutCubit, InvoiceCheckoutState>(
+  Widget build(BuildContext context) => BlocConsumer<InvoiceCheckoutBloc, InvoiceCheckoutState>(
     listener: (context, state) {
       if (state.refreshInvoice) widget.onUpdated();
     },
@@ -99,7 +99,9 @@ class _ContinueViewState extends State<_ContinueView> with WidgetsBindingObserve
         TextButton(
           onPressed: state.busy || _opening
               ? null
-              : context.read<InvoiceCheckoutCubit>().synchronize,
+              : () => context.read<InvoiceCheckoutBloc>().add(
+                  const InvoiceCheckoutSynchronizeRequested(),
+                ),
           child: const Text('Kiểm tra thanh toán'),
         ),
         if (state.failure != null)

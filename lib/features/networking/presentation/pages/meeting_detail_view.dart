@@ -3,7 +3,7 @@ part of 'meeting_pages.dart';
 class _MeetingDetailView extends StatelessWidget {
   const _MeetingDetailView({
     required this.answer,
-    required this.cubit,
+    required this.bloc,
     required this.meeting,
     required this.mine,
     required this.onComplete,
@@ -13,7 +13,7 @@ class _MeetingDetailView extends StatelessWidget {
   });
 
   final bool answer;
-  final MeetingCubit cubit;
+  final MeetingBloc bloc;
   final Meeting? meeting;
   final MeetingParticipant? mine;
   final void Function()? onComplete;
@@ -27,9 +27,9 @@ class _MeetingDetailView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(),
       // Design D: the answer the meeting is waiting for stays in reach at the bottom.
-      bottomNavigationBar: answer ? _MeetingAnswerBar(cubit: cubit, state: state) : null,
+      bottomNavigationBar: answer ? _MeetingAnswerBar(bloc: bloc, state: state) : null,
       body: RefreshIndicator(
-        onRefresh: cubit.load,
+        onRefresh: () => bloc.ask(MeetingLoadRequested()),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
@@ -39,7 +39,7 @@ class _MeetingDetailView extends StatelessWidget {
               FailureNotice(
                 failure: state.failure!,
                 message: networkingMessage(state.failure!, networkingCopy),
-                onRetry: cubit.load,
+                onRetry: () => bloc.add(MeetingLoadRequested()),
               ),
             if (meeting != null) ...[
               _MeetingHeader(meeting: meeting, mine: mine),

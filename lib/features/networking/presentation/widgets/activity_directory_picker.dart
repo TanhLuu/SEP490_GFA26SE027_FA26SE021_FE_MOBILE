@@ -1,6 +1,6 @@
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 import 'dart:async';
-import '../bloc/directory_search_cubit.dart';
+import '../bloc/directory_search_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -32,13 +32,13 @@ class ActivityDirectoryPicker extends StatefulWidget {
 
 class _DirectoryPickerState extends State<ActivityDirectoryPicker> {
   final _query = TextEditingController();
-  late final _cubit = DirectorySearchCubit(context.read<NetworkingRepository>(), widget.tenantId);
+  late final _bloc = DirectorySearchBloc(context.read<NetworkingRepository>(), widget.tenantId);
   Timer? _debounce;
 
   @override
   void dispose() {
     _debounce?.cancel();
-    _cubit.close();
+    _bloc.close();
     _query.dispose();
     super.dispose();
   }
@@ -52,7 +52,7 @@ class _DirectoryPickerState extends State<ActivityDirectoryPicker> {
     });
   }
 
-  void _search() => _cubit.search(_query.text);
+  void _search() => _bloc.add(DirectorySearchSearchRequested(_query.text));
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +93,7 @@ class _DirectoryPickerState extends State<ActivityDirectoryPicker> {
             ),
           ),
         ),
-        DirectorySearchResults(cubit: _cubit, onChanged: widget.onChanged),
+        DirectorySearchResults(bloc: _bloc, onChanged: widget.onChanged),
       ],
     );
   }

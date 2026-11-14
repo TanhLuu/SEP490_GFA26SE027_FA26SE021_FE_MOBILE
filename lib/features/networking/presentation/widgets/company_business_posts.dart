@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../bloc/company_posts_cubit.dart';
+import '../bloc/company_posts_bloc.dart';
 import '../../../../core/widgets/d_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -18,14 +18,14 @@ class CompanyBusinessPosts extends StatefulWidget {
 }
 
 class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
-  late final _cubit = CompanyPostsCubit(
+  late final _bloc = CompanyPostsBloc(
     context.read<NetworkingRepository>(),
     widget.tenantId,
     widget.companyId,
-  )..load();
+  )..add(const CompanyPostsLoadRequested());
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
@@ -39,15 +39,15 @@ class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const DHeading('Bài đăng của doanh nghiệp'),
-          BlocBuilder<CompanyPostsCubit, CompanyPostsState>(
-            bloc: _cubit,
+          BlocBuilder<CompanyPostsBloc, CompanyPostsState>(
+            bloc: _bloc,
             builder: (context, snapshot) {
               if (snapshot.loading) {
                 return const LinearProgressIndicator();
               }
               if (snapshot.failure != null) {
                 return TextButton(
-                  onPressed: _cubit.load,
+                  onPressed: () => _bloc.add(const CompanyPostsLoadRequested()),
                   child: const Text('Không tải được bài đăng. Thử lại'),
                 );
               }
@@ -81,14 +81,14 @@ class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
                         TextButton(
                           onPressed: snapshot.page <= 1
                               ? null
-                              : () => _cubit.load(page: snapshot.page - 1),
+                              : () => _bloc.add(CompanyPostsLoadRequested(page: snapshot.page - 1)),
                           child: const Text('Trước'),
                         ),
                         Text('Trang $snapshot.page'),
                         TextButton(
                           onPressed: snapshot.page * page.pageSize >= page.totalCount
                               ? null
-                              : () => _cubit.load(page: snapshot.page + 1),
+                              : () => _bloc.add(CompanyPostsLoadRequested(page: snapshot.page + 1)),
                           child: const Text('Sau'),
                         ),
                       ],

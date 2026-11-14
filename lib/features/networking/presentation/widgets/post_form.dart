@@ -1,4 +1,6 @@
-import '../bloc/post_editor_cubit.dart';
+import '../../../../core/bloc/command_bloc.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/post_editor_bloc.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/app_ui.dart' show SegmentedChoice;
@@ -20,7 +22,6 @@ import 'trade_fields.dart';
 import 'post_expiry_fields.dart';
 import 'product_category_picker.dart';
 import 'business_trade_details.dart';
-import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
 
 import '../pages/post_pages_helpers.dart';
@@ -91,7 +92,7 @@ class _PostFormState extends State<PostForm> {
   }
 
   List<CommunityAssociation> get _associations => context
-      .read<CommunityScopeCubit>()
+      .read<CommunityScopeBloc>()
       .state
       .associations
       .where((a) => a.membershipStatus == 'ACTIVE')
@@ -106,7 +107,7 @@ class _PostFormState extends State<PostForm> {
   void _update(VoidCallback action) => setState(action);
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<PostEditorCubit, CommandState<BusinessNeed>>(
+  Widget build(BuildContext context) => BlocBuilder<PostEditorBloc, CommandState<BusinessNeed>>(
     builder: (context, command) {
       final post = widget.post;
       final conflict = command.failure != null && isVersionConflict(command.failure!);
@@ -165,7 +166,7 @@ class _PostFormState extends State<PostForm> {
             _PostFeedback(
               error: _error,
               command: command,
-              reload: context.read<LoadCubit<BusinessNeed?>>().load,
+              reload: () => context.read<LoadBloc<BusinessNeed?>>().add(LoadRequested()),
             ),
             if (_editable)
               LoadingButton(

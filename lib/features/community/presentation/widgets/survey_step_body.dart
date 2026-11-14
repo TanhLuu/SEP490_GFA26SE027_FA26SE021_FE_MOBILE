@@ -9,7 +9,7 @@ import '../../../../core/widgets/inline_alert.dart';
 
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import 'community_widgets.dart';
 
@@ -20,14 +20,14 @@ class SurveyStepBody extends StatelessWidget {
     super.key,
     required this.step,
     required this.survey,
-    required this.cubit,
+    required this.bloc,
     required this.questions,
     required this.state,
   });
 
   final int step;
   final SurveyParticipation? survey;
-  final SurveyFormCubit cubit;
+  final SurveyFormBloc bloc;
   final List<SurveyQuestion> questions;
   final SurveyFormState state;
 
@@ -45,7 +45,7 @@ class SurveyStepBody extends StatelessWidget {
             FailureNotice(
               failure: state.failure!,
               message: communityMessage(state.failure!, surveyCopy),
-              onRetry: cubit.load,
+              onRetry: () => bloc.add(const SurveyFormLoadRequested()),
             ),
           if (survey != null) ...[
             // The survey's name, privacy and deadline over every question.

@@ -44,7 +44,9 @@ class _NetworkingHomeSections extends StatelessWidget {
           FailureNotice(
             failure: fits.failure!,
             message: networkingMessage(fits.failure!),
-            onRetry: context.read<LoadCubit<CommunityPage<NeedRecommendationsSummary>>>().load,
+            onRetry: () => context.read<LoadBloc<CommunityPage<NeedRecommendationsSummary>>>().add(
+              LoadRequested(),
+            ),
           )
         else if (!fits.loading && partners.isEmpty)
           Text(
@@ -80,7 +82,8 @@ class _NetworkingHomeSections extends StatelessWidget {
           FailureNotice(
             failure: latest.failure!,
             message: networkingMessage(latest.failure!),
-            onRetry: context.read<LoadCubit<CommunityPage<BusinessNeed>>>().load,
+            onRetry: () =>
+                context.read<LoadBloc<CommunityPage<BusinessNeed>>>().add(LoadRequested()),
           )
         else if (!latest.loading && needs.isEmpty)
           Text('Chưa có bài đăng trong hiệp hội.', style: AppTypography.caption),

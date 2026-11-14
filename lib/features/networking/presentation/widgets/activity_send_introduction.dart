@@ -1,4 +1,4 @@
-import '../bloc/introduction_action_cubit.dart';
+import '../bloc/introduction_action_bloc.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,7 +31,7 @@ class _SendIntroductionState extends State<ActivitySendIntroduction> {
   CompanyProfile? _from;
   CompanyProfile? _to;
   final _message = TextEditingController();
-  late final _actions = IntroductionActionCubit(
+  late final IntroductionActionBloc _actions = IntroductionActionBloc(
     context.read<NetworkingRepository>(),
     widget.companyId,
   );
@@ -44,11 +44,13 @@ class _SendIntroductionState extends State<ActivitySendIntroduction> {
   }
 
   Future<void> _submit() async {
-    final ok = await _actions.send(
-      widget.tenantId,
-      _fromSelf ? widget.companyId : _from?.companyId,
-      _to?.companyId,
-      _message.text,
+    final ok = await _actions.ask(
+      IntroductionActionSendRequested(
+        widget.tenantId,
+        _fromSelf ? widget.companyId : _from?.companyId,
+        _to?.companyId,
+        _message.text,
+      ),
     );
     if (ok && mounted) {
       ScaffoldMessenger.of(
@@ -61,7 +63,7 @@ class _SendIntroductionState extends State<ActivitySendIntroduction> {
   @override
   Widget build(
     BuildContext context,
-  ) => BlocBuilder<IntroductionActionCubit, IntroductionActionState>(
+  ) => BlocBuilder<IntroductionActionBloc, IntroductionActionState>(
     bloc: _actions,
     builder: (context, state) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),

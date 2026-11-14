@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +9,7 @@ import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/introduction.dart';
 import '../../domain/networking_repository.dart';
-import '../bloc/introduction_action_cubit.dart';
+import '../bloc/introduction_action_bloc.dart';
 import '../networking_paths.dart';
 import 'introduction_answer_buttons.dart';
 import 'introduction_introducer.dart';
@@ -31,7 +32,7 @@ class ActivityIntroductionTile extends StatefulWidget {
 }
 
 class _IntroductionTileState extends State<ActivityIntroductionTile> {
-  late final _actions = IntroductionActionCubit(
+  late final _actions = IntroductionActionBloc(
     context.read<NetworkingRepository>(),
     widget.companyId,
   );
@@ -42,28 +43,32 @@ class _IntroductionTileState extends State<ActivityIntroductionTile> {
     super.dispose();
   }
 
-  Future<void> _respond(bool accept) => _actions.respond(
-    widget.introduction.introductionId,
-    accept,
-    onChanged: context.read<PagedCubit<Introduction>>().refresh,
+  Future<void> _respond(bool accept) => _actions.ask(
+    IntroductionActionRespondRequested(
+      widget.introduction.introductionId,
+      accept,
+      onChanged: () => context.read<PagedBloc<Introduction>>().ask(PageRefreshRequested()),
+    ),
   );
 
   Future<void> _connect() {
     final item = widget.introduction;
-    return _actions.connect(
-      widget.tenantId,
-      item.isRecipient(widget.companyId) ? item.fromCompanyId : item.toCompanyId,
-      item.introductionId,
-      onConnected: (connection) async {
-        if (mounted) await context.push(networkingConnectionPath(connection.connectionId));
-      },
+    return _actions.ask(
+      IntroductionActionConnectRequested(
+        widget.tenantId,
+        item.isRecipient(widget.companyId) ? item.fromCompanyId : item.toCompanyId,
+        item.introductionId,
+        onConnected: (connection) async {
+          if (mounted) await context.push(networkingConnectionPath(connection.connectionId));
+        },
+      ),
     );
   }
 
   @override
   Widget build(
     BuildContext context,
-  ) => BlocBuilder<IntroductionActionCubit, IntroductionActionState>(
+  ) => BlocBuilder<IntroductionActionBloc, IntroductionActionState>(
     bloc: _actions,
     builder: (context, state) {
       final item = widget.introduction;

@@ -1,3 +1,5 @@
+import '../../../../core/bloc/paged_bloc.dart';
+import '../../../../core/bloc/load_bloc.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,7 +14,6 @@ import '../../../../core/widgets/app_ui.dart';
 import '../../domain/community_repository.dart';
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
 import '../community_routes.dart';
 import '../widgets/community_widgets.dart';
 
@@ -41,9 +42,9 @@ class NoticeListPage extends StatelessWidget {
     title: 'Thông báo',
     child: (context, association) => BlocProvider(
       key: ValueKey(association.tenantId),
-      create: (_) => PagedCubit<MemberNotice>(
+      create: (_) => PagedBloc<MemberNotice>(
         (page) => context.read<CommunityRepository>().notices(association.tenantId, page),
-      )..refresh(),
+      )..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Thông báo'))),
         body: PagedListView<MemberNotice>(
@@ -70,10 +71,10 @@ class NoticeListPage extends StatelessWidget {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
-                final list = context.read<PagedCubit<MemberNotice>>();
+                final list = context.read<PagedBloc<MemberNotice>>();
                 await context.push(communityNoticePath(notice.noticeId));
                 // Opening marks the notice read; show it without the unread mark.
-                unawaited(list.refresh());
+                list.add(PageRefreshRequested());
               },
             ),
           ),
@@ -96,15 +97,15 @@ class NoticeDetailPage extends StatelessWidget {
       final tenant = tenantId ?? association.tenantId;
       return BlocProvider(
         key: ValueKey('$tenant:$noticeId'),
-        create: (_) => LoadCubit<MemberNotice>(() async {
+        create: (_) => LoadBloc<MemberNotice>(() async {
           final repository = context.read<CommunityRepository>();
           final notice = await repository.notice(tenant, noticeId);
           if (notice.readAt == null) {
             unawaited(repository.readNotice(tenant, noticeId).catchError((Object _) {}));
           }
           return notice;
-        })..load(),
-        child: BlocBuilder<LoadCubit<MemberNotice>, LoadState<MemberNotice>>(
+        })..add(LoadRequested()),
+        child: BlocBuilder<LoadBloc<MemberNotice>, LoadState<MemberNotice>>(
           builder: (context, state) {
             final notice = state.data;
             return Scaffold(
@@ -117,7 +118,7 @@ class NoticeDetailPage extends StatelessWidget {
                     FailureNotice(
                       failure: state.failure!,
                       message: communityMessage(state.failure!, noticeCopy),
-                      onRetry: context.read<LoadCubit<MemberNotice>>().load,
+                      onRetry: () => context.read<LoadBloc<MemberNotice>>().add(LoadRequested()),
                     ),
                   if (notice != null)
                     FadeSlideIn(

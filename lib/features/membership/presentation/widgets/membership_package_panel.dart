@@ -14,12 +14,12 @@ import '../../../../core/widgets/record_widgets.dart';
 
 import '../../domain/membership_repository.dart';
 import '../workflow_messages.dart';
-import '../bloc/membership_allowances_cubit.dart';
+import '../bloc/membership_allowances_bloc.dart';
 import 'membership_allowance_usage_list.dart';
 import '../pages/package_promotion.dart';
 import '../pages/membership_package_review.dart';
 
-import '../bloc/package_purchase_cubit.dart';
+import '../bloc/package_purchase_bloc.dart';
 import 'membership_package_panel_pending_term.dart';
 import '../pages/membership_package_panel_helpers.dart';
 import 'renew_package_button.dart';
@@ -51,20 +51,20 @@ class MembershipPackagePanel extends StatelessWidget {
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(
-        create: (_) => PackagePurchaseCubit(
+        create: (_) => PackagePurchaseBloc(
           context.read<MembershipRepository>(),
           companyId,
           member,
           onChanged: onChanged,
-        )..load(),
+        )..add(PackagePurchaseLoadRequested()),
       ),
       BlocProvider(
-        create: (_) => MembershipAllowancesCubit(
+        create: (_) => MembershipAllowancesBloc(
           context.read<MembershipRepository>(),
           companyId,
           member.tenantId,
           member.status == 'ACTIVE',
-        )..load(),
+        )..add(const MembershipAllowancesLoadRequested()),
       ),
     ],
     child: _MembershipPackageSections(member: member, historyFooter: historyFooter),

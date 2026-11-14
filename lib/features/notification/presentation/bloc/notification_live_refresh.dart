@@ -5,10 +5,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/realtime_hub.dart';
 import '../../domain/notification_repository.dart';
 
-mixin NotificationLiveRefresh<S> on Cubit<S> {
+/// Keeps a notification bloc current: realtime when connected, HTTP polling otherwise, and
+/// read changes made elsewhere in the app. [requestRefresh] adds the bloc's refresh event.
+mixin NotificationLiveRefresh<S> on BlocBase<S> {
   NotificationRepository get repository;
   Duration get pollInterval;
-  Future<void> refresh();
+  void requestRefresh();
 
   RealtimeSubscription? _realtime;
   StreamSubscription<bool>? _connection;
@@ -17,9 +19,9 @@ mixin NotificationLiveRefresh<S> on Cubit<S> {
 
   /// [followChanges]: also re-read after read / read-all done elsewhere in the app.
   void startLive({bool followChanges = true}) {
-    if (followChanges) _changes = repository.changes.listen((_) => refresh());
+    if (followChanges) _changes = repository.changes.listen((_) => requestRefresh());
     _poll(true);
-    repository.watchCreated(refresh).then((subscription) {
+    repository.watchCreated(requestRefresh).then((subscription) {
       if (subscription == null) return;
       if (isClosed) {
         subscription.cancel();
@@ -30,14 +32,14 @@ mixin NotificationLiveRefresh<S> on Cubit<S> {
       _connection = repository.realtimeConnection?.listen((connected) {
         if (isClosed) return;
         _poll(!connected);
-        if (connected) refresh();
+        if (connected) requestRefresh();
       });
     });
   }
 
   void _poll(bool enabled) {
     _timer?.cancel();
-    _timer = enabled ? Timer.periodic(pollInterval, (_) => refresh()) : null;
+    _timer = enabled ? Timer.periodic(pollInterval, (_) => requestRefresh()) : null;
   }
 
   Future<void> stopLive() async {

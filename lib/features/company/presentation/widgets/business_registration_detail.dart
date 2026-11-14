@@ -18,7 +18,7 @@ import '../../../../core/widgets/record_widgets.dart';
 import '../../domain/registration_document_policy.dart';
 import '../../domain/company_repository.dart';
 import '../registration_approval_progress.dart';
-import '../bloc/business_registration_cubit.dart';
+import '../bloc/business_registration_bloc.dart';
 
 import '../company_routes.dart';
 import '../pages/business_registration_pages_helpers.dart';
@@ -40,7 +40,7 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
   bool editing = false;
   String? documentType;
   Future<void> upload() async {
-    final cubit = context.read<BusinessRegistrationCubit>();
+    final bloc = context.read<BusinessRegistrationBloc>();
     try {
       final file = await FilePicker.pickFile(
         type: FileType.custom,
@@ -54,9 +54,11 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
       final bytes = await file.readAsBytes();
       if (!mounted) return;
       if (documentType == null) return;
-      final ok = await cubit.upload(documentType!, file.name, bytes);
-      if (!ok && mounted && cubit.state.failure?.code == 'DOCUMENT_TYPE_NOT_ACTIVE') {
-        await cubit.load();
+      final ok = await bloc.ask(
+        BusinessRegistrationUploadRequested(documentType!, file.name, bytes),
+      );
+      if (!ok && mounted && bloc.state.failure?.code == 'DOCUMENT_TYPE_NOT_ACTIVE') {
+        await bloc.ask(BusinessRegistrationLoadRequested());
       }
     } catch (error) {
       if (mounted) {
@@ -69,8 +71,8 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
   }
 
   Future<void> deleteDocument(CompanyDocument document) async {
-    final cubit = context.read<BusinessRegistrationCubit>();
-    if (!cubit.state.editable || !cubit.state.writable) return;
+    final bloc = context.read<BusinessRegistrationBloc>();
+    if (!bloc.state.editable || !bloc.state.writable) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -91,17 +93,19 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
         ],
       ),
     );
-    if (confirmed == true && mounted) await cubit.deleteDocument(document.documentId);
+    if (confirmed == true && mounted) {
+      await bloc.ask(BusinessRegistrationDeleteDocumentRequested(document.documentId));
+    }
   }
 
   Future<bool> _saveFields(Map<String, dynamic> fields) async {
-    final cubit = context.read<BusinessRegistrationCubit>();
+    final bloc = context.read<BusinessRegistrationBloc>();
     if (widget.isNew) {
-      final id = await cubit.create(fields);
+      final id = await bloc.ask(BusinessRegistrationCreateRequested(fields));
       if (id != null && mounted) context.go('$businessRegistrationsPath/$id');
       return id != null;
     }
-    final saved = await cubit.save(fields);
+    final saved = await bloc.ask(BusinessRegistrationSaveRequested(fields));
     if (saved && mounted) setState(() => editing = false);
     return saved;
   }
@@ -109,9 +113,9 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
   @override
   Widget build(
     BuildContext context,
-  ) => BlocBuilder<BusinessRegistrationCubit, BusinessRegistrationState>(
+  ) => BlocBuilder<BusinessRegistrationBloc, BusinessRegistrationState>(
     builder: (context, state) {
-      final cubit = context.read<BusinessRegistrationCubit>();
+      final bloc = context.read<BusinessRegistrationBloc>();
       return Scaffold(
         appBar: AppBar(
           actions: [
@@ -139,7 +143,9 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
               RecordError(
                 failure: state.failure!,
                 message: registrationFailure(state.failure!),
-                reload: widget.isNew ? () => context.go(businessRegistrationsPath) : cubit.load,
+                reload: widget.isNew
+                    ? () => context.go(businessRegistrationsPath)
+                    : () => bloc.add(BusinessRegistrationLoadRequested()),
               ),
             if (state.success.isNotEmpty)
               InlineAlert(message: state.success, tone: AlertTone.success),

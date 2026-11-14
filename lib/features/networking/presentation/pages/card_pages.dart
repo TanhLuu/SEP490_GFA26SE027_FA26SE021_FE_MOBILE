@@ -11,7 +11,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_paths.dart';
 import '../networking_identity.dart';
 import '../widgets/personal_business_card.dart';
@@ -26,7 +26,7 @@ class BusinessCardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final own = ownCompanyId(context);
-    final current = context.watch<CommunityScopeCubit>().state.current;
+    final current = context.watch<CommunityScopeBloc>().state.current;
     return Scaffold(
       appBar: businessAppBar(context, AppBar(title: const Text('Danh thiếp'))),
       body: ListView(
@@ -37,7 +37,7 @@ class BusinessCardsPage extends StatelessWidget {
             BlocProvider(
               key: ValueKey(current.tenantId),
               create: (_) =>
-                  CardResolveCubit(context.read<NetworkingRepository>(), own, current.tenantId),
+                  CardResolveBloc(context.read<NetworkingRepository>(), own, current.tenantId),
               child: _ResolveCardPanel(scanOnOpen: scan),
             )
           else
@@ -72,7 +72,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
 
   /// Scans a partner's card QR and resolves it into the card and the way to connect.
   Future<void> _scan({bool opening = false}) async {
-    final cubit = context.read<CardResolveCubit>();
+    final bloc = context.read<CardResolveBloc>();
     final scanned = await QrScanner.scan(
       context,
       title: 'Quét danh thiếp',
@@ -85,7 +85,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
       if (opening && context.canPop()) context.pop();
       return;
     }
-    await cubit.resolve(scanned);
+    await bloc.ask(CardResolveResolveRequested(scanned));
   }
 
   @override
@@ -95,12 +95,12 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<CardResolveCubit, CardResolveState>(
+  Widget build(BuildContext context) => BlocConsumer<CardResolveBloc, CardResolveState>(
     listenWhen: (previous, current) => current.connection != null && previous.connection == null,
     listener: (context, state) =>
         context.push(networkingConnectionPath(state.connection!.connectionId)),
     builder: (context, state) {
-      final cubit = context.read<CardResolveCubit>();
+      final bloc = context.read<CardResolveBloc>();
       final preview = state.preview;
       final own =
           preview != null && preview.companyId.toLowerCase() == ownCompanyId(context).toLowerCase();
@@ -136,7 +136,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
                   LoadingButton(
                     label: 'Gửi lời mời kết nối',
                     loading: state.busy,
-                    onPressed: () => cubit.connect(_reason.text),
+                    onPressed: () => bloc.add(CardResolveConnectRequested(_reason.text)),
                   ),
                 ],
               ],

@@ -12,11 +12,11 @@ import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
 
 import '../workflow_messages.dart';
-import '../bloc/membership_allowances_cubit.dart';
+import '../bloc/membership_allowances_bloc.dart';
 import 'membership_allowance_usage_list.dart';
 import '../pages/package_promotion.dart';
 
-import '../bloc/package_purchase_cubit.dart';
+import '../bloc/package_purchase_bloc.dart';
 import '../pages/membership_package_panel_helpers.dart';
 import 'membership_package_panel_term_actions.dart';
 
@@ -35,7 +35,7 @@ class MembershipPackagePanelTermDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final purchase = context.watch<PackagePurchaseCubit>().state;
+    final purchase = context.watch<PackagePurchaseBloc>().state;
     final current = purchase.terms.firstWhere(
       (entry) => entry.subscription.subscriptionId == item.subscription.subscriptionId,
       orElse: () => item,
@@ -43,7 +43,7 @@ class MembershipPackagePanelTermDetail extends StatelessWidget {
     final term = current.subscription;
     final offer = current.packageVersion;
     final status = term.status;
-    final fields = context.watch<MembershipAllowancesCubit>().state.fields;
+    final fields = context.watch<MembershipAllowancesBloc>().state.fields;
     final price = num.tryParse('${offer.price}') ?? 0;
     final paid = price - (num.tryParse('${term.discountAmount ?? 0}') ?? 0);
     final benefitLines = packageAllowanceWidgets(offer, fields);

@@ -21,7 +21,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/auth/access_context.dart';
 
 import '../../features/community/domain/community_repository.dart' show CommunityRepository;
-import '../../features/community/presentation/bloc/community_cubits.dart';
+import '../../features/community/presentation/bloc/community_blocs.dart';
 
 import '../../features/networking/networking_api.dart';
 
@@ -67,7 +67,8 @@ class BusinessShell extends StatelessWidget {
           child: BlocProvider(
             key: ValueKey('${state.account?.id}:$companyId'),
             create: (_) =>
-                CommunityScopeCubit(context.read<CommunityRepository>(), companyId)..load(),
+                CommunityScopeBloc(context.read<CommunityRepository>(), companyId)
+                  ..add(CommunityScopeLoadRequested()),
             child: ShellScope(
               location: visibleLocation,
               child: BusinessShellScaffold(location: visibleLocation, child: child),

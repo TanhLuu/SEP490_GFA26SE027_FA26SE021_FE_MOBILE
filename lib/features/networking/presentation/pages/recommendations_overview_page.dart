@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -28,13 +29,13 @@ class RecommendationsOverviewPage extends StatelessWidget {
       final companyId = ownCompanyId(context);
       return BlocProvider(
         key: ValueKey('${association.tenantId}|$companyId'),
-        create: (_) => PagedCubit<NeedRecommendationsSummary>(
+        create: (_) => PagedBloc<NeedRecommendationsSummary>(
           (page) => context.read<NetworkingRepository>().recommendationOverview(
             companyId,
             association.tenantId,
             page,
           ),
-        )..refresh(),
+        )..add(PageRefreshRequested()),
         child: Scaffold(
           appBar: businessAppBar(
             context,

@@ -15,8 +15,8 @@ import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/record_form.dart';
 import '../../../../core/widgets/record_widgets.dart';
 
-import '../bloc/company_cubit.dart';
-import '../bloc/verification_cubit.dart';
+import '../bloc/company_bloc.dart';
+import '../bloc/verification_bloc.dart';
 import '../company_fields.dart';
 import '../pages/verification_page_helpers.dart';
 import 'verification_case_card.dart';
@@ -29,7 +29,7 @@ class VerificationView extends StatelessWidget {
     CompanyRecord company, {
     VerificationCaseView? editing,
   }) async {
-    final cubit = context.read<VerificationCubit>();
+    final bloc = context.read<VerificationBloc>();
     final current = {for (final key in verifiedFieldLabels.keys) key: company.text(key)};
     final initial = editing == null
         ? current
@@ -62,37 +62,37 @@ class VerificationView extends StatelessWidget {
     }
     final payload = {'reason': textOf(values, 'reason').trim(), ...changed};
     if (editing == null) {
-      await cubit.createChangeRequest(payload);
+      await bloc.ask(VerificationCreateChangeRequestRequested(payload));
     } else {
-      await cubit.updateChangeRequest(editing, payload);
+      await bloc.ask(VerificationUpdateChangeRequestRequested(editing, payload));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final company = context.select<CompanyCubit, CompanyRecord>(
-      (cubit) => cubit.state.profile?.company ?? const CompanyRecord(),
+    final company = context.select<CompanyBloc, CompanyRecord>(
+      (bloc) => bloc.state.profile?.company ?? const CompanyRecord(),
     );
-    return BlocConsumer<VerificationCubit, VerificationState>(
+    return BlocConsumer<VerificationBloc, VerificationState>(
       listenWhen: (previous, next) => next.failure != null && previous.failure != next.failure,
       listener: (context, state) => ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(verificationFailure(state.failure!)))),
       builder: (context, state) {
-        final cubit = context.read<VerificationCubit>();
+        final bloc = context.read<VerificationBloc>();
         final active = company.status == 'ACTIVE';
         return Scaffold(
           appBar: AppBar(
             actions: [
               IconButton(
                 tooltip: 'Tải lại',
-                onPressed: state.busy ? null : cubit.load,
+                onPressed: state.busy ? null : () => bloc.add(VerificationLoadRequested()),
                 icon: const Icon(Icons.refresh),
               ),
             ],
           ),
           body: _VerificationBody(
-            cubit: cubit,
+            bloc: bloc,
             active: active,
             company: company,
             state: state,
@@ -106,14 +106,14 @@ class VerificationView extends StatelessWidget {
 
 class _VerificationBody extends StatelessWidget {
   const _VerificationBody({
-    required this.cubit,
+    required this.bloc,
     required this.active,
     required this.company,
     required this.state,
     required this.request,
   });
 
-  final VerificationCubit cubit;
+  final VerificationBloc bloc;
   final bool active;
   final CompanyRecord company;
   final VerificationState state;
@@ -122,7 +122,7 @@ class _VerificationBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
-      onRefresh: cubit.load,
+      onRefresh: () => bloc.ask(VerificationLoadRequested()),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [

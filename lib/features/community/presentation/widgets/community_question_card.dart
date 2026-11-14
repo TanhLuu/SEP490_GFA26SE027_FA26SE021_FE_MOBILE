@@ -8,7 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_ui.dart';
 
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import 'question_frame.dart';
 
@@ -25,7 +25,7 @@ class CommunityQuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<SurveyFormCubit>();
+    final bloc = context.read<SurveyFormBloc>();
     final draft = state.answers[question.questionId] ?? const AnswerDraft();
     final error = state.errors[question.questionId];
     final Widget input = switch (question.type) {
@@ -35,13 +35,13 @@ class CommunityQuestionCard extends StatelessWidget {
         maxLines: 6,
         maxLength: 10000,
         decoration: InputDecoration(labelText: 'Câu trả lời', errorText: error),
-        onChanged: (value) => cubit.setText(question.questionId, value),
+        onChanged: (value) => bloc.add(SurveyFormSetTextRequested(question.questionId, value)),
       ),
       SurveyQuestionType.number => TextFormField(
         initialValue: draft.number,
         keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
         decoration: InputDecoration(labelText: 'Nhập số', errorText: error),
-        onChanged: (value) => cubit.setNumber(question.questionId, value),
+        onChanged: (value) => bloc.add(SurveyFormSetNumberRequested(question.questionId, value)),
       ),
       SurveyQuestionType.rating => Wrap(
         spacing: AppSpacing.s2,
@@ -50,38 +50,20 @@ class CommunityQuestionCard extends StatelessWidget {
             ChoiceChip(
               label: Text('$score'),
               selected: draft.number == '$score',
-              onSelected: (_) => cubit.setNumber(question.questionId, '$score'),
+              onSelected: (_) =>
+                  bloc.add(SurveyFormSetNumberRequested(question.questionId, '$score')),
             ),
         ],
       ),
       SurveyQuestionType.singleChoice => _ChoiceQuestionOptions(
         draft: draft,
-        cubit: cubit,
+        bloc: bloc,
         question: question,
       ),
-      SurveyQuestionType.multipleChoice => Column(
-        children: [
-          for (final option in question.options)
-            ChoiceFrame(
-              selected: draft.optionIds.contains(option.optionId),
-              child: CheckboxListTile(
-                value: draft.optionIds.contains(option.optionId),
-                minTileHeight: 58,
-                title: Text(
-                  option.optionText,
-                  style: AppTypography.bodyLarge.copyWith(
-                    fontSize: 17,
-                    fontWeight: draft.optionIds.contains(option.optionId)
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                  ),
-                ),
-                controlAffinity: ListTileControlAffinity.leading,
-                onChanged: (checked) =>
-                    cubit.toggleMultiple(question.questionId, option.optionId, checked ?? false),
-              ),
-            ),
-        ],
+      SurveyQuestionType.multipleChoice => _MultipleChoiceOptions(
+        draft: draft,
+        bloc: bloc,
+        question: question,
       ),
     };
     final hint = [
@@ -106,17 +88,19 @@ class CommunityQuestionCard extends StatelessWidget {
 }
 
 class _ChoiceQuestionOptions extends StatelessWidget {
-  const _ChoiceQuestionOptions({required this.draft, required this.cubit, required this.question});
+  const _ChoiceQuestionOptions({required this.draft, required this.bloc, required this.question});
 
   final AnswerDraft draft;
-  final SurveyFormCubit cubit;
+  final SurveyFormBloc bloc;
   final SurveyQuestion question;
 
   @override
   Widget build(BuildContext context) {
     return RadioGroup<String>(
       groupValue: draft.optionIds.isEmpty ? null : draft.optionIds.first,
-      onChanged: (value) => value == null ? null : cubit.selectSingle(question.questionId, value),
+      onChanged: (value) => value == null
+          ? null
+          : bloc.add(SurveyFormSelectSingleRequested(question.questionId, value)),
       child: Column(
         children: [
           for (final option in question.options)
@@ -140,4 +124,42 @@ class _ChoiceQuestionOptions extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MultipleChoiceOptions extends StatelessWidget {
+  const _MultipleChoiceOptions({required this.draft, required this.bloc, required this.question});
+  final AnswerDraft draft;
+  final SurveyFormBloc bloc;
+  final SurveyQuestion question;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final option in question.options)
+        ChoiceFrame(
+          selected: draft.optionIds.contains(option.optionId),
+          child: CheckboxListTile(
+            value: draft.optionIds.contains(option.optionId),
+            minTileHeight: 58,
+            title: Text(
+              option.optionText,
+              style: AppTypography.bodyLarge.copyWith(
+                fontSize: 17,
+                fontWeight: draft.optionIds.contains(option.optionId)
+                    ? FontWeight.w600
+                    : FontWeight.w400,
+              ),
+            ),
+            controlAffinity: ListTileControlAffinity.leading,
+            onChanged: (checked) => bloc.add(
+              SurveyFormToggleMultipleRequested(
+                question.questionId,
+                option.optionId,
+                checked ?? false,
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
 }

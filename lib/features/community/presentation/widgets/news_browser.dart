@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import '../../../../core/utils/date_format.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -10,7 +11,6 @@ import '../../../../core/widgets/app_ui.dart';
 import '../../domain/community_repository.dart';
 import '../../domain/community_models.dart';
 import '../../domain/community_messages.dart';
-import '../bloc/community_cubits.dart';
 import '../community_routes.dart';
 
 import 'community_widgets.dart';
@@ -179,7 +179,7 @@ class _NewsBrowserState extends State<NewsBrowser> {
         Expanded(
           child: BlocProvider(
             key: ValueKey('${widget.tenantId}:${jsonEncode(applied)}'),
-            create: (_) => PagedCubit<ArticleSummary>(
+            create: (_) => PagedBloc<ArticleSummary>(
               (page) => applied.isEmpty
                   ? context.read<CommunityRepository>().feed(widget.tenantId, page)
                   : context.read<CommunityRepository>().filteredFeed(
@@ -187,7 +187,7 @@ class _NewsBrowserState extends State<NewsBrowser> {
                       page,
                       applied,
                     ),
-            )..refresh(),
+            )..add(PageRefreshRequested()),
             child: PagedListView<ArticleSummary>(
               copy: readerCopy,
               emptyTitle: 'Chưa có tin tức',

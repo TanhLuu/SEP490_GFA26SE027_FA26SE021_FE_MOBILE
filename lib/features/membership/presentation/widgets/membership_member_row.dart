@@ -9,7 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/record_widgets.dart';
 
-import '../bloc/membership_cubits.dart';
+import '../bloc/membership_blocs.dart';
 
 class MembershipMemberRow extends StatelessWidget {
   const MembershipMemberRow({
@@ -27,7 +27,7 @@ class MembershipMemberRow extends StatelessWidget {
     final status = invitation ? item.effectiveStatus : row.status;
     final id = invitation ? row.invitationId : row.membershipId;
     final writable = !state.busy && !state.loading && !state.reloadRequired && status == 'PENDING';
-    final cubit = context.read<MembershipListCubit>();
+    final bloc = context.read<MembershipListBloc>();
     return RecordCard(
       title: row.tenantName,
       status: invitation
@@ -69,7 +69,7 @@ class MembershipMemberRow extends StatelessWidget {
                           'Gửi hồ sơ doanh nghiệp đã được Super Admin duyệt tới hiệp hội. Sau khi được chấp nhận, bạn chọn gói và thanh toán.',
                       confirmLabel: 'Chấp nhận và gửi yêu cầu',
                     )) {
-                      await cubit.respond(id, true);
+                      await bloc.ask(MembershipListRespondRequested(id, true));
                     }
                   },
             child: const Text('Chấp nhận và gửi yêu cầu'),
@@ -84,7 +84,7 @@ class MembershipMemberRow extends StatelessWidget {
                       message: 'Lời mời từ ${row.tenantName}.',
                       confirmLabel: 'Từ chối',
                     )) {
-                      await cubit.respond(id, false);
+                      await bloc.ask(MembershipListRespondRequested(id, false));
                     }
                   },
             child: const Text('Từ chối'),

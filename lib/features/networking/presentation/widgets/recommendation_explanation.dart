@@ -1,5 +1,5 @@
-import '../bloc/recommendation_explanation_cubit.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/recommendation_explanation_bloc.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -30,8 +30,8 @@ class RecommendationExplanation extends StatefulWidget {
 class _RecommendationExplanationState extends State<RecommendationExplanation> {
   ScrollPosition? _position;
   bool _started = false;
-  late RecommendationExplanationCubit _cubit = _create();
-  RecommendationExplanationCubit _create() => RecommendationExplanationCubit(
+  late RecommendationExplanationBloc _bloc = _create();
+  RecommendationExplanationBloc _create() => RecommendationExplanationBloc(
     context.read<NetworkingRepository>(),
     widget.company,
     widget.tenant,
@@ -53,8 +53,8 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
     super.didUpdateWidget(old);
     if (old.snapshot != widget.snapshot || old.enabled != widget.enabled) {
       _started = false;
-      _cubit.close();
-      _cubit = _create();
+      _bloc.close();
+      _bloc = _create();
       WidgetsBinding.instance.addPostFrameCallback((_) => _visible());
     }
   }
@@ -62,7 +62,7 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
   @override
   void dispose() {
     _position?.removeListener(_visible);
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
@@ -78,13 +78,13 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
 
   Future<void> _load() {
     _started = true;
-    return _cubit.load();
+    return _bloc.ask(LoadRequested());
   }
 
   @override
   Widget build(BuildContext context) =>
-      BlocBuilder<RecommendationExplanationCubit, LoadState<String>>(
-        bloc: _cubit,
+      BlocBuilder<RecommendationExplanationBloc, LoadState<String>>(
+        bloc: _bloc,
         builder: (context, state) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

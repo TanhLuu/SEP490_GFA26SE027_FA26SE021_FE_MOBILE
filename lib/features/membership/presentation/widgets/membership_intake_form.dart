@@ -1,6 +1,6 @@
 import '../../domain/membership_repository.dart';
-import '../bloc/intake_cubit.dart';
-import '../bloc/association_directory_cubit.dart';
+import '../bloc/intake_bloc.dart';
+import '../bloc/association_directory_bloc.dart';
 import '../workflow_messages.dart';
 
 import 'package:flutter/material.dart';
@@ -37,12 +37,14 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
     super.dispose();
   }
 
-  void _find() => context.read<AssociationDirectoryCubit>().load(search: _search.text);
+  void _find() => context.read<AssociationDirectoryBloc>().add(
+    AssociationDirectoryLoadRequested(search: _search.text),
+  );
 
   void _select(AssociationSummary association) {
     setState(() => _selectedName = association.displayName);
-    context.read<IntakeCubit>().clear();
-    context.read<IntakeCubit>().lookup(association.tenantId);
+    context.read<IntakeBloc>().add(const IntakeClearRequested());
+    context.read<IntakeBloc>().add(IntakeLookupRequested(association.tenantId));
   }
 
   void _changed(BuildContext context, IntakeState state) {
@@ -62,12 +64,12 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<IntakeCubit, IntakeState>(
+  Widget build(BuildContext context) => BlocConsumer<IntakeBloc, IntakeState>(
     listener: _changed,
     listenWhen: (previous, next) =>
         previous.createdId != next.createdId || previous.options != next.options,
     builder: (context, state) {
-      final directory = context.watch<AssociationDirectoryCubit>().state;
+      final directory = context.watch<AssociationDirectoryBloc>().state;
       final options = state.options;
       final busy = state.busy;
       final uncertain = state.uncertain;
@@ -159,7 +161,11 @@ class _LoadMoreAssociationsButton extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: TextButton(
-        onPressed: locked ? null : () => context.read<AssociationDirectoryCubit>().load(more: true),
+        onPressed: locked
+            ? null
+            : () => context.read<AssociationDirectoryBloc>().add(
+                const AssociationDirectoryLoadRequested(more: true),
+              ),
         child: const Text('Tải thêm hiệp hội'),
       ),
     );
@@ -184,7 +190,9 @@ class _CreateApplicationBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: FilledButton(
-          onPressed: busy || uncertain ? null : () => context.read<IntakeCubit>().create(),
+          onPressed: busy || uncertain
+              ? null
+              : () => context.read<IntakeBloc>().add(const IntakeCreateRequested()),
           child: Text(
             selectedName == null ? 'Tạo yêu cầu gia nhập' : 'Tạo yêu cầu gia nhập $selectedName',
             maxLines: 1,

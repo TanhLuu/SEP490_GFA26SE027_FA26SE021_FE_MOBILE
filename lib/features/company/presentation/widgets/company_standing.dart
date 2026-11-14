@@ -1,6 +1,6 @@
-import '../bloc/company_standing_cubit.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/company_standing_bloc.dart';
 import '../../domain/company_standing.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -24,27 +24,28 @@ class CompanyStandingBuilder extends StatefulWidget {
 }
 
 class _CompanyStandingBuilderState extends State<CompanyStandingBuilder> {
-  CompanyStandingCubit? _cubit;
+  CompanyStandingBloc? _bloc;
   @override
   void initState() {
     super.initState();
     final access = context.read<AuthBloc>().state.access;
     if (access is ResolvedAccess && access.scopeType == 'COMPANY' && access.scopeId != null) {
-      _cubit = CompanyStandingCubit(context.read<CompanyRepository>(), access.scopeId!)..load();
+      _bloc = CompanyStandingBloc(context.read<CompanyRepository>(), access.scopeId!)
+        ..add(LoadRequested());
     }
   }
 
   @override
   void dispose() {
-    _cubit?.close();
+    _bloc?.close();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => _cubit == null
+  Widget build(BuildContext context) => _bloc == null
       ? widget.builder(context, false, '')
-      : BlocBuilder<CompanyStandingCubit, LoadState<CompanyStanding>>(
-          bloc: _cubit,
+      : BlocBuilder<CompanyStandingBloc, LoadState<CompanyStanding>>(
+          bloc: _bloc,
           builder: (context, state) =>
               widget.builder(context, state.data?.suspended ?? false, state.data?.reason ?? ''),
         );

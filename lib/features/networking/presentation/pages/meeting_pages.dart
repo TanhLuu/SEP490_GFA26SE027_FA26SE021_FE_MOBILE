@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,7 +14,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../widgets/meeting_history.dart';
 import '../widgets/meeting_reschedule.dart';
 import '../networking_paths.dart';
@@ -39,13 +40,13 @@ class _MeetingListPageState extends State<MeetingListPage> {
     final own = ownCompanyId(context);
     return BlocProvider(
       key: ValueKey(_status),
-      create: (_) => PagedCubit<Meeting>(
+      create: (_) => PagedBloc<Meeting>(
         (page) => context.read<NetworkingRepository>().meetings(
           own,
           page,
           status: _status.isEmpty ? null : _status,
         ),
-      )..refresh(),
+      )..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Lịch hẹn giao thương'))),
         body: PagedListView<Meeting>(
@@ -85,11 +86,11 @@ class MeetingDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) =>
-        MeetingCubit(context.read<NetworkingRepository>(), ownCompanyId(context), meetingId)
-          ..load(),
-    child: BlocBuilder<MeetingCubit, MeetingState>(
+        MeetingBloc(context.read<NetworkingRepository>(), ownCompanyId(context), meetingId)
+          ..add(MeetingLoadRequested()),
+    child: BlocBuilder<MeetingBloc, MeetingState>(
       builder: (context, state) {
-        final cubit = context.read<MeetingCubit>();
+        final bloc = context.read<MeetingBloc>();
         final meeting = state.meeting;
         final own = ownCompanyId(context).toLowerCase();
         final account = ownAccountId(context);
@@ -106,10 +107,10 @@ class MeetingDetailPage extends StatelessWidget {
             : '${participant.companyName ?? 'Đối tác'} · ${participant.accountName ?? 'Người đại diện chưa có tên'}';
         return _MeetingDetailView(
           answer: answer,
-          cubit: cubit,
+          bloc: bloc,
           meeting: meeting,
           mine: mine,
-          onComplete: state.busy ? null : cubit.complete,
+          onComplete: state.busy ? null : () => bloc.add(const MeetingCompleteRequested()),
           onCancel: state.busy
               ? null
               : () async {
@@ -119,7 +120,7 @@ class MeetingDetailPage extends StatelessWidget {
                     message: 'Lịch hẹn đã hủy không thể khôi phục.',
                     confirmLabel: 'Hủy lịch hẹn',
                   );
-                  if (confirmed) await cubit.cancel();
+                  if (confirmed) await bloc.ask(MeetingCancelRequested());
                 },
           state: state,
           who: who,

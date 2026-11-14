@@ -1,11 +1,11 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_repository.dart';
 import '../../domain/networking_models.dart';
 import '../../domain/networking_messages.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 
 class ProductCategoryPicker extends StatefulWidget {
   const ProductCategoryPicker({
@@ -27,8 +27,8 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
   String? _parentId;
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => ProductCategoryCubit(context.read<NetworkingRepository>())..load(),
-    child: BlocBuilder<ProductCategoryCubit, LoadState<List<ProductCategoryNode>>>(
+    create: (_) => ProductCategoryBloc(context.read<NetworkingRepository>())..add(LoadRequested()),
+    child: BlocBuilder<ProductCategoryBloc, LoadState<List<ProductCategoryNode>>>(
       builder: (context, state) {
         final roots = state.data ?? const <ProductCategoryNode>[];
         ProductCategoryNode? parent;
@@ -61,7 +61,8 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
               if (state.loading) const LinearProgressIndicator(),
               if (state.failure != null)
                 TextButton(
-                  onPressed: () => context.read<ProductCategoryCubit>().refresh(),
+                  onPressed: () =>
+                      context.read<ProductCategoryBloc>().add(LoadRequested(fresh: true)),
                   child: Text('${networkingMessage(state.failure!)} Thử tải lại danh mục'),
                 ),
               if (!state.loading && state.failure == null && roots.isEmpty)

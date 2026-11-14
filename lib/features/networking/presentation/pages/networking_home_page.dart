@@ -1,3 +1,4 @@
+import '../../../../core/bloc/load_bloc.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../../community/domain/community_models.dart';
 
@@ -55,14 +56,14 @@ class NetworkingHomePage extends StatelessWidget {
         key: ValueKey(tenantId),
         providers: [
           BlocProvider(
-            create: (_) => LoadCubit<CommunityPage<NeedRecommendationsSummary>>(
+            create: (_) => LoadBloc<CommunityPage<NeedRecommendationsSummary>>(
               () => repository.recommendationOverview(ownCompanyId(context), tenantId, 1),
-            )..load(),
+            )..add(LoadRequested()),
           ),
           BlocProvider(
             create: (_) =>
-                LoadCubit<CommunityPage<BusinessNeed>>(() => repository.needs(tenantId, 1, ''))
-                  ..load(),
+                LoadBloc<CommunityPage<BusinessNeed>>(() => repository.needs(tenantId, 1, ''))
+                  ..add(LoadRequested()),
           ),
         ],
         child: Scaffold(

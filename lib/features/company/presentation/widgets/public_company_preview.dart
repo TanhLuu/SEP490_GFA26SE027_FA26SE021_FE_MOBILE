@@ -9,8 +9,8 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/record_widgets.dart';
 
 import '../../domain/company_repository.dart';
-import '../bloc/company_cubit.dart';
-import '../bloc/public_company_cubit.dart';
+import '../bloc/company_bloc.dart';
+import '../bloc/public_company_bloc.dart';
 
 class PublicCompanyPreview extends StatelessWidget {
   const PublicCompanyPreview({super.key, required this.repository, required this.companyId});
@@ -18,8 +18,9 @@ class PublicCompanyPreview extends StatelessWidget {
   final String companyId;
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => PublicCompanyCubit(repository, companyId)..load(),
-    child: BlocBuilder<PublicCompanyCubit, CompanyState>(
+    create: (_) =>
+        PublicCompanyBloc(repository, companyId)..add(const PublicCompanyLoadRequested()),
+    child: BlocBuilder<PublicCompanyBloc, CompanyState>(
       builder: (context, state) {
         final company = state.profile?.company ?? const CompanyRecord();
         return Scaffold(
@@ -31,7 +32,8 @@ class PublicCompanyPreview extends StatelessWidget {
               if (state.failure != null)
                 RecordError(
                   failure: state.failure!,
-                  reload: context.read<PublicCompanyCubit>().load,
+                  reload: () =>
+                      context.read<PublicCompanyBloc>().add(const PublicCompanyLoadRequested()),
                 ),
               if (state.profile != null)
                 RecordCard(
@@ -61,7 +63,11 @@ class PublicCompanyPreview extends StatelessWidget {
                       'Ngành nghề: ${(state.profile?.industries ?? const <CompanyIndustry>[]).map((x) => x.name).join(', ')}',
                     ),
                     OutlinedButton(
-                      onPressed: state.loading ? null : context.read<PublicCompanyCubit>().load,
+                      onPressed: state.loading
+                          ? null
+                          : () => context.read<PublicCompanyBloc>().add(
+                              const PublicCompanyLoadRequested(),
+                            ),
                       child: const Text('Tải lại bản xem trước'),
                     ),
                   ],

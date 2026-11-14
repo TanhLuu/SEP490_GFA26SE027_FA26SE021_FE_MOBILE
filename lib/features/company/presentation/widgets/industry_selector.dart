@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/company_repository.dart';
-import '../bloc/industry_cubit.dart';
+import '../bloc/industry_bloc.dart';
 
 Future<CompanyIndustry?> showIndustrySelector(BuildContext context) =>
     showModalBottomSheet<CompanyIndustry>(
@@ -12,7 +12,8 @@ Future<CompanyIndustry?> showIndustrySelector(BuildContext context) =>
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => BlocProvider(
-        create: (_) => IndustryCubit(context.read<CompanyRepository>())..load(''),
+        create: (_) =>
+            IndustryBloc(context.read<CompanyRepository>())..add(const IndustryLoadRequested('')),
         child: const _IndustrySelector(),
       ),
     );
@@ -32,9 +33,9 @@ class _IndustrySelectorState extends State<_IndustrySelector> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<IndustryCubit, IndustryState>(
+  Widget build(BuildContext context) => BlocBuilder<IndustryBloc, IndustryState>(
     builder: (context, state) {
-      final cubit = context.read<IndustryCubit>();
+      final bloc = context.read<IndustryBloc>();
       return ScrollableModalContent(
         header: [
           Row(
@@ -50,10 +51,12 @@ class _IndustrySelectorState extends State<_IndustrySelector> {
           TextField(
             controller: _search,
             decoration: const InputDecoration(labelText: 'Tên hoặc mã ngành'),
-            onSubmitted: (_) => cubit.load(_search.text.trim()),
+            onSubmitted: (_) => bloc.add(IndustryLoadRequested(_search.text.trim())),
           ),
           TextButton(
-            onPressed: state.busy ? null : () => cubit.load(_search.text.trim()),
+            onPressed: state.busy
+                ? null
+                : () => bloc.add(IndustryLoadRequested(_search.text.trim())),
             child: const Text('Tìm ngành nghề'),
           ),
           if (state.busy) const LinearProgressIndicator(),
@@ -72,7 +75,9 @@ class _IndustrySelectorState extends State<_IndustrySelector> {
               ),
             if (state.hasMore)
               TextButton(
-                onPressed: state.busy ? null : () => cubit.load(state.search, more: true),
+                onPressed: state.busy
+                    ? null
+                    : () => bloc.add(IndustryLoadRequested(state.search, more: true)),
                 child: const Text('Tải thêm'),
               ),
           ],

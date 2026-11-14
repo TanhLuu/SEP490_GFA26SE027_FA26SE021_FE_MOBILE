@@ -11,8 +11,8 @@ import '../../../core/widgets/inline_alert.dart';
 import '../../../core/widgets/record_widgets.dart';
 import '../domain/notification_repository.dart';
 import '../domain/notification_models.dart';
-import 'bloc/notification_cubits.dart';
-import 'bloc/mobile_push_cubit.dart';
+import 'bloc/notification_blocs.dart';
+import 'bloc/mobile_push_bloc.dart';
 import 'notification_routes.dart';
 import '../../../app/router/business_shell.dart';
 
@@ -33,8 +33,9 @@ class NotificationBellButton extends StatelessWidget {
     final repository = _repository(context);
     if (repository == null) return const SizedBox.shrink();
     return BlocProvider(
-      create: (_) => UnreadNotificationsCubit(repository)..start(),
-      child: BlocBuilder<UnreadNotificationsCubit, int?>(
+      create: (_) =>
+          UnreadNotificationsBloc(repository)..add(const UnreadNotificationsStartRequested()),
+      child: BlocBuilder<UnreadNotificationsBloc, int?>(
         builder: (context, count) {
           final unread = count ?? 0;
           return IconButton(
@@ -58,7 +59,9 @@ class NotificationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => NotificationInboxCubit(context.read<NotificationRepository>())..start(),
+    create: (_) =>
+        NotificationInboxBloc(context.read<NotificationRepository>())
+          ..add(const NotificationInboxStartRequested()),
     child: const _InboxView(),
   );
 }
@@ -68,8 +71,8 @@ class _InboxView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<NotificationInboxCubit>();
-    return BlocBuilder<NotificationInboxCubit, NotificationInboxState>(
+    final bloc = context.read<NotificationInboxBloc>();
+    return BlocBuilder<NotificationInboxBloc, NotificationInboxState>(
       builder: (context, state) => Scaffold(
         appBar: businessAppBar(
           context,
@@ -77,27 +80,32 @@ class _InboxView extends StatelessWidget {
             title: const Text('Thông báo'),
             actions: [
               TextButton(
-                onPressed: state.busy || state.unreadCount == 0 ? null : cubit.markAllRead,
+                onPressed: state.busy || state.unreadCount == 0
+                    ? null
+                    : () => bloc.add(const NotificationInboxMarkAllReadRequested()),
                 child: const Text('Đọc tất cả'),
               ),
             ],
           ),
         ),
-        body: SafeArea(child: _body(context, state, cubit)),
+        body: SafeArea(child: _body(context, state, bloc)),
       ),
     );
   }
 
-  Widget _body(BuildContext context, NotificationInboxState state, NotificationInboxCubit cubit) {
+  Widget _body(BuildContext context, NotificationInboxState state, NotificationInboxBloc bloc) {
     if (state.loading) return const Center(child: CircularProgressIndicator());
     if (state.failure != null && state.items.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(AppSpacing.screen),
-        child: RecordError(failure: state.failure!, reload: cubit.refresh),
+        child: RecordError(
+          failure: state.failure!,
+          reload: () => bloc.add(NotificationInboxRefreshRequested()),
+        ),
       );
     }
     return RefreshIndicator(
-      onRefresh: cubit.refresh,
+      onRefresh: () => bloc.ask(NotificationInboxRefreshRequested()),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
@@ -120,7 +128,9 @@ class _InboxView extends StatelessWidget {
           if (state.hasMore)
             Center(
               child: TextButton(
-                onPressed: state.busy ? null : cubit.loadMore,
+                onPressed: state.busy
+                    ? null
+                    : () => bloc.add(const NotificationInboxLoadMoreRequested()),
                 child: const Text('Xem thêm'),
               ),
             ),
@@ -167,7 +177,9 @@ class _NotificationTile extends StatelessWidget {
       ),
       isThreeLine: true,
       onTap: () async {
-        final ok = await context.read<NotificationInboxCubit>().markRead(n);
+        final ok = await context.read<NotificationInboxBloc>().ask(
+          NotificationInboxMarkReadRequested(n),
+        );
         if (ok && target != null && context.mounted) context.push(target);
       },
     );
@@ -178,13 +190,13 @@ class _MobilePushControl extends StatelessWidget {
   const _MobilePushControl();
   @override
   Widget build(BuildContext context) {
-    MobilePushCubit? push;
+    MobilePushBloc? push;
     try {
-      push = context.read<MobilePushCubit>();
+      push = context.read<MobilePushBloc>();
     } on ProviderNotFoundException {
       return const SizedBox.shrink();
     }
-    return BlocBuilder<MobilePushCubit, MobilePushStatus>(
+    return BlocBuilder<MobilePushBloc, MobilePushStatus>(
       bloc: push,
       builder: (context, state) {
         if (state == MobilePushStatus.unavailable) return const SizedBox.shrink();
@@ -211,7 +223,9 @@ class _MobilePushControl extends StatelessWidget {
               TextButton(
                 onPressed: state == MobilePushStatus.enabling
                     ? null
-                    : () => enabled ? push!.disable() : push!.enable(),
+                    : () => enabled
+                          ? push!.add(const MobilePushDisableRequested())
+                          : push!.add(const MobilePushEnableRequested()),
                 child: Text(
                   state == MobilePushStatus.enabling
                       ? 'Đang kết nối…'

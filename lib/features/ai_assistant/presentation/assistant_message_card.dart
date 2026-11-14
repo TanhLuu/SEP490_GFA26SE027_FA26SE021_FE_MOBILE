@@ -6,7 +6,7 @@ import '../../../app/theme/app_typography.dart';
 
 import '../../../core/widgets/ai_markdown.dart';
 
-import 'bloc/assistant_cubit.dart';
+import 'bloc/assistant_bloc.dart';
 
 import 'assistant_sources_tile.dart';
 

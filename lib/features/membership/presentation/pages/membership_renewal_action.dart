@@ -3,21 +3,21 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-import '../bloc/membership_allowances_cubit.dart';
+import '../bloc/membership_allowances_bloc.dart';
 
 import 'package_promotion.dart';
 import 'membership_package_review.dart';
 
-import '../bloc/package_purchase_cubit.dart';
+import '../bloc/package_purchase_bloc.dart';
 import 'membership_package_panel_helpers.dart';
 
 Future<void> renewCurrentMembership(
   BuildContext context,
-  PackagePurchaseCubit cubit,
+  PackagePurchaseBloc bloc,
   MembershipAllowancesState benefits,
   PackagePurchaseState state,
 ) async {
-  final quote = await cubit.previewRenewal();
+  final quote = await bloc.ask(PackagePurchasePreviewRenewalRequested());
   if (quote == null || !context.mounted) return;
   final next = quote.renewalConfiguration;
   final current = quote.currentConfiguration;
@@ -57,11 +57,13 @@ Future<void> renewCurrentMembership(
   if (confirmed && context.mounted) {
     await membershipPackagePanelPurchaseAndCheckout(
       context,
-      cubit,
-      cubit.purchase(
-        (next.packageVersionId ?? ''),
-        operation: 'renew',
-        expectedSubscriptionId: (quote.subscriptionId ?? ''),
+      bloc,
+      bloc.ask(
+        PackagePurchasePurchaseRequested(
+          (next.packageVersionId ?? ''),
+          operation: 'renew',
+          expectedSubscriptionId: (quote.subscriptionId ?? ''),
+        ),
       ),
       expectedAmount: expectedAmount,
     );

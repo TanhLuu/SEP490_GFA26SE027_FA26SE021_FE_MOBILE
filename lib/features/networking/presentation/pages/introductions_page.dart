@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import '../../../../core/widgets/d_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -37,9 +38,9 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
       final companyId = ownCompanyId(context);
       return BlocProvider(
         key: ValueKey('${association.tenantId}|$_status'),
-        create: (_) => PagedCubit<Introduction>(
+        create: (_) => PagedBloc<Introduction>(
           (page) => repository.introductions(companyId, page, status: _status),
-        )..refresh(),
+        )..add(PageRefreshRequested()),
         child: Builder(
           builder: (context) => Scaffold(
             appBar: businessAppBar(
@@ -64,7 +65,7 @@ class _IntroductionsPageState extends State<IntroductionsPage> {
                         ),
                       );
                       if (sent == true && context.mounted) {
-                        await context.read<PagedCubit<Introduction>>().refresh();
+                        await context.read<PagedBloc<Introduction>>().ask(PageRefreshRequested());
                       }
                     },
                   ),

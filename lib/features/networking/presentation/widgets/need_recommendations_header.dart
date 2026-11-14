@@ -5,18 +5,18 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 
 class NeedRecommendationsHeader extends StatelessWidget {
   const NeedRecommendationsHeader({
     super.key,
     required this.data,
-    required this.cubit,
+    required this.bloc,
     required this.state,
   });
 
   final StoredRecommendations? data;
-  final NeedRecommendationsCubit cubit;
+  final NeedRecommendationsBloc bloc;
   final NeedRecommendationsState state;
 
   @override
@@ -38,7 +38,9 @@ class NeedRecommendationsHeader extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'Làm mới gợi ý',
-          onPressed: data == null || state.busy ? null : cubit.recompute,
+          onPressed: data == null || state.busy
+              ? null
+              : () => bloc.add(const NeedRecommendationsRecomputeRequested()),
           icon: state.busy
               ? const SizedBox.square(
                   dimension: 20,

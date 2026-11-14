@@ -20,15 +20,15 @@ class ArticleFileTile extends StatelessWidget {
       );
     }
     // Registered under the base type the builder below looks up, not the inferred subclass.
-    return BlocProvider<LoadCubit<Uint8List>>(
+    return BlocProvider<LoadBloc<Uint8List>>(
       create: (_) {
-        final cubit = ArticleFileCubit(
+        final bloc = ArticleFileBloc(
           () => context.read<CommunityRepository>().articleFile(tenantId, articleId, id),
         );
-        if (file.mediaType == 'IMAGE') cubit.load();
-        return cubit;
+        if (file.mediaType == 'IMAGE') bloc.add(LoadRequested());
+        return bloc;
       },
-      child: BlocBuilder<LoadCubit<Uint8List>, LoadState<Uint8List>>(
+      child: BlocBuilder<LoadBloc<Uint8List>, LoadState<Uint8List>>(
         builder: (context, state) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -51,14 +51,14 @@ class ArticleFileTile extends StatelessWidget {
               onPressed: state.loading
                   ? null
                   : () async {
-                      final cubit = context.read<LoadCubit<Uint8List>>();
-                      if (cubit.state.loading && file.mediaType == 'IMAGE') return;
-                      if (cubit.state.data == null) await cubit.load();
-                      if (!context.mounted || cubit.state.data == null) return;
+                      final bloc = context.read<LoadBloc<Uint8List>>();
+                      if (bloc.state.loading && file.mediaType == 'IMAGE') return;
+                      if (bloc.state.data == null) await bloc.ask(LoadRequested());
+                      if (!context.mounted || bloc.state.data == null) return;
                       try {
                         await FilePicker.saveFile(
                           fileName: (file.fileName ?? 'tai-lieu').split(RegExp(r'[/\\]')).last,
-                          bytes: cubit.state.data!,
+                          bytes: bloc.state.data!,
                         );
                       } catch (_) {
                         if (context.mounted) {
@@ -108,11 +108,11 @@ class ArticleCoverImage extends StatelessWidget {
       borderRadius: borderRadius,
       child: AspectRatio(
         aspectRatio: aspectRatio,
-        child: BlocProvider<LoadCubit<Uint8List>>(
-          create: (_) => ArticleFileCubit(
+        child: BlocProvider<LoadBloc<Uint8List>>(
+          create: (_) => ArticleFileBloc(
             () => context.read<CommunityRepository>().articleFile(tenantId, articleId, objectKey),
-          )..load(),
-          child: BlocBuilder<LoadCubit<Uint8List>, LoadState<Uint8List>>(
+          )..add(LoadRequested()),
+          child: BlocBuilder<LoadBloc<Uint8List>, LoadState<Uint8List>>(
             builder: (context, state) => AnimatedSwitcher(
               duration: const Duration(milliseconds: 280),
               child: state.data == null

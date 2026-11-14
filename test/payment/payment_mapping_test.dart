@@ -1,6 +1,6 @@
 import 'package:bizconnect_mobile/features/payment/data/payment_mapping.dart';
 import 'package:bizconnect_mobile/features/payment/domain/payment_repository.dart';
-import 'package:bizconnect_mobile/features/payment/presentation/bloc/payment_cubit.dart';
+import 'package:bizconnect_mobile/features/payment/presentation/bloc/payment_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

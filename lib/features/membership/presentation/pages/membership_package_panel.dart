@@ -1,4 +1,4 @@
-export '../bloc/package_purchase_cubit.dart';
+export '../bloc/package_purchase_bloc.dart';
 export 'membership_package_panel_helpers.dart';
 export '../widgets/membership_package_panel.dart';
 export '../widgets/renew_package_button.dart';

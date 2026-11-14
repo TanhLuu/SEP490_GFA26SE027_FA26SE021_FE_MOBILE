@@ -9,7 +9,7 @@ import '../../../../core/widgets/loading_button.dart';
 
 import '../../domain/networking_messages.dart';
 
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 
 import '../../domain/networking_models.dart';
 
@@ -59,7 +59,9 @@ class ConversationFooter extends StatelessWidget {
               LoadingButton(
                 label: 'Bỏ chặn',
                 loading: detail.busy,
-                onPressed: () => context.read<ConnectionDetailCubit>().transition('unblock'),
+                onPressed: () => context.read<ConnectionDetailBloc>().add(
+                  ConnectionDetailTransitionRequested('unblock'),
+                ),
               ),
             if (canRequest)
               LoadingButton(

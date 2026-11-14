@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -31,14 +32,14 @@ class _CompanyDirectoryPageState extends State<CompanyDirectoryPage> {
     title: 'Danh bạ hội viên',
     child: (context, association) => BlocProvider(
       key: ValueKey('${association.tenantId}|$_keyword|$_industryId'),
-      create: (_) => PagedCubit<CompanyProfile>(
+      create: (_) => PagedBloc<CompanyProfile>(
         (page) => context.read<NetworkingRepository>().companies(
           association.tenantId,
           page,
           _keyword,
           industryId: _industryId,
         ),
-      )..refresh(),
+      )..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Danh bạ hội viên'))),
         body: PagedListView<CompanyProfile>(
@@ -87,7 +88,8 @@ class _CompanyDirectoryPageState extends State<CompanyDirectoryPage> {
             key: ValueKey((company.companyId, company.connection?.status)),
             company: company,
             tenantId: association.tenantId,
-            onProfileClosed: () => context.read<PagedCubit<CompanyProfile>>().refresh(),
+            onProfileClosed: () =>
+                context.read<PagedBloc<CompanyProfile>>().add(PageRefreshRequested()),
           ),
         ),
       ),

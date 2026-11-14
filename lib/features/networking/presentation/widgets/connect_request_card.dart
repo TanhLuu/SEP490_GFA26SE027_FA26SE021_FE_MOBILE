@@ -1,4 +1,5 @@
-import '../bloc/connection_request_cubit.dart';
+import '../../../../core/bloc/command_bloc.dart';
+import '../bloc/connection_request_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +16,6 @@ import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
 import '../networking_paths.dart';
 import '../networking_identity.dart';
 
@@ -49,8 +49,8 @@ class _ConnectRequestCardState extends State<ConnectRequestCard> {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) =>
-        ConnectionRequestCubit(context.read<NetworkingRepository>(), ownCompanyId(context)),
-    child: BlocBuilder<ConnectionRequestCubit, CommandState<Connection>>(
+        ConnectionRequestBloc(context.read<NetworkingRepository>(), ownCompanyId(context)),
+    child: BlocBuilder<ConnectionRequestBloc, CommandState<Connection>>(
       builder: (context, state) {
         final sent = state.result;
         // Design D: an optional note and one button; once sent, where it stands and a way in.
@@ -89,12 +89,14 @@ class _ConnectRequestCardState extends State<ConnectRequestCard> {
                   label: 'Gửi lời mời kết nối',
                   loading: state.busy,
                   onPressed: () {
-                    context.read<ConnectionRequestCubit>().send(
-                      tenant: widget.tenantId,
-                      target: widget.targetCompanyId,
-                      sourceType: widget.sourceType,
-                      sourceRefId: widget.sourceRefId,
-                      reason: _reason.text.trim().isEmpty ? null : _reason.text.trim(),
+                    context.read<ConnectionRequestBloc>().ask(
+                      ConnectionRequestSendRequested(
+                        tenant: widget.tenantId,
+                        target: widget.targetCompanyId,
+                        sourceType: widget.sourceType,
+                        sourceRefId: widget.sourceRefId,
+                        reason: _reason.text.trim().isEmpty ? null : _reason.text.trim(),
+                      ),
                     );
                   },
                 ),

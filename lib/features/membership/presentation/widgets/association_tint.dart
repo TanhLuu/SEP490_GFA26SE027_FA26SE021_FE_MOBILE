@@ -1,3 +1,4 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -5,9 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../bloc/association_branding_cache.dart';
-import '../bloc/association_color_cubit.dart';
-import '../bloc/association_logo_cubit.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../bloc/association_color_bloc.dart';
+import '../bloc/association_logo_bloc.dart';
 import '../../domain/membership_repository.dart';
 
 MembershipRepository? _source(BuildContext context) {
@@ -61,8 +61,8 @@ class AssociationTint extends StatelessWidget {
       );
     }
     return BlocProvider(
-      create: (_) => AssociationColorCubit(_source(context), tenantId)..load(),
-      child: BlocBuilder<AssociationColorCubit, LoadState<String?>>(
+      create: (_) => AssociationColorBloc(_source(context), tenantId)..add(LoadRequested()),
+      child: BlocBuilder<AssociationColorBloc, LoadState<String?>>(
         builder: (context, snapshot) => TweenAnimationBuilder<Color?>(
           tween: ColorTween(end: _brandColor(snapshot.data) ?? fallback),
           duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 220),
@@ -202,8 +202,8 @@ class AssociationMark extends StatelessWidget {
                 ? initials()
                 : logo(AssociationBrandingCache.knownLogos[tenantId]!))
           : BlocProvider(
-              create: (_) => AssociationLogoCubit(_source(context), tenantId)..load(),
-              child: BlocBuilder<AssociationLogoCubit, LoadState<Uint8List?>>(
+              create: (_) => AssociationLogoBloc(_source(context), tenantId)..add(LoadRequested()),
+              child: BlocBuilder<AssociationLogoBloc, LoadState<Uint8List?>>(
                 builder: (context, snapshot) =>
                     snapshot.data == null ? initials() : logo(snapshot.data!),
               ),

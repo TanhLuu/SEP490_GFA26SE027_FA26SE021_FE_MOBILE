@@ -8,8 +8,8 @@ import '../../../../core/widgets/loading_button.dart';
 import '../../domain/auth_repository.dart';
 import '../../domain/auth_error_messages.dart';
 import '../../domain/auth_validators.dart';
-import '../bloc/account_action_cubit.dart';
-import '../bloc/submission_cubit.dart';
+import '../bloc/account_action_bloc.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 import '../widgets/password_requirements.dart';
 
 /// Lives only on the login page. Neither challenge nor draft is persisted.
@@ -42,8 +42,8 @@ class _InitialPasswordFormState extends State<InitialPasswordForm> {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => AccountActionCubit(context.read<AuthRepository>()),
-    child: BlocConsumer<AccountActionCubit, SubmissionState<void>>(
+    create: (_) => AccountActionBloc(context.read<AuthRepository>()),
+    child: BlocConsumer<AccountActionBloc, SubmissionState<void>>(
       listener: (_, state) {
         if (state.status == SubmissionStatus.success) {
           _password.clear();
@@ -55,9 +55,11 @@ class _InitialPasswordFormState extends State<InitialPasswordForm> {
         void submit() {
           FocusScope.of(context).unfocus();
           if (_form.currentState!.validate()) {
-            context.read<AccountActionCubit>().completeInitialPassword(
-              challengeToken: widget.challenge.challengeToken,
-              newPassword: _password.text,
+            context.read<AccountActionBloc>().add(
+              AccountActionCompleteInitialPasswordRequested(
+                challengeToken: widget.challenge.challengeToken,
+                newPassword: _password.text,
+              ),
             );
           }
         }

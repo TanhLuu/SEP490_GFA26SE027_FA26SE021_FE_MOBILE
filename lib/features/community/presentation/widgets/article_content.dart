@@ -1,4 +1,5 @@
-import '../bloc/article_file_cubit.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/article_file_bloc.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +10,6 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/community_repository.dart';
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
 
 part 'article_media.dart';
 

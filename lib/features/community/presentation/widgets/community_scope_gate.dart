@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import 'community_no_association.dart';
 
@@ -15,7 +15,7 @@ class CommunityScopeGate extends StatelessWidget {
   final Widget Function(BuildContext context, CommunityAssociation association) child;
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<CommunityScopeCubit, CommunityScopeState>(
+  Widget build(BuildContext context) => BlocBuilder<CommunityScopeBloc, CommunityScopeState>(
     builder: (context, scope) {
       final current = scope.current;
       if (current != null) {

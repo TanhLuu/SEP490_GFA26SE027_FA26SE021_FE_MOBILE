@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/account_repository.dart';
-import '../bloc/account_cubits.dart';
+import '../bloc/account_blocs.dart';
 
 import '../widgets/two_factor_view.dart';
 
@@ -18,7 +18,8 @@ class TwoFactorPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => TwoFactorCubit(context.read<AccountRepository>())..load(),
+      create: (context) =>
+          TwoFactorBloc(context.read<AccountRepository>())..add(const TwoFactorLoadRequested()),
       child: const TwoFactorView(),
     );
   }

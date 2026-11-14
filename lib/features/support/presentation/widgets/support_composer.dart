@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/support_draft_image.dart';
-import '../bloc/support_detail_cubit.dart';
+import '../bloc/support_detail_bloc.dart';
 import '../support_image_picker.dart';
 
 class SupportComposer extends StatefulWidget {
@@ -15,26 +15,28 @@ class SupportComposer extends StatefulWidget {
 
 class _SupportComposerState extends State<SupportComposer> {
   bool _picking = false;
-  SupportDetailCubit get _cubit => context.read<SupportDetailCubit>();
-  List<SupportDraftImage> get _images => _cubit.state.images;
-  String? get _error => _cubit.state.error;
-  bool get _busy => _cubit.state.busy;
-  bool get _uncertain => _cubit.state.uncertain;
+  SupportDetailBloc get _bloc => context.read<SupportDetailBloc>();
+  List<SupportDraftImage> get _images => _bloc.state.images;
+  String? get _error => _bloc.state.error;
+  bool get _busy => _bloc.state.busy;
+  bool get _uncertain => _bloc.state.uncertain;
 
   /// Adds one image to the reply (at most 3), read and checked like the request form's picker.
   Future<void> _attach() async {
     if (_busy || _picking || _uncertain || _images.length >= 3) return;
     setState(() {
       _picking = true;
-      _cubit.clearError();
+      _bloc.add(const SupportDetailClearErrorRequested());
     });
     try {
       final image = await pickSupportImage();
-      if (image != null && mounted) _cubit.addImage(image);
+      if (image != null && mounted) _bloc.add(SupportDetailAddImageRequested(image));
     } on StateError catch (error) {
-      if (mounted) _cubit.imageError(error.message.toString());
+      if (mounted) _bloc.add(SupportDetailImageErrorRequested(error.message.toString()));
     } catch (_) {
-      if (mounted) _cubit.imageError('Không đọc được ảnh. Vui lòng chọn lại.');
+      if (mounted) {
+        _bloc.add(const SupportDetailImageErrorRequested('Không đọc được ảnh. Vui lòng chọn lại.'));
+      }
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -42,7 +44,7 @@ class _SupportComposerState extends State<SupportComposer> {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<SupportDetailCubit>();
+    context.watch<SupportDetailBloc>();
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.scaffold,
@@ -72,7 +74,9 @@ class _SupportComposerState extends State<SupportComposer> {
                       InputChip(
                         label: Text(image.name, overflow: TextOverflow.ellipsis),
                         avatar: const Icon(Icons.image_outlined, size: 18),
-                        onDeleted: _busy || _uncertain ? null : () => _cubit.removeImage(image),
+                        onDeleted: _busy || _uncertain
+                            ? null
+                            : () => _bloc.add(SupportDetailRemoveImageRequested(image)),
                         deleteButtonTooltipMessage: 'Bỏ ảnh ${image.name}',
                       ),
                   ],
@@ -139,11 +143,13 @@ class _SupportSendButton extends StatelessWidget {
   final bool picking;
   @override
   Widget build(BuildContext context) {
-    final cubit = context.watch<SupportDetailCubit>();
-    final state = cubit.state;
+    final bloc = context.watch<SupportDetailBloc>();
+    final state = bloc.state;
     return IconButton.filled(
       tooltip: state.uncertain ? 'Gửi lại phản hồi' : 'Gửi phản hồi',
-      onPressed: state.busy || state.loading || picking ? null : () => cubit.send(body.text),
+      onPressed: state.busy || state.loading || picking
+          ? null
+          : () => bloc.add(SupportDetailSendRequested(body.text)),
       icon: state.busy
           ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.arrow_upward_rounded),

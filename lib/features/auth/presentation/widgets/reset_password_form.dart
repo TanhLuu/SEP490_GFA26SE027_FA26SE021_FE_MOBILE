@@ -10,7 +10,7 @@ import '../../domain/auth_error_messages.dart';
 
 import '../../domain/auth_validators.dart';
 
-import '../bloc/submission_cubit.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 import 'password_requirements.dart';
 import 'login_screen.dart';
 

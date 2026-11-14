@@ -4,7 +4,7 @@ class _MembershipPaymentBody extends StatelessWidget {
   const _MembershipPaymentBody({
     required this.busy,
     required this.changedPrice,
-    required this.cubit,
+    required this.bloc,
     required this.launchError,
     required this.pending,
     required this.operation,
@@ -16,7 +16,7 @@ class _MembershipPaymentBody extends StatelessWidget {
 
   final bool busy;
   final bool changedPrice;
-  final PaymentCubit cubit;
+  final PaymentBloc bloc;
   final String? launchError;
   final bool pending;
   final String? operation;
@@ -45,7 +45,7 @@ class _MembershipPaymentBody extends StatelessWidget {
           else
             RecordError(
               failure: state.failure!,
-              reload: cubit.load,
+              reload: () => bloc.add(PaymentLoadRequested()),
               message: workflowFailure(state.failure!),
             ),
         if (launchError != null) InlineAlert(tone: AlertTone.danger, message: launchError),
@@ -70,7 +70,7 @@ class _MembershipPaymentBody extends StatelessWidget {
           const Text(
             'PayOS · Chuyển khoản VietQR. Đóng trang PayOS để quay lại; kết quả sẽ được cập nhật tự động.',
           ),
-          _PaymentAttemptsTile(cubit: cubit, busy: busy, state: state),
+          _PaymentAttemptsTile(bloc: bloc, busy: busy, state: state),
         ] else if (!busy && state.member != null) ...[
           const SizedBox(height: AppSpacing.s4),
           const Text('Không có khoản thanh toán đang chờ.'),
@@ -78,7 +78,7 @@ class _MembershipPaymentBody extends StatelessWidget {
           FilledButton(
             onPressed: () => context.canPop()
                 ? context.pop(true)
-                : context.go('/memberships/detail/${cubit.membershipId}'),
+                : context.go('/memberships/detail/${bloc.membershipId}'),
             child: const Text('Quay lại gói hội viên'),
           ),
         ],

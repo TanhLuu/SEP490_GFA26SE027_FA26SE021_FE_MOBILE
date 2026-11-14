@@ -1,6 +1,6 @@
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../bloc/directory_search_cubit.dart';
+import '../bloc/directory_search_bloc.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
@@ -15,15 +15,15 @@ import '../../domain/networking_models.dart';
 import '../pages/activity_pages_helpers.dart';
 
 class DirectorySearchResults extends StatelessWidget {
-  const DirectorySearchResults({super.key, required this.cubit, required this.onChanged});
+  const DirectorySearchResults({super.key, required this.bloc, required this.onChanged});
 
-  final DirectorySearchCubit cubit;
+  final DirectorySearchBloc bloc;
   final ValueChanged<CompanyProfile?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<DirectorySearchCubit, DirectorySearchState>(
-      bloc: cubit,
+    return BlocBuilder<DirectorySearchBloc, DirectorySearchState>(
+      bloc: bloc,
       builder: (context, snapshot) {
         if (!snapshot.started) return const SizedBox.shrink();
         if (snapshot.loading) {

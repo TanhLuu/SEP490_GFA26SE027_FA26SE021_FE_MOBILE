@@ -5,7 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 
 import '../../domain/community_messages.dart';
 
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/business_shell.dart' show ShellScope;
 import 'package:bizconnect_mobile/features/membership/membership_api.dart' show intakePath;
@@ -54,8 +54,8 @@ class _NoAssociationState extends State<CommunityNoAssociation> with WidgetsBind
 
   Future<void> _reload() async {
     if (!mounted) return;
-    final cubit = context.read<CommunityScopeCubit>();
-    if (cubit.state.associations.isEmpty) await cubit.load();
+    final bloc = context.read<CommunityScopeBloc>();
+    if (bloc.state.associations.isEmpty) await bloc.ask(CommunityScopeLoadRequested());
   }
 
   @override
@@ -64,7 +64,7 @@ class _NoAssociationState extends State<CommunityNoAssociation> with WidgetsBind
     return Scaffold(
       appBar: dLargeTitleBar(widget.title),
       body: RefreshIndicator(
-        onRefresh: () => context.read<CommunityScopeCubit>().load(),
+        onRefresh: () => context.read<CommunityScopeBloc>().ask(CommunityScopeLoadRequested()),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.screen),
@@ -74,7 +74,8 @@ class _NoAssociationState extends State<CommunityNoAssociation> with WidgetsBind
               FailureNotice(
                 failure: scope.failure!,
                 message: communityMessage(scope.failure!),
-                onRetry: context.read<CommunityScopeCubit>().load,
+                onRetry: () =>
+                    context.read<CommunityScopeBloc>().add(CommunityScopeLoadRequested()),
               ),
             if (!scope.loading && scope.failure == null) ...[
               const EmptyNotice(
@@ -85,7 +86,8 @@ class _NoAssociationState extends State<CommunityNoAssociation> with WidgetsBind
               ),
               const SizedBox(height: AppSpacing.s3),
               OutlinedButton(
-                onPressed: context.read<CommunityScopeCubit>().load,
+                onPressed: () =>
+                    context.read<CommunityScopeBloc>().add(CommunityScopeLoadRequested()),
                 child: const Text('Tải lại'),
               ),
               TextButton(

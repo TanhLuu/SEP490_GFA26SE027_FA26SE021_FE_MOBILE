@@ -1,5 +1,5 @@
-import '../bloc/membership_history_cubit.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/membership_history_bloc.dart';
 import '../../../../core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,12 +22,12 @@ class MembershipHistory extends StatefulWidget {
 }
 
 class _MembershipHistoryState extends State<MembershipHistory> {
-  late final _cubit = MembershipHistoryCubit(
+  late final _bloc = MembershipHistoryBloc(
     context.read<MembershipRepository>(),
     widget.companyId,
     widget.membershipId,
   );
-  void _load() => _cubit.load();
+  void _load() => _bloc.add(LoadRequested());
 
   @override
   void initState() {
@@ -37,7 +37,7 @@ class _MembershipHistoryState extends State<MembershipHistory> {
 
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
@@ -53,13 +53,13 @@ class _MembershipHistoryState extends State<MembershipHistory> {
     ),
     initiallyExpanded: widget.suspended,
     onExpansionChanged: (open) {
-      if (open && !_cubit.requested) _load();
+      if (open && !_bloc.requested) _load();
     },
     children: [
-      BlocBuilder<MembershipHistoryCubit, LoadState<List<MembershipHistoryEntry>>>(
-        bloc: _cubit,
+      BlocBuilder<MembershipHistoryBloc, LoadState<List<MembershipHistoryEntry>>>(
+        bloc: _bloc,
         builder: (context, snapshot) {
-          if (!_cubit.requested) return const SizedBox.shrink();
+          if (!_bloc.requested) return const SizedBox.shrink();
           if (snapshot.loading) {
             return const LinearProgressIndicator();
           }

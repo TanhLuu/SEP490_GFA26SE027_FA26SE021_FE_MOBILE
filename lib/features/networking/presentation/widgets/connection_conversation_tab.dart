@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_identity.dart';
 
 import 'connection_conversation_view.dart';
@@ -16,11 +16,11 @@ class ConnectionConversationTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => ConversationCubit(
+    create: (_) => ConversationBloc(
       context.read<NetworkingRepository>(),
       ownCompanyId(context),
       connection.connectionId,
-    )..load(),
+    )..add(const ConversationLoadRequested()),
     child: ConnectionConversationView(connection: connection),
   );
 }

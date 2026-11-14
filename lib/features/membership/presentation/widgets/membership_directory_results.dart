@@ -21,7 +21,9 @@ class _MembershipDirectoryResults extends StatelessWidget {
           RecordError(
             failure: directory.failure!,
             message: workflowFailure(directory.failure!),
-            reload: () => context.read<AssociationDirectoryCubit>().load(more: directory.page > 0),
+            reload: () => context.read<AssociationDirectoryBloc>().add(
+              AssociationDirectoryLoadRequested(more: directory.page > 0),
+            ),
           ),
         if (directory.loaded &&
             !directory.loading &&

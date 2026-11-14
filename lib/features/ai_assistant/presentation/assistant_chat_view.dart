@@ -6,13 +6,13 @@ import '../../../app/theme/app_colors.dart';
 
 import '../../../app/theme/app_typography.dart';
 
-import 'bloc/assistant_cubit.dart';
+import 'bloc/assistant_bloc.dart';
 import '../../../app/router/business_shell.dart';
 import 'assistant_welcome.dart';
 import 'assistant_chat_list.dart';
 import 'assistant_chat_actions.dart';
 
-/// Conversation surface; the feature Cubit owns requests, quotas and history.
+/// Conversation surface; the feature Bloc owns requests, quotas and history.
 class AssistantChatView extends StatefulWidget {
   const AssistantChatView({super.key, required this.associationName});
   final String associationName;
@@ -62,8 +62,8 @@ class _ChatState extends State<AssistantChatView> {
     useSafeArea: true,
     showDragHandle: true,
     builder: (_) => BlocProvider.value(
-      value: context.read<AssistantCubit>(),
-      child: BlocBuilder<AssistantCubit, AssistantState>(
+      value: context.read<AssistantBloc>(),
+      child: BlocBuilder<AssistantBloc, AssistantState>(
         builder: (context, state) => SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -86,7 +86,8 @@ class _ChatState extends State<AssistantChatView> {
                 ],
                 if (state.policyFailure != null)
                   TextButton(
-                    onPressed: context.read<AssistantCubit>().loadPolicy,
+                    onPressed: () =>
+                        context.read<AssistantBloc>().add(AssistantLoadPolicyRequested()),
                     child: const Text('Tải lại thông báo của trợ lý'),
                   ),
                 if (state.messages.isNotEmpty) ...[
@@ -95,9 +96,9 @@ class _ChatState extends State<AssistantChatView> {
                     onPressed: state.busy
                         ? null
                         : () {
-                            final assistant = context.read<AssistantCubit>();
+                            final assistant = context.read<AssistantBloc>();
                             Navigator.of(context).pop();
-                            assistant.reset();
+                            assistant.add(const AssistantResetRequested());
                           },
                     icon: const Icon(Icons.add_comment_outlined),
                     label: const Text('Cuộc trò chuyện mới'),
@@ -112,7 +113,7 @@ class _ChatState extends State<AssistantChatView> {
   );
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<AssistantCubit, AssistantState>(
+  Widget build(BuildContext context) => BlocConsumer<AssistantBloc, AssistantState>(
     listenWhen: (old, next) =>
         next.completed != old.completed || next.pendingQuestion != old.pendingQuestion,
     listener: (_, state) {

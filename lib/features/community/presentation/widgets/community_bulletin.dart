@@ -1,15 +1,14 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'dart:async';
 
 import '../../../../app/theme/app_spacing.dart';
 
 import '../../domain/community_repository.dart';
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
 import '../community_routes.dart';
 import 'community_widgets.dart';
 
@@ -29,17 +28,19 @@ class CommunityBulletin extends StatelessWidget {
       providers: [
         BlocProvider(
           create: (_) =>
-              LoadCubit<CommunityPage<MemberNotice>>(() => repository.notices(tenantId, 1))..load(),
+              LoadBloc<CommunityPage<MemberNotice>>(() => repository.notices(tenantId, 1))
+                ..add(LoadRequested()),
         ),
         BlocProvider(
           create: (_) =>
-              LoadCubit<CommunityPage<ArticleSummary>>(() => repository.feed(tenantId, 1))..load(),
+              LoadBloc<CommunityPage<ArticleSummary>>(() => repository.feed(tenantId, 1))
+                ..add(LoadRequested()),
         ),
       ],
       child: Builder(
         builder: (context) {
-          final notices = context.watch<LoadCubit<CommunityPage<MemberNotice>>>().state;
-          final news = context.watch<LoadCubit<CommunityPage<ArticleSummary>>>().state;
+          final notices = context.watch<LoadBloc<CommunityPage<MemberNotice>>>().state;
+          final news = context.watch<LoadBloc<CommunityPage<ArticleSummary>>>().state;
           final noticeItems = notices.data?.items ?? const <MemberNotice>[];
           final articles = news.data?.items ?? const <ArticleSummary>[];
           return _BulletinFeed(
@@ -80,7 +81,8 @@ class _BulletinFeed extends StatelessWidget {
           FailureNotice(
             failure: notices.failure!,
             message: communityMessage(notices.failure!),
-            onRetry: context.read<LoadCubit<CommunityPage<MemberNotice>>>().load,
+            onRetry: () =>
+                context.read<LoadBloc<CommunityPage<MemberNotice>>>().add(LoadRequested()),
           ),
         for (final notice in noticeItems.take(2))
           Padding(
@@ -88,9 +90,9 @@ class _BulletinFeed extends StatelessWidget {
             child: CommunityNoticeBlock(
               notice: notice,
               onTap: () async {
-                final reload = context.read<LoadCubit<CommunityPage<MemberNotice>>>().load;
+                final notices = context.read<LoadBloc<CommunityPage<MemberNotice>>>();
                 await context.push(communityNoticePath(notice.noticeId));
-                unawaited(reload());
+                notices.add(LoadRequested());
               },
             ),
           ),
@@ -106,7 +108,8 @@ class _BulletinFeed extends StatelessWidget {
           FailureNotice(
             failure: news.failure!,
             message: communityMessage(news.failure!),
-            onRetry: context.read<LoadCubit<CommunityPage<ArticleSummary>>>().load,
+            onRetry: () =>
+                context.read<LoadBloc<CommunityPage<ArticleSummary>>>().add(LoadRequested()),
           ),
         for (final (index, article) in articles.take(6).indexed)
           CommunityArticleRow(

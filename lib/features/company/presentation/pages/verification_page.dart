@@ -13,8 +13,8 @@ import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 
 import '../../domain/company_repository.dart';
 import '../../domain/verification_repository.dart';
-import '../bloc/company_cubit.dart';
-import '../bloc/verification_cubit.dart';
+import '../bloc/company_bloc.dart';
+import '../bloc/verification_bloc.dart';
 
 import '../widgets/verification_view.dart';
 
@@ -33,11 +33,14 @@ class VerificationPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => CompanyCubit(context.read<CompanyRepository>(), companyId)..load(),
+          create: (_) =>
+              CompanyBloc(context.read<CompanyRepository>(), companyId)
+                ..add(CompanyLoadRequested()),
         ),
         BlocProvider(
           create: (_) =>
-              VerificationCubit(context.read<VerificationRepository>(), companyId)..load(),
+              VerificationBloc(context.read<VerificationRepository>(), companyId)
+                ..add(VerificationLoadRequested()),
         ),
       ],
       child: const VerificationView(),

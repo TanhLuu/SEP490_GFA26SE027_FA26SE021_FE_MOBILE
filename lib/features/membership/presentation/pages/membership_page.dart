@@ -23,7 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/membership_repository.dart';
-import '../bloc/membership_cubits.dart';
+import '../bloc/membership_blocs.dart';
 
 import 'membership_page_helpers.dart';
 import '../widgets/membership_list.dart';
@@ -35,12 +35,12 @@ class MembershipPage extends StatelessWidget {
   final bool applications;
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => MembershipListCubit(
+    create: (_) => MembershipListBloc(
       context.read<MembershipRepository>(),
       ownerCompanyId(context),
       invitations: invitations,
       applications: applications,
-    )..load(),
+    )..add(MembershipListLoadRequested()),
     child: MembershipList(invitations: invitations, applications: applications),
   );
 }

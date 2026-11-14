@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/widgets/inline_alert.dart';
 
-import 'bloc/assistant_cubit.dart';
+import 'bloc/assistant_bloc.dart';
 
 import 'assistant_message_card.dart';
 
@@ -27,7 +27,8 @@ class AssistantChatList extends StatelessWidget {
               children: [
                 const Expanded(child: Text('Chưa tải được thông tin trợ lý.')),
                 TextButton(
-                  onPressed: context.read<AssistantCubit>().loadPolicy,
+                  onPressed: () =>
+                      context.read<AssistantBloc>().add(AssistantLoadPolicyRequested()),
                   child: const Text('Thử lại'),
                 ),
               ],

@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/community_repository.dart';
 
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 import '../widgets/community_widgets.dart';
 
@@ -20,11 +20,11 @@ class SurveyResponsePage extends StatelessWidget {
     title: 'Khảo sát',
     child: (context, association) => BlocProvider(
       key: ValueKey('${tenantId ?? association.tenantId}:$surveyId'),
-      create: (_) => SurveyFormCubit(
+      create: (_) => SurveyFormBloc(
         context.read<CommunityRepository>(),
         tenantId ?? association.tenantId,
         surveyId,
-      )..load(),
+      )..add(const SurveyFormLoadRequested()),
       child: const CommunitySurveyForm(),
     ),
   );

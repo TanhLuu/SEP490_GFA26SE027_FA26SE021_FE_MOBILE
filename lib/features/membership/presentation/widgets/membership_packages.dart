@@ -21,12 +21,12 @@ class _MembershipPackages extends StatelessWidget {
   final ValueChanged<PackageOffer> onBuy;
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<PackagePurchaseCubit>();
+    final bloc = context.read<PackagePurchaseBloc>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final item in pendingTerms)
-          MembershipPackagePanelPendingTerm(item: item, busy: state.busy, id: cubit.id),
+          MembershipPackagePanelPendingTerm(item: item, busy: state.busy, id: bloc.id),
         for (final item in scheduledTerms) _ScheduledTermPanel(item: item),
         if (canBuy && pendingTerms.isEmpty && scheduledTerms.isEmpty) ...[
           if (member.packageId != null) RenewPackageButton(busy: state.busy, onRenew: onRenew),

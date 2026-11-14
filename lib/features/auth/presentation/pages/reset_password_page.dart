@@ -8,8 +8,8 @@ import '../../domain/auth_repository.dart';
 
 import '../bloc/auth_bloc.dart';
 import '../auth_route_paths.dart';
-import '../bloc/account_action_cubit.dart';
-import '../bloc/submission_cubit.dart';
+import '../bloc/account_action_bloc.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 
 import '../widgets/login_screen.dart';
 import '../widgets/reset_password_form.dart';
@@ -46,8 +46,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => AccountActionCubit(context.read<AuthRepository>()),
-      child: BlocConsumer<AccountActionCubit, SubmissionState<void>>(
+      create: (context) => AccountActionBloc(context.read<AuthRepository>()),
+      child: BlocConsumer<AccountActionBloc, SubmissionState<void>>(
         listener: (context, state) {
           if (state.status == SubmissionStatus.success) {
             _code.clear();
@@ -64,10 +64,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           void submit() {
             FocusScope.of(context).unfocus();
             if (_formKey.currentState!.validate()) {
-              context.read<AccountActionCubit>().resetPassword(
-                email: _email.text,
-                code: _code.text,
-                newPassword: _password.text,
+              context.read<AccountActionBloc>().add(
+                AccountActionResetPasswordRequested(
+                  email: _email.text,
+                  code: _code.text,
+                  newPassword: _password.text,
+                ),
               );
             }
           }

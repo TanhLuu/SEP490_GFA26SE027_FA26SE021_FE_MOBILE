@@ -17,8 +17,8 @@ import '../../../../core/auth/access_context.dart';
 
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import '../../domain/company_repository.dart';
-import '../bloc/company_cubit.dart';
-import '../bloc/verification_cubit.dart';
+import '../bloc/company_bloc.dart';
+import '../bloc/verification_bloc.dart';
 import '../../domain/verification_repository.dart';
 
 import '../widgets/company_view.dart';
@@ -37,11 +37,14 @@ class CompanyPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => CompanyCubit(context.read<CompanyRepository>(), access.scopeId!)..load(),
+          create: (_) =>
+              CompanyBloc(context.read<CompanyRepository>(), access.scopeId!)
+                ..add(CompanyLoadRequested()),
         ),
         BlocProvider(
           create: (_) =>
-              VerificationCubit(context.read<VerificationRepository>(), access.scopeId!)..load(),
+              VerificationBloc(context.read<VerificationRepository>(), access.scopeId!)
+                ..add(VerificationLoadRequested()),
         ),
       ],
       child: const CompanyView(),

@@ -13,10 +13,10 @@ import '../../domain/auth_error_messages.dart';
 import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
 import '../auth_route_paths.dart';
-import '../bloc/verify_email_cubit.dart';
-import '../bloc/resend_verification_cubit.dart';
+import '../bloc/verify_email_bloc.dart';
+import '../bloc/resend_verification_bloc.dart';
 import '../bloc/auth_bloc.dart';
-import '../bloc/submission_cubit.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 
 /// Email verification with the 6-digit code IAM emails at registration, plus "send a new code".
 class VerifyEmailPage extends StatelessWidget {
@@ -29,8 +29,8 @@ class VerifyEmailPage extends StatelessWidget {
     final repository = context.read<AuthRepository>();
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => VerifyEmailCubit(repository)),
-        BlocProvider(create: (_) => ResendVerificationCubit(repository)),
+        BlocProvider(create: (_) => VerifyEmailBloc(repository)),
+        BlocProvider(create: (_) => ResendVerificationBloc(repository)),
       ],
       child: _VerifyEmailView(email: email ?? ''),
     );
@@ -63,7 +63,9 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
     FocusScope.of(context).unfocus();
     setState(() => _emailError = null);
     if (_form.currentState!.validate()) {
-      context.read<VerifyEmailCubit>().verifyEmail(_email.text, _code.text);
+      context.read<VerifyEmailBloc>().add(
+        AccountActionVerifyEmailRequested(_email.text, _code.text),
+      );
     }
   }
 
@@ -72,13 +74,17 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
     FocusScope.of(context).unfocus();
     final error = AuthValidators.email(_email.text);
     setState(() => _emailError = error);
-    if (error == null) context.read<ResendVerificationCubit>().resendVerification(_email.text);
+    if (error == null) {
+      context.read<ResendVerificationBloc>().add(
+        AccountActionResendVerificationRequested(_email.text),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final verify = context.watch<VerifyEmailCubit>().state;
-    final resend = context.watch<ResendVerificationCubit>().state;
+    final verify = context.watch<VerifyEmailBloc>().state;
+    final resend = context.watch<ResendVerificationBloc>().state;
 
     if (verify.status == SubmissionStatus.success) {
       return const _EmailVerifiedView();

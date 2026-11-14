@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/business_registration_repository.dart';
 
-import '../bloc/business_registration_cubit.dart';
+import '../bloc/business_registration_bloc.dart';
 
 import '../widgets/business_registration_detail.dart';
 
@@ -15,7 +15,8 @@ class BusinessRegistrationPage extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
     key: ValueKey(id),
     create: (_) =>
-        BusinessRegistrationCubit(context.read<BusinessRegistrationRepository>(), id)..load(),
+        BusinessRegistrationBloc(context.read<BusinessRegistrationRepository>(), id)
+          ..add(BusinessRegistrationLoadRequested()),
     child: BusinessRegistrationDetail(isNew: id == null),
   );
 }

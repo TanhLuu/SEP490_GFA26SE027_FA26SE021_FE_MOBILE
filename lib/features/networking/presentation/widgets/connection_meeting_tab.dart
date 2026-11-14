@@ -7,7 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_models.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_paths.dart';
 import '../networking_identity.dart';
 
@@ -33,8 +33,8 @@ class ConnectionMeetingTab extends StatelessWidget {
     }
     return BlocProvider(
       create: (_) =>
-          MeetingProposalCubit(context.read<NetworkingRepository>(), ownCompanyId(context), detail)
-            ..load(),
+          MeetingProposalBloc(context.read<NetworkingRepository>(), ownCompanyId(context), detail)
+            ..add(const MeetingProposalLoadRequested()),
       child: const MeetingProposalForm(),
     );
   }

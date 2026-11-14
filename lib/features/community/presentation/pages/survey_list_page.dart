@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,7 +9,6 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/community_repository.dart';
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
 import '../community_routes.dart';
 import '../widgets/community_widgets.dart';
 
@@ -28,10 +28,10 @@ class _SurveyListPageState extends State<SurveyListPage> {
     title: 'Khảo sát',
     child: (context, association) => BlocProvider(
       key: ValueKey('${association.tenantId}:$_view'),
-      create: (_) => PagedCubit<SurveySummary>(
+      create: (_) => PagedBloc<SurveySummary>(
         (page) =>
             context.read<CommunityRepository>().surveys(association.tenantId, page, view: _view),
-      )..refresh(),
+      )..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Khảo sát'))),
         body: PagedListView<SurveySummary>(

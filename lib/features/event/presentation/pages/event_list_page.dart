@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,9 +28,9 @@ class _EventListPageState extends State<EventListPage> {
     title: 'Sự kiện',
     child: (context, association) => BlocProvider(
       key: ValueKey('${association.tenantId}:$_view'),
-      create: (_) => PagedCubit<EventSummary>(
+      create: (_) => PagedBloc<EventSummary>(
         (page) => context.read<EventRepository>().events(association.tenantId, page, view: _view),
-      )..refresh(),
+      )..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Sự kiện'))),
         body: PagedListView<EventSummary>(

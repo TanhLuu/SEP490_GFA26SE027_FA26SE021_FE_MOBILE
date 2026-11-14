@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,8 +7,6 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/error/app_failure.dart';
 
 import '../../domain/community_messages.dart';
-
-import '../bloc/community_cubits.dart';
 
 import 'failure_notice.dart';
 import 'empty_notice.dart';
@@ -37,9 +36,9 @@ class PagedListView<T> extends StatelessWidget {
   final String Function(AppFailure failure)? describe;
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<PagedCubit<T>, PagedState<T>>(
+  Widget build(BuildContext context) => BlocBuilder<PagedBloc<T>, PagedState<T>>(
     builder: (context, state) {
-      final cubit = context.read<PagedCubit<T>>();
+      final bloc = context.read<PagedBloc<T>>();
       final forbidden =
           forbiddenView != null &&
           state.failure?.category == FailureCategory.forbidden &&
@@ -52,12 +51,12 @@ class PagedListView<T> extends StatelessWidget {
           FailureNotice(
             failure: state.failure!,
             message: describe?.call(state.failure!) ?? communityMessage(state.failure!, copy),
-            onRetry: cubit.refresh,
+            onRetry: () => bloc.add(PageRefreshRequested()),
           ),
         if (state.isEmpty) EmptyNotice(title: emptyTitle, message: emptyMessage),
       ];
       return RefreshIndicator(
-        onRefresh: cubit.refresh,
+        onRefresh: () => bloc.ask(PageRefreshRequested()),
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.screen),
@@ -69,7 +68,7 @@ class PagedListView<T> extends StatelessWidget {
               return itemBuilder(context, state.items[itemIndex]);
             }
             return TextButton(
-              onPressed: state.loading ? null : cubit.loadMore,
+              onPressed: state.loading ? null : () => bloc.add(const NextPageRequested()),
               child: const Text('Tải thêm'),
             );
           },

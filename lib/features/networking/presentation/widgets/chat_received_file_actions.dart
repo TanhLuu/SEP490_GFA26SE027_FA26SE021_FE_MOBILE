@@ -33,3 +33,22 @@ class _ChatReceivedFileActions extends StatelessWidget {
     );
   }
 }
+
+/// Icon and name of a received (non-image) file.
+class _ReceivedFileName extends StatelessWidget {
+  const _ReceivedFileName({required this.name, required this.color});
+  final String name;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.description_outlined, color: color),
+      const SizedBox(width: 8),
+      Flexible(
+        child: Text(name, style: AppTypography.bodyMedium.copyWith(color: color)),
+      ),
+    ],
+  );
+}

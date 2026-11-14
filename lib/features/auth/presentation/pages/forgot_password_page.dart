@@ -11,8 +11,8 @@ import '../../domain/auth_repository.dart';
 import '../../domain/auth_validators.dart';
 
 import '../auth_route_paths.dart';
-import '../bloc/account_action_cubit.dart';
-import '../bloc/submission_cubit.dart';
+import '../bloc/account_action_bloc.dart';
+import '../../../../core/bloc/submission_bloc.dart';
 
 import '../widgets/login_screen.dart';
 import '../widgets/password_recovery_back_to_login.dart';
@@ -38,13 +38,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => AccountActionCubit(context.read<AuthRepository>()),
-      child: BlocBuilder<AccountActionCubit, SubmissionState<void>>(
+      create: (context) => AccountActionBloc(context.read<AuthRepository>()),
+      child: BlocBuilder<AccountActionBloc, SubmissionState<void>>(
         builder: (context, state) {
           void submit() {
             FocusScope.of(context).unfocus();
             if (_formKey.currentState!.validate()) {
-              context.read<AccountActionCubit>().forgotPassword(_email.text);
+              context.read<AccountActionBloc>().add(
+                AccountActionForgotPasswordRequested(_email.text),
+              );
             }
           }
 

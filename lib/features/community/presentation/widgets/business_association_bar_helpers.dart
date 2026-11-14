@@ -5,14 +5,14 @@ import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 /// Switches the association in view; a sub-page of Community or B2B returns to its section root
 /// because its records belong to the previous association.
 void selectAssociation(BuildContext context, String location, String tenantId) {
-  final cubit = context.read<CommunityScopeCubit>();
-  if (tenantId == cubit.state.current?.tenantId) return;
-  cubit.select(tenantId);
+  final bloc = context.read<CommunityScopeBloc>();
+  if (tenantId == bloc.state.current?.tenantId) return;
+  bloc.add(CommunityScopeSelectRequested(tenantId));
   if (location.startsWith('/community/') || location.startsWith('/networking/')) {
     context.go(location.split('/').take(3).join('/'));
   }
@@ -20,7 +20,7 @@ void selectAssociation(BuildContext context, String location, String tenantId) {
 
 /// Lists the Company's associations in a sheet and switches to the one picked.
 Future<void> pickAssociation(BuildContext context, String location) async {
-  final scope = context.read<CommunityScopeCubit>().state;
+  final scope = context.read<CommunityScopeBloc>().state;
   final picked = await showModalBottomSheet<String>(
     useSafeArea: true,
     isScrollControlled: true,

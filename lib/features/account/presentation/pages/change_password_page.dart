@@ -1,3 +1,4 @@
+import '../../../../core/bloc/submission_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -11,7 +12,7 @@ import '../../../auth/domain/auth_validators.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import '../../domain/account_error_messages.dart';
 import '../../domain/account_repository.dart';
-import '../bloc/account_cubits.dart';
+import '../bloc/account_blocs.dart';
 
 /// IAM `ChangePasswordRequest` {currentPassword, newPassword}. On success IAM revokes every session,
 /// so the app ends the local session and returns to login.
@@ -21,7 +22,7 @@ class ChangePasswordPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ChangePasswordCubit(context.read<AccountRepository>()),
+      create: (context) => ChangePasswordBloc(context.read<AccountRepository>()),
       child: const _ChangePasswordView(),
     );
   }
@@ -57,9 +58,8 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
   void _submit() {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    context.read<ChangePasswordCubit>().submit(
-      currentPassword: _current.text,
-      newPassword: _new.text,
+    context.read<ChangePasswordBloc>().add(
+      ChangePasswordSubmitted(currentPassword: _current.text, newPassword: _new.text),
     );
   }
 
@@ -77,7 +77,7 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ChangePasswordCubit, SubmissionState<void>>(
+    return BlocConsumer<ChangePasswordBloc, SubmissionState<void>>(
       listener: _onSubmission,
       builder: (context, state) {
         final failure = state.failure;

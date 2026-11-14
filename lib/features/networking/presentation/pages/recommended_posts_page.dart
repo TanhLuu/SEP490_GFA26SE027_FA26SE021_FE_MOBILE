@@ -1,3 +1,4 @@
+import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -27,14 +28,14 @@ class _RecommendedPostsPageState extends State<RecommendedPostsPage> {
     title: 'Bài đăng phù hợp',
     child: (context, association) => BlocProvider(
       key: ValueKey('${association.tenantId}|$_categoryId'),
-      create: (_) => PagedCubit<RecommendedPost>(
+      create: (_) => PagedBloc<RecommendedPost>(
         (page) => context.read<NetworkingRepository>().recommendedPosts(
           ownCompanyId(context),
           association.tenantId,
           page,
           productCategoryId: _categoryId,
         ),
-      )..refresh(),
+      )..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Bài đăng phù hợp'))),
         body: PagedListView<RecommendedPost>(

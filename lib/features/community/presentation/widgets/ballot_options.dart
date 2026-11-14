@@ -5,19 +5,19 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_ui.dart';
 
 import '../../domain/community_models.dart';
-import '../bloc/community_cubits.dart';
+import '../bloc/community_blocs.dart';
 
 class BallotOptions extends StatelessWidget {
   const BallotOptions({
     super.key,
     required this.open,
-    required this.cubit,
+    required this.bloc,
     required this.ballot,
     required this.state,
   });
 
   final bool open;
-  final BallotCubit cubit;
+  final BallotBloc bloc;
   final VotingParticipation ballot;
   final BallotState state;
 
@@ -25,7 +25,7 @@ class BallotOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     return RadioGroup<String>(
       groupValue: state.selectedOptionId,
-      onChanged: (value) => value == null || !open ? null : cubit.choose(value),
+      onChanged: (value) => value == null || !open ? null : bloc.add(BallotChooseRequested(value)),
       child: Column(
         children: [
           for (final option in ballot.options)

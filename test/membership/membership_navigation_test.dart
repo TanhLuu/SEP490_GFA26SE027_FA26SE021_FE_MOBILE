@@ -1,6 +1,6 @@
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/membership/domain/membership_repository.dart';
-import 'package:bizconnect_mobile/features/membership/presentation/bloc/membership_navigation_cubit.dart';
+import 'package:bizconnect_mobile/features/membership/presentation/bloc/membership_navigation_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Repository implements MembershipRepository {
@@ -29,15 +29,15 @@ class _Repository implements MembershipRepository {
 
 void main() {
   test('Fee navigation uses the membership of the association in view', () async {
-    final cubit = MembershipNavigationCubit(_Repository(), 'company');
-    addTearDown(cubit.close);
-    expect(await cubit.find('tenant'), 'member');
-    expect(cubit.state.data, 'member');
+    final bloc = MembershipNavigationBloc(_Repository(), 'company');
+    addTearDown(bloc.close);
+    expect(await bloc.ask(MembershipNavigationFindRequested('tenant')), 'member');
+    expect(bloc.state.data, 'member');
   });
   test('Lookup failure retains the navigation fallback and exposes its failure', () async {
-    final cubit = MembershipNavigationCubit(_Repository()..fail = true, 'company');
-    addTearDown(cubit.close);
-    expect(await cubit.find('tenant'), isNull);
-    expect(cubit.state.failure?.category, FailureCategory.network);
+    final bloc = MembershipNavigationBloc(_Repository()..fail = true, 'company');
+    addTearDown(bloc.close);
+    expect(await bloc.ask(MembershipNavigationFindRequested('tenant')), isNull);
+    expect(bloc.state.failure?.category, FailureCategory.network);
   });
 }

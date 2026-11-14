@@ -6,7 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/loading_button.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_messages.dart';
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../pages/connection_pages_helpers.dart';
 import 'connection_bubble.dart';
 
@@ -84,7 +84,7 @@ class _ConversationLoadState extends StatelessWidget {
   final bool live;
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<ConversationCubit>();
+    final bloc = context.read<ConversationBloc>();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,7 +93,7 @@ class _ConversationLoadState extends StatelessWidget {
           FailureNotice(
             failure: state.failure!,
             message: networkingMessage(state.failure!, networkingCopy),
-            onRetry: cubit.load,
+            onRetry: () => bloc.add(const ConversationLoadRequested()),
           ),
         if (!state.loading && state.conversation == null && state.failure == null)
           live
@@ -102,7 +102,7 @@ class _ConversationLoadState extends StatelessWidget {
                   child: LoadingButton(
                     label: 'Bắt đầu trao đổi',
                     loading: state.sending,
-                    onPressed: cubit.open,
+                    onPressed: () => bloc.add(const ConversationOpenRequested()),
                   ),
                 )
               : const SizedBox.shrink(),

@@ -1,3 +1,4 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'need_heading.dart';
 import '../widgets/business_trade_details.dart';
 
@@ -30,10 +31,10 @@ class NeedDetailPage extends StatelessWidget {
     title: 'Bài đăng B2B',
     child: (context, association) => BlocProvider(
       key: ValueKey(association.tenantId),
-      create: (_) => LoadCubit<BusinessNeed>(
+      create: (_) => LoadBloc<BusinessNeed>(
         () => context.read<NetworkingRepository>().need(association.tenantId, needId),
-      )..load(),
-      child: BlocBuilder<LoadCubit<BusinessNeed>, LoadState<BusinessNeed>>(
+      )..add(LoadRequested()),
+      child: BlocBuilder<LoadBloc<BusinessNeed>, LoadState<BusinessNeed>>(
         builder: (context, state) {
           final need = state.data;
           final companyId = ownCompanyId(context);
@@ -48,7 +49,7 @@ class NeedDetailPage extends StatelessWidget {
                   FailureNotice(
                     failure: state.failure!,
                     message: networkingMessage(state.failure!, networkingCopy),
-                    onRetry: context.read<LoadCubit<BusinessNeed>>().load,
+                    onRetry: () => context.read<LoadBloc<BusinessNeed>>().add(LoadRequested()),
                   ),
                 if (need != null) ...[
                   NeedHeading(need: need),

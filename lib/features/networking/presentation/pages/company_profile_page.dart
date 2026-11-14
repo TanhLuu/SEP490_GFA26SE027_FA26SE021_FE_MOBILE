@@ -1,3 +1,4 @@
+import '../../../../core/bloc/load_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -22,11 +23,11 @@ class CompanyProfilePage extends StatelessWidget {
       key: ValueKey(association.tenantId),
       create: (_) {
         PublicCompanyCache.forget(companyId); // read the published profile afresh on each visit
-        return LoadCubit<CompanyProfile>(
+        return LoadBloc<CompanyProfile>(
           () => context.read<NetworkingRepository>().company(association.tenantId, companyId),
-        )..load();
+        )..add(LoadRequested());
       },
-      child: BlocBuilder<LoadCubit<CompanyProfile>, LoadState<CompanyProfile>>(
+      child: BlocBuilder<LoadBloc<CompanyProfile>, LoadState<CompanyProfile>>(
         builder: (context, state) {
           final company = state.data;
           final own = ownCompanyId(context).toLowerCase() == companyId.toLowerCase();

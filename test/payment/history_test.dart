@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/payment/domain/payment_repository.dart';
-import 'package:bizconnect_mobile/features/payment/presentation/bloc/invoice_history_cubit.dart';
+import 'package:bizconnect_mobile/features/payment/presentation/bloc/invoice_history_bloc.dart';
 import '../support/fakes.dart';
 
 class FakeInvoiceHistory extends FakePayments {
@@ -22,30 +22,37 @@ class FakeInvoiceHistory extends FakePayments {
 
 void main() {
   late FakeInvoiceHistory repository;
-  late InvoiceHistoryCubit cubit;
+  late InvoiceHistoryBloc bloc;
   setUp(() {
     repository = FakeInvoiceHistory();
-    cubit = InvoiceHistoryCubit(repository, 'company-a');
+    bloc = InvoiceHistoryBloc(repository, 'company-a');
   });
-  tearDown(() => cubit.close());
+  tearDown(() => bloc.close());
   test('MOB-INVOICE-001 [N] status and source filters restart from first page', () async {
-    await cubit.load();
-    await cubit.load(more: true);
-    await cubit.filter(status: 'ISSUED', sourceType: 'MEMBERSHIP_FEE');
+    bloc.add(InvoiceHistoryLoadRequested());
+    await pumpEventQueue();
+    bloc.add(InvoiceHistoryLoadRequested(more: true));
+    await pumpEventQueue();
+    bloc.add(const InvoiceHistoryFilterRequested(status: 'ISSUED', sourceType: 'MEMBERSHIP_FEE'));
+    await pumpEventQueue();
     expect(repository.queries.last, (page: 1, status: 'ISSUED', sourceType: 'MEMBERSHIP_FEE'));
-    expect(cubit.state.items, hasLength(1));
+    expect(bloc.state.items, hasLength(1));
   });
   test('MOB-INVOICE-002 [N] clearing filters omits status and type from request', () async {
-    await cubit.filter(status: 'PAID', sourceType: 'EVENT_FEE');
-    await cubit.filter(status: '', sourceType: '');
+    bloc.add(const InvoiceHistoryFilterRequested(status: 'PAID', sourceType: 'EVENT_FEE'));
+    await pumpEventQueue();
+    bloc.add(const InvoiceHistoryFilterRequested(status: '', sourceType: ''));
+    await pumpEventQueue();
     expect(repository.queries.last, (page: 1, status: null, sourceType: null));
   });
   test('MOB-INVOICE-003 [A] failed next page retains already loaded invoices', () async {
-    await cubit.load();
+    bloc.add(InvoiceHistoryLoadRequested());
+    await pumpEventQueue();
     repository.fail = true;
-    await cubit.load(more: true);
-    expect(cubit.state.items.single.invoiceId, 'invoice-1');
-    expect(cubit.state.failure!.category, FailureCategory.network);
-    expect(cubit.state.loading, isFalse);
+    bloc.add(InvoiceHistoryLoadRequested(more: true));
+    await pumpEventQueue();
+    expect(bloc.state.items.single.invoiceId, 'invoice-1');
+    expect(bloc.state.failure!.category, FailureCategory.network);
+    expect(bloc.state.loading, isFalse);
   });
 }

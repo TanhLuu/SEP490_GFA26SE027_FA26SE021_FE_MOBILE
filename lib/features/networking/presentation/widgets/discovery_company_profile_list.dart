@@ -1,3 +1,4 @@
+import '../../../../core/bloc/load_bloc.dart';
 import '../../../community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 
@@ -51,7 +52,7 @@ class DiscoveryCompanyProfileList extends StatelessWidget {
                 notFound: 'Hồ sơ không hiển thị với doanh nghiệp trong hiệp hội này.',
               ),
             ),
-            onRetry: context.read<LoadCubit<CompanyProfile>>().load,
+            onRetry: () => context.read<LoadBloc<CompanyProfile>>().add(LoadRequested()),
           ),
         if (company != null) ...[
           // Design D: who it is, the way to connect or talk, then what it does.

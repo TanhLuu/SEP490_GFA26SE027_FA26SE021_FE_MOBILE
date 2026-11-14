@@ -12,7 +12,7 @@ import '../../../../core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart'
     show ParticipationViewFilter;
 
-import '../bloc/invoice_history_cubit.dart';
+import '../bloc/invoice_history_bloc.dart';
 
 import 'transaction_history_helpers.dart';
 import 'transaction_history_invoice_card.dart';
@@ -23,11 +23,11 @@ class TransactionHistory extends StatelessWidget {
   const TransactionHistory({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<InvoiceHistoryCubit, InvoiceHistoryState>(
+  Widget build(BuildContext context) => BlocBuilder<InvoiceHistoryBloc, InvoiceHistoryState>(
     builder: (context, state) {
-      final cubit = context.read<InvoiceHistoryCubit>();
+      final bloc = context.read<InvoiceHistoryBloc>();
       return RefreshIndicator(
-        onRefresh: cubit.load,
+        onRefresh: () => bloc.ask(InvoiceHistoryLoadRequested()),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
@@ -41,29 +41,35 @@ class TransactionHistory extends StatelessWidget {
               label: 'Trạng thái',
               options: transactionHistoryStatuses,
               value: state.status,
-              onChanged: (value) => cubit.filter(status: value),
+              onChanged: (value) => bloc.add(InvoiceHistoryFilterRequested(status: value)),
             ),
             const SizedBox(height: 8),
             ParticipationViewFilter(
               label: 'Loại giao dịch',
               options: transactionHistoryTypes,
               value: state.sourceType,
-              onChanged: (value) => cubit.filter(sourceType: value),
+              onChanged: (value) => bloc.add(InvoiceHistoryFilterRequested(sourceType: value)),
             ),
             const SizedBox(height: 8),
             if (state.loading && state.items.isEmpty) const LinearProgressIndicator(),
-            if (state.failure != null) RecordError(failure: state.failure!, reload: cubit.load),
+            if (state.failure != null)
+              RecordError(
+                failure: state.failure!,
+                reload: () => bloc.add(InvoiceHistoryLoadRequested()),
+              ),
             if (state.loaded && !state.loading && state.items.isEmpty && state.failure == null)
               const InlineAlert(message: 'Chưa có đơn thanh toán phù hợp.'),
             for (final invoice in state.items)
               TransactionHistoryInvoiceCard(
                 key: ValueKey(invoice.invoiceId),
                 invoice: invoice,
-                companyId: cubit.companyId!,
+                companyId: bloc.companyId!,
               ),
             if (state.hasMore)
               TextButton(
-                onPressed: state.loading ? null : () => cubit.load(more: true),
+                onPressed: state.loading
+                    ? null
+                    : () => bloc.add(InvoiceHistoryLoadRequested(more: true)),
                 child: const Text('Tải thêm'),
               ),
           ],

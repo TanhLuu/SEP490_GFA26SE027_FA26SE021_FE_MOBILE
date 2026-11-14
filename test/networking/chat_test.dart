@@ -4,7 +4,7 @@ import 'package:bizconnect_mobile/core/network/realtime_hub.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/networking/domain/networking_repository.dart';
 import 'package:bizconnect_mobile/features/networking/domain/networking_models.dart';
-import 'package:bizconnect_mobile/features/networking/presentation/bloc/networking_cubits.dart';
+import 'package:bizconnect_mobile/features/networking/presentation/bloc/networking_blocs.dart';
 
 class FakeChat implements NetworkingRepository {
   final acknowledgements = <String>[];
@@ -69,41 +69,46 @@ class FakeChat implements NetworkingRepository {
 
 void main() {
   late FakeChat repository;
-  late ConversationCubit cubit;
+  late ConversationBloc bloc;
   setUp(() {
     repository = FakeChat();
-    cubit = ConversationCubit(repository, 'company-a', 'connection-a');
+    bloc = ConversationBloc(repository, 'company-a', 'connection-a');
   });
-  tearDown(() => cubit.close());
+  tearDown(() => bloc.close());
   test('MOB-CHAT-001 [N] reading chat acknowledges partner messages only and only once', () async {
-    await cubit.load();
-    await cubit.refreshMessages();
+    bloc.add(const ConversationLoadRequested());
+    await pumpEventQueue();
+    bloc.add(const ConversationRefreshMessagesRequested());
+    await pumpEventQueue();
     expect(repository.acknowledgements, ['partner']);
-    expect(cubit.state.messages.map((m) => m.messageId), ['own', 'partner']);
+    expect(bloc.state.messages.map((m) => m.messageId), ['own', 'partner']);
   });
   test('MOB-CHAT-002 [A] blank message is blocked without sending', () async {
-    await cubit.load();
-    expect(await cubit.send('   '), isFalse);
+    bloc.add(const ConversationLoadRequested());
+    await pumpEventQueue();
+    expect(await bloc.ask(ConversationSendRequested('   ')), isFalse);
     expect(repository.sent, isNull);
   });
   test('MOB-CHAT-003 [N] sending text trims draft and reloads visible messages', () async {
-    await cubit.load();
-    expect(await cubit.send('  Hẹn trao đổi  '), isTrue);
+    bloc.add(const ConversationLoadRequested());
+    await pumpEventQueue();
+    expect(await bloc.ask(ConversationSendRequested('  Hẹn trao đổi  ')), isTrue);
     expect(repository.sent, 'Hẹn trao đổi');
-    expect(cubit.state.sending, isFalse);
+    expect(bloc.state.sending, isFalse);
   });
   test(
     'MOB-CHAT-004 [A] uncertain clear retries same request then reloads own cleared history',
     () async {
-      await cubit.load();
+      bloc.add(const ConversationLoadRequested());
+      await pumpEventQueue();
       repository.clearFails = true;
-      expect(await cubit.clearHistory(), isFalse);
-      expect(cubit.state.messages, hasLength(2));
+      expect(await bloc.ask(ConversationClearHistoryRequested()), isFalse);
+      expect(bloc.state.messages, hasLength(2));
       repository.clearFails = false;
-      expect(await cubit.clearHistory(), isTrue);
+      expect(await bloc.ask(ConversationClearHistoryRequested()), isTrue);
       expect(repository.clearRequests, hasLength(2));
       expect(repository.clearRequests[0], repository.clearRequests[1]);
-      expect(cubit.state.messages, isEmpty);
+      expect(bloc.state.messages, isEmpty);
     },
   );
 }

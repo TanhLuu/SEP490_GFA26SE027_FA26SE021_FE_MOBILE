@@ -11,7 +11,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/record_widgets.dart';
 
 import '../../domain/membership_repository.dart';
-import '../bloc/membership_cubits.dart';
+import '../bloc/membership_blocs.dart';
 import '../membership_routes.dart';
 
 import '../pages/membership_page_helpers.dart';
@@ -22,12 +22,12 @@ class MembershipPendingInvitations extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => MembershipListCubit(
+    create: (_) => MembershipListBloc(
       context.read<MembershipRepository>(),
       ownerCompanyId(context),
       invitations: true,
-    )..load(),
-    child: BlocBuilder<MembershipListCubit, MembershipListState>(
+    )..add(MembershipListLoadRequested()),
+    child: BlocBuilder<MembershipListBloc, MembershipListState>(
       builder: (context, state) {
         final pending = [
           for (final item in state.rows)

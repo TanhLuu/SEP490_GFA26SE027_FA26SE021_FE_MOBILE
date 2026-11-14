@@ -13,7 +13,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import '../../domain/networking_messages.dart';
 
-import '../bloc/networking_cubits.dart';
+import '../bloc/networking_blocs.dart';
 import '../networking_paths.dart';
 import '../networking_identity.dart';
 
@@ -31,8 +31,8 @@ class ConnectionOverview extends StatefulWidget {
 
 class _OverviewState extends State<ConnectionOverview> {
   Future<void> _run(String command, {String? confirmTitle, String? confirmMessage}) async {
-    final cubit = context.read<ConnectionDetailCubit>();
-    final tenantId = context.read<CommunityScopeCubit>().state.current?.tenantId;
+    final bloc = context.read<ConnectionDetailBloc>();
+    final tenantId = context.read<CommunityScopeBloc>().state.current?.tenantId;
     if (confirmTitle != null) {
       final confirmed = await showConfirmSheet(
         context,
@@ -42,7 +42,7 @@ class _OverviewState extends State<ConnectionOverview> {
       );
       if (!confirmed) return;
     }
-    await cubit.transition(command, tenantId: tenantId);
+    await bloc.ask(ConnectionDetailTransitionRequested(command, tenantId: tenantId));
   }
 
   @override
@@ -57,7 +57,7 @@ class _OverviewState extends State<ConnectionOverview> {
     // Design D: who it is and where the connection stands, the facts on one fill, how it began,
     // the answer it waits for, then every other action as a quiet row.
     return RefreshIndicator(
-      onRefresh: context.read<ConnectionDetailCubit>().load,
+      onRefresh: () => context.read<ConnectionDetailBloc>().ask(ConnectionDetailLoadRequested()),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),

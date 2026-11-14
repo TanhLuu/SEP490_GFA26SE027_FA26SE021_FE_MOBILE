@@ -5,12 +5,12 @@ import 'package:bizconnect_mobile/app/theme/app_theme.dart';
 import 'package:bizconnect_mobile/app/router/business_shell.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_repository.dart';
-import 'package:bizconnect_mobile/features/community/presentation/bloc/community_cubits.dart';
+import 'package:bizconnect_mobile/features/community/presentation/bloc/community_blocs.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/core/network/json_readers.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_repository.dart';
-import 'package:bizconnect_mobile/features/ai_assistant/presentation/bloc/assistant_cubit.dart';
+import 'package:bizconnect_mobile/features/ai_assistant/presentation/bloc/assistant_bloc.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/presentation/assistant_page.dart';
 import 'package:bizconnect_mobile/features/membership/presentation/widgets/membership_sections.dart';
 import 'package:flutter/material.dart';
@@ -85,25 +85,26 @@ void main() {
         ),
         home: child,
       );
-  Future<AssistantCubit> chat(
+  Future<AssistantBloc> chat(
     WidgetTester tester,
     ChatRepository repository, {
     double scale = 1,
   }) async {
-    final cubit = AssistantCubit(repository, 'company', 'tenant');
-    addTearDown(cubit.close);
-    await cubit.loadPolicy();
+    final bloc = AssistantBloc(repository, 'company', 'tenant');
+    addTearDown(() => bloc.close().ignore());
+    bloc.add(AssistantLoadPolicyRequested());
+    await tester.pump();
     await tester.pumpWidget(
       app(
         BlocProvider.value(
-          value: cubit,
+          value: bloc,
           child: const AssistantChatView(associationName: 'Hiệp hội Doanh nghiệp Việt Nam'),
         ),
         scale: scale,
       ),
     );
     await tester.pumpAndSettle();
-    return cubit;
+    return bloc;
   }
 
   testWidgets('AI composer stays at bottom and quota/policy open only on demand', (tester) async {
@@ -179,16 +180,17 @@ void main() {
     viewport(tester, const Size(411, 900));
     final session = FakeSession();
     final auth = AuthBloc(session: session);
-    addTearDown(auth.close);
+    addTearDown(() => auth.close().ignore());
     addTearDown(session.lost.close);
     final authenticated = auth.stream.firstWhere(
       (state) => state.status == AuthStatus.authenticated,
     );
     auth.add(const AuthSessionEstablished(businessSession));
     await authenticated;
-    final assistant = AssistantCubit(ChatRepository(), 'company-a', 'tenant-a');
-    addTearDown(assistant.close);
-    await assistant.loadPolicy();
+    final assistant = AssistantBloc(ChatRepository(), 'company-a', 'tenant-a');
+    addTearDown(() => assistant.close().ignore());
+    assistant.add(AssistantLoadPolicyRequested());
+    await tester.pump();
     final router = GoRouter(
       initialLocation: BusinessRoutePaths.assistant,
       routes: [
@@ -258,7 +260,7 @@ void main() {
     repository.quota = const AssistantAllowance(2000, 100, 0, true);
     // Refresh the existing policy/allowance without making another answer request.
     final context = tester.element(find.byType(AssistantChatView));
-    await context.read<AssistantCubit>().loadPolicy();
+    context.read<AssistantBloc>().add(AssistantLoadPolicyRequested());
     await tester.pumpAndSettle();
     expect(
       tester.widget<IconButton>(find.byKey(const ValueKey('assistant-send'))).onPressed,
@@ -311,7 +313,7 @@ void main() {
     viewport(tester, const Size(411, 900));
     final session = FakeSession();
     final auth = AuthBloc(session: session);
-    addTearDown(auth.close);
+    addTearDown(() => auth.close().ignore());
     addTearDown(session.lost.close);
     final router = GoRouter(
       initialLocation: '/community/news',
@@ -337,7 +339,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       BlocProvider(
-        create: (_) => CommunityScopeCubit(
+        create: (_) => CommunityScopeBloc(
           HeaderCommunity(const [
             CommunityAssociation(
               tenantId: 'tenant-a',
@@ -346,7 +348,7 @@ void main() {
             ),
           ]),
           'company-a',
-        )..load(),
+        )..add(CommunityScopeLoadRequested()),
         child: BlocProvider.value(
           value: auth,
           child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),

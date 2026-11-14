@@ -1,4 +1,5 @@
-import '../bloc/meeting_history_cubit.dart';
+import '../../../../core/bloc/load_bloc.dart';
+import '../bloc/meeting_history_bloc.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,15 +32,15 @@ class MeetingHistory extends StatefulWidget {
 }
 
 class _MeetingHistoryState extends State<MeetingHistory> {
-  late final _cubit = MeetingHistoryCubit(
+  late final _bloc = MeetingHistoryBloc(
     context.read<NetworkingRepository>(),
     widget.companyId,
     widget.meetingId,
-  )..load();
+  )..add(LoadRequested());
 
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
@@ -48,8 +49,8 @@ class _MeetingHistoryState extends State<MeetingHistory> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const DHeading('Lịch sử'),
-      BlocBuilder<MeetingHistoryCubit, LoadState<List<MeetingHistoryEntry>>>(
-        bloc: _cubit,
+      BlocBuilder<MeetingHistoryBloc, LoadState<List<MeetingHistoryEntry>>>(
+        bloc: _bloc,
         builder: (context, snapshot) {
           if (snapshot.loading) {
             return const LinearProgressIndicator();
@@ -60,7 +61,10 @@ class _MeetingHistoryState extends State<MeetingHistory> {
               message: 'Không tải được lịch sử lịch hẹn.',
               action: Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton(onPressed: _cubit.load, child: const Text('Thử lại')),
+                child: TextButton(
+                  onPressed: () => _bloc.add(LoadRequested()),
+                  child: const Text('Thử lại'),
+                ),
               ),
             );
           }

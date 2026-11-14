@@ -15,7 +15,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
-import '../bloc/connection_workspace_cubit.dart';
+import '../bloc/connection_workspace_bloc.dart';
 import '../networking_identity.dart';
 import '../networking_paths.dart';
 import '../pages/company_name.dart';
@@ -47,17 +47,21 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
 
   Future<void> open(String path) async {
     await context.push(path);
-    if (mounted) await context.read<ConnectionWorkspaceCubit>().refresh();
+    if (mounted) {
+      await context.read<ConnectionWorkspaceBloc>().ask(ConnectionWorkspaceRefreshRequested());
+    }
   }
 
-  void filter() => context.read<ConnectionWorkspaceCubit>().search(search.text, tenantId);
+  void filter() => context.read<ConnectionWorkspaceBloc>().add(
+    ConnectionWorkspaceSearchRequested(search.text, tenantId),
+  );
 
   @override
   Widget build(BuildContext context) =>
-      BlocBuilder<ConnectionWorkspaceCubit, ConnectionWorkspaceState>(
+      BlocBuilder<ConnectionWorkspaceBloc, ConnectionWorkspaceState>(
         builder: (context, state) {
-          final cubit = context.read<ConnectionWorkspaceCubit>();
-          final scope = context.watch<CommunityScopeCubit>().state;
+          final bloc = context.read<ConnectionWorkspaceBloc>();
+          final scope = context.watch<CommunityScopeBloc>().state;
           final current = scope.current;
           final received = state.list(ConnectionSection.received).total;
           void changeAssociation(String value) {
@@ -69,7 +73,7 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
           return Scaffold(
             appBar: businessAppBar(context, AppBar(title: const Text('Kết nối'))),
             body: RefreshIndicator(
-              onRefresh: () => cubit.refresh(),
+              onRefresh: () => bloc.ask(ConnectionWorkspaceRefreshRequested()),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
@@ -118,7 +122,7 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
                       ),
                       // Rebuilt whenever an invitation is sent, withdrawn or answered, so each
                       // business shows its current state.
-                      _ConnectionDirectoryPreview(current: current, cubit: cubit, state: state),
+                      _ConnectionDirectoryPreview(current: current, bloc: bloc, state: state),
                     ],
                   ],
                 ],
@@ -133,7 +137,7 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
 
   Widget _section(ConnectionWorkspaceState state, ConnectionSection section) {
     final list = state.list(section);
-    final cubit = context.read<ConnectionWorkspaceCubit>();
+    final bloc = context.read<ConnectionWorkspaceBloc>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -143,7 +147,7 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
           FailureNotice(
             failure: list.failure!,
             message: networkingMessage(list.failure!),
-            onRetry: () => cubit.load(section),
+            onRetry: () => bloc.add(ConnectionWorkspaceLoadRequested(section)),
           ),
         if (list.isEmpty)
           Padding(
@@ -166,7 +170,9 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
           ),
         if (list.hasMore)
           TextButton(
-            onPressed: list.loading ? null : () => cubit.load(section, more: true),
+            onPressed: list.loading
+                ? null
+                : () => bloc.add(ConnectionWorkspaceLoadRequested(section, more: true)),
             child: const Text('Xem thêm'),
           ),
       ],

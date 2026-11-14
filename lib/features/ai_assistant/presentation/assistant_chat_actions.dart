@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'bloc/assistant_cubit.dart';
+import 'bloc/assistant_bloc.dart';
 
 class AssistantChatActions extends StatelessWidget {
   const AssistantChatActions({super.key, required this.controller, required this.state});
@@ -60,7 +60,7 @@ class AssistantChatActions extends StatelessWidget {
                     controller.text.trim().isEmpty ||
                     controller.text.length > state.allowance!.maximumChars
                 ? null
-                : () => context.read<AssistantCubit>().send(controller.text),
+                : () => context.read<AssistantBloc>().add(AssistantSendRequested(controller.text)),
             icon: state.busy
                 ? const SizedBox(
                     width: 18,

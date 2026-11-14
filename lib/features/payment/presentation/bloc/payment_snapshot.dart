@@ -1,6 +1,6 @@
-part of 'payment_cubit.dart';
+part of 'payment_bloc.dart';
 
-extension _PaymentCubitRequests on PaymentCubit {
+extension _PaymentBlocRequests on PaymentBloc {
   Future<PaymentState> _snapshot({String? payUrl, bool reconcile = true, String? notice}) async {
     final member = await memberships.readMembership(companyId, membershipId);
     final terms = await memberships.subscriptions(companyId, membershipId);
