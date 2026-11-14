@@ -3,13 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import '../bloc/home_today_bloc.dart';
 import 'business_home_today_header.dart';
+import '../../../../app/widgets/business_route_paths.dart';
 import 'today_hero.dart';
 import 'today_notices.dart';
 import 'today_week.dart';
@@ -52,13 +52,16 @@ class BusinessHomeView extends StatelessWidget {
                       delay: const Duration(milliseconds: 60),
                       child: TodayHero(name: name, actions: state.plan.actions),
                     ),
-                  if (state.notices.isNotEmpty) ...[
+                  if (state.loaded && state.memberships.any((m) => m.status == 'ACTIVE')) ...[
                     const SizedBox(height: 26),
                     SectionTitle(
-                      'Thông báo từ hiệp hội',
-                      trailing: _unread(state) == 0
-                          ? null
-                          : Text('${_unread(state)} chưa đọc', style: AppTypography.caption),
+                      _unread(state) == 0
+                          ? 'Thông báo từ hiệp hội'
+                          : 'Thông báo từ hiệp hội (${_unread(state)})',
+                      trailing: TextButton(
+                        onPressed: () => context.push(BusinessRoutePaths.homeNotices),
+                        child: const Text('Xem tất cả'),
+                      ),
                     ),
                     FadeSlideIn(
                       delay: const Duration(milliseconds: 100),

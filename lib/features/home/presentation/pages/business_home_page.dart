@@ -4,6 +4,7 @@ export '../widgets/business_home_today_header.dart';
 export '../widgets/business_home_group.dart';
 export '../widgets/today_hero.dart';
 export '../widgets/today_notices.dart';
+export 'all_notices_page.dart';
 export '../widgets/today_week.dart';
 export '../widgets/today_timeline.dart';
 import 'package:flutter/material.dart';

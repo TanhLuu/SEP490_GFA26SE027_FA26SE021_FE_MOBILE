@@ -10,6 +10,9 @@ void main() {
   test('MOB-ACCESS-001 [N] Business session can open support', () {
     expect(resolveRedirect(AuthState.authenticated(businessSession), '/support'), isNull);
   });
+  test('Business session can open the pages under "Hôm nay"', () {
+    expect(resolveRedirect(AuthState.authenticated(businessSession), '/home/notices'), isNull);
+  });
   test('MOB-ACCESS-002 [A] SA session is routed to Web-only notice', () {
     final session = SessionContext(
       account: businessSession.account,

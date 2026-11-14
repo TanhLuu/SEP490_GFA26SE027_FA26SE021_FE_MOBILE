@@ -73,6 +73,7 @@ String? resolveRedirect(AuthState state, String location) {
       )) {
         if (id.isNotEmpty &&
             (location == companyPath ||
+                location.startsWith('${BusinessRoutePaths.home}/') ||
                 location == companyVerificationPath ||
                 isBusinessRegistrationLocation(location) ||
                 location == membershipsPath ||
@@ -132,6 +133,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
         builder: (_, state, child) => BusinessShell(location: state.matchedLocation, child: child),
         routes: [
           GoRoute(path: BusinessRoutePaths.home, builder: (_, _) => const BusinessHomePage()),
+          GoRoute(path: BusinessRoutePaths.homeNotices, builder: (_, _) => const AllNoticesPage()),
           GoRoute(path: BusinessRoutePaths.account, builder: (_, _) => const AccountPage()),
           GoRoute(path: AccountRoutePaths.profile, builder: (_, _) => const EditProfilePage()),
           GoRoute(path: AccountRoutePaths.password, builder: (_, _) => const ChangePasswordPage()),

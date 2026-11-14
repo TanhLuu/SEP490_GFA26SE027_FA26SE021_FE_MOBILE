@@ -1,72 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart' show communityNoticePath;
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../app/widgets/business_route_paths.dart';
 import '../../domain/today_plan.dart';
 import '../bloc/home_today_sources.dart';
 import 'business_home_group.dart';
 import 'today_line_style.dart';
 import 'today_source_tag.dart';
 
-/// "Thông báo từ hiệp hội": what association admins sent the company, from every association,
-/// unread and important first, each tagged with its association.
-class TodayNotices extends StatefulWidget {
+/// "Thông báo từ hiệp hội" on "Hôm nay": at most [shown] unread notices from every association
+/// (important first), each tagged with its association, or one quiet line when all are read; the
+/// full list is on its own page.
+class TodayNotices extends StatelessWidget {
   const TodayNotices({super.key, required this.notices, required this.onOpened});
   final List<TodayNotice> notices;
 
   /// Called when the owner comes back from a notice (it is now read).
   final VoidCallback onOpened;
 
-  /// Notices shown before "Xem thêm".
-  static const shown = 4;
-
-  @override
-  State<TodayNotices> createState() => _TodayNoticesState();
-}
-
-class _TodayNoticesState extends State<TodayNotices> {
-  bool _all = false;
+  /// Unread notices shown on "Hôm nay".
+  static const shown = 3;
 
   @override
   Widget build(BuildContext context) {
-    final notices = widget.notices;
-    final visible = _all ? notices : notices.take(TodayNotices.shown).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final unread = notices.where((n) => n.unread).take(shown).toList();
+    return BusinessHomeGroup(
       children: [
-        BusinessHomeGroup(
-          children: [
-            for (final notice in visible)
-              _NoticeRow(
-                notice: notice,
-                onTap: () async {
-                  await openInAssociation(
-                    context,
-                    notice.tenantId,
-                    communityNoticePath(notice.noticeId),
-                  );
-                  widget.onOpened();
-                },
-              ),
-          ],
-        ),
-        if (!_all && notices.length > TodayNotices.shown)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => setState(() => _all = true),
-              child: Text('Xem thêm ${notices.length - TodayNotices.shown} thông báo'),
+        if (unread.isEmpty)
+          ListTile(
+            leading: Icon(Icons.mark_email_read_outlined, color: AppColors.success),
+            title: Text(
+              notices.isEmpty ? 'Hiệp hội chưa gửi thông báo nào' : 'Bạn đã đọc hết thông báo',
+              style: AppTypography.bodyLarge,
             ),
-          ),
+            subtitle: notices.isEmpty
+                ? null
+                : Text('Xem lại các thông báo trước', style: AppTypography.caption),
+            trailing: Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+            onTap: () => context.push(BusinessRoutePaths.homeNotices),
+          )
+        else
+          for (final notice in unread)
+            TodayNoticeRow(
+              notice: notice,
+              onTap: () async {
+                await openInAssociation(
+                  context,
+                  notice.tenantId,
+                  communityNoticePath(notice.noticeId),
+                );
+                onOpened();
+              },
+            ),
       ],
     );
   }
 }
 
-class _NoticeRow extends StatelessWidget {
-  const _NoticeRow({required this.notice, required this.onTap});
+class TodayNoticeRow extends StatelessWidget {
+  const TodayNoticeRow({super.key, required this.notice, required this.onTap});
   final TodayNotice notice;
   final VoidCallback onTap;
 

@@ -129,6 +129,7 @@ const Map<String, String> subPageParents = {
   networkingMeetingsPath: networkingPath,
   networkingIntroductionsPath: networkingPath,
   BusinessRoutePaths.assistant: networkingPath,
+  BusinessRoutePaths.homeNotices: BusinessRoutePaths.home,
 };
 
 /// News and notices of the association space, under its "Bản tin" segment.
@@ -148,7 +149,9 @@ int businessShellGroupOf(String location) {
       location.startsWith('$supportPath/')) {
     return 1;
   }
-  if (location == BusinessRoutePaths.home) return 0;
+  if (location == BusinessRoutePaths.home || location.startsWith('${BusinessRoutePaths.home}/')) {
+    return 0;
+  }
   return -1;
 }
 

@@ -128,6 +128,16 @@ final class TodayNotice {
   final bool important, unread;
   final DateTime at;
 
+  TodayNotice read() => TodayNotice(
+    noticeId: noticeId,
+    tenantId: tenantId,
+    source: source,
+    title: title,
+    important: important,
+    unread: false,
+    at: at,
+  );
+
   /// Unread first, important first, then newest.
   static int order(TodayNotice a, TodayNotice b) {
     if (a.unread != b.unread) return a.unread ? -1 : 1;
