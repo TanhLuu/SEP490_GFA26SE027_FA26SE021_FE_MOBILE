@@ -12,8 +12,8 @@ import 'membership_association_card.dart';
 import 'membership_association_row.dart';
 
 /// The memberships: a few as full cards; many as one card for the association in view, then every
-/// association as a compact row with a name search and a status filter, so fifty memberships stay
-/// one short page.
+/// association as a compact row with a name search, so fifty memberships stay one short page. Tabs
+/// split the associations the Company is in from the ones it has left.
 class MembershipAssociationList extends StatefulWidget {
   const MembershipAssociationList({super.key, required this.rows, required this.total});
   final List<MembershipRecord> rows;
@@ -28,40 +28,76 @@ class MembershipAssociationList extends StatefulWidget {
 
 class _AssociationListState extends State<MembershipAssociationList> {
   String _query = '';
-  String _filter = 'all';
+  String _filter = 'joined';
 
-  static bool _needsAction(String status) => status != 'ACTIVE';
+  /// Left, or ended by the association; every other status is still a membership.
+  static bool _left(String status) => status == 'CANCELLED';
+
+  Widget _tabs(List<MembershipRecord> rows) {
+    final left = rows.where((row) => _left(row.status)).length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: ParticipationViewFilter(
+        label: 'Lọc hiệp hội',
+        value: _filter,
+        options: {
+          'all': 'Tất cả (${rows.length})',
+          'joined': 'Đang tham gia (${rows.length - left})',
+          'left': 'Đã rời ($left)',
+        },
+        onChanged: (value) => setState(() => _filter = value),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final rows = widget.rows;
-    if (rows.length <= MembershipAssociationList.cardLimit) {
+    final inTab = [
+      for (final row in rows)
+        if (_filter == 'all' ||
+            (_filter == 'joined' && !_left(row.status)) ||
+            (_filter == 'left' && _left(row.status)))
+          row,
+    ];
+    final empty = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Text(
+        _filter == 'left'
+            ? 'Chưa rời hiệp hội nào.'
+            : _filter == 'joined'
+            ? 'Hiện không tham gia hiệp hội nào.'
+            : 'Không có hiệp hội phù hợp.',
+        style: AppTypography.bodyMedium,
+      ),
+    );
+    final current = context.select((CommunityScopeBloc bloc) => bloc.state.current?.tenantId);
+    if (inTab.length <= MembershipAssociationList.cardLimit) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final row in rows) MembershipAssociationCard(row: row)],
+        children: [
+          _tabs(rows),
+          if (inTab.isEmpty) empty,
+          for (final row in inTab) MembershipAssociationCard(row: row),
+        ],
       );
     }
-    final current = context.select((CommunityScopeBloc bloc) => bloc.state.current?.tenantId);
-    final featured = rows.firstWhere(
+    final featured = inTab.firstWhere(
       (row) => row.tenantId == current,
-      orElse: () => rows.firstWhere((row) => row.status == 'ACTIVE', orElse: () => rows.first),
+      orElse: () => inTab.firstWhere((row) => row.status == 'ACTIVE', orElse: () => inTab.first),
     );
     final query = _query.trim().toLowerCase();
     final shown = [
-      for (final row in rows)
-        if ((query.isEmpty || row.tenantName.toLowerCase().contains(query)) &&
-            (_filter == 'all' ||
-                (_filter == 'active' && row.status == 'ACTIVE') ||
-                (_filter == 'action' && _needsAction(row.status))))
-          row,
+      for (final row in inTab)
+        if (query.isEmpty || row.tenantName.toLowerCase().contains(query)) row,
     ];
-    final waiting = rows.where((row) => _needsAction(row.status)).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _tabs(rows),
         MembershipAssociationCard(row: featured),
         const SizedBox(height: 14),
-        _AllAssociationsHeading(total: widget.total),
+        _AllAssociationsHeading(total: inTab.length),
         const SizedBox(height: 12),
         TextField(
           textInputAction: TextInputAction.search,
@@ -78,21 +114,7 @@ class _AssociationListState extends State<MembershipAssociationList> {
           ),
         ),
         const SizedBox(height: 12),
-        ParticipationViewFilter(
-          label: 'Lọc hiệp hội',
-          value: _filter,
-          options: {
-            'all': 'Tất cả',
-            'active': 'Đang hoạt động',
-            'action': waiting == 0 ? 'Cần xử lý' : 'Cần xử lý ($waiting)',
-          },
-          onChanged: (value) => setState(() => _filter = value),
-        ),
-        if (shown.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text('Không có hiệp hội phù hợp.', style: AppTypography.bodyMedium),
-          ),
+        if (shown.isEmpty) empty,
         for (final (index, row) in shown.indexed)
           MembershipAssociationRow(row: row, last: index == shown.length - 1),
         if (rows.length < widget.total)
@@ -116,7 +138,7 @@ class _AllAssociationsHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      'Tất cả hiệp hội ($total)',
+      'Hiệp hội ($total)',
       style: AppTypography.titleLarge.copyWith(
         fontSize: 22,
         height: 28 / 22,

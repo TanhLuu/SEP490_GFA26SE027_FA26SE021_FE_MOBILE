@@ -6,6 +6,7 @@ import '../../domain/community_models.dart';
 import '../bloc/community_blocs.dart';
 
 import 'community_no_association.dart';
+import 'community_unavailable.dart';
 
 /// Builds [child] for the association currently selected in the Community scope, or the loading,
 /// failure and "no membership" states. Pages never take a tenant from user input or the URL.
@@ -18,6 +19,12 @@ class CommunityScopeGate extends StatelessWidget {
   Widget build(BuildContext context) => BlocBuilder<CommunityScopeBloc, CommunityScopeState>(
     builder: (context, scope) {
       final current = scope.current;
+      if (scope.loading || scope.failure != null) {
+        return CommunityNoAssociation(title: title, scope: scope);
+      }
+      if (current != null && !current.communityAvailable) {
+        return CommunityUnavailable(title: title, association: current);
+      }
       if (current != null) {
         return KeyedSubtree(key: ValueKey(current.tenantId), child: child(context, current));
       }

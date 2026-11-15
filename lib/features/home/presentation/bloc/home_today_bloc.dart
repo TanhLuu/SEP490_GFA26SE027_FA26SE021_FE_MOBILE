@@ -74,7 +74,8 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
         companyId: companyId,
         names: {for (final m in own.memberships) m.tenantId.toLowerCase(): m.tenantName},
       );
-      final active = own.active.take(5).toList();
+      final available = await _availableAssociations(own);
+      final active = own.active.where((m) => available.contains(m.tenantId)).take(5).toList();
       final (found, notices) = await (
         Future.wait([
           Future.value(sources.membershipTasks(own)),
@@ -87,7 +88,12 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
       if (isClosed) return;
       emit(
         HomeTodayState(
-          plan: TodayPlan.of(found.expand((items) => items), now),
+          plan: TodayPlan.of(
+            found
+                .expand((items) => items)
+                .where((item) => item.tenantId == null || available.contains(item.tenantId)),
+            now,
+          ),
           memberships: own.memberships,
           notices: notices.expand((n) => n).toList()..sort(TodayNotice.order),
           loadedOnce: true,
@@ -102,6 +108,24 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
         ),
       );
     }
+  }
+
+  Future<Set<String>> _availableAssociations(MembershipSnapshot own) async {
+    if (memberships == null) return {};
+    final tenants = own.memberships.map((m) => m.tenantId).toSet();
+    final available = await Future.wait([
+      for (final tenant in tenants)
+        () async {
+          try {
+            return (await memberships!.readAssociationAvailability(tenant)).status == 'ACTIVE'
+                ? tenant
+                : null;
+          } catch (_) {
+            return null;
+          }
+        }(),
+    ]);
+    return available.whereType<String>().toSet();
   }
 
   HomeTodayState _copy({required bool loading, AppFailure? failure}) => HomeTodayState(

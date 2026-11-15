@@ -171,6 +171,13 @@ class ApiMembershipRepository implements MembershipRepository {
     authenticated: true,
     replayOnUnauthorized: false,
   );
+  @override
+  Future<void> withdrawApplication(String id, int version) async => api.post(
+    '${applicationPath(id)}/withdraw',
+    body: {'version': version},
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
 
   @override
   /// With [cancelPendingPurchase] the pending purchase is cancelled first, unless money was collected.

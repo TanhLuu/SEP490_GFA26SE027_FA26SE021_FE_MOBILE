@@ -1,7 +1,7 @@
 import '../../domain/membership_record.dart';
 import 'package:flutter/material.dart';
 
-import 'package:go_router/go_router.dart';
+import 'open_member_detail.dart';
 import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_typography.dart';
@@ -20,7 +20,7 @@ class MembershipRequestRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = item.status;
     return InkWell(
-      onTap: () => context.push('/memberships/applications/${item.applicationId}'),
+      onTap: () => openMemberDetail(context, '/memberships/applications/${item.applicationId}'),
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border)),

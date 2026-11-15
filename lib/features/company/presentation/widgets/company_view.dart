@@ -41,7 +41,12 @@ class CompanyView extends StatelessWidget {
       return Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Doanh nghiệp'))),
         body: RefreshIndicator(
-          onRefresh: () => bloc.ask(CompanyLoadRequested()),
+          // The verification banner has its own bloc: refresh it too, so a request the platform closed or
+          // changed disappears without leaving the tab.
+          onRefresh: () => Future.wait([
+            bloc.ask(CompanyLoadRequested()),
+            context.read<VerificationBloc>().ask(VerificationLoadRequested()),
+          ]),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),

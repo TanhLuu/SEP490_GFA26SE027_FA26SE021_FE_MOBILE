@@ -3,6 +3,7 @@ import 'association_tint.dart';
 
 import '../membership_presentation.dart';
 import 'package:flutter/material.dart';
+import 'open_member_detail.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -41,7 +42,7 @@ class MembershipAssociationRow extends StatelessWidget {
           scope.add(CommunityScopeSelectRequested(tenantId));
           context.go(communityPath);
         } else {
-          context.push(detail);
+          openMemberDetail(context, detail);
         }
       },
       child: DecoratedBox(
@@ -82,7 +83,7 @@ class MembershipAssociationRow extends StatelessWidget {
               IconButton(
                 tooltip: 'Gói & hội phí',
                 icon: Icon(Icons.receipt_long_outlined, color: AppColors.textSecondary),
-                onPressed: () => context.push(detail),
+                onPressed: () => openMemberDetail(context, detail),
               ),
             ],
           ),

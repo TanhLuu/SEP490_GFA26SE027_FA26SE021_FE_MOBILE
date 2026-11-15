@@ -16,3 +16,8 @@ final class ApplicationLoadRequested extends ApplicationEvent {
 final class ApplicationSubmitted extends ApplicationEvent {
   const ApplicationSubmitted();
 }
+
+/// The Business Owner takes back a request the association has not decided.
+final class ApplicationWithdrawRequested extends ApplicationEvent {
+  const ApplicationWithdrawRequested();
+}

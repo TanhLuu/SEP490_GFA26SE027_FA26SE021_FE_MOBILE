@@ -24,6 +24,8 @@ import '../../features/community/domain/community_repository.dart' show Communit
 import '../../features/community/presentation/bloc/community_blocs.dart';
 
 import '../../features/networking/networking_api.dart';
+import '../../features/company/company_api.dart'
+    show RequiredDocumentsPrompt, VerificationRepository;
 
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 
@@ -69,9 +71,14 @@ class BusinessShell extends StatelessWidget {
             create: (_) =>
                 CommunityScopeBloc(context.read<CommunityRepository>(), companyId)
                   ..add(CommunityScopeLoadRequested()),
-            child: ShellScope(
-              location: visibleLocation,
-              child: BusinessShellScaffold(location: visibleLocation, child: child),
+            child: RequiredDocumentsPrompt(
+              repository: context.read<VerificationRepository>(),
+              companyId: companyId,
+              session: access,
+              child: ShellScope(
+                location: visibleLocation,
+                child: BusinessShellScaffold(location: visibleLocation, child: child),
+              ),
             ),
           ),
         );

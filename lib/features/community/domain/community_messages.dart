@@ -24,6 +24,9 @@ const unavailableMessage =
     'Dịch vụ liên quan đang tạm thời gián đoạn. Dữ liệu chưa thay đổi — vui lòng thử lại sau ít phút.';
 
 String communityMessage(AppFailure failure, [CommunityCopy copy = const CommunityCopy()]) {
+  if (failure.code == 'TENANT_NOT_ACTIVE') {
+    return 'Hiệp hội đang tạm ngưng. Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại.';
+  }
   if (failure.code == 'EVENT_PAYMENT_ALREADY_COLLECTED') {
     return 'Đã ghi nhận tiền thanh toán. Vui lòng liên hệ hiệp hội để được hỗ trợ hủy.';
   }

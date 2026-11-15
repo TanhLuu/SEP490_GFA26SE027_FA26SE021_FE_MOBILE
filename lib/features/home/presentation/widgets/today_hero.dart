@@ -30,7 +30,7 @@ class _TodayHeroState extends State<TodayHero> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.primary, AppColors.primaryDeep],
+          colors: AppColors.brandCardGradient,
         ),
       ),
       child: Padding(
@@ -121,7 +121,7 @@ class _Action extends StatelessWidget {
         child: FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.onBrand,
-            foregroundColor: AppColors.primaryDeep,
+            foregroundColor: AppColors.brandCardGradient.last,
           ),
           onPressed: () => openTodayItem(context, item),
           child: Text(todayAction(item.kind)),

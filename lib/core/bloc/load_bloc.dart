@@ -41,7 +41,14 @@ class LoadBloc<T> extends Bloc<LoadEvent, LoadState<T>> {
     try {
       emit(LoadState(data: await _load(), loading: false));
     } catch (error) {
-      emit(LoadState(data: state.data, loading: false, failure: asFailure(error)));
+      final failure = asFailure(error);
+      emit(
+        LoadState(
+          data: failure.code == 'TENANT_NOT_ACTIVE' ? null : state.data,
+          loading: false,
+          failure: failure,
+        ),
+      );
     }
   }
 }

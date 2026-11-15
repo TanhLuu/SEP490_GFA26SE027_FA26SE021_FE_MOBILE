@@ -62,12 +62,14 @@ class PagedBloc<T> extends Bloc<PagedEvent, PagedState<T>> {
         ),
       );
     } catch (error) {
+      final failure = asFailure(error);
+      final revoked = failure.code == 'TENANT_NOT_ACTIVE';
       emit(
         PagedState(
-          items: previous.items,
-          page: previous.page,
-          total: previous.total,
-          failure: asFailure(error),
+          items: revoked ? [] : previous.items,
+          page: revoked ? 0 : previous.page,
+          total: revoked ? 0 : previous.total,
+          failure: failure,
         ),
       );
     }

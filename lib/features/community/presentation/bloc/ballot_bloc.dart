@@ -96,6 +96,10 @@ class BallotBloc extends Bloc<BallotEvent, BallotState> {
     } catch (error) {
       final failure = communityFailure(error);
       if (!isClosed) {
+        if (failure.code == 'TENANT_NOT_ACTIVE') {
+          emit(BallotState(loading: false, failure: failure));
+          return;
+        }
         // A duplicate (409) means this Company already voted (another device/tab): show that state.
         emit(
           BallotState(

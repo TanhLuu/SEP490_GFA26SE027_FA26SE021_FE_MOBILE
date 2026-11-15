@@ -31,6 +31,14 @@ final class ApplicationState {
       view!.approvedRegistrationStatus == 'APPROVED' &&
       view!.company.status == 'ACTIVE';
   bool get canSubmit => editable && complete;
+
+  /// A draft or a request still waiting for the association.
+  bool get canWithdraw =>
+      view != null &&
+      !loading &&
+      !busy &&
+      !reloadRequired &&
+      (application.status == 'DRAFT' || application.status == 'SUBMITTED');
 }
 
 class ApplicationBloc extends Bloc<ApplicationEvent, ApplicationState> {
@@ -38,6 +46,7 @@ class ApplicationBloc extends Bloc<ApplicationEvent, ApplicationState> {
     on<ApplicationDownloadDocumentRequested>(_onDownloadDocument);
     on<ApplicationLoadRequested>(_onLoad);
     on<ApplicationSubmitted>(_onSubmit);
+    on<ApplicationWithdrawRequested>(_onWithdraw);
   }
   final MembershipRepository repository;
   final String companyId;
@@ -71,8 +80,12 @@ class ApplicationBloc extends Bloc<ApplicationEvent, ApplicationState> {
     }
   }
 
-  Future<void> _write(Emitter<ApplicationState> emit, Future<void> Function(int) action) async {
-    if (!state.editable) return;
+  Future<void> _write(
+    Emitter<ApplicationState> emit,
+    Future<void> Function(int) action, {
+    bool allowed = false,
+  }) async {
+    if (!state.editable && !allowed) return;
     final view = state.view;
     final version = membershipVersion(state.application.version);
     emit(ApplicationState(view: view, busy: true));
@@ -90,5 +103,13 @@ class ApplicationBloc extends Bloc<ApplicationEvent, ApplicationState> {
   Future<void> _onSubmit(ApplicationSubmitted event, Emitter<ApplicationState> emit) async {
     if (!state.canSubmit) return;
     await _write(emit, (v) => repository.submit(id, v));
+  }
+
+  Future<void> _onWithdraw(
+    ApplicationWithdrawRequested event,
+    Emitter<ApplicationState> emit,
+  ) async {
+    if (!state.canWithdraw) return;
+    await _write(emit, (v) => repository.withdrawApplication(id, v), allowed: true);
   }
 }

@@ -59,6 +59,9 @@ class ApiCommunityRepository implements CommunityRepository {
       }
       if (page * 100 >= result.total || result.items.isEmpty) break;
     }
+    // An association the Company has left (or was removed from) is no longer one of its communities; its
+    // history stays on the membership pages. Joining again yields a newer membership, which ranks first.
+    statuses.removeWhere((_, status) => status == 'CANCELLED');
     final names = <String, String>{};
     if (statuses.isNotEmpty) {
       try {
@@ -84,19 +87,43 @@ class ApiCommunityRepository implements CommunityRepository {
         if (failure.category == FailureCategory.unauthorized) rethrow;
       }
     }
-    final list = [
+    final list = await Future.wait([
       for (final entry in statuses.entries)
-        CommunityAssociation(
+        _association(
           tenantId: entry.key,
           name: names[entry.key] ?? 'Hiệp hội (chưa có trong danh bạ)',
           membershipStatus: entry.value,
         ),
-    ];
+    ]);
     list.sort((a, b) {
       final rank = (_statusRank[a.membershipStatus] ?? 9) - (_statusRank[b.membershipStatus] ?? 9);
       return rank != 0 ? rank : a.name.compareTo(b.name);
     });
     return list;
+  }
+
+  Future<CommunityAssociation> _association({
+    required String tenantId,
+    required String name,
+    required String membershipStatus,
+  }) async {
+    var status = '';
+    try {
+      status = textOf(
+        jsonObject(
+          await api.get('$associationDirectoryApi/$tenantId/availability', authenticated: true),
+        ),
+        'status',
+      );
+    } on AppFailure catch (failure) {
+      if (failure.category == FailureCategory.unauthorized) rethrow;
+    }
+    return CommunityAssociation(
+      tenantId: tenantId,
+      name: name,
+      membershipStatus: membershipStatus,
+      associationStatus: status,
+    );
   }
 
   // ── Content (reader surface: only PUBLISHED articles this Company may read)

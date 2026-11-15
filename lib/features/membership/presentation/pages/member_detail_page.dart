@@ -6,6 +6,8 @@ import '../widgets/membership_history.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart'
+    show CommunityScopeBloc, CommunityScopeLoadRequested;
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -50,11 +52,16 @@ Future<void> _leave(BuildContext context, MemberDetailBloc bloc) async {
   )) {
     return;
   }
+  if (!context.mounted) return;
+  // The association tab no longer lists an association once it has been left.
+  final scope = context.read<CommunityScopeBloc?>();
   await bloc.ask(MemberDetailLeaveRequested());
-  if (!context.mounted || bloc.state.failure?.code != 'MEMBERSHIP_PAYMENT_IN_PROGRESS') return;
-  if (await _confirmCancelPending(context)) {
-    await bloc.ask(MemberDetailLeaveCancellingPendingRequested());
+  if (context.mounted && bloc.state.failure?.code == 'MEMBERSHIP_PAYMENT_IN_PROGRESS') {
+    if (await _confirmCancelPending(context)) {
+      await bloc.ask(MemberDetailLeaveCancellingPendingRequested());
+    }
   }
+  scope?.add(CommunityScopeLoadRequested());
 }
 
 /// Three actions in plain sight: the association's introduction and contacts, reporting a

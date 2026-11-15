@@ -109,6 +109,13 @@ abstract final class AppColors {
   static Color get accentOnDark => _palette.accentOnDark;
   static Color get accentSurface => _palette.accentSurface;
 
+  /// The brand green of buttons and links (light mode) for cards that carry white text. It stays the
+  /// same green in dark mode, where `primary` turns light to read on dark surfaces.
+  static List<Color> get brandCardGradient => [
+    AppPalette.light.primary,
+    AppPalette.light.primaryDeep,
+  ];
+
   /// Forest green depth for mobile brand surfaces.
   static List<Color> get heroGradient => [
     _palette.inverseDeep,

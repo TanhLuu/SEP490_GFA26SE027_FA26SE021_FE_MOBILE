@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/router/business_shell.dart' show HeaderFrame;
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/widgets/auth_backdrop.dart' show AppearanceToggle;
 
 import '../../../../app/theme/app_typography.dart';
 
@@ -35,6 +37,10 @@ class BusinessHomeTodayHeader extends StatelessWidget {
             ],
           ),
         ),
+        // Light/dark switch beside the bell, as on the other tabs. The title takes the remaining width,
+        // so there is room for both even on narrow phones.
+        HeaderFrame(child: AppearanceToggle(color: AppColors.textPrimary)),
+        const SizedBox(width: 8),
         const HeaderFrame(child: NotificationBellButton()),
       ],
     );

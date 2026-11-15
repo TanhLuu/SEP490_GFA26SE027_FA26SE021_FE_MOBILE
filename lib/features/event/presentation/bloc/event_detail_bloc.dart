@@ -103,7 +103,11 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
     } catch (error) {
       if (!isClosed) {
         emit(
-          EventDetailState(event: state.event, loading: false, failure: communityFailure(error)),
+          EventDetailState(
+            event: communityFailure(error).code == 'TENANT_NOT_ACTIVE' ? null : state.event,
+            loading: false,
+            failure: communityFailure(error),
+          ),
         );
       }
     }

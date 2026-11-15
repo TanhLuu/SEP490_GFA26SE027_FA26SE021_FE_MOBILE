@@ -20,6 +20,12 @@ TodayItem _item(TodayKind kind, String title, [DateTime? at]) =>
     TodayItem(kind: kind, title: title, detail: 'chi tiết', path: '/x', at: at);
 
 class _Memberships implements MembershipRepository {
+  _Memberships({this.suspended = const {}});
+  final Set<String> suspended;
+
+  @override
+  Future<AssociationAvailability> readAssociationAvailability(String tenant) async =>
+      AssociationAvailability(status: suspended.contains(tenant) ? 'SUSPENDED' : 'ACTIVE');
   @override
   Future<MembershipResultPage<MembershipRecord>> entries(
     String company,
@@ -190,6 +196,24 @@ class _Networking implements NetworkingRepository {
 }
 
 void main() {
+  test('Suspended associations contribute no community or tenant tasks to Today', () async {
+    final bloc = HomeTodayBloc(
+      companyId: 'company',
+      memberships: _Memberships(suspended: {'t1', 't2'}),
+      events: _Events(),
+      community: _Community(),
+      networking: _Networking(),
+      clock: () => _now,
+    );
+    addTearDown(bloc.close);
+    await bloc.ask(HomeTodayLoadRequested());
+    expect(bloc.state.failure, isNull);
+    expect(bloc.state.plan.dated.where((item) => item.tenantId != null), isEmpty);
+    expect(bloc.state.plan.tasks.where((item) => item.tenantId != null), isEmpty);
+    expect(bloc.state.notices, isEmpty);
+    expect(bloc.state.memberships, hasLength(2));
+    expect(bloc.state.plan.tasks.any((item) => item.kind == TodayKind.connection), isTrue);
+  });
   test(
     'The week lists each day in time order; actions put fees, then the open deadlines of today',
     () {

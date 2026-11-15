@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/date_format.dart' show displayValue;
+import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/d_list.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
@@ -92,6 +93,18 @@ class _ApplicationView extends StatelessWidget {
                 ),
               if (state.editable && !state.canSubmit)
                 const Text('Doanh nghiệp cần có hồ sơ được Super Admin duyệt trước khi gia nhập.'),
+              if (state.canWithdraw) ...[
+                const SizedBox(height: AppSpacing.s2),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.dangerAction),
+                  onPressed: () => _withdraw(context, bloc),
+                  child: const Text('Rút yêu cầu'),
+                ),
+              ],
+              if (state.application.status == 'WITHDRAWN')
+                const Text(
+                  'Bạn đã rút yêu cầu này. Có thể gửi yêu cầu mới tới hiệp hội bất cứ lúc nào.',
+                ),
               const SizedBox(height: AppSpacing.s4),
               ReportSupportProblem(tenantId: state.application.tenantId),
             ],
@@ -100,6 +113,22 @@ class _ApplicationView extends StatelessWidget {
       );
     },
   );
+}
+
+/// Confirms before taking the request back; the association no longer sees it to review.
+Future<void> _withdraw(BuildContext context, ApplicationBloc bloc) async {
+  final submitted = bloc.state.application.status == 'SUBMITTED';
+  if (!await showConfirmSheet(
+    context,
+    title: 'Rút yêu cầu gia nhập?',
+    message: submitted
+        ? 'Hiệp hội sẽ không xét duyệt yêu cầu này nữa. Muốn tham gia, bạn có thể gửi yêu cầu mới.'
+        : 'Bản nháp sẽ được đóng lại. Muốn tham gia, bạn có thể gửi yêu cầu mới.',
+    confirmLabel: 'Rút yêu cầu',
+  )) {
+    return;
+  }
+  bloc.add(const ApplicationWithdrawRequested());
 }
 
 class _ApplicationCompanyRecord extends StatelessWidget {

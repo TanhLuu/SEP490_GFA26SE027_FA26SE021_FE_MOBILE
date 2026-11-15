@@ -5,6 +5,8 @@ import 'package:bizconnect_mobile/app/theme/app_theme.dart';
 import 'package:bizconnect_mobile/app/router/business_shell.dart';
 import 'package:bizconnect_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_repository.dart';
+import 'package:bizconnect_mobile/features/company/domain/verification_case_view.dart';
+import 'package:bizconnect_mobile/features/company/domain/verification_repository.dart';
 import 'package:bizconnect_mobile/features/community/presentation/bloc/community_blocs.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
@@ -19,6 +21,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/fakes.dart';
+
+/// No open verification request, so the shell shows no required-documents dialog.
+class NoVerificationRequests implements VerificationRepository {
+  @override
+  Future<List<VerificationCaseView>> caseViews(String companyId) async => const [];
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class HeaderCommunity implements CommunityRepository {
   HeaderCommunity([this.joined = const []]);
@@ -211,8 +221,11 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      RepositoryProvider<CommunityRepository>.value(
-        value: HeaderCommunity(),
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<CommunityRepository>.value(value: HeaderCommunity()),
+          RepositoryProvider<VerificationRepository>.value(value: NoVerificationRequests()),
+        ],
         child: MultiBlocProvider(
           providers: [
             BlocProvider.value(value: auth),

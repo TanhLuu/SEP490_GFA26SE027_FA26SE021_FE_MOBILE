@@ -5,6 +5,7 @@ import 'association_tint.dart';
 
 import '../membership_presentation.dart';
 import 'package:flutter/material.dart';
+import 'open_member_detail.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -89,7 +90,7 @@ class MembershipAssociationCard extends StatelessWidget {
                   MembershipSpaceLinks(sections: _sections, name: name, openSpace: openSpace)
                 else
                   InkWell(
-                    onTap: () => context.push(detail),
+                    onTap: () => openMemberDetail(context, detail),
                     splashColor: AppColors.onBrandHairline,
                     child: _MemberDetailLink(status: status),
                   ),

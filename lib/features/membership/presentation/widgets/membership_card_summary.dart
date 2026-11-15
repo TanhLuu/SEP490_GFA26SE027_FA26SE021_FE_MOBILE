@@ -2,8 +2,7 @@ import '../../../../app/theme/app_colors.dart';
 import 'association_tint.dart';
 
 import 'package:flutter/material.dart';
-
-import 'package:go_router/go_router.dart';
+import 'open_member_detail.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
@@ -38,7 +37,7 @@ class MembershipCardSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: inSpace ? () => openSpace(communityPath) : () => context.push(detail),
+      onTap: inSpace ? () => openSpace(communityPath) : () => openMemberDetail(context, detail),
       splashColor: AppColors.onBrandHairline,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 14, 18),
@@ -54,7 +53,10 @@ class MembershipCardSummary extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                MembershipCardPill(label: 'Gói & hội phí', onTap: () => context.push(detail)),
+                MembershipCardPill(
+                  label: 'Gói & hội phí',
+                  onTap: () => openMemberDetail(context, detail),
+                ),
               ],
             ),
             const SizedBox(height: 16),

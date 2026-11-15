@@ -70,7 +70,14 @@ class SurveyFormBloc extends Bloc<SurveyFormEvent, SurveyFormState> {
         emit(state.copy(survey: survey, loading: false, submitted: survey.alreadySubmitted));
       }
     } catch (error) {
-      if (!isClosed) emit(state.copy(loading: false, failure: communityFailure(error)));
+      if (!isClosed) {
+        final failure = communityFailure(error);
+        emit(
+          failure.code == 'TENANT_NOT_ACTIVE'
+              ? SurveyFormState(loading: false, failure: failure)
+              : state.copy(loading: false, failure: failure),
+        );
+      }
     }
   }
 
@@ -175,7 +182,14 @@ class SurveyFormBloc extends Bloc<SurveyFormEvent, SurveyFormState> {
       final submittedAt = await _repository.submitSurvey(_tenantId, _surveyId, answers);
       if (!isClosed) emit(state.copy(submitting: false, submittedAt: submittedAt, submitted: true));
     } catch (error) {
-      if (!isClosed) emit(state.copy(submitting: false, failure: communityFailure(error)));
+      if (!isClosed) {
+        final failure = communityFailure(error);
+        emit(
+          failure.code == 'TENANT_NOT_ACTIVE'
+              ? SurveyFormState(loading: false, failure: failure)
+              : state.copy(submitting: false, failure: failure),
+        );
+      }
     }
   }
 }

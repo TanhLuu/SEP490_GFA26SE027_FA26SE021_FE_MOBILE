@@ -13,6 +13,7 @@ import '../widgets/community_widgets.dart';
 
 import '../../../../app/router/business_shell.dart';
 import '../widgets/community_bulletin.dart';
+import '../widgets/community_unavailable.dart';
 
 class CommunityHomePage extends StatelessWidget {
   const CommunityHomePage({super.key});
@@ -22,6 +23,9 @@ class CommunityHomePage extends StatelessWidget {
     builder: (context, scope) {
       final bloc = context.read<CommunityScopeBloc>();
       final current = scope.current;
+      if (!scope.loading && current != null && !current.communityAvailable) {
+        return CommunityUnavailable(title: 'Cộng đồng', association: current);
+      }
       return Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Cộng đồng'))),
         body: RefreshIndicator(
@@ -49,8 +53,8 @@ class CommunityHomePage extends StatelessWidget {
                 ),
               ],
               // The association's name, status and sections are in the colored header.
-              if (current != null)
-                CommunityBulletin(key: ValueKey(current.tenantId), tenantId: current.tenantId),
+              if (!scope.loading && scope.failure == null && current?.communityAvailable == true)
+                CommunityBulletin(key: ValueKey(current!.tenantId), tenantId: current.tenantId),
             ],
           ),
         ),
