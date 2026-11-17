@@ -1,3 +1,4 @@
+import 'package:bizconnect_mobile/core/network/request_cancellation.dart';
 import 'package:bizconnect_mobile/core/bloc/load_bloc.dart';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,7 @@ class _Api implements ApiClient {
     String path, {
     Map<String, Object?>? query,
     bool authenticated = false,
+    RequestCancellation? cancellation,
   }) async {
     if (fail) throw const AppFailure(FailureCategory.network);
     if (path.endsWith('/colors')) {

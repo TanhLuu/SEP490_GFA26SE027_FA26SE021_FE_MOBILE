@@ -4,18 +4,16 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_radius.dart';
 import '../../../app/theme/app_typography.dart';
 
-import '../../../core/widgets/ai_markdown.dart';
+import 'assistant_answer_content.dart';
 
 import 'bloc/assistant_bloc.dart';
-
-import 'assistant_sources_tile.dart';
 
 class AssistantMessageCard extends StatelessWidget {
   const AssistantMessageCard({super.key, required this.message});
   final AssistantMessage message;
   @override
   Widget build(BuildContext context) {
-    final mine = message.role == 'Bạn';
+    final mine = message.isUser;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -36,28 +34,13 @@ class AssistantMessageCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!mine) ...[
-              Row(
-                children: [
-                  Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.primary),
-                  const SizedBox(width: 6),
-                  Text(
-                    message.role,
-                    style: AppTypography.eyebrow.copyWith(color: AppColors.primary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-            ],
             if (mine)
               SelectableText(
                 message.text,
                 style: AppTypography.bodyLarge.copyWith(color: AppColors.onPrimary),
               )
             else
-              AiMarkdown(data: message.text),
-            if (message.citations.isNotEmpty || message.disclaimer.isNotEmpty)
-              AssistantSourcesTile(message: message),
+              AssistantAnswerContent(message: message),
           ],
         ),
       ),

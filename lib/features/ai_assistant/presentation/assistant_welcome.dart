@@ -20,10 +20,10 @@ class AssistantWelcome extends StatelessWidget {
   final ValueChanged<String> onPick;
 
   static const _suggestions = [
-    'Quyền lợi hội viên của doanh nghiệp tôi gồm những gì?',
-    'Hội phí của tôi bao nhiêu và khi nào đến hạn?',
-    'Hiệp hội sắp có sự kiện nào?',
-    'Điều lệ quy định gì về nghĩa vụ hội viên?',
+    'Tóm tắt nội dung chính của tài liệu giúp tôi.',
+    'Giải thích một phần trong tài liệu giúp tôi.',
+    'Tôi đang sử dụng gói hội viên nào?',
+    'Tư cách hội viên của tôi có thời hạn đến khi nào?',
   ];
 
   @override
@@ -44,7 +44,7 @@ class AssistantWelcome extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Text(
-        'Hỏi về hiệp hội và quyền lợi của bạn. Trợ lý trả lời từ tài liệu của $associationName.',
+        'Hỏi đáp, giải thích và tóm tắt tài liệu của $associationName; kiểm tra gói và thời hạn hội viên của bạn.',
         style: AppTypography.bodyMedium.copyWith(fontSize: 15),
       ),
       if (allowance case final allowance? when allowance.included) ...[

@@ -1,129 +1,118 @@
-import '../../../../core/bloc/bloc_reply.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/bloc/bloc_reply.dart';
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/network/request_cancellation.dart';
+import '../../../../core/network/request_id.dart';
 import '../../domain/assistant_repository.dart';
 import '../../domain/assistant_models.dart';
+import '../assistant_failure_message.dart';
+import 'assistant_state.dart';
 export '../../domain/assistant_models.dart';
-import '../../../../core/network/request_id.dart';
-
-export '../../../../core/bloc/bloc_reply.dart';
-
+export 'assistant_state.dart';
 part 'assistant_event.dart';
-
-class AssistantState {
-  const AssistantState({
-    this.messages = const [],
-    this.busy = false,
-    this.failure,
-    this.completed = 0,
-    this.disclaimer = '',
-    this.policyFailure,
-    this.pendingQuestion,
-    this.allowance,
-  });
-  final List<AssistantMessage> messages;
-  final String? pendingQuestion;
-  final String disclaimer;
-  final AppFailure? policyFailure, failure;
-  final bool busy;
-  final int completed;
-  final AssistantAllowance? allowance;
-  AssistantState copy({
-    List<AssistantMessage>? messages,
-    bool? busy,
-    AppFailure? failure,
-    int? completed,
-    String? disclaimer,
-    AppFailure? policyFailure,
-    String? pendingQuestion,
-    AssistantAllowance? allowance,
-  }) => AssistantState(
-    messages: messages ?? this.messages,
-    busy: busy ?? this.busy,
-    failure: failure,
-    completed: completed ?? this.completed,
-    disclaimer: disclaimer ?? this.disclaimer,
-    policyFailure: policyFailure,
-    pendingQuestion: pendingQuestion,
-    allowance: allowance ?? this.allowance,
-  );
-}
 
 class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
   AssistantBloc(this.repository, this.company, this.tenant) : super(const AssistantState()) {
-    on<AssistantLoadPolicyRequested>(
-      (event, emit) => event.settle(() => _onLoadPolicy(event, emit)),
-    );
-    on<AssistantSendRequested>(_onSend);
-    on<AssistantResetRequested>(_onReset);
+    on<AssistantLoadPolicyRequested>((event, emit) => event.settle(() => _loadAccess(emit)));
+    on<AssistantSendRequested>((event, emit) => _send(event.input, emit));
+    on<AssistantRetryRequested>((event, emit) async {
+      final text = state.retryText;
+      if (text != null && assistantCanRetry(state.failure)) await _send(text, emit);
+    });
+    on<AssistantResetRequested>(_reset);
+    on<AssistantInterrupted>((event, emit) {
+      _operation?.cancel();
+    });
   }
   final AssistantRepository repository;
   final String company, tenant;
-  String? _conversation, _attemptText, _attemptId;
+  String? _conversation, _attemptText, _attemptId, _turnId;
+  RequestCancellation? _operation, _access;
+  bool _disposed = false;
+  int _accessRevision = 0;
+  bool get _alive => !_disposed && !isClosed;
 
-  Future<void> _onLoadPolicy(
-    AssistantLoadPolicyRequested event,
+  Future<(T?, AppFailure?)> _capture<T>(Future<T> request) async {
+    try {
+      return (await request, null);
+    } on RequestCancelled {
+      return (null, null);
+    } catch (error) {
+      return (null, _failure(error));
+    }
+  }
+
+  AppFailure _failure(Object error) => error is AppFailure
+      ? error
+      : AppFailure(
+          error is RequestCancelled ? FailureCategory.network : FailureCategory.unexpected,
+        );
+
+  Future<void> _loadAccess(Emitter<AssistantState> emit, {bool withPolicy = true}) async {
+    if (!_alive) return;
+    _access?.cancel();
+    final cancellation = RequestCancellation();
+    _access = cancellation;
+    final revision = ++_accessRevision;
+    emit(state.copy(checkingAccess: true));
+    final policyJob = _capture(
+      withPolicy
+          ? repository.policy(company, tenant, cancellation: cancellation)
+          : Future.value(AssistantPolicy(disclaimer: state.disclaimer)),
+    );
+    final allowanceJob = _capture(
+      repository.allowance(company, tenant, cancellation: cancellation),
+    );
+    final (policy, policyFailure) = await policyJob;
+    final (allowance, allowanceFailure) = await allowanceJob;
+    if (!_alive || cancellation.isCancelled || revision != _accessRevision) return;
+    final accessRestored =
+        allowanceFailure == null &&
+        allowance != null &&
+        allowance.included &&
+        allowance.remaining > 0;
+    emit(
+      state.copy(
+        checkingAccess: false,
+        allowance: allowance,
+        disclaimer: withPolicy ? policy?.disclaimer : null,
+        policyFailure: withPolicy ? policyFailure : state.policyFailure,
+        allowanceFailure: allowanceFailure,
+        failure: accessRestored && assistantAccessCodes.contains(state.failure?.code)
+            ? null
+            : state.failure,
+      ),
+    );
+  }
+
+  void _updateUser(
     Emitter<AssistantState> emit,
-  ) async {
-    try {
-      final policy = await repository.policy(company, tenant);
-      final allowance = await repository.allowance(company, tenant);
-      if (!isClosed) {
-        emit(
-          state.copy(
-            disclaimer: policy.disclaimer,
-            allowance: allowance,
-            failure: state.failure,
-            pendingQuestion: state.pendingQuestion,
-          ),
-        );
-      }
-    } catch (error) {
-      if (!isClosed) {
-        emit(
-          state.copy(
-            failure: state.failure,
-            pendingQuestion: state.pendingQuestion,
-            policyFailure: error is AppFailure
-                ? error
-                : const AppFailure(FailureCategory.unexpected),
-          ),
-        );
-      }
+    AssistantDelivery delivery, {
+    bool insert = false,
+  }) {
+    final identity = _turnId!;
+    final items = state.messages
+        .map((message) => message.id == identity ? message.withDelivery(delivery) : message)
+        .toList();
+    if (insert && !items.any((m) => m.id == identity)) {
+      items.add(
+        AssistantMessage(AssistantRole.user, _attemptText!, id: identity, delivery: delivery),
+      );
     }
+    emit(state.copy(messages: List.unmodifiable(items)));
   }
 
-  Future<void> _reloadAllowance(Emitter<AssistantState> emit) async {
-    try {
-      final allowance = await repository.allowance(company, tenant);
-      if (!isClosed) {
-        emit(
-          state.copy(
-            allowance: allowance,
-            failure: state.failure,
-            policyFailure: state.policyFailure,
-          ),
-        );
-      }
-    } catch (error) {
-      if (!isClosed) {
-        emit(
-          state.copy(
-            failure: state.failure,
-            policyFailure: error is AppFailure
-                ? error
-                : const AppFailure(FailureCategory.unexpected),
-          ),
-        );
-      }
+  Future<void> _send(String input, Emitter<AssistantState> emit) async {
+    final text = input.trim(), allowance = state.allowance;
+    if (state.busy ||
+        state.checkingAccess ||
+        text.isEmpty ||
+        allowance == null ||
+        state.policyFailure != null ||
+        state.allowanceFailure != null) {
+      return;
     }
-  }
-
-  Future<void> _onSend(AssistantSendRequested event, Emitter<AssistantState> emit) async {
-    final AssistantSendRequested(:input) = event;
-    final message = input.trim(), allowance = state.allowance;
-    if (state.busy || message.isEmpty || allowance == null || state.policyFailure != null) return;
-    if (message.length > allowance.maximumChars) {
+    if (text.length > allowance.maximumChars) {
       emit(
         state.copy(
           failure: const AppFailure(FailureCategory.validation, code: 'AI_QUESTION_TOO_LONG'),
@@ -131,107 +120,128 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
       );
       return;
     }
-    if (!allowance.included || allowance.remaining == 0) {
+    if (!state.canSend(text)) {
       emit(
         state.copy(
-          failure: const AppFailure(
-            FailureCategory.validation,
-            code: 'MEMBERSHIP_BENEFIT_LIMIT_REACHED',
+          failure: AppFailure(
+            FailureCategory.forbidden,
+            code: allowance.included
+                ? 'MEMBERSHIP_BENEFIT_LIMIT_REACHED'
+                : 'MEMBERSHIP_BENEFIT_NOT_INCLUDED',
           ),
         ),
       );
       return;
     }
-    if (_attemptText != message) {
-      _attemptText = message;
-      _attemptId = newClientRequestId();
-    }
-    emit(state.copy(busy: true, pendingQuestion: message));
+    final retry = state.retryText == text;
+    if (_attemptText != text || _attemptId == null) _attemptId = newClientRequestId();
+    if (!retry || _turnId == null) _turnId = newClientRequestId();
+    _attemptText = text;
+    final cancellation = RequestCancellation();
+    _operation = cancellation;
+    emit(
+      state.copy(
+        phase: _conversation == null ? AssistantPhase.creating : AssistantPhase.answering,
+        failure: null,
+        lastSubmittedText: text,
+        uncertain: false,
+      ),
+    );
+    _updateUser(emit, AssistantDelivery.sending, insert: true);
+    var terminal = false;
     try {
-      _conversation ??= await repository.create(company, tenant);
-      if (isClosed) return;
+      _conversation ??= await repository.create(company, tenant, cancellation: cancellation);
+      if (!_alive) return;
+      cancellation.check();
+      emit(state.copy(phase: AssistantPhase.answering));
       final answer = await repository.answer(
         company,
         tenant,
         _conversation!,
-        message,
+        text,
         _attemptId!,
         onDelta: (_) {},
+        cancellation: cancellation,
       );
-      if (isClosed) return;
-      if (answer.status == 'FAILED' || answer.status == 'CANCELLED') {
-        _attemptText = null;
-        _attemptId = null;
+      if (!_alive) return;
+      cancellation.check();
+      terminal = answer.status == 'FAILED' || answer.status == 'CANCELLED';
+      if (answer.status != 'SUCCEEDED' || (answer.content?.trim().isEmpty ?? true)) {
+        throw const AppFailure(FailureCategory.unexpected, code: 'AI_ASSISTANT_NO_ANSWER');
       }
-      if (answer.status != 'SUCCEEDED' || answer.content == null || answer.content!.isEmpty) {
-        throw const AppFailure(FailureCategory.conflict, code: 'AI_ASSISTANT_NO_ANSWER');
-      }
-      _attemptText = null;
-      _attemptId = null;
+      _updateUser(emit, AssistantDelivery.sent);
       emit(
         state.copy(
-          busy: false,
+          phase: AssistantPhase.idle,
           completed: state.completed + 1,
-          messages: [
+          uncertain: false,
+          disclaimer: answer.disclaimer,
+          messages: List.unmodifiable([
             ...state.messages,
-            AssistantMessage('Bạn', message),
             AssistantMessage(
-              'Trợ lý AI',
+              AssistantRole.assistant,
               answer.content!,
-              disclaimer: answer.disclaimer,
+              id: '$_turnId:answer',
               citations: answer.citations,
+              disclaimer: answer.disclaimer,
+              noEvidence: answer.noEvidence,
+              duplicate: answer.duplicate,
+              executionId: answer.executionId,
             ),
-          ],
+          ]),
         ),
       );
+      _attemptText = null;
+      _attemptId = null;
+      _turnId = null;
     } catch (error) {
-      if (error is AppFailure &&
-          const {
-            'MEMBERSHIP_BENEFIT_LIMIT_REACHED',
-            'MEMBERSHIP_BENEFIT_NOT_INCLUDED',
-            'MEMBERSHIP_NOT_ACTIVE',
-            'ACTIVE_COMPANY_REQUIRED',
-            'AI_ASSISTANT_INVALID_RESPONSE',
-            'AI_OUTPUT_TRUNCATED',
-            'AI_QUESTION_TOO_LONG',
-            'AI_RATE_LIMITED',
-            'AI_BUSY',
-          }.contains(error.code)) {
-        _attemptText = null;
-        _attemptId = null;
-      }
-      if (!isClosed) {
-        emit(
-          state.copy(
-            busy: false,
-            failure: error is AppFailure ? error : const AppFailure(FailureCategory.unexpected),
-          ),
-        );
-      }
+      if (!_alive) return;
+      final failure = _failure(error);
+      terminal = terminal || assistantTerminalCodes.contains(failure.code);
+      if (terminal) _attemptId = null;
+      _updateUser(emit, AssistantDelivery.failed);
+      emit(state.copy(phase: AssistantPhase.idle, failure: failure, uncertain: !terminal));
     } finally {
-      if (!isClosed) await _reloadAllowance(emit);
+      if (identical(_operation, cancellation)) _operation = null;
+      if (_alive) await _loadAccess(emit, withPolicy: false);
     }
   }
 
-  Future<void> _onReset(AssistantResetRequested event, Emitter<AssistantState> emit) async {
+  Future<void> _reset(AssistantResetRequested event, Emitter<AssistantState> emit) async {
     if (state.busy) return;
-    emit(state.copy(busy: true));
+    final cancellation = RequestCancellation();
+    _operation = cancellation;
+    emit(state.copy(phase: AssistantPhase.resetting, failure: null));
     try {
-      if (_conversation != null) await repository.deactivate(company, tenant, _conversation!);
-      if (isClosed) return;
+      if (_conversation != null) {
+        await repository.deactivate(company, tenant, _conversation!, cancellation: cancellation);
+      }
+      if (!_alive) return;
+      cancellation.check();
       _conversation = null;
       _attemptText = null;
       _attemptId = null;
-      emit(state.copy(busy: false, messages: [], completed: state.completed + 1));
+      _turnId = null;
+      emit(
+        state.copy(
+          phase: AssistantPhase.idle,
+          messages: [],
+          resetCount: state.resetCount + 1,
+          uncertain: false,
+        ),
+      );
     } catch (error) {
-      if (!isClosed) {
-        emit(
-          state.copy(
-            busy: false,
-            failure: error is AppFailure ? error : const AppFailure(FailureCategory.unexpected),
-          ),
-        );
-      }
+      if (_alive) emit(state.copy(phase: AssistantPhase.idle, failure: _failure(error)));
+    } finally {
+      if (identical(_operation, cancellation)) _operation = null;
     }
+  }
+
+  @override
+  Future<void> close() {
+    _disposed = true;
+    _operation?.cancel();
+    _access?.cancel();
+    return super.close();
   }
 }

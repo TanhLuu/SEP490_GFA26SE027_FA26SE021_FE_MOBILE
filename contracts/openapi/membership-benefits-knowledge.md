@@ -132,3 +132,12 @@ Nếu đồng bộ bật/tắt sang AI lỗi, Company giữ trạng thái đã x
 - Kế hoạch model dùng JSON phân biệt xã giao/giới thiệu phạm vi, tra cứu và tư vấn từ tài liệu, tài khoản, làm rõ và ngoài phạm vi. Không có nhánh tư vấn chung, hướng dẫn tạo/quản trị hiệp hội hoặc bản nháp không có nguồn. Giữ ngữ cảnh trong cuộc trò chuyện được cấp quyền; không dùng câu trả lời cũ làm bằng chứng. Một lần sửa đầu ra tối đa cho cả lượt; tính đủ token và bảo toàn idempotency. Chi tiết: `docs/AI-CONVERSATION-PIPELINE.md`.
 
 Cập nhật 23/10: API quyền lợi thêm maxQuestionChars, limit/remaining câu hỏi theo tháng Việt Nam, áp min(trần SaaS/gói hội viên). Xem [hợp đồng theo lượt](../api/ai-usage-policy.md).
+
+### Chatbot Mobile — cập nhật 17/11/2026
+
+- Theo yêu cầu sản phẩm mới, Mobile hiển thị mục **Tham khảo** theo từng đáp án, thay cho quy tắc ẩn nguồn trong cập nhật 20/10. Gom theo loại nguồn, externalSourceId, externalDocumentId và sourceVersion; đoạn trích gọn tối đa 450 ký tự. Không tự dựng liên kết tải file, số trang hoặc ánh xạ nguồn cho từng câu. API public và quyền tải file giữ nguyên.
+- Mobile đọc thêm duplicate, noEvidence, executionId và retrievedChunkCount từ response đã có. noEvidence không tạo nguồn giả; thông báo tóm tắt chưa phủ toàn tài liệu được giữ nguyên, không suy đoán coverage từ số citation.
+- Mỗi lượt hỏi có trạng thái gửi/thành công/lỗi và ID hiển thị ổn định. Retry lỗi mạng hoặc kết quả chưa xác định giữ cùng clientRequestId, kể cả khi reservation đã dùng lượt cuối. BE vẫn quyết định quota và replay. Lỗi terminal đã xác định dùng khóa mới theo hợp đồng.
+- Request thuộc vòng đời company/tenant/BLoC; rời scope sẽ hủy HTTP/stream và bỏ phản hồi muộn. App pause dừng chờ, resume chỉ kiểm tra lại quyền, không tự gửi lại câu hỏi. Hủy phía client không cam kết hoàn quota.
+- Giữ SSE, chỉ hiển thị đáp án chính thức từ done. Enter trên bàn phím điện thoại xuống dòng, nút gửi thực hiện gửi; có kiểm tra lại quyền, sao chép đáp án và giữ vị trí khi đọc tin cũ.
+- Chưa có API list/detail lịch sử hoặc danh mục/tải file cho hội viên; Mobile không thêm khả năng này bằng dữ liệu lưu plaintext trên máy.

@@ -1,9 +1,18 @@
 import 'assistant_models.dart';
+import '../../../core/network/request_cancellation.dart';
 
 abstract interface class AssistantRepository {
-  Future<AssistantPolicy> policy(String company, String tenant);
-  Future<AssistantAllowance> allowance(String company, String tenant);
-  Future<String> create(String company, String tenant);
+  Future<AssistantPolicy> policy(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  });
+  Future<AssistantAllowance> allowance(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  });
+  Future<String> create(String company, String tenant, {RequestCancellation? cancellation});
   Future<AssistantAnswer> answer(
     String company,
     String tenant,
@@ -11,6 +20,12 @@ abstract interface class AssistantRepository {
     String message,
     String id, {
     void Function(String text)? onDelta,
+    RequestCancellation? cancellation,
   });
-  Future<void> deactivate(String company, String tenant, String conversation);
+  Future<void> deactivate(
+    String company,
+    String tenant,
+    String conversation, {
+    RequestCancellation? cancellation,
+  });
 }

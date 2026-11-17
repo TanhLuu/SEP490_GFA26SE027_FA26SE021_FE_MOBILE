@@ -11,9 +11,16 @@ class AssistantAnswer {
     this.content,
     this.disclaimer = '',
     this.citations = const [],
+    this.duplicate = false,
+    this.noEvidence = false,
+    this.executionId,
+    this.retrievedChunkCount,
   });
   final String status;
   final String? content;
-  final String disclaimer;
+  final String? disclaimer;
   final List<AssistantCitation> citations;
+  final bool duplicate, noEvidence;
+  final String? executionId;
+  final int? retrievedChunkCount;
 }

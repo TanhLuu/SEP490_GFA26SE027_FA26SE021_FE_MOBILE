@@ -6,6 +6,7 @@ AssistantCitation assistantCitationFromJson(Json json) => AssistantCitation(
   excerpt: (json['excerpt'] as String?) ?? '',
   sourceType: (json['sourceType'] as String?) ?? '',
   externalDocumentId: (json['externalDocumentId'] as String?) ?? '',
+  externalSourceId: (json['externalSourceId'] as String?) ?? '',
   score: (json['score'] as num?)?.toDouble(),
   sourceVersion: (json['sourceVersion'] as String?) ?? '',
 );
@@ -31,7 +32,11 @@ AssistantPolicy assistantPolicyFromJson(Json value) =>
 AssistantAnswer assistantAnswerFromJson(Json value) => AssistantAnswer(
   status: textOf(value, 'status'),
   content: value['content'] is String ? value['content'] as String : null,
-  disclaimer: textOf(value, 'disclaimer'),
+  disclaimer: value['disclaimer'] as String?,
+  duplicate: value['duplicate'] == true,
+  noEvidence: value['noEvidence'] == true,
+  executionId: value['executionId'] as String?,
+  retrievedChunkCount: value['retrievedChunkCount'] as int?,
   citations: value['citations'] is List
       ? (value['citations'] as List)
             .whereType<Map>()

@@ -1,3 +1,4 @@
+import 'package:bizconnect_mobile/core/network/request_cancellation.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_mapping.dart';
 import 'dart:async';
 
@@ -44,12 +45,20 @@ class ChatRepository implements AssistantRepository {
   AssistantAllowance quota = const AssistantAllowance(2000, 100, 100, true);
   final questions = <String>[];
   @override
-  Future<AssistantPolicy> policy(String company, String tenant) async =>
-      assistantPolicyFromJson({'disclaimer': 'Đối chiếu tài liệu chính thức.'});
+  Future<AssistantPolicy> policy(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  }) async => assistantPolicyFromJson({'disclaimer': 'Đối chiếu tài liệu chính thức.'});
   @override
-  Future<AssistantAllowance> allowance(String company, String tenant) async => quota;
+  Future<AssistantAllowance> allowance(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  }) async => quota;
   @override
-  Future<String> create(String company, String tenant) async => 'conversation';
+  Future<String> create(String company, String tenant, {RequestCancellation? cancellation}) async =>
+      'conversation';
   @override
   Future<AssistantAnswer> answer(
     String company,
@@ -58,6 +67,7 @@ class ChatRepository implements AssistantRepository {
     String message,
     String id, {
     void Function(String text)? onDelta,
+    RequestCancellation? cancellation,
   }) {
     questions.add(message);
     return (response?.future ??
@@ -73,7 +83,12 @@ class ChatRepository implements AssistantRepository {
   }
 
   @override
-  Future<void> deactivate(String company, String tenant, String conversation) async {}
+  Future<void> deactivate(
+    String company,
+    String tenant,
+    String conversation, {
+    RequestCancellation? cancellation,
+  }) async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -172,14 +187,17 @@ void main() {
     expect(find.text('Quyền lợi đã được kích hoạt.'), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(find.text('Điều lệ hội viên'), findsNothing);
-    await tester.tap(find.text('Nguồn & lưu ý'));
+    await tester.tap(find.text('Tham khảo (1 tài liệu)'));
     await tester.pumpAndSettle();
     expect(find.text('Điều lệ hội viên'), findsOneWidget);
-    expect(find.text('Đối chiếu tài liệu chính thức.'), findsOneWidget);
+    expect(find.text('Quyền lợi trong kỳ.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('AI có thể sai · Thông tin & hạn mức'));
     await tester.tap(find.text('AI có thể sai · Thông tin & hạn mức'));
     await tester.pumpAndSettle();
+    expect(find.text('Đối chiếu tài liệu chính thức.'), findsOneWidget);
     await tester.tap(find.text('Cuộc trò chuyện mới'));
     await tester.pumpAndSettle();
     expect(find.text('Tôi có thể giúp gì?'), findsOneWidget);
@@ -259,7 +277,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('AI failure retains draft, exhausted quota disables send', (tester) async {
+  testWidgets('AI uncertain retry retains draft; exhausted quota blocks a different new question', (
+    tester,
+  ) async {
     viewport(tester, const Size(411, 900));
     final repository = ChatRepository()..response = Completer<Json>();
     await chat(tester, repository);
@@ -275,6 +295,12 @@ void main() {
     final context = tester.element(find.byType(AssistantChatView));
     context.read<AssistantBloc>().add(AssistantLoadPolicyRequested());
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<IconButton>(find.byKey(const ValueKey('assistant-send'))).onPressed,
+      isNotNull,
+    );
+    await tester.enterText(find.byType(TextField), 'Một câu hỏi mới');
+    await tester.pump();
     expect(
       tester.widget<IconButton>(find.byKey(const ValueKey('assistant-send'))).onPressed,
       isNull,

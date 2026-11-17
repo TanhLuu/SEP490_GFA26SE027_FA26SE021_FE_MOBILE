@@ -4,6 +4,7 @@ class AssistantCitation {
     this.excerpt = '',
     this.sourceType = '',
     this.externalDocumentId = '',
+    this.externalSourceId = '',
     this.score,
     this.sourceVersion = '',
   });
@@ -12,6 +13,7 @@ class AssistantCitation {
   final String excerpt;
   final String sourceType;
   final String externalDocumentId;
+  final String externalSourceId;
   final double? score;
   final String sourceVersion;
 }

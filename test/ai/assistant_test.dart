@@ -1,3 +1,4 @@
+import 'package:bizconnect_mobile/core/network/request_cancellation.dart';
 import 'package:bizconnect_mobile/features/ai_assistant/data/assistant_mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
@@ -10,12 +11,20 @@ class FakeAssistant implements AssistantRepository {
   bool fail = false;
   int deactivated = 0;
   @override
-  Future<AssistantPolicy> policy(String company, String tenant) async =>
-      assistantPolicyFromJson({'disclaimer': 'Chỉ để tham khảo'});
+  Future<AssistantPolicy> policy(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  }) async => assistantPolicyFromJson({'disclaimer': 'Chỉ để tham khảo'});
   @override
-  Future<AssistantAllowance> allowance(String company, String tenant) async => quota;
+  Future<AssistantAllowance> allowance(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  }) async => quota;
   @override
-  Future<String> create(String company, String tenant) async => 'conversation-a';
+  Future<String> create(String company, String tenant, {RequestCancellation? cancellation}) async =>
+      'conversation-a';
   @override
   Future<AssistantAnswer> answer(
     String company,
@@ -24,6 +33,7 @@ class FakeAssistant implements AssistantRepository {
     String message,
     String id, {
     void Function(String text)? onDelta,
+    RequestCancellation? cancellation,
   }) async {
     requests.add(id);
     if (fail) throw const AppFailure(FailureCategory.network);
@@ -38,7 +48,12 @@ class FakeAssistant implements AssistantRepository {
   }
 
   @override
-  Future<void> deactivate(String company, String tenant, String conversation) async {
+  Future<void> deactivate(
+    String company,
+    String tenant,
+    String conversation, {
+    RequestCancellation? cancellation,
+  }) async {
     deactivated++;
   }
 

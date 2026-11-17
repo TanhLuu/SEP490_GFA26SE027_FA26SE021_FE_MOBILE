@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'bloc/assistant_bloc.dart';
 
 class AssistantChatActions extends StatelessWidget {
-  const AssistantChatActions({super.key, required this.controller, required this.state});
+  const AssistantChatActions({
+    super.key,
+    required this.controller,
+    required this.state,
+    required this.onSend,
+    this.focusNode,
+  });
 
   final TextEditingController controller;
   final AssistantState state;
+  final VoidCallback onSend;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +33,7 @@ class AssistantChatActions extends StatelessWidget {
             child: TextField(
               key: const ValueKey('assistant-composer'),
               controller: controller,
+              focusNode: focusNode,
               enabled: !state.busy,
               maxLength: state.allowance?.maximumChars,
               maxLengthEnforcement: MaxLengthEnforcement.none,
@@ -33,9 +41,12 @@ class AssistantChatActions extends StatelessWidget {
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
               keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
               decoration: InputDecoration(
                 hintText: 'Nhắn tin cho trợ lý…',
-                counterText: '',
+                counterText: state.allowance == null
+                    ? ''
+                    : '${controller.text.length}/${state.allowance!.maximumChars}',
                 errorText:
                     state.allowance != null &&
                         controller.text.length > state.allowance!.maximumChars
@@ -51,16 +62,7 @@ class AssistantChatActions extends StatelessWidget {
           child: IconButton.filled(
             key: const ValueKey('assistant-send'),
             tooltip: 'Gửi câu hỏi',
-            onPressed:
-                state.busy ||
-                    state.allowance == null ||
-                    state.policyFailure != null ||
-                    !state.allowance!.included ||
-                    state.allowance!.remaining == 0 ||
-                    controller.text.trim().isEmpty ||
-                    controller.text.length > state.allowance!.maximumChars
-                ? null
-                : () => context.read<AssistantBloc>().add(AssistantSendRequested(controller.text)),
+            onPressed: state.canSend(controller.text) ? onSend : null,
             icon: state.busy
                 ? const SizedBox(
                     width: 18,

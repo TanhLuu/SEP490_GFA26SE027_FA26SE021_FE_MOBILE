@@ -16,3 +16,11 @@ final class AssistantSendRequested extends AssistantEvent {
 final class AssistantResetRequested extends AssistantEvent {
   const AssistantResetRequested();
 }
+
+final class AssistantRetryRequested extends AssistantEvent {
+  const AssistantRetryRequested();
+}
+
+final class AssistantInterrupted extends AssistantEvent {
+  const AssistantInterrupted();
+}

@@ -1,3 +1,4 @@
+import 'package:bizconnect_mobile/core/network/request_cancellation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,7 @@ class CatalogApi implements ApiClient {
     String path, {
     Map<String, Object?>? query,
     bool authenticated = false,
+    RequestCancellation? cancellation,
   }) async {
     calls++;
     expect(path, '/b2b-networking/api/product-categories');
