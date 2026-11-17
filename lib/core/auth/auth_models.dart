@@ -56,7 +56,6 @@ enum AccountStatus {
   pendingVerification('PENDING_VERIFICATION'),
   active('ACTIVE'),
   suspended('SUSPENDED'),
-  deactivated('DEACTIVATED'),
   unknown('UNKNOWN');
 
   const AccountStatus(this.wireValue);

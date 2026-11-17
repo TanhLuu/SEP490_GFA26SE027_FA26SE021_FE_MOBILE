@@ -9,10 +9,9 @@ const _codeMessages = <String, String>{
   'ACCOUNT_LOCKED': 'Tài khoản đang bị khóa. Vui lòng liên hệ quản trị viên.',
   'ACCOUNT_TEMPORARILY_LOCKED':
       'Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.',
-  'ACCOUNT_SUSPENDED': 'Tài khoản đang bị tạm ngưng. Vui lòng liên hệ quản trị viên.',
+  'ACCOUNT_SUSPENDED': 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.',
   'WEB_ONLY_ACCOUNT':
       'Tài khoản quản trị (quản trị nền tảng, quản trị hoặc nhân sự hiệp hội) chỉ đăng nhập trên trang web BizConnect. Ứng dụng này dành cho doanh nghiệp.',
-  'ACCOUNT_DEACTIVATED': 'Tài khoản đã ngừng hoạt động.',
   'DEVICE_REVOKED': 'Thiết bị này đã bị thu hồi quyền truy cập.',
   'EMAIL_ALREADY_REGISTERED': 'Email này đã được sử dụng để đăng ký.',
   'INVALID_EMAIL': 'Email không hợp lệ.',
