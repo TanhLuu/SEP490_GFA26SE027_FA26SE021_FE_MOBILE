@@ -12,13 +12,36 @@ class _RegistrationReviewHistory extends StatelessWidget {
       children: [
         if (state.history.isEmpty) const Text('Chưa có lịch sử xét duyệt.'),
         for (final (index, entry) in state.history.indexed)
-          DListRow(
-            title: statusLabel(entry.toStatus),
-            subtitle: [
-              entry.reason,
-              displayValue(entry.changedAt),
-            ].where((s) => s.isNotEmpty).join(' · '),
-            last: index == state.history.length - 1,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: index == state.history.length - 1
+                  ? null
+                  : Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(statusLabel(entry.toStatus), style: AppTypography.bodySemiBold),
+                      ),
+                      Text(
+                        displayValue(entry.changedAt),
+                        style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                  if (entry.reason.isNotEmpty)
+                    Text(
+                      entry.reason,
+                      style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
+                    ),
+                ],
+              ),
+            ),
           ),
       ],
     );

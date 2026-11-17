@@ -10,16 +10,22 @@ import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/networking_repository.dart';
 import '../../domain/networking_models.dart';
+import '../networking_identity.dart';
 
-const _historyLabels = {
-  'CREATED': 'Tạo lịch hẹn',
-  'RESCHEDULED': 'Đổi thời gian',
-  'CONFIRMED': 'Đã xác nhận',
-  'CANCELLED': 'Đã hủy',
-  'COMPLETED': 'Đã diễn ra',
-  'DECLINED': 'Đối tác từ chối',
-  'EXPIRED': 'Tự hủy do quá giờ chưa xác nhận',
-};
+/// "Bạn" when the reader made the change, "Đối tác" otherwise. A former decline (DECLINED) reads as a cancellation.
+String meetingHistoryLabel(MeetingHistoryEntry entry, String? reader) {
+  final mine = reader != null && entry.changedByAccountId?.toLowerCase() == reader.toLowerCase();
+  final who = mine ? 'Bạn' : 'Đối tác';
+  return switch (entry.eventType) {
+    'CREATED' => '$who đã tạo lịch hẹn',
+    'RESCHEDULED' => '$who đã đổi thời gian',
+    'CONFIRMED' => '$who đã đồng ý, lịch hẹn được xác nhận',
+    'CANCELLED' || 'DECLINED' => '$who đã hủy lịch hẹn',
+    'COMPLETED' => '$who đã đánh dấu đã diễn ra',
+    'EXPIRED' => 'Tự hủy do quá giờ chưa xác nhận',
+    _ => entry.eventType,
+  };
+}
 
 /// Either participant can propose a new time; the other side confirms again.
 class MeetingHistory extends StatefulWidget {
@@ -92,7 +98,7 @@ class _MeetingHistoryState extends State<MeetingHistory> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _historyLabels[entry.eventType] ?? entry.eventType,
+                              meetingHistoryLabel(entry, ownAccountId(context)),
                               style: AppTypography.bodySemiBold,
                             ),
                             Text(when(entry.occurredAt), style: AppTypography.caption),

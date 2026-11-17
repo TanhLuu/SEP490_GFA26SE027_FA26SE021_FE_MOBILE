@@ -33,8 +33,7 @@ class ConnectionMeetingTab extends StatelessWidget {
     }
     return BlocProvider(
       create: (_) =>
-          MeetingProposalBloc(context.read<NetworkingRepository>(), ownCompanyId(context), detail)
-            ..add(const MeetingProposalLoadRequested()),
+          MeetingProposalBloc(context.read<NetworkingRepository>(), ownCompanyId(context), detail),
       child: const MeetingProposalForm(),
     );
   }

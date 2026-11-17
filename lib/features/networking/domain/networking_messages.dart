@@ -71,9 +71,10 @@ const _codeMessages = {
   'CONNECTION_REOPEN_POLICY_REQUIRED': 'Chưa thể gửi lại lời mời lúc này.',
   'MESSAGING_RELATIONSHIP_NOT_ACTIVE': 'Hiện không thể gửi tin nhắn cho doanh nghiệp này.',
   'MEETING_CONNECTED_CONNECTION_REQUIRED': 'Chỉ đặt lịch hẹn khi hai doanh nghiệp đang kết nối.',
-  'MEETING_BOTH_COMPANIES_REQUIRED': 'Lịch hẹn cần người đại diện của cả hai doanh nghiệp.',
-  'INVALID_OR_DUPLICATE_MEETING_PARTICIPANT':
-      'Danh sách người tham gia không hợp lệ hoặc bị trùng.',
+  'MEETING_COUNTERPART_REPRESENTATIVE_REQUIRED':
+      'Đối tác chưa có người đại diện để nhận lịch hẹn. Hãy thử lại sau.',
+  'SELF_INTRODUCTION_NOT_ALLOWED':
+      'Không thể tự giới thiệu doanh nghiệp của bạn. Hãy gửi lời mời kết nối trực tiếp.',
   'MEETING_PARTICIPANT_ACCOUNT_NOT_VERIFIED': 'Không xác minh được người đại diện được mời.',
   'INVALID_MEETING_SCHEDULE':
       'Thời gian lịch hẹn không hợp lệ (kết thúc phải sau bắt đầu và ở tương lai).',

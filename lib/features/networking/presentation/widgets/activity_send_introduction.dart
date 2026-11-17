@@ -8,15 +8,14 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 
-import '../../../../core/widgets/record_widgets.dart';
-
 import '../../domain/networking_repository.dart';
 
 import '../../domain/networking_models.dart';
 
 import 'activity_directory_picker.dart';
 
-/// Introduce this Company (or another member) to a business of the same association.
+/// Introduce two other businesses of the same association to each other. Introducing oneself is a
+/// connection request, so it is not offered here.
 class ActivitySendIntroduction extends StatefulWidget {
   const ActivitySendIntroduction({super.key, required this.companyId, required this.tenantId});
   final String companyId;
@@ -27,7 +26,6 @@ class ActivitySendIntroduction extends StatefulWidget {
 }
 
 class _SendIntroductionState extends State<ActivitySendIntroduction> {
-  bool _fromSelf = true;
   CompanyProfile? _from;
   CompanyProfile? _to;
   final _message = TextEditingController();
@@ -47,7 +45,7 @@ class _SendIntroductionState extends State<ActivitySendIntroduction> {
     final ok = await _actions.ask(
       IntroductionActionSendRequested(
         widget.tenantId,
-        _fromSelf ? widget.companyId : _from?.companyId,
+        _from?.companyId,
         _to?.companyId,
         _message.text,
       ),
@@ -74,28 +72,17 @@ class _SendIntroductionState extends State<ActivitySendIntroduction> {
           Text('Giới thiệu hai doanh nghiệp', style: AppTypography.titleMedium),
           const SizedBox(height: 6),
           Text(
-            'Doanh nghiệp hội viên có thể giới thiệu hai doanh nghiệp trong cùng hiệp hội khi hiệp hội bật tính năng giới thiệu hội viên.',
+            'Bạn đứng ra giới thiệu hai doanh nghiệp quen biết trong cùng hiệp hội cho nhau (khi hiệp hội bật tính năng giới thiệu hội viên). '
+            'Muốn tự kết nối với ai, hãy gửi lời mời kết nối.',
             style: AppTypography.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.s4),
-          Text('Ai được giới thiệu?', style: AppTypography.caption),
-          const SizedBox(height: 6),
-          SegmentedChoice<bool>(
-            options: const [(true, 'Doanh nghiệp của tôi'), (false, 'Doanh nghiệp khác')],
-            selected: _fromSelf,
-            onChanged: (value) {
-              if (!state.busy) setState(() => _fromSelf = value);
-            },
+          ActivityDirectoryPicker(
+            label: 'Doanh nghiệp được giới thiệu',
+            tenantId: widget.tenantId,
+            value: _from,
+            onChanged: (company) => setState(() => _from = company),
           ),
-          if (!_fromSelf) ...[
-            const SizedBox(height: AppSpacing.s3),
-            ActivityDirectoryPicker(
-              label: 'Doanh nghiệp được giới thiệu',
-              tenantId: widget.tenantId,
-              value: _from,
-              onChanged: (company) => setState(() => _from = company),
-            ),
-          ],
           const SizedBox(height: AppSpacing.s3),
           ActivityDirectoryPicker(
             label: 'Giới thiệu tới',

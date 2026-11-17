@@ -8,15 +8,12 @@ class _MeetingAnswerBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Not taking part is "Hủy lịch hẹn" under Thao tác, the same single cancelled state for both sides.
     return DActionBar(
-      secondary: OutlinedButton(
-        onPressed: state.busy ? null : () => bloc.add(const MeetingRespondRequested(false)),
-        child: const Text('Từ chối'),
-      ),
       primary: LoadingButton(
         label: 'Đồng ý tham gia',
         loading: state.busy,
-        onPressed: () => bloc.add(const MeetingRespondRequested(true)),
+        onPressed: () => bloc.add(const MeetingAcceptRequested()),
       ),
     );
   }

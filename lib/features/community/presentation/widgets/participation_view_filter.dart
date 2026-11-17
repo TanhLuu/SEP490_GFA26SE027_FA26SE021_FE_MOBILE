@@ -5,9 +5,10 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../app/theme/app_colors.dart';
 
-import 'participation_filter_choices.dart';
-
 /// Server-side list views; a changed value is used to reset the owning paged list.
+/// A filter as one drop-down pill: it shows the current choice and opens the list of choices.
+/// A filter left on "all" (empty value) is quiet; a narrowed one is green. Several filters of a page
+/// go side by side in one [FilterPillRow]; on its own it takes the page width's left edge.
 class ParticipationViewFilter extends StatelessWidget {
   const ParticipationViewFilter({
     super.key,
@@ -15,13 +16,14 @@ class ParticipationViewFilter extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
+    this.standalone = true,
   });
   final String label, value;
   final Map<String, String> options;
   final ValueChanged<String> onChanged;
-  // Long names (associations) or many choices fold into one pill that opens a list.
-  bool get _folded =>
-      options.length > 7 || options.values.any((label) => label.characters.length > 26);
+
+  /// False inside a [FilterPillRow], which provides the spacing.
+  final bool standalone;
 
   Future<void> _choose(BuildContext context) async {
     final picked = await showModalBottomSheet<String>(
@@ -71,54 +73,99 @@ class ParticipationViewFilter extends StatelessWidget {
   }
 
   @override
-  // The views as a row of quiet pills (design D); the chosen one is green.
-  Widget build(BuildContext context) => _folded
-      ? Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s3),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Semantics(
-              button: true,
-              label: label,
-              child: Material(
-                color: value.isEmpty ? AppColors.subtle : AppColors.primary,
-                shape: const StadiumBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _choose(context),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 9, 12, 9),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            options[value] ?? label,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.bodySemiBold.copyWith(
-                              fontSize: 14,
-                              color: value.isEmpty ? AppColors.textPrimary : AppColors.onPrimary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.expand_more_rounded,
-                          size: 18,
-                          color: value.isEmpty ? AppColors.textPrimary : AppColors.onPrimary,
-                        ),
-                      ],
+  Widget build(BuildContext context) {
+    final pill = FilterPill(
+      label: options[value] ?? label,
+      semanticLabel: '$label: ${options[value] ?? label}',
+      active: value.isNotEmpty,
+      trailing: Icons.expand_more_rounded,
+      onTap: () => _choose(context),
+    );
+    if (!standalone) return pill;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+      child: Align(alignment: Alignment.centerLeft, child: pill),
+    );
+  }
+}
+
+/// Several filters of one page on a single line; it scrolls sideways when they do not fit.
+class FilterPillRow extends StatelessWidget {
+  const FilterPillRow({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (index, child) in children.indexed) ...[
+            if (index > 0) const SizedBox(width: 8),
+            child,
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// The pill shared by drop-down filters and on/off filters (for example "Chưa đọc").
+class FilterPill extends StatelessWidget {
+  const FilterPill({
+    super.key,
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.trailing,
+    this.semanticLabel,
+  });
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final IconData? trailing;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = active ? AppColors.onPrimary : AppColors.textPrimary;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: semanticLabel ?? label,
+      excludeSemantics: true,
+      child: Material(
+        color: active ? AppColors.primary : AppColors.subtle,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, maxWidth: 260),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(14, 10, trailing == null ? 14 : 10, 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySemiBold.copyWith(fontSize: 14, color: ink),
                     ),
                   ),
-                ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 2),
+                    Icon(trailing, size: 18, color: ink),
+                  ],
+                ],
               ),
             ),
           ),
-        )
-      : ParticipationFilterChoices(
-          label: label,
-          options: options,
-          value: value,
-          onChanged: onChanged,
-        );
+        ),
+      ),
+    );
+  }
 }

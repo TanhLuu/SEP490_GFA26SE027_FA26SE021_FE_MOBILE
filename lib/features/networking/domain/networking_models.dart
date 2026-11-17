@@ -26,4 +26,3 @@ export 'meeting.dart';
 export 'personal_business_card_data.dart';
 export 'card_preview.dart';
 export 'recommended_post.dart';
-export 'connection_participant.dart';

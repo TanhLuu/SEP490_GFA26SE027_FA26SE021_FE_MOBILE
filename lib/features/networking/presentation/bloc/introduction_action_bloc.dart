@@ -58,6 +58,16 @@ class IntroductionActionBloc extends Bloc<IntroductionActionEvent, IntroductionA
         emit(const IntroductionActionState(error: 'Hai doanh nghiệp phải khác nhau.'));
         return false;
       }
+      if (from.toLowerCase() == company.toLowerCase() ||
+          to.toLowerCase() == company.toLowerCase()) {
+        emit(
+          const IntroductionActionState(
+            error:
+                'Không thể tự giới thiệu doanh nghiệp của bạn. Hãy gửi lời mời kết nối trực tiếp.',
+          ),
+        );
+        return false;
+      }
       return _run(
         emit,
         () => repository.sendIntroduction(

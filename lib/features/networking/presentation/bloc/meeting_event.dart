@@ -9,9 +9,8 @@ final class MeetingLoadRequested extends MeetingEvent with Reply<void> {
   final AppFailure? keepActionFailure;
 }
 
-final class MeetingRespondRequested extends MeetingEvent {
-  const MeetingRespondRequested(this.accept);
-  final bool accept;
+final class MeetingAcceptRequested extends MeetingEvent {
+  const MeetingAcceptRequested();
 }
 
 final class MeetingCancelRequested extends MeetingEvent with Reply<void> {

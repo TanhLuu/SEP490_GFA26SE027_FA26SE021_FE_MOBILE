@@ -58,10 +58,9 @@ const verificationHistoryLabels = {
 
 /// What a history entry says: the logo reads as added, replaced or removed (its stored file names
 /// mean nothing to people), the description as updated, anything else as old → new.
-String verificationHistoryLine(CompanyProfileChange change) {
-  final when = verificationDate(change.changedAt);
+String verificationHistoryDetail(CompanyProfileChange change) {
   final field = change.field;
-  if (field == 'DESCRIPTION') return 'Nội dung giới thiệu đã được cập nhật · $when';
+  if (field == 'DESCRIPTION') return 'Nội dung giới thiệu đã được cập nhật';
   if (field == 'PUBLIC_SETTINGS') {
     // Only what changed: fields made public and fields hidden.
     Set<String> fields(String key) => {
@@ -74,16 +73,27 @@ String verificationHistoryLine(CompanyProfileChange change) {
       if (shown.isNotEmpty) 'Công khai thêm: ${shown.join(', ')}',
       if (hidden.isNotEmpty) 'Ẩn: ${hidden.join(', ')}',
       if (shown.isEmpty && hidden.isEmpty) 'Cập nhật cài đặt hiển thị',
-      when,
     ].join(' · ');
   }
   if (field == 'LOGO') {
     final before = change.oldValue.isNotEmpty;
     final after = change.newValue.isNotEmpty;
-    final what = !before ? 'Đã thêm logo' : (after ? 'Đã thay logo' : 'Đã xóa logo');
-    return '$what · $when';
+    return !before ? 'Đã thêm logo' : (after ? 'Đã thay logo' : 'Đã xóa logo');
   }
-  return '${verificationHistoryValue(change, 'oldValue')} → ${verificationHistoryValue(change, 'newValue')} · $when';
+  // A value that appears or disappears reads as added/removed instead of "— → value".
+  if (change.oldValue.trim().isEmpty) {
+    return 'Thêm: ${verificationHistoryValue(change, 'newValue')}';
+  }
+  if (change.newValue.trim().isEmpty) {
+    return 'Bỏ: ${verificationHistoryValue(change, 'oldValue')}';
+  }
+  return '${verificationHistoryValue(change, 'oldValue')} → ${verificationHistoryValue(change, 'newValue')}';
+}
+
+/// Day heading of the change log, in Vietnam time.
+String verificationDay(DateTime instant) {
+  final at = vietnamWallTime(instant);
+  return '${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')}/${at.year}';
 }
 
 String verificationHistoryValue(CompanyProfileChange change, String key) {

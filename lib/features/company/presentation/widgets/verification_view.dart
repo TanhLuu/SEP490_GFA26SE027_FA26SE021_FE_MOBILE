@@ -5,7 +5,7 @@ import '../../domain/company_record.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/network/json_readers.dart';
@@ -13,13 +13,13 @@ import '../../../../core/network/json_readers.dart';
 import '../../../../core/widgets/d_list.dart';
 
 import '../../../../core/widgets/record_form.dart';
-import '../../../../core/widgets/record_widgets.dart';
 
 import '../bloc/company_bloc.dart';
 import '../bloc/verification_bloc.dart';
 import '../company_fields.dart';
 import '../pages/verification_page_helpers.dart';
 import 'verification_case_card.dart';
+import 'verification_records.dart';
 
 class VerificationView extends StatelessWidget {
   const VerificationView({super.key});
@@ -128,22 +128,10 @@ class _VerificationBody extends StatelessWidget {
         children: [
           const DLargeTitle('Xác minh & thay đổi thông tin'),
           if (state.loading || state.busy) const LinearProgressIndicator(),
-          RecordCard(
-            title: 'Thay đổi thông tin đã xác minh',
-            children: [
-              const Text(
-                'Tên pháp lý, mã số thuế, tên hiển thị, thông tin liên hệ và ngày thành lập chỉ thay đổi sau khi quản trị nền tảng duyệt.',
-              ),
-              const SizedBox(height: AppSpacing.s3),
-              FilledButton(
-                onPressed: state.writable && !state.hasOpenChangeRequest && active
-                    ? () => request(context, company)
-                    : null,
-                child: const Text('Yêu cầu thay đổi thông tin'),
-              ),
-              if (company.hasValues && !active)
-                const Text('Doanh nghiệp đang bị đình chỉ nên chưa thể gửi yêu cầu thay đổi.'),
-            ],
+          _VerifiedInfoCard(
+            enabled: state.writable && !state.hasOpenChangeRequest && active,
+            suspended: company.hasValues && !active,
+            onRequest: () => request(context, company),
           ),
           for (final view in state.open)
             VerificationCaseCard(
@@ -152,31 +140,65 @@ class _VerificationBody extends StatelessWidget {
               company: company,
               onEdit: () => request(context, company, editing: view),
             ),
-          if (state.closed.isNotEmpty) ...[
-            const DHeading('Hồ sơ đã đóng', top: 12),
-            for (final (index, view) in state.closed.indexed)
-              DListRow(
-                title: verificationKindLabels[caseKind(view)] ?? '',
-                lead: verificationStatusLabels[caseStatus(view)],
-                leadColor: dStatusColor(caseStatus(view)),
-                subtitle: [
-                  verificationDate(view.record.updatedAt),
-                  if (view.record.decisionReason.isNotEmpty) view.record.decisionReason,
-                ].join(' · '),
-                last: index == state.closed.length - 1,
-              ),
-          ],
-          const DHeading('Lịch sử thay đổi hồ sơ', top: 12),
-          if (state.changes.isEmpty)
-            Text('Chưa có thay đổi nào được ghi nhận.', style: AppTypography.bodyMedium),
-          for (final (index, change) in state.changes.indexed)
-            DListRow(
-              title: verificationHistoryLabels[change.field] ?? change.field,
-              subtitle: verificationHistoryLine(change),
-              last: index == state.changes.length - 1,
-            ),
+          const DHeading('Hồ sơ và lịch sử', top: 20),
+          VerificationRecords(closed: state.closed, changes: state.changes),
         ],
       ),
     );
   }
+}
+
+/// What is verified and how to change it, in one compact block.
+class _VerifiedInfoCard extends StatelessWidget {
+  const _VerifiedInfoCard({
+    required this.enabled,
+    required this.suspended,
+    required this.onRequest,
+  });
+  final bool enabled;
+  final bool suspended;
+  final VoidCallback onRequest;
+
+  @override
+  Widget build(BuildContext context) => DQuietBox(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.verified_user_outlined, color: AppColors.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Thông tin đã xác minh', style: AppTypography.bodySemiBold),
+                    const SizedBox(height: 2),
+                    Text(
+                      suspended
+                          ? 'Doanh nghiệp đang bị đình chỉ nên chưa thể gửi yêu cầu thay đổi.'
+                          : 'Tên, mã số thuế, liên hệ và ngày thành lập chỉ đổi sau khi nền tảng duyệt.',
+                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: enabled ? onRequest : null,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Yêu cầu thay đổi thông tin'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -28,19 +28,22 @@ class BusinessRegistrationList extends StatelessWidget {
       final verified = context.select(
         (AuthBloc bloc) => bloc.state.account?.emailVerifiedAt != null,
       );
+      final approved = state.items.any((item) => item.status == 'APPROVED');
       return Scaffold(
         appBar: AppBar(
           actions: [
-            IconButton(
-              tooltip: 'Tài khoản của tôi',
-              onPressed: () => context.push(AccountRoutePaths.account),
-              icon: const Icon(Icons.person_outline),
-            ),
-            IconButton(
-              tooltip: 'Đăng xuất',
-              onPressed: () => context.read<AuthBloc>().add(const AuthLogoutRequested()),
-              icon: const Icon(Icons.logout),
-            ),
+            if (!approved) ...[
+              IconButton(
+                tooltip: 'Tài khoản của tôi',
+                onPressed: () => context.push(AccountRoutePaths.account),
+                icon: const Icon(Icons.person_outline),
+              ),
+              IconButton(
+                tooltip: 'Đăng xuất',
+                onPressed: () => context.read<AuthBloc>().add(const AuthLogoutRequested()),
+                icon: const Icon(Icons.logout),
+              ),
+            ],
           ],
         ),
         body: _RegistrationListBody(bloc: bloc, verified: verified, state: state),
@@ -63,11 +66,12 @@ class _RegistrationListBody extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [
-          const DLargeTitle('Hồ sơ doanh nghiệp'),
-          Text(
-            'Nộp hồ sơ để Super Admin xét duyệt. Sau khi được duyệt, doanh nghiệp có thể xin gia nhập nhiều hiệp hội.',
-            style: AppTypography.bodyMedium.copyWith(fontSize: 14),
-          ),
+          const DLargeTitle('Hồ sơ đăng ký'),
+          if (!state.items.any((item) => item.status == 'APPROVED'))
+            Text(
+              'Nộp hồ sơ để Super Admin xét duyệt. Sau khi được duyệt, doanh nghiệp có thể xin gia nhập nhiều hiệp hội.',
+              style: AppTypography.bodyMedium.copyWith(fontSize: 14),
+            ),
           const SizedBox(height: 8),
           if (!verified) ...[
             const Text('Xác minh email tài khoản trước khi tạo hồ sơ.'),

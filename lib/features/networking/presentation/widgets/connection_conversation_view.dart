@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import '../../../../core/platform/attachment_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter/services.dart';
@@ -83,30 +84,53 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
       setState(() => _attachmentError = 'Mỗi tin nhắn tối đa 5 tệp.');
       return;
     }
+    final image = kind == 'image';
+    // Pictures come from the camera, the album or the device files; documents from the device files
+    // or Drive.
+    final source = await _chooseSource(image);
+    if (source == null || !mounted) return;
     setState(() {
       _picking = true;
       _attachmentError = null;
     });
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: kind == 'image'
-            ? ChatFilePolicy.imageExtensions
-            : ChatFilePolicy.documentExtensions,
-      );
-      if (file == null || !mounted) return;
-      final invalid = ChatFilePolicy.validate(file.name, await file.length() ?? 0);
+      final PickedAttachment? picked;
+      if (source == 'camera') {
+        picked = await AttachmentPicker.camera();
+      } else if (source == 'album') {
+        picked = await AttachmentPicker.album();
+      } else if (source == 'drive') {
+        picked = await AttachmentPicker.drive(_documentMimeTypes);
+      } else {
+        final file = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: image
+              ? ChatFilePolicy.imageExtensions
+              : ChatFilePolicy.documentExtensions,
+        );
+        picked = file == null
+            ? null
+            : (name: file.name, size: await file.length() ?? 0, bytes: await file.readAsBytes());
+      }
+      if (picked == null || !mounted) return;
+      final invalid = ChatFilePolicy.validate(picked.name, picked.size);
       if (invalid != null) throw StateError(invalid);
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      final changed = ChatFilePolicy.validate(file.name, bytes.length);
+      final bytes = picked.bytes;
+      if (bytes == null) throw StateError('Mỗi tệp tối đa 10 MB.');
+      final changed = ChatFilePolicy.validate(picked.name, bytes.length);
       if (changed != null) throw StateError(changed);
-      setState(() => _files.add(ChatDraftFile(file.name, bytes)));
+      setState(() => _files.add(ChatDraftFile(picked!.name, bytes)));
     } catch (error) {
       if (mounted) {
         setState(
           () => _attachmentError = error is StateError
               ? error.message.toString()
+              : error is PlatformException && error.code == 'unavailable'
+              ? 'Máy chưa cài Google Drive. Hãy chọn từ tệp trên máy.'
+              : error is PlatformException && error.code == 'camera_denied'
+              ? 'Hãy cho phép BizConnect dùng máy ảnh trong Cài đặt để chụp ảnh.'
+              : error is PlatformException && error.code == 'camera_unavailable'
+              ? 'Không mở được máy ảnh. Hãy chọn ảnh từ album.'
               : 'Không đọc được tệp. Vui lòng chọn lại.',
         );
       }
@@ -114,6 +138,48 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
       if (mounted) setState(() => _picking = false);
     }
   }
+
+  static const _documentMimeTypes = [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ];
+
+  Future<String?> _chooseSource(bool image) => showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (image)
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Chụp ảnh'),
+              onTap: () => Navigator.pop(sheet, 'camera'),
+            ),
+          if (image)
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Album ảnh'),
+              onTap: () => Navigator.pop(sheet, 'album'),
+            ),
+          ListTile(
+            leading: const Icon(Icons.folder_open_outlined),
+            title: Text(image ? 'Chọn từ tệp' : 'Tệp trên máy'),
+            onTap: () => Navigator.pop(sheet, 'files'),
+          ),
+          if (!image)
+            ListTile(
+              leading: const Icon(Icons.add_to_drive_outlined),
+              title: const Text('Google Drive'),
+              onTap: () => Navigator.pop(sheet, 'drive'),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
 
   KeyEventResult _onInputKey(FocusNode node, KeyEvent event) {
     if (event.logicalKey != LogicalKeyboardKey.enter &&

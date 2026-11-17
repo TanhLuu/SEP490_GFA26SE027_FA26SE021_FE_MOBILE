@@ -164,26 +164,38 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
   void _preview(Uint8List bytes) => showDialog<void>(
     context: context,
     builder: (context) => Dialog.fullscreen(
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.file.fileName),
-          leading: IconButton(
-            tooltip: 'Đóng',
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
-        body: Center(
-          child: InteractiveViewer(
-            minScale: .5,
-            maxScale: 5,
-            child: Image.memory(
-              bytes,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Text('Không mở được ảnh.'),
+      backgroundColor: Colors.black,
+      child: Stack(
+        children: [
+          // The viewer fills the screen, so a zoomed picture pans across the whole screen.
+          Positioned.fill(
+            child: InteractiveViewer(
+              minScale: 1,
+              maxScale: 6,
+              child: SizedBox.expand(
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Center(
+                    child: Text('Không mở được ảnh.', style: TextStyle(color: Colors.white)),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: IconButton(
+                tooltip: 'Đóng',
+                color: Colors.white,
+                style: IconButton.styleFrom(backgroundColor: Colors.black45),
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );

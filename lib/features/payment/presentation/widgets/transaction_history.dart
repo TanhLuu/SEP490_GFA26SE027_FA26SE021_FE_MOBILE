@@ -10,7 +10,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart'
-    show ParticipationViewFilter;
+    show FilterPillRow, ParticipationViewFilter;
 
 import '../bloc/invoice_history_bloc.dart';
 
@@ -36,21 +36,24 @@ class TransactionHistory extends StatelessWidget {
               style: AppTypography.bodyMedium.copyWith(fontSize: 14),
             ),
             const SizedBox(height: 12),
-            // Filters as pills (design D): the chosen one turns green.
-            ParticipationViewFilter(
-              label: 'Trạng thái',
-              options: transactionHistoryStatuses,
-              value: state.status,
-              onChanged: (value) => bloc.add(InvoiceHistoryFilterRequested(status: value)),
+            FilterPillRow(
+              children: [
+                ParticipationViewFilter(
+                  label: 'Trạng thái',
+                  options: transactionHistoryStatuses,
+                  value: state.status,
+                  standalone: false,
+                  onChanged: (value) => bloc.add(InvoiceHistoryFilterRequested(status: value)),
+                ),
+                ParticipationViewFilter(
+                  label: 'Loại giao dịch',
+                  options: transactionHistoryTypes,
+                  value: state.sourceType,
+                  standalone: false,
+                  onChanged: (value) => bloc.add(InvoiceHistoryFilterRequested(sourceType: value)),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            ParticipationViewFilter(
-              label: 'Loại giao dịch',
-              options: transactionHistoryTypes,
-              value: state.sourceType,
-              onChanged: (value) => bloc.add(InvoiceHistoryFilterRequested(sourceType: value)),
-            ),
-            const SizedBox(height: 8),
             if (state.loading && state.items.isEmpty) const LinearProgressIndicator(),
             if (state.failure != null)
               RecordError(

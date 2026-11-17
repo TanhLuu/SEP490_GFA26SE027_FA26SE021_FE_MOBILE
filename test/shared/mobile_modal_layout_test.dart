@@ -58,7 +58,7 @@ class _ManyAssociations extends Fake implements CommunityRepository {
 
 class _Meetings extends Bloc<MeetingProposalEvent, MeetingProposalState>
     implements MeetingProposalBloc {
-  _Meetings() : super(const MeetingProposalState(loading: false));
+  _Meetings() : super(const MeetingProposalState());
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

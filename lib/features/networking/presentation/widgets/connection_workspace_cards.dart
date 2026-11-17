@@ -131,12 +131,8 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
                       ],
                     ),
                   ),
+                  // Tapping the row already opens the conversation, so there is no separate message button.
                   if (section == ConnectionSection.contacts && canInteract) ...[
-                    FilledButton(
-                      style: small,
-                      onPressed: busy ? null : () => detail('messages'),
-                      child: const Text('Nhắn tin'),
-                    ),
                     PopupMenuButton<String>(
                       clipBehavior: Clip.antiAlias,
                       tooltip: 'Thao tác với đối tác',

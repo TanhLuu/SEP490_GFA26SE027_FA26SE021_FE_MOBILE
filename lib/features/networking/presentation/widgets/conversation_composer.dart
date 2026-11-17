@@ -47,8 +47,8 @@ class ConversationComposer extends StatelessWidget {
                   : Icon(Icons.add_rounded, color: AppColors.primary),
               onSelected: onPick,
               itemBuilder: (_) => const [
-                PopupMenuItem(value: 'image', child: Text('Ảnh PNG/JPEG/WebP')),
-                PopupMenuItem(value: 'document', child: Text('Word hoặc PDF')),
+                PopupMenuItem(value: 'image', child: Text('Ảnh')),
+                PopupMenuItem(value: 'document', child: Text('Tệp Word hoặc PDF')),
               ],
             ),
             Expanded(

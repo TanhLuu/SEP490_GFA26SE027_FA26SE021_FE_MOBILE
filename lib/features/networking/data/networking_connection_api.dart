@@ -22,18 +22,6 @@ mixin NetworkingConnectionApi on NetworkingTransport {
     },
   );
 
-  Future<List<ConnectionParticipant>> connectionParticipants(
-    String companyId,
-    String connectionId,
-  ) async {
-    final rows = await api.get(
-      '${networkingRepositoryCompany(companyId)}/connections/${networkingRepositoryId(connectionId)}/participants',
-      authenticated: true,
-    );
-    if (rows is! List) throw const AppFailure(FailureCategory.unexpected);
-    return rows.map((row) => ConnectionParticipant.fromJson(jsonObject(row))).toList();
-  }
-
   Future<ConnectionDetail> connection(String companyId, String connectionId) async {
     final base =
         '${networkingRepositoryCompany(companyId)}/connections/${networkingRepositoryId(connectionId)}';

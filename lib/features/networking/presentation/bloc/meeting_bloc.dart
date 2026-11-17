@@ -29,7 +29,7 @@ final class MeetingState {
 class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
   MeetingBloc(this._repository, this._companyId, this._meetingId) : super(const MeetingState()) {
     on<MeetingLoadRequested>((event, emit) => event.settle(() => _onLoad(event, emit)));
-    on<MeetingRespondRequested>(_onRespond);
+    on<MeetingAcceptRequested>(_onAccept);
     on<MeetingCancelRequested>((event, emit) => event.settle(() => _onCancel(event, emit)));
     on<MeetingCompleteRequested>(_onComplete);
     on<MeetingRescheduleRequested>((event, emit) => event.settle(() => _onReschedule(event, emit)));
@@ -76,13 +76,8 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
     }
   }
 
-  Future<void> _onRespond(MeetingRespondRequested event, Emitter<MeetingState> emit) {
-    final MeetingRespondRequested(:accept) = event;
-    return _run(
-      emit,
-      (meeting) => _repository.respondMeeting(_companyId, meeting.meetingId, accept),
-    );
-  }
+  Future<void> _onAccept(MeetingAcceptRequested event, Emitter<MeetingState> emit) =>
+      _run(emit, (meeting) => _repository.acceptMeeting(_companyId, meeting.meetingId));
 
   Future<void> _onCancel(MeetingCancelRequested event, Emitter<MeetingState> emit) =>
       _run(emit, (meeting) => _repository.endMeeting(_companyId, meeting, 'cancel'));

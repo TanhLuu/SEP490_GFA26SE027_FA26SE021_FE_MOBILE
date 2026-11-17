@@ -21,7 +21,6 @@ abstract interface class NetworkingRepository {
     String? tenantId,
     bool messaging = false,
   });
-  Future<List<ConnectionParticipant>> connectionParticipants(String companyId, String connectionId);
   Future<ConnectionDetail> connection(String companyId, String connectionId);
   Future<Connection> requestConnection(
     String companyId, {
@@ -103,7 +102,6 @@ abstract interface class NetworkingRepository {
     required String meetingType,
     required DateTime startsAt,
     required DateTime endsAt,
-    required List<({String companyId, String accountId})> invited,
     String? tenantId,
     String? description,
     String? meetingUrl,
@@ -125,7 +123,7 @@ abstract interface class NetworkingRepository {
     String? message,
   });
   Future<void> respondIntroduction(String companyId, String introductionId, bool accept);
-  Future<void> respondMeeting(String companyId, String meetingId, bool accept);
+  Future<void> acceptMeeting(String companyId, String meetingId);
   Future<void> endMeeting(String companyId, Meeting meeting, String command);
   Future<CommunityPage<RecommendedPost>> recommendedPosts(
     String companyId,

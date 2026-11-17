@@ -81,15 +81,13 @@ class _NoticeList extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, AppSpacing.s8),
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            FilterPillRow(
               children: [
                 if (associations.length > 1)
                   ParticipationViewFilter(
                     label: 'Hiệp hội',
                     value: state.tenantId ?? '',
+                    standalone: false,
                     options: {
                       '': 'Tất cả hiệp hội',
                       for (final a in associations) a.tenantId: a.name,
@@ -97,14 +95,14 @@ class _NoticeList extends StatelessWidget {
                     onChanged: (value) =>
                         bloc.add(AllNoticesFilterChanged(value.isEmpty ? null : value)),
                   ),
-                FilterChip(
-                  label: const Text('Chưa đọc'),
-                  selected: state.unreadOnly,
-                  onSelected: (_) => bloc.add(const AllNoticesUnreadToggled()),
+                FilterPill(
+                  label: 'Chưa đọc',
+                  active: state.unreadOnly,
+                  onTap: () => bloc.add(const AllNoticesUnreadToggled()),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 4),
             if (state.failure != null)
               RecordError(
                 failure: state.failure!,

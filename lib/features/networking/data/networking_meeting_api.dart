@@ -22,7 +22,6 @@ mixin NetworkingMeetingApi on NetworkingTransport {
     required String meetingType,
     required DateTime startsAt,
     required DateTime endsAt,
-    required List<({String companyId, String accountId})> invited,
     String? tenantId,
     String? description,
     String? meetingUrl,
@@ -40,9 +39,6 @@ mixin NetworkingMeetingApi on NetworkingTransport {
           'locationText': meetingType == 'OFFLINE' ? locationText : null,
           'startsAt': startsAt.toUtc().toIso8601String(),
           'endsAt': endsAt.toUtc().toIso8601String(),
-          'invitedParticipants': [
-            for (final p in invited) {'companyId': p.companyId, 'accountId': p.accountId},
-          ],
         },
       ),
     );
@@ -104,8 +100,8 @@ mixin NetworkingMeetingApi on NetworkingTransport {
     '${networkingRepositoryCompany(companyId)}/introductions/${networkingRepositoryId(introductionId)}/${accept ? 'accept' : 'decline'}',
   );
 
-  Future<void> respondMeeting(String companyId, String meetingId, bool accept) => _post(
-    '${networkingRepositoryCompany(companyId)}/meetings/${networkingRepositoryId(meetingId)}/${accept ? 'accept' : 'decline'}',
+  Future<void> acceptMeeting(String companyId, String meetingId) => _post(
+    '${networkingRepositoryCompany(companyId)}/meetings/${networkingRepositoryId(meetingId)}/accept',
   );
 
   Future<void> endMeeting(String companyId, Meeting meeting, String command) => _post(

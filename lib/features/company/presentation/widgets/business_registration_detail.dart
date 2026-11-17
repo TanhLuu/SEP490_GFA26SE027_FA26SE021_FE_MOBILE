@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/utils/date_format.dart' show displayValue;
@@ -117,14 +118,7 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
     builder: (context, state) {
       final bloc = context.read<BusinessRegistrationBloc>();
       return Scaffold(
-        appBar: AppBar(
-          actions: [
-            TextButton(
-              onPressed: () => context.go(businessRegistrationsPath),
-              child: const Text('Hồ sơ của tôi'),
-            ),
-          ],
-        ),
+        appBar: AppBar(),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
           children: [
@@ -132,7 +126,7 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
               DLargeTitle(widget.isNew ? 'Tạo hồ sơ doanh nghiệp' : 'Chi tiết hồ sơ')
             else
               DDetailHeader(
-                eyebrow: 'Hồ sơ doanh nghiệp',
+                eyebrow: 'Hồ sơ đăng ký',
                 title: state.company.displayName,
                 status: statusLabel(state.registration.status),
                 statusColor: dStatusColor(state.registration.status),

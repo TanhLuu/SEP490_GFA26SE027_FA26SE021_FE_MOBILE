@@ -12,6 +12,26 @@ class _RegistrationProfilePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<BusinessRegistrationBloc>();
+    final approved = state.registration.status == 'APPROVED';
+    if (approved) {
+      final company = state.company;
+      return RecordCard(
+        title: 'Thông tin đã duyệt',
+        children: [
+          _CompactFact('Tên pháp lý', company.legalName),
+          _CompactFact('Mã số thuế', company.taxId),
+          if (company.foundedDate.isNotEmpty)
+            _CompactFact('Ngày thành lập', displayValue(company.foundedDate)),
+          _CompactFact('Ngày duyệt', displayValue(state.registration.reviewedAt), last: true),
+          const SizedBox(height: 8),
+          Text(
+            'Liên hệ, địa chỉ và giới thiệu đang dùng xem ở Doanh nghiệp › Hồ sơ doanh nghiệp. '
+            'Muốn đổi thông tin đã duyệt, dùng Xác minh & thay đổi thông tin.',
+            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
+      );
+    }
     return RecordCard(
       title: 'Thông tin hồ sơ',
       children: [
@@ -21,11 +41,7 @@ class _RegistrationProfilePanel extends StatelessWidget {
         ),
         RecordFacts(
           row: state.registration.displayValues(),
-          fields: const {
-            'decisionReason': 'Lý do xét duyệt',
-            'submittedAt': 'Ngày nộp',
-            'reviewedAt': 'Ngày xét duyệt',
-          },
+          fields: const {'decisionReason': 'Lý do xét duyệt', 'submittedAt': 'Ngày nộp'},
         ),
         if (state.registration.status == 'NEED_MORE_INFO')
           const Text(
@@ -47,4 +63,38 @@ class _RegistrationProfilePanel extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Label on the left, value on the right: one line per fact instead of two.
+class _CompactFact extends StatelessWidget {
+  const _CompactFact(this.label, this.value, {this.last = false});
+  final String label;
+  final String value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: last ? null : Border(bottom: BorderSide(color: AppColors.border)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(label, style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
+          ),
+          Expanded(
+            child: SelectableText(
+              value.isEmpty ? '—' : value,
+              textAlign: TextAlign.right,
+              style: AppTypography.bodySemiBold,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

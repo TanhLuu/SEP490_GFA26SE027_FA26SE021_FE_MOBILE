@@ -89,9 +89,13 @@ void main() {
         await tester.tap(find.text('Xem gói'));
         await tester.pump();
         expect(taps, 1);
-        final pill = find.ancestor(of: find.text('Đang hiển thị'), matching: find.byType(InkWell));
+        // The filter is one drop-down pill: it shows the current choice and opens the choices.
+        final pill = find.ancestor(of: find.text('Tất cả'), matching: find.byType(InkWell));
         expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
+        await tester.tap(find.text('Tất cả'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Đang hiển thị'));
+        await tester.pumpAndSettle();
         expect(taps, 2);
         expect(tester.takeException(), isNull);
       });
