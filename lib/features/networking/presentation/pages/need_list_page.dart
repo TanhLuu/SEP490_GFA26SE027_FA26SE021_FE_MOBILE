@@ -64,20 +64,21 @@ class _NeedListPageState extends State<NeedListPage> {
                 label: 'Tìm tiêu đề, mô tả',
                 onSearch: (value) => setState(() => _keyword = value.trim()),
               ),
-              ParticipationViewFilter(
-                label: 'Loại bài đăng',
-                value: _needType,
-                options: const {'': 'Tất cả', 'BUY': 'Muốn mua', 'SELL': 'Muốn bán'},
-                onChanged: (value) => setState(() => _needType = value),
+              FilterPillRow(
+                children: [
+                  ParticipationViewFilter(
+                    label: 'Loại bài đăng',
+                    value: _needType,
+                    options: const {'': 'Tất cả', 'BUY': 'Muốn mua', 'SELL': 'Muốn bán'},
+                    standalone: false,
+                    onChanged: (value) => setState(() => _needType = value),
+                  ),
+                  CategoryFilterPill(
+                    value: _categoryId,
+                    onChanged: (id) => setState(() => _categoryId = id),
+                  ),
+                ],
               ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: CategoryFilterPill(
-                  value: _categoryId,
-                  onChanged: (id) => setState(() => _categoryId = id),
-                ),
-              ),
-              const SizedBox(height: 8),
             ],
           ),
           emptyTitle: 'Chưa có bài đăng phù hợp',

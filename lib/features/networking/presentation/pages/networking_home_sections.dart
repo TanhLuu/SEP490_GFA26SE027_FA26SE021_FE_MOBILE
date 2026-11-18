@@ -25,13 +25,11 @@ class _NetworkingHomeSections extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
       children: [
-        DiscoveryMarketSearch(onTap: () => context.push(networkingNeedsPath)),
-        const SizedBox(height: 18),
-        // The tools first, in reach without scrolling.
+        // The tools first, in one compact scrollable row without scrolling vertically.
         NetworkingToolGrid(tools: tools, tenantId: tenantId),
-        const SizedBox(height: 28),
+        const SizedBox(height: 18),
         Text('Dành cho bạn', style: discoveryH2),
         const SizedBox(height: 2),
         Text(

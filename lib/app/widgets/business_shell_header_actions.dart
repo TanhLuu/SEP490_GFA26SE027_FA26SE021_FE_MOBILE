@@ -15,6 +15,8 @@ class BusinessShellHeaderActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopupMenuButton<int>(
     clipBehavior: Clip.antiAlias,
+    padding: EdgeInsets.zero,
+    iconSize: 20,
     tooltip: 'Thao tác trang',
     icon: const Icon(Icons.more_horiz),
     onSelected: (index) => callback(actions[index])?.call(),

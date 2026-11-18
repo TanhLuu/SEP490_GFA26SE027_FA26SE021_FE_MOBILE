@@ -22,15 +22,15 @@ class DHeaderPill extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+            padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.add_rounded, size: 18, color: foreground),
-                const SizedBox(width: 4),
+                Icon(Icons.add_rounded, size: 16, color: foreground),
+                const SizedBox(width: 3),
                 Text(
                   label,
-                  style: AppTypography.bodySemiBold.copyWith(fontSize: 14, color: foreground),
+                  style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: foreground),
                 ),
               ],
             ),

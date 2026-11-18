@@ -30,9 +30,8 @@ class _MembershipPaymentBody extends StatelessWidget {
     final launchError = this.launchError;
     final operation = this.operation;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
       children: [
-        const DLargeTitle('Thanh toán gói hội viên'),
         if (busy) const LinearProgressIndicator(),
         if (state.notice != null) InlineAlert(tone: AlertTone.success, message: state.notice!),
         if (state.failure != null)

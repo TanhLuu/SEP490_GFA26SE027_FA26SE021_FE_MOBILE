@@ -20,7 +20,6 @@ import '../networking_paths.dart';
 import '../networking_identity.dart';
 import '../../../../app/router/business_shell.dart';
 
-import '../widgets/discovery_market_search.dart';
 import '../widgets/networking_tool_grid.dart';
 import 'discovery_pages_helpers.dart';
 import '../widgets/discovery_partner_card.dart';

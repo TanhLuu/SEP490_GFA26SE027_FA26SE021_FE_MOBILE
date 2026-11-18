@@ -82,7 +82,8 @@ class VerificationView extends StatelessWidget {
         final bloc = context.read<VerificationBloc>();
         final active = company.status == 'ACTIVE';
         return Scaffold(
-          appBar: AppBar(
+          appBar: dLargeTitleBar(
+            'Xác minh & thay đổi thông tin',
             actions: [
               IconButton(
                 tooltip: 'Tải lại',
@@ -124,9 +125,8 @@ class _VerificationBody extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () => bloc.ask(VerificationLoadRequested()),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
-          const DLargeTitle('Xác minh & thay đổi thông tin'),
           if (state.loading || state.busy) const LinearProgressIndicator(),
           _VerifiedInfoCard(
             enabled: state.writable && !state.hasOpenChangeRequest && active,
@@ -140,7 +140,7 @@ class _VerificationBody extends StatelessWidget {
               company: company,
               onEdit: () => request(context, company, editing: view),
             ),
-          const DHeading('Hồ sơ và lịch sử', top: 20),
+          const DHeading('Lịch sử', top: 20),
           VerificationRecords(closed: state.closed, changes: state.changes),
         ],
       ),

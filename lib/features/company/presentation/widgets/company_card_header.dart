@@ -3,10 +3,6 @@ import '../../domain/company_record.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_radius.dart';
-
-import 'package:bizconnect_mobile/features/networking/networking_api.dart';
-
 import '../../../../app/theme/app_typography.dart';
 
 import 'company_avatar.dart';
@@ -64,28 +60,6 @@ class CompanyCardHeader extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: 16),
-        Semantics(
-          button: true,
-          label: 'Mở danh thiếp số',
-          excludeSemantics: true,
-          child: Material(
-            color: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: AppRadius.md,
-              side: BorderSide(color: AppColors.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => showPersonalBusinessCard(context, companyId),
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: Icon(Icons.qr_code_2_rounded, size: 40, color: AppColors.textPrimary),
-              ),
-            ),
           ),
         ),
       ],

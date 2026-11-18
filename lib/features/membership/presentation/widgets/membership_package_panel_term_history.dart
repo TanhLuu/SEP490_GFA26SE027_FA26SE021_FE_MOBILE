@@ -45,24 +45,33 @@ class _TermHistoryState extends State<MembershipPackagePanelTermHistory> {
           onPressed: () => setState(() => _all = !_all),
           child: Text(_all ? 'Thu gọn' : 'Xem tất cả ${widget.terms.length} kỳ'),
         ),
-      ?widget.footer,
     ];
-    return DecoratedBox(
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.xl),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: AppRadius.xl,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) Divider(height: 1, color: AppColors.border),
-              rows[i],
-            ],
-          ],
-        ),
-      ),
+    final termsCard = rows.isEmpty
+        ? null
+        : DecoratedBox(
+            decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.xl),
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: AppRadius.xl,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0) Divider(height: 1, color: AppColors.border),
+                    rows[i],
+                  ],
+                ],
+              ),
+            ),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?termsCard,
+        if (termsCard != null && widget.footer != null) const SizedBox(height: 12),
+        ?widget.footer,
+      ],
     );
   }
 }

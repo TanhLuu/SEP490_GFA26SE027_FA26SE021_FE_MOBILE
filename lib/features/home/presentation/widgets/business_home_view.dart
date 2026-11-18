@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/business_shell.dart' show businessAppBar;
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import '../bloc/home_today_bloc.dart';
-import 'business_home_today_header.dart';
+import '../pages/business_home_page_helpers.dart';
 import '../../../../app/widgets/business_route_paths.dart';
 import 'today_hero.dart';
 import 'today_notices.dart';
@@ -27,16 +29,19 @@ class BusinessHomeView extends StatelessWidget {
     return BlocBuilder<HomeTodayBloc, HomeTodayState>(
       builder: (context, state) {
         final bloc = context.read<HomeTodayBloc>();
+        final now = DateTime.now();
         return Scaffold(
-          body: SafeArea(
-            bottom: false,
-            child: RefreshIndicator(
-              onRefresh: () => bloc.ask(HomeTodayLoadRequested()),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, AppSpacing.s8),
-                children: [
-                  const FadeSlideIn(child: BusinessHomeTodayHeader()),
-                  const SizedBox(height: 18),
+          appBar: businessAppBar(context, AppBar(title: const Text('Hôm nay'))),
+          body: RefreshIndicator(
+            onRefresh: () => bloc.ask(HomeTodayLoadRequested()),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, AppSpacing.s8),
+              children: [
+                Text(
+                  '${businessHomeWeekdays[now.weekday - 1]}, ${now.day} THÁNG ${now.month}',
+                  style: AppTypography.eyebrow,
+                ),
+                const SizedBox(height: 12),
                   const CompanySuspensionNotice(),
                   if (state.failure != null)
                     RecordError(
@@ -80,7 +85,6 @@ class BusinessHomeView extends StatelessWidget {
                 ],
               ),
             ),
-          ),
         );
       },
     );

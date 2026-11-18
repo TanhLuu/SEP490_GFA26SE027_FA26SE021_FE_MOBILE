@@ -47,31 +47,34 @@ class CategoryFilterPill extends StatelessWidget {
             ),
           ),
         ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(14, 9, active ? 6 : 14, 9),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.category_outlined, size: 18, color: foreground),
-              const SizedBox(width: 6),
-              Text(
-                active ? 'Đang lọc theo nhóm' : 'Nhóm sản phẩm',
-                style: AppTypography.bodySemiBold.copyWith(fontSize: 14, color: foreground),
-              ),
-              if (active)
-                InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => onChanged(null),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(Icons.close_rounded, size: 16, color: foreground),
-                  ),
-                )
-              else ...[
-                const SizedBox(width: 2),
-                Icon(Icons.expand_more_rounded, size: 18, color: foreground),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 34),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12, 6, active ? 6 : 8, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.category_outlined, size: 16, color: foreground),
+                const SizedBox(width: 6),
+                Text(
+                  active ? 'Đang lọc theo nhóm' : 'Nhóm sản phẩm',
+                  style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: foreground),
+                ),
+                if (active)
+                  InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => onChanged(null),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Icon(Icons.close_rounded, size: 16, color: foreground),
+                    ),
+                  )
+                else ...[
+                  const SizedBox(width: 2),
+                  Icon(Icons.expand_more_rounded, size: 16, color: foreground),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

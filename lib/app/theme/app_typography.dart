@@ -27,10 +27,10 @@ abstract final class AppTypography {
   static TextStyle get screenTitle => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 30,
-    height: 36 / 30,
+    fontSize: 19,
+    height: 24 / 19,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.7,
+    letterSpacing: -0.3,
     color: AppColors.textPrimary,
   );
 

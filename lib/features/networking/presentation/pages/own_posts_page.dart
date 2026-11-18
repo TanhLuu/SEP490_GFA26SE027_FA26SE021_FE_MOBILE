@@ -58,23 +58,19 @@ class _OwnPostsPageState extends State<OwnPostsPage> {
         ),
         body: PagedListView<BusinessNeed>(
           copy: networkingCopy,
-          header: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          header: FilterPillRow(
             children: [
               ParticipationViewFilter(
                 label: 'Trạng thái',
                 value: _status,
                 options: const {'': 'Tất cả', ...postStatuses},
+                standalone: false,
                 onChanged: (value) => setState(() => _status = value),
               ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: CategoryFilterPill(
-                  value: _categoryId,
-                  onChanged: (id) => setState(() => _categoryId = id),
-                ),
+              CategoryFilterPill(
+                value: _categoryId,
+                onChanged: (id) => setState(() => _categoryId = id),
               ),
-              const SizedBox(height: 8),
             ],
           ),
           describe: networkingMessage,

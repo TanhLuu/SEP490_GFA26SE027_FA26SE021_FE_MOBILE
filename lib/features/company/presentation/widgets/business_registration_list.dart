@@ -30,7 +30,8 @@ class BusinessRegistrationList extends StatelessWidget {
       );
       final approved = state.items.any((item) => item.status == 'APPROVED');
       return Scaffold(
-        appBar: AppBar(
+        appBar: dLargeTitleBar(
+          'Hồ sơ đăng ký',
           actions: [
             if (!approved) ...[
               IconButton(
@@ -64,9 +65,8 @@ class _RegistrationListBody extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () => bloc.ask(RegistrationListLoadRequested()),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
-          const DLargeTitle('Hồ sơ đăng ký'),
           if (!state.items.any((item) => item.status == 'APPROVED'))
             Text(
               'Nộp hồ sơ để Super Admin xét duyệt. Sau khi được duyệt, doanh nghiệp có thể xin gia nhập nhiều hiệp hội.',

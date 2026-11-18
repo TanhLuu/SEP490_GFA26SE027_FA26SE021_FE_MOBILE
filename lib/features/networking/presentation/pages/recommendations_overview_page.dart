@@ -1,7 +1,6 @@
 import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -12,7 +11,6 @@ import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
-import '../networking_paths.dart';
 import '../networking_identity.dart';
 import '../../../../app/router/business_shell.dart';
 import '../widgets/discovery_need_suggestions_card.dart';
@@ -37,18 +35,7 @@ class RecommendationsOverviewPage extends StatelessWidget {
           ),
         )..add(PageRefreshRequested()),
         child: Scaffold(
-          appBar: businessAppBar(
-            context,
-            AppBar(
-              title: const Text('Gợi ý đối tác (AI)'),
-              actions: [
-                TextButton(
-                  onPressed: () => context.push(networkingRecommendedPostsPath),
-                  child: const Text('Bài đăng phù hợp'),
-                ),
-              ],
-            ),
-          ),
+          appBar: businessAppBar(context, AppBar(title: const Text('Gợi ý đối tác (AI)'))),
           body: PagedListView<NeedRecommendationsSummary>(
             copy: networkingCopy,
             describe: networkingMessage,

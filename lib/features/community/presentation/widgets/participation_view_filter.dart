@@ -142,9 +142,9 @@ class FilterPill extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, maxWidth: 260),
+            constraints: const BoxConstraints(minHeight: 34, maxWidth: 260),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(14, 10, trailing == null ? 14 : 10, 10),
+              padding: EdgeInsets.fromLTRB(12, 6, trailing == null ? 12 : 8, 6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -153,12 +153,12 @@ class FilterPill extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySemiBold.copyWith(fontSize: 14, color: ink),
+                      style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: ink),
                     ),
                   ),
                   if (trailing != null) ...[
                     const SizedBox(width: 2),
-                    Icon(trailing, size: 18, color: ink),
+                    Icon(trailing, size: 16, color: ink),
                   ],
                 ],
               ),
