@@ -6,6 +6,23 @@ import 'package:bizconnect_mobile/core/network/request_cancellation.dart';
 import 'package:bizconnect_mobile/core/network/server_events.dart';
 
 void main() {
+  test('MOB-AI-027 progress is delivered before the answer completes', () async {
+    final controller = StreamController<List<int>>();
+    final progress = Completer<Map<String, dynamic>>();
+    final reading = readServerEvents(
+      controller.stream,
+      isEventStream: true,
+      onDelta: (_) => fail('No unvalidated draft expected'),
+      onProgress: (value) => progress.complete(value),
+    );
+    controller.add(
+      utf8.encode('event: progress\ndata: {"stage":"READING","completed":0,"total":3}\n\n'),
+    );
+    expect((await progress.future)['stage'], 'READING');
+    controller.add(utf8.encode('event: done\ndata: {"content":"Validated answer"}\n\n'));
+    expect((await reading)['content'], 'Validated answer');
+    await controller.close();
+  });
   test('MOB-AI-014 SSE handles UTF8 across byte boundaries, CRLF and multiline JSON', () async {
     final data =
         'event: delta\r\ndata: {"text":"Chưa duyệt"}\r\n\r\n'

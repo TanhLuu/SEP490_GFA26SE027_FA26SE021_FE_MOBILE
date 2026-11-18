@@ -101,6 +101,11 @@ tra lại trước khi lưu câu trả lời. Không có migration hoặc tự �
 - SSE thêm `progress {stage,completed,total}` trước `done/error`:
   stage là `SEARCHING|READING|SYNTHESIZING`; số đếm là lô đọc, không phải phần trăm chính xác.
   Không hiển thị nháp/model reasoning. Client cũ có thể bỏ qua progress. `done` vẫn là kết quả chính thức.
+  Mobile hiển thị trạng thái tìm nội dung/đối chiếu nguồn/tổng hợp thay vì bộ đếm lô dễ nhầm với số tài liệu.
+  Tra cứu `ANSWER` có thể bỏ bước chọn trích đoạn nếu toàn bộ ứng viên vừa prompt tổng hợp;
+  khi đó `readCalls=0`, vẫn kiểm tra quyền/phiên bản và xác thực nguồn như luồng nhiều lô.
+  Không bắt buộc mỗi câu hỏi có sự kiện `READING`. Mặc định mỗi lô đọc có hạn 30 giây
+  (`AI_DOCUMENT_READ_TIMEOUT_SECONDS`); quá hạn hủy lượt đang chạy và trả `AI_PROVIDER_TIMEOUT`.
 - Tối đa 32 citations theo hợp đồng transport; mặc định workflow dùng 16, độc lập `top_k` ban đầu.
   Mặc định đọc tối đa 40 đoạn/8 lô, thời gian toàn luồng 180 giây. Context mỗi lô tối đa
   12000 ký tự và còn bị chặn bởi cửa sổ model sau khi dành chỗ cho chỉ dẫn/câu hỏi/đầu ra.

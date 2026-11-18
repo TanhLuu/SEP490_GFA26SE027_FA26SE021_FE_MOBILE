@@ -72,9 +72,16 @@ void main() {
     final repository = ChatRepository()..response = Completer<Json>();
     await mount(tester, repository);
     await send(tester, 'So sánh hai quy chế');
-    repository.reading?.call(const AssistantReadingProgress(AssistantReadStage.reading, 1, 2));
+    repository.reading?.call(const AssistantReadingProgress(AssistantReadStage.searching, 0, 0));
     await tester.pump();
-    expect(find.text('Đang đọc tài liệu (1/2)…'), findsOneWidget);
+    expect(find.text('Đang tìm nội dung liên quan…'), findsOneWidget);
+    repository.reading?.call(const AssistantReadingProgress(AssistantReadStage.reading, 0, 3));
+    await tester.pump();
+    expect(find.text('Đang đối chiếu nguồn…'), findsOneWidget);
+    expect(find.textContaining('0/3'), findsNothing);
+    repository.reading?.call(const AssistantReadingProgress(AssistantReadStage.synthesizing, 3, 3));
+    await tester.pump();
+    expect(find.text('Đang tổng hợp câu trả lời…'), findsOneWidget);
     repository.response!.complete({
       'status': 'SUCCEEDED',
       'content': 'Quy chế A.\n\nQuy chế B.',
@@ -103,7 +110,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.textContaining('Chưa bao quát toàn bộ'), findsOneWidget);
-    expect(find.text('Đang đọc tài liệu (1/2)…'), findsNothing);
+    expect(find.text('Đang tổng hợp câu trả lời…'), findsNothing);
     final button = find.text('Nguồn đoạn này (1)').first;
     await tester.ensureVisible(button);
     await tester.tap(button);

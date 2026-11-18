@@ -74,8 +74,8 @@ class AssistantWaiting extends StatelessWidget {
   const AssistantWaiting({super.key, this.progress});
   final AssistantReadingProgress? progress;
   String get label => switch (progress?.stage) {
-    AssistantReadStage.searching => 'Đang tìm tài liệu…',
-    AssistantReadStage.reading => 'Đang đọc tài liệu (${progress!.completed}/${progress!.total})…',
+    AssistantReadStage.searching => 'Đang tìm nội dung liên quan…',
+    AssistantReadStage.reading => 'Đang đối chiếu nguồn…',
     AssistantReadStage.synthesizing => 'Đang tổng hợp câu trả lời…',
     null => 'Đang trả lời',
   };

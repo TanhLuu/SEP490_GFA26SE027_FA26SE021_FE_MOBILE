@@ -15,6 +15,7 @@ const assistantTerminalCodes = {
   'AI_QUESTION_TOO_LONG',
   'AI_RATE_LIMITED',
   'AI_BUSY',
+  'AI_PROVIDER_TIMEOUT',
   'AI_DOCUMENT_SELECTION_REQUIRED',
   'AI_DOCUMENT_SELECTION_UNAVAILABLE',
 };
@@ -31,6 +32,8 @@ String assistantFailureMessage(AppFailure error, int? maximum) => switch (error.
   'AI_DOCUMENT_SELECTION_UNAVAILABLE' =>
     'Tài liệu đã thay đổi hoặc không còn được phép đọc. Tải lại danh sách và chọn lại tài liệu.',
   'AI_BUSY' => 'Hệ thống AI đang bận. Vui lòng thử lại sau.',
+  'AI_PROVIDER_TIMEOUT' =>
+    'AI xử lý quá thời gian cho phép. Bạn có thể chọn ít tài liệu hơn hoặc hỏi từng ý rồi thử lại.',
   'AI_RATE_LIMITED' => 'Thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
   'AI_OUTPUT_TRUNCATED' =>
     'AI chưa trả lời trọn vẹn. Bạn có thể hỏi từng ý hoặc yêu cầu tóm tắt ngắn hơn.',

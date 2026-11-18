@@ -125,26 +125,25 @@ void main() {
       expect(bloc.state.messages.first.delivery, AssistantDelivery.sent);
     },
   );
-  test(
-    'MOB-AI-009 terminal output failure gets a new request key but the same visible turn',
-    () async {
+  for (final code in ['AI_ASSISTANT_INVALID_RESPONSE', 'AI_PROVIDER_TIMEOUT']) {
+    test('MOB-AI-009 terminal $code gets a new request key but the same visible turn', () async {
       final repository = ControlledAssistant()
-        ..answerFailure = const AppFailure(
-          FailureCategory.unexpected,
-          code: 'AI_ASSISTANT_INVALID_RESPONSE',
-        );
+        ..answerFailure = AppFailure(FailureCategory.unexpected, code: code);
       final bloc = await loaded(repository);
       bloc.add(const AssistantSendRequested('Câu hỏi'));
       await pumpEventQueue();
       final visible = bloc.state.messages.single.id;
+      expect(bloc.state.busy, isFalse);
+      expect(bloc.state.uncertain, isFalse);
+      expect(bloc.state.readingProgress, isNull);
       repository.answerFailure = null;
       bloc.add(const AssistantRetryRequested());
       await pumpEventQueue();
       expect(repository.requests[0], isNot(repository.requests[1]));
       expect(bloc.state.messages.first.id, visible);
       expect(bloc.state.messages, hasLength(2));
-    },
-  );
+    });
+  }
   test(
     'MOB-AI-010 access refresh preserves pending user message and never publishes a delta',
     () async {
