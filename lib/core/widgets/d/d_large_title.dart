@@ -12,10 +12,7 @@ class DLargeTitle extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Semantics(
       header: true,
-      child: Text(
-        text,
-        style: AppTypography.brandTitle.copyWith(fontSize: 34, height: 40 / 34, letterSpacing: -.8),
-      ),
+      child: Text(text, style: AppTypography.screenTitle),
     ),
   );
 }

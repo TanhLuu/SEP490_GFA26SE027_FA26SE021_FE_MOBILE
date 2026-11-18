@@ -162,7 +162,7 @@ bool isShellRoot(String location) =>
     businessShellBulletinPages.contains(location) ||
     businessNavigation.any((g) => g.items.any((i) => i.path == location));
 
-const businessShellTitleRowHeight = 60.0;
+const businessShellTitleRowHeight = 48.0;
 
 const businessShellAssociationHeight = AppSpacing.minTouchTarget;
 
@@ -218,7 +218,7 @@ PreferredSizeWidget businessAppBar(BuildContext context, AppBar appBar) {
             (appBar.actions ?? const <Widget>[]).every(
               (a) => a is ButtonStyleButton || a is IconButton,
             )
-        ? [BusinessShellHeaderActions(actions: appBar.actions!)]
+        ? [HeaderFrame(child: BusinessShellHeaderActions(actions: appBar.actions!))]
         : appBar.actions ?? const [],
     location: location,
     pills: showPills ? pills : const [],

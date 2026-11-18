@@ -71,8 +71,10 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleSpacing: AppSpacing.s4,
-        toolbarHeight: 60,
-        titleTextStyle: AppTypography.titleMedium,
+        toolbarHeight: 48,
+        iconTheme: IconThemeData(color: AppColors.textPrimary, size: 20),
+        actionsIconTheme: IconThemeData(color: AppColors.textPrimary, size: 20),
+        titleTextStyle: AppTypography.screenTitle,
       ),
       inputDecorationTheme: createInputDecorationTheme(inputBorder),
       filledButtonTheme: FilledButtonThemeData(

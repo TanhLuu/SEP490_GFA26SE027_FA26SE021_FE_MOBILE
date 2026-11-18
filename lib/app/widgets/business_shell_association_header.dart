@@ -36,9 +36,9 @@ class BusinessShellAssociationHeader extends StatelessWidget {
   final double segments;
 
   static TextStyle get nameStyle => AppTypography.brandTitle.copyWith(
-    fontSize: 30,
-    height: 35 / 30,
-    letterSpacing: -.6,
+    fontSize: 20,
+    height: 26 / 20,
+    letterSpacing: -.3,
     color: Colors.white,
   );
   static TextStyle get statusStyle =>
@@ -162,10 +162,10 @@ class _AssociationHeaderToolbar extends StatelessWidget {
             child: InkWell(
               onTap: () => openFees(context),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Text(
                   'Gói & hội phí',
-                  style: AppTypography.bodySemiBold.copyWith(fontSize: 14, color: Colors.white),
+                  style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: Colors.white),
                 ),
               ),
             ),

@@ -34,7 +34,8 @@ class _ApplicationView extends StatelessWidget {
     builder: (context, state) {
       final bloc = context.read<ApplicationBloc>();
       return Scaffold(
-        appBar: AppBar(
+        appBar: dLargeTitleBar(
+          'Yêu cầu gia nhập',
           actions: [
             IconButton(
               tooltip: 'Tải lại',
@@ -44,9 +45,8 @@ class _ApplicationView extends StatelessWidget {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
-            if (state.view == null) const DLargeTitle('Yêu cầu gia nhập'),
             if (state.loading || state.busy) const LinearProgressIndicator(),
             if (state.failure != null)
               RecordError(

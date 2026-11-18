@@ -15,6 +15,7 @@ import '../../../../core/utils/date_format.dart';
 import '../widgets/membership_pass.dart';
 
 import '../../../../core/widgets/confirm_sheet.dart';
+import '../../../../core/widgets/d_list.dart' show dLargeTitleBar;
 import '../../../../core/widgets/record_widgets.dart';
 import '../../domain/membership_repository.dart';
 import '../bloc/membership_blocs.dart';
@@ -152,8 +153,8 @@ class _DetailView extends StatelessWidget {
     builder: (context, state) {
       final bloc = context.read<MemberDetailBloc>();
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Hội viên của tôi'),
+        appBar: dLargeTitleBar(
+          'Hội viên của tôi',
           actions: [
             IconButton(
               tooltip: 'Tải lại',

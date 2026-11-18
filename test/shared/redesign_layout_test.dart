@@ -290,6 +290,6 @@ void main() {
     await tester.tap(find.byType(BackButton));
     expect(actions, 3);
     expect(find.text('Hiệp hội & gói'), findsOneWidget);
-    expect(tester.getSize(find.byType(BackButton)), const Size(48, 48));
+    expect(tester.getSize(find.byType(BackButton)), const Size(38, 38));
   });
 }

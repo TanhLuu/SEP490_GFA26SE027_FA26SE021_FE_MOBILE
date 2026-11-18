@@ -33,9 +33,9 @@ class DDetailHeader extends StatelessWidget {
         child: Text(
           title,
           style: AppTypography.brandTitle.copyWith(
-            fontSize: 28,
-            height: 34 / 28,
-            letterSpacing: -.6,
+            fontSize: 22,
+            height: 28 / 22,
+            letterSpacing: -.4,
           ),
         ),
       ),

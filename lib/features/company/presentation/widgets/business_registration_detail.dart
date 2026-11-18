@@ -118,13 +118,11 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
     builder: (context, state) {
       final bloc = context.read<BusinessRegistrationBloc>();
       return Scaffold(
-        appBar: AppBar(),
+        appBar: dLargeTitleBar(widget.isNew ? 'Tạo hồ sơ doanh nghiệp' : 'Chi tiết hồ sơ'),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
-            if (state.view == null)
-              DLargeTitle(widget.isNew ? 'Tạo hồ sơ doanh nghiệp' : 'Chi tiết hồ sơ')
-            else
+            if (state.view != null)
               DDetailHeader(
                 eyebrow: 'Hồ sơ đăng ký',
                 title: state.company.displayName,

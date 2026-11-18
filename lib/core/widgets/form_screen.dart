@@ -4,12 +4,13 @@ import 'package:flutter/services.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../../app/widgets/header_frame.dart';
 import 'auth_backdrop.dart';
+import 'd_list.dart' show dLargeTitleBar;
 
-/// Keyboard-safe, safe-area-aware single-column form screen (design D): a plain page with a back
-/// button (and a small title on secondary screens), a large title, the form and the footer.
-/// Content scrolls above the keyboard, tapping outside a field dismisses it, and width is capped
-/// on tablets.
+/// Keyboard-safe, safe-area-aware single-column form screen (design D): secondary screens use the
+/// standard shell-matched header without repeating the title in the body; signed-out auth screens
+/// keep the backdrop and large title.
 class FormScreen extends StatelessWidget {
   const FormScreen({
     super.key,
@@ -26,7 +27,7 @@ class FormScreen extends StatelessWidget {
   final Widget child;
   final Widget? footer;
 
-  /// When set, the header shows a back button and this title (secondary screens).
+  /// When set, the header shows the standard back button and title (secondary screens).
   final String? appBarTitle;
 
   /// Pages before sign-in (two-step code, email check): drifting backdrop and light/dark switch.
@@ -34,14 +35,17 @@ class FormScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final useStandardHeader = !signedOut && appBarTitle != null;
     final canPop = appBarTitle != null || Navigator.of(context).canPop();
     final background = AppColors.isDark ? AppColors.scaffold : AppColors.surface;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppColors.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: background,
+        appBar: useStandardHeader ? dLargeTitleBar(appBarTitle!) : null,
         body: _backdrop(
           SafeArea(
+            top: !useStandardHeader,
             bottom: false,
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
@@ -49,9 +53,9 @@ class FormScreen extends StatelessWidget {
               child: SingleChildScrollView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: EdgeInsets.fromLTRB(
-                  24,
-                  AppSpacing.s2,
-                  24,
+                  20,
+                  useStandardHeader ? AppSpacing.s2 : AppSpacing.s2,
+                  20,
                   MediaQuery.paddingOf(context).bottom + AppSpacing.s6,
                 ),
                 child: Center(
@@ -60,41 +64,30 @@ class FormScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SizedBox(
-                          height: AppSpacing.minTouchTarget,
-                          child: Row(
-                            children: [
-                              if (canPop)
-                                Transform.translate(
-                                  offset: const Offset(-12, 0),
-                                  child: BackButton(color: AppColors.textPrimary),
-                                ),
-                              if (appBarTitle != null)
-                                Expanded(
-                                  child: Text(
-                                    appBarTitle!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.bodySemiBold.copyWith(fontSize: 16),
-                                  ),
-                                ),
-                              if (signedOut) ...[
-                                if (appBarTitle == null) const Spacer(),
-                                const AppearanceToggle(),
+                        if (!useStandardHeader) ...[
+                          SizedBox(
+                            height: 48,
+                            child: Row(
+                              children: [
+                                if (canPop) const HeaderFrame(child: BackButton()),
+                                if (signedOut) ...[
+                                  const Spacer(),
+                                  HeaderFrame(child: AppearanceToggle(color: AppColors.textPrimary)),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: AppSpacing.s5),
-                        Semantics(
-                          header: true,
-                          child: Text(title, style: AppTypography.brandTitle),
-                        ),
+                          const SizedBox(height: AppSpacing.s4),
+                          Semantics(
+                            header: true,
+                            child: Text(title, style: AppTypography.brandTitle),
+                          ),
+                        ],
                         if (subtitle != null) ...[
-                          const SizedBox(height: AppSpacing.s2),
+                          if (!useStandardHeader) const SizedBox(height: AppSpacing.s2),
                           Text(subtitle!, style: AppTypography.bodyMedium),
                         ],
-                        const SizedBox(height: AppSpacing.s6),
+                        const SizedBox(height: AppSpacing.s5),
                         child,
                         if (footer != null) ...[const SizedBox(height: AppSpacing.s4), footer!],
                       ],

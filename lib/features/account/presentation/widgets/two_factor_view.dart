@@ -83,7 +83,7 @@ class _TwoFactorViewState extends State<TwoFactorView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: dLargeTitleBar('Xác thực hai lớp'),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusScope.of(context).unfocus(),
@@ -94,9 +94,8 @@ class _TwoFactorViewState extends State<TwoFactorView> {
               final bloc = context.read<TwoFactorBloc>();
               return ListView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
                 children: [
-                  const DLargeTitle('Xác thực hai lớp'),
                   if (state.failure != null && !state.needsReverify) ...[
                     InlineAlert(
                       tone: AlertTone.danger,

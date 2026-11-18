@@ -10,15 +10,14 @@ import '../../../../core/widgets/brand_surface.dart';
 const accountStatusLabels = {
   AccountStatus.pendingVerification: 'Chờ xác thực email',
   AccountStatus.active: 'Đang hoạt động',
-  AccountStatus.suspended: 'Tạm ngưng',
-  AccountStatus.deactivated: 'Ngừng hoạt động',
+  AccountStatus.suspended: 'Đã khóa',
   AccountStatus.unknown: 'Không xác định',
 };
 
 Color _statusColor(AccountStatus status) => switch (status) {
   AccountStatus.active => AppColors.success,
   AccountStatus.pendingVerification => AppColors.warning,
-  AccountStatus.suspended || AccountStatus.deactivated => AppColors.danger,
+  AccountStatus.suspended => AppColors.danger,
   AccountStatus.unknown => AppColors.textMuted,
 };
 

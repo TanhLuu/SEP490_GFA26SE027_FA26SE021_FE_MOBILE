@@ -79,11 +79,10 @@ class _InboxView extends StatelessWidget {
           AppBar(
             title: const Text('Thông báo'),
             actions: [
-              TextButton(
-                onPressed: state.busy || state.unreadCount == 0
+              _MarkAllReadPill(
+                onTap: state.busy || state.unreadCount == 0
                     ? null
                     : () => bloc.add(const NotificationInboxMarkAllReadRequested()),
-                child: const Text('Đọc tất cả'),
               ),
             ],
           ),
@@ -135,6 +134,42 @@ class _InboxView extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _MarkAllReadPill extends StatelessWidget {
+  const _MarkAllReadPill({required this.onTap});
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final foreground = enabled ? AppColors.onPrimary : AppColors.textPlaceholder;
+    return Padding(
+      padding: const EdgeInsets.only(right: 2),
+      child: Material(
+        color: enabled ? AppColors.primary : AppColors.subtle,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.done_all_rounded, size: 16, color: foreground),
+                const SizedBox(width: 4),
+                Text(
+                  'Đọc tất cả',
+                  style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: foreground),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

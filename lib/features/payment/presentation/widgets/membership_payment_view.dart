@@ -100,7 +100,8 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
         final operation = state.purchase?.operation;
         final changedPrice = state.failure?.code == 'PAYMENT_AMOUNT_CHANGED';
         return Scaffold(
-          appBar: AppBar(
+          appBar: dLargeTitleBar(
+            'Thanh toán gói hội viên',
             actions: [
               IconButton(
                 tooltip: 'Cập nhật thanh toán',
