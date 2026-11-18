@@ -62,7 +62,7 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
             icon: Icons.check_circle_outline,
             title: 'Đã gửi câu trả lời',
             message:
-                '${state.submittedAt == null ? 'Doanh nghiệp đã tham gia khảo sát này.' : 'Hệ thống đã ghi nhận lúc ${when(state.submittedAt)}.'} ${survey.anonymousResponse ? 'Khảo sát ẩn danh: câu trả lời không được lưu kèm tài khoản hay doanh nghiệp.' : 'Câu trả lời được ghi nhận theo doanh nghiệp của bạn.'}',
+                '${state.submittedAt == null ? 'Doanh nghiệp đã tham gia khảo sát này.' : 'Hệ thống đã ghi nhận lúc ${when(state.submittedAt)}.'} ${survey.anonymousResponse ? 'Khảo sát ẩn danh: câu trả lời không được lưu kèm tài khoản hay doanh nghiệp.' : 'Câu trả lời được lưu kèm tài khoản và doanh nghiệp; ban quản trị có quyền đọc sẽ xem được người gửi và nội dung trả lời.'}',
             actions: [
               FilledButton(
                 onPressed: () => context.pop(),

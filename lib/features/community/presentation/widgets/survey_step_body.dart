@@ -69,7 +69,7 @@ class SurveyStepBody extends StatelessWidget {
               Text(
                 survey.anonymousResponse
                     ? 'Hệ thống không lưu tài khoản hay doanh nghiệp cùng câu trả lời.'
-                    : 'Câu trả lời được ghi nhận theo doanh nghiệp của bạn.',
+                    : 'Câu trả lời được lưu kèm tài khoản và doanh nghiệp. Ban quản trị có quyền đọc sẽ xem được người gửi và nội dung trả lời.',
                 style: AppTypography.caption,
               ),
             ],
