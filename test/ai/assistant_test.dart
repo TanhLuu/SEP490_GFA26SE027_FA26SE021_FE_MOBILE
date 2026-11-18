@@ -10,6 +10,16 @@ class FakeAssistant implements AssistantRepository {
   final requests = <String>[];
   bool fail = false;
   int deactivated = 0;
+  List<AssistantDocument> availableDocuments = const [
+    AssistantDocument('a', 'Quy chế A', 1),
+    AssistantDocument('b', 'Quy chế B', 1),
+  ];
+  @override
+  Future<List<AssistantDocument>> documents(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  }) async => availableDocuments;
   @override
   Future<AssistantPolicy> policy(
     String company,
@@ -32,7 +42,9 @@ class FakeAssistant implements AssistantRepository {
     String conversation,
     String message,
     String id, {
+    List<String>? documentIds,
     void Function(String text)? onDelta,
+    void Function(AssistantReadingProgress progress)? onProgress,
     RequestCancellation? cancellation,
   }) async {
     requests.add(id);

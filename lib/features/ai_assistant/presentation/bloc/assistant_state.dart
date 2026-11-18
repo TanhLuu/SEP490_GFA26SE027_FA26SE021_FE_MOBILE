@@ -19,9 +19,26 @@ class AssistantState {
     this.allowance,
     this.lastSubmittedText,
     this.uncertain = false,
+    this.readingProgress,
+    this.documents = const [],
+    this.documentsReady = false,
+    this.documentsFailure,
+    this.selectedDocumentIds,
   });
   final List<AssistantMessage> messages;
   final AssistantPhase phase;
+  final List<AssistantDocument> documents;
+  final bool documentsReady;
+  final AppFailure? documentsFailure;
+  final List<String>? selectedDocumentIds;
+  bool get documentSelectionUsable =>
+      documentsReady &&
+      documentsFailure == null &&
+      documents.isNotEmpty &&
+      (selectedDocumentIds == null ||
+          (selectedDocumentIds!.isNotEmpty &&
+              selectedDocumentIds!.every((id) => documents.any((d) => d.id == id))));
+  final AssistantReadingProgress? readingProgress;
   final AppFailure? failure, policyFailure, allowanceFailure;
   final String disclaimer;
   final String? lastSubmittedText;
@@ -39,6 +56,7 @@ class AssistantState {
   bool canSend(String text) =>
       !busy &&
       !checkingAccess &&
+      documentSelectionUsable &&
       policyFailure == null &&
       allowanceFailure == null &&
       allowance != null &&
@@ -60,7 +78,20 @@ class AssistantState {
     AssistantAllowance? allowance,
     String? lastSubmittedText,
     bool? uncertain,
+    Object? readingProgress = _keep,
+    List<AssistantDocument>? documents,
+    bool? documentsReady,
+    Object? documentsFailure = _keep,
+    Object? selectedDocumentIds = _keep,
   }) => AssistantState(
+    documents: documents ?? this.documents,
+    documentsReady: documentsReady ?? this.documentsReady,
+    documentsFailure: identical(documentsFailure, _keep)
+        ? this.documentsFailure
+        : documentsFailure as AppFailure?,
+    selectedDocumentIds: identical(selectedDocumentIds, _keep)
+        ? this.selectedDocumentIds
+        : selectedDocumentIds as List<String>?,
     messages: messages ?? this.messages,
     phase: phase ?? this.phase,
     failure: identical(failure, _keep) ? this.failure : failure as AppFailure?,
@@ -77,5 +108,8 @@ class AssistantState {
     allowance: allowance ?? this.allowance,
     lastSubmittedText: lastSubmittedText ?? this.lastSubmittedText,
     uncertain: uncertain ?? this.uncertain,
+    readingProgress: identical(readingProgress, _keep)
+        ? this.readingProgress
+        : readingProgress as AssistantReadingProgress?,
   );
 }

@@ -22,7 +22,22 @@ class AssistantAnswerContent extends StatelessWidget {
         ],
       ),
       const SizedBox(height: AppSpacing.s2),
-      AiMarkdown(data: message.text),
+      if (message.citations.any((c) => c.supports.isNotEmpty))
+        for (final paragraph in message.text.split('\n\n')) ...[
+          AiMarkdown(data: paragraph),
+          AssistantSourcesTile(message: message, paragraph: paragraph),
+        ]
+      else
+        AiMarkdown(data: message.text),
+      if (message.readCoverage case final coverage?)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+          child: Text(
+            'Đã đọc ${coverage.documentsRead}/${coverage.documentsSelected} tài liệu · ${coverage.chunksRead} đoạn'
+            '${coverage.partial ? ' · Chưa bao quát toàn bộ' : ''}',
+            style: AppTypography.caption,
+          ),
+        ),
       if (!message.noEvidence && message.citations.isNotEmpty)
         AssistantSourcesTile(message: message),
       Align(

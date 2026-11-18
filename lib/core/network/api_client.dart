@@ -128,6 +128,7 @@ class ApiClient {
     String path, {
     Object? body,
     required void Function(String text) onDelta,
+    void Function(Map<String, dynamic>)? onProgress,
     Duration? receiveTimeout,
     bool replayOnUnauthorized = false,
     RequestCancellation? cancellation,
@@ -150,6 +151,7 @@ class ApiClient {
         response.stream,
         isEventStream: type.contains('text/event-stream'),
         onDelta: onDelta,
+        onProgress: onProgress,
         cancellation: cancellation,
       );
     } on DioException catch (error) {

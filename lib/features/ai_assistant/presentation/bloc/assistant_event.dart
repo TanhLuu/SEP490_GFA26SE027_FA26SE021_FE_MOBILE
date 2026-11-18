@@ -24,3 +24,14 @@ final class AssistantRetryRequested extends AssistantEvent {
 final class AssistantInterrupted extends AssistantEvent {
   const AssistantInterrupted();
 }
+
+final class AssistantProgressReceived extends AssistantEvent {
+  const AssistantProgressReceived(this.request, this.progress);
+  final RequestCancellation request;
+  final AssistantReadingProgress progress;
+}
+
+final class AssistantDocumentsSelected extends AssistantEvent with Reply<bool> {
+  AssistantDocumentsSelected(this.ids);
+  final List<String>? ids;
+}

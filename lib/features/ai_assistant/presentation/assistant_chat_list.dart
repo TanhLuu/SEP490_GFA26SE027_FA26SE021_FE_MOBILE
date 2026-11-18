@@ -22,7 +22,7 @@ class AssistantChatList extends StatelessWidget {
           AssistantFailureNotice(state: state, onRetry: onRetry),
       ],
       if (state.failure != null && state.retryText == null) AssistantFailureNotice(state: state),
-      if (state.pendingQuestion != null) const AssistantWaiting(),
+      if (state.pendingQuestion != null) AssistantWaiting(progress: state.readingProgress),
     ],
   );
 }

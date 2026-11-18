@@ -7,8 +7,10 @@ class AssistantCitation {
     this.externalSourceId = '',
     this.score,
     this.sourceVersion = '',
+    this.supports = const [],
   });
 
+  final List<String> supports;
   final String? title;
   final String excerpt;
   final String sourceType;

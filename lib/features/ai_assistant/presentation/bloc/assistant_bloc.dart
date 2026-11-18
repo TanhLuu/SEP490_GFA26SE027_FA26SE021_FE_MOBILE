@@ -10,6 +10,7 @@ import 'assistant_state.dart';
 export '../../domain/assistant_models.dart';
 export 'assistant_state.dart';
 part 'assistant_event.dart';
+part 'assistant_access.dart';
 
 class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
   AssistantBloc(this.repository, this.company, this.tenant) : super(const AssistantState()) {
@@ -20,6 +21,14 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
       if (text != null && assistantCanRetry(state.failure)) await _send(text, emit);
     });
     on<AssistantResetRequested>(_reset);
+    on<AssistantDocumentsSelected>(
+      (event, emit) => event.settle(() => _selectDocuments(event, emit)),
+    );
+    on<AssistantProgressReceived>((event, emit) {
+      if (identical(_operation, event.request) && !event.request.isCancelled && state.busy) {
+        emit(state.copy(readingProgress: event.progress));
+      }
+    });
     on<AssistantInterrupted>((event, emit) {
       _operation?.cancel();
     });
@@ -48,43 +57,6 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
           error is RequestCancelled ? FailureCategory.network : FailureCategory.unexpected,
         );
 
-  Future<void> _loadAccess(Emitter<AssistantState> emit, {bool withPolicy = true}) async {
-    if (!_alive) return;
-    _access?.cancel();
-    final cancellation = RequestCancellation();
-    _access = cancellation;
-    final revision = ++_accessRevision;
-    emit(state.copy(checkingAccess: true));
-    final policyJob = _capture(
-      withPolicy
-          ? repository.policy(company, tenant, cancellation: cancellation)
-          : Future.value(AssistantPolicy(disclaimer: state.disclaimer)),
-    );
-    final allowanceJob = _capture(
-      repository.allowance(company, tenant, cancellation: cancellation),
-    );
-    final (policy, policyFailure) = await policyJob;
-    final (allowance, allowanceFailure) = await allowanceJob;
-    if (!_alive || cancellation.isCancelled || revision != _accessRevision) return;
-    final accessRestored =
-        allowanceFailure == null &&
-        allowance != null &&
-        allowance.included &&
-        allowance.remaining > 0;
-    emit(
-      state.copy(
-        checkingAccess: false,
-        allowance: allowance,
-        disclaimer: withPolicy ? policy?.disclaimer : null,
-        policyFailure: withPolicy ? policyFailure : state.policyFailure,
-        allowanceFailure: allowanceFailure,
-        failure: accessRestored && assistantAccessCodes.contains(state.failure?.code)
-            ? null
-            : state.failure,
-      ),
-    );
-  }
-
   void _updateUser(
     Emitter<AssistantState> emit,
     AssistantDelivery delivery, {
@@ -109,7 +81,8 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         text.isEmpty ||
         allowance == null ||
         state.policyFailure != null ||
-        state.allowanceFailure != null) {
+        state.allowanceFailure != null ||
+        !state.documentSelectionUsable) {
       return;
     }
     if (text.length > allowance.maximumChars) {
@@ -145,6 +118,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         failure: null,
         lastSubmittedText: text,
         uncertain: false,
+        readingProgress: null,
       ),
     );
     _updateUser(emit, AssistantDelivery.sending, insert: true);
@@ -160,7 +134,13 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         _conversation!,
         text,
         _attemptId!,
+        documentIds: state.selectedDocumentIds,
         onDelta: (_) {},
+        onProgress: (progress) {
+          if (_alive && !cancellation.isCancelled) {
+            add(AssistantProgressReceived(cancellation, progress));
+          }
+        },
         cancellation: cancellation,
       );
       if (!_alive) return;
@@ -175,6 +155,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
           phase: AssistantPhase.idle,
           completed: state.completed + 1,
           uncertain: false,
+          readingProgress: null,
           disclaimer: answer.disclaimer,
           messages: List.unmodifiable([
             ...state.messages,
@@ -187,6 +168,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
               noEvidence: answer.noEvidence,
               duplicate: answer.duplicate,
               executionId: answer.executionId,
+              readCoverage: answer.readCoverage,
             ),
           ]),
         ),
@@ -200,14 +182,25 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
       terminal = terminal || assistantTerminalCodes.contains(failure.code);
       if (terminal) _attemptId = null;
       _updateUser(emit, AssistantDelivery.failed);
-      emit(state.copy(phase: AssistantPhase.idle, failure: failure, uncertain: !terminal));
+      emit(
+        state.copy(
+          phase: AssistantPhase.idle,
+          failure: failure,
+          uncertain: !terminal,
+          readingProgress: null,
+        ),
+      );
     } finally {
       if (identical(_operation, cancellation)) _operation = null;
       if (_alive) await _loadAccess(emit, withPolicy: false);
     }
   }
 
-  Future<void> _reset(AssistantResetRequested event, Emitter<AssistantState> emit) async {
+  Future<void> _reset(
+    AssistantResetRequested event,
+    Emitter<AssistantState> emit, {
+    bool preserveDraft = false,
+  }) async {
     if (state.busy) return;
     final cancellation = RequestCancellation();
     _operation = cancellation;
@@ -226,8 +219,9 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         state.copy(
           phase: AssistantPhase.idle,
           messages: [],
-          resetCount: state.resetCount + 1,
+          resetCount: state.resetCount + (preserveDraft ? 0 : 1),
           uncertain: false,
+          readingProgress: null,
         ),
       );
     } catch (error) {

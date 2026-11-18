@@ -20,9 +20,24 @@ class ApiAssistantRepository implements AssistantRepository {
       cancellation: cancellation,
       authenticated: true,
       replayOnUnauthorized: false,
-      receiveTimeout: const Duration(seconds: 90),
+      receiveTimeout: const Duration(seconds: 240),
     ),
   );
+  @override
+  Future<List<AssistantDocument>> documents(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  }) async {
+    final value = await api.get(
+      '/company-membership/api/companies/${Uri.encodeComponent(company)}/tenants/${Uri.encodeComponent(tenant)}/ai/documents',
+      authenticated: true,
+      cancellation: cancellation,
+    );
+    if (value is! List) throw const FormatException('Invalid document catalog');
+    return value.map((row) => assistantDocumentFromJson(jsonObject(row))).toList(growable: false);
+  }
+
   @override
   Future<AssistantPolicy> policy(
     String company,
@@ -63,15 +78,21 @@ class ApiAssistantRepository implements AssistantRepository {
     String conversation,
     String message,
     String id, {
+    List<String>? documentIds,
     void Function(String text)? onDelta,
+    void Function(AssistantReadingProgress progress)? onProgress,
     RequestCancellation? cancellation,
   }) async => assistantAnswerFromJson(
     jsonObject(
       await api.postEvents(
         '${_base(company, tenant)}/${Uri.encodeComponent(conversation)}/messages/stream',
-        body: {'message': message, 'clientRequestId': id},
+        body: {'message': message, 'clientRequestId': id, 'documentIds': ?documentIds},
         onDelta: onDelta ?? (_) {},
-        receiveTimeout: const Duration(seconds: 90),
+        onProgress: (value) {
+          final progress = assistantReadingProgressFromJson(value);
+          if (progress != null) onProgress?.call(progress);
+        },
+        receiveTimeout: const Duration(seconds: 240),
         cancellation: cancellation,
       ),
     ),

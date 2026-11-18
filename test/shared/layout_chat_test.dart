@@ -41,9 +41,20 @@ class HeaderCommunity implements CommunityRepository {
 }
 
 class ChatRepository implements AssistantRepository {
+  void Function(AssistantReadingProgress)? reading;
   Completer<Json>? response;
   AssistantAllowance quota = const AssistantAllowance(2000, 100, 100, true);
   final questions = <String>[];
+  List<AssistantDocument> availableDocuments = const [
+    AssistantDocument('a', 'Quy chế A', 1),
+    AssistantDocument('b', 'Quy chế B', 1),
+  ];
+  @override
+  Future<List<AssistantDocument>> documents(
+    String company,
+    String tenant, {
+    RequestCancellation? cancellation,
+  }) async => availableDocuments;
   @override
   Future<AssistantPolicy> policy(
     String company,
@@ -66,9 +77,12 @@ class ChatRepository implements AssistantRepository {
     String conversation,
     String message,
     String id, {
+    List<String>? documentIds,
     void Function(String text)? onDelta,
+    void Function(AssistantReadingProgress progress)? onProgress,
     RequestCancellation? cancellation,
   }) {
+    reading = onProgress;
     questions.add(message);
     return (response?.future ??
             Future.value({

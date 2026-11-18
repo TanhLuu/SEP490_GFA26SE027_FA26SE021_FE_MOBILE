@@ -40,7 +40,81 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('MOB-AI-026 picker requires a document and preserves the draft on apply', (
+    tester,
+  ) async {
+    final bloc = await mount(tester, ChatRepository());
+    final composer = find.byKey(const ValueKey('assistant-composer'));
+    await tester.enterText(composer, 'Bản nháp');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('assistant-choose-documents')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bỏ chọn tất cả'));
+    await tester.pump();
+    final apply = find.byKey(const ValueKey('assistant-documents-apply'));
+    await tester.ensureVisible(apply);
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+    final first = find.byKey(const ValueKey('assistant-document-a'));
+    await tester.ensureVisible(first);
+    await tester.tap(first);
+    await tester.pump();
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(bloc.state.selectedDocumentIds, ['a']);
+    expect(tester.widget<TextField>(composer).controller!.text, 'Bản nháp');
+    expect(find.text('Đã chọn 1/2 tài liệu'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('MOB-AI-025 progress and paragraph sources stay scoped', (tester) async {
+    final repository = ChatRepository()..response = Completer<Json>();
+    await mount(tester, repository);
+    await send(tester, 'So sánh hai quy chế');
+    repository.reading?.call(const AssistantReadingProgress(AssistantReadStage.reading, 1, 2));
+    await tester.pump();
+    expect(find.text('Đang đọc tài liệu (1/2)…'), findsOneWidget);
+    repository.response!.complete({
+      'status': 'SUCCEEDED',
+      'content': 'Quy chế A.\n\nQuy chế B.',
+      'readCoverage': {
+        'documentsSelected': 2,
+        'documentsRead': 2,
+        'chunksRead': 2,
+        'chunksAvailable': 6,
+        'readCalls': 1,
+        'partial': true,
+      },
+      'citations': [
+        {
+          'title': 'Nguồn A',
+          'externalDocumentId': 'a',
+          'excerpt': 'Nội dung A.',
+          'supports': ['Quy chế A.'],
+        },
+        {
+          'title': 'Nguồn B',
+          'externalDocumentId': 'b',
+          'excerpt': 'Nội dung B.',
+          'supports': ['Quy chế B.'],
+        },
+      ],
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chưa bao quát toàn bộ'), findsOneWidget);
+    expect(find.text('Đang đọc tài liệu (1/2)…'), findsNothing);
+    final button = find.text('Nguồn đoạn này (1)').first;
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Nguồn A'), findsOneWidget);
+    expect(find.text('Nguồn B'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('MOB-AI-020 source sheet groups chunks and separates versions', (tester) async {
+    final secondExcerpt = List.filled(35, 'Đoạn nguồn thứ hai phải được giữ đầy đủ.').join(' ');
     final repository = ChatRepository()..response = Completer<Json>();
     await mount(tester, repository);
     await send(tester, 'Tên trong tài liệu là gì?');
@@ -48,14 +122,14 @@ void main() {
       'status': 'SUCCEEDED',
       'content': 'Tên dự án được ghi trong tài liệu.',
       'citations': [
-        for (final version in ['1', '1', '2'])
+        for (final (index, version) in ['1', '1', '2'].indexed)
           {
             'sourceType': 'ASSOCIATION_DOCUMENT',
             'externalSourceId': 'tenant',
             'externalDocumentId': 'doc',
             'sourceVersion': version,
             'title': 'Báo cáo đề tài',
-            'excerpt': 'Nội dung nguồn thật.',
+            'excerpt': index == 1 ? secondExcerpt : 'Nội dung nguồn thật.',
           },
       ],
     });
@@ -63,8 +137,19 @@ void main() {
     await tester.ensureVisible(find.text('Tham khảo (2 tài liệu)'));
     await tester.tap(find.text('Tham khảo (2 tài liệu)'));
     await tester.pumpAndSettle();
-    expect(find.text('Báo cáo đề tài'), findsNWidgets(2));
+    expect(find.text('Báo cáo đề tài'), findsOneWidget);
     expect(find.text('Phiên bản 1'), findsOneWidget);
+    expect(find.text(secondExcerpt), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Phiên bản 2'),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('assistant-source-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('Phiên bản 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

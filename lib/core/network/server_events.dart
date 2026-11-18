@@ -8,6 +8,7 @@ Future<dynamic> readServerEvents(
   Stream<List<int>> stream, {
   required bool isEventStream,
   required void Function(String) onDelta,
+  void Function(Map<String, dynamic>)? onProgress,
   RequestCancellation? cancellation,
 }) async {
   final lines = StreamIterator(utf8.decoder.bind(stream).transform(const LineSplitter()));
@@ -45,6 +46,7 @@ Future<dynamic> readServerEvents(
             code: event is Map && event['code'] is String ? event['code'] as String : null,
           );
         }
+        if (current == 'progress' && event is Map<String, dynamic>) onProgress?.call(event);
         if (current == 'delta' && event is Map && event['text'] is String) {
           onDelta(event['text'] as String);
         }

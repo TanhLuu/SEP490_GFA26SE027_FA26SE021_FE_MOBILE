@@ -12,6 +12,7 @@ class AssistantSourceSheet extends StatelessWidget {
     child: SizedBox(
       height: MediaQuery.sizeOf(context).height * .75,
       child: ListView(
+        key: const ValueKey('assistant-source-list'),
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
           Text('Tài liệu tham khảo', style: AppTypography.titleMedium),
@@ -29,12 +30,11 @@ class AssistantSourceSheet extends StatelessWidget {
                     Text('Phiên bản ${group.version}', style: AppTypography.caption),
                   const SizedBox(height: AppSpacing.s2),
                   if (group.excerpts.isNotEmpty)
-                    SelectableText(
-                      group.excerpts.first.characters.length > 450
-                          ? '${group.excerpts.first.characters.take(450)}…'
-                          : group.excerpts.first,
-                      style: AppTypography.bodyMedium,
-                    )
+                    for (final excerpt in group.excerpts)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.s3),
+                        child: SelectableText(excerpt, style: AppTypography.bodyMedium),
+                      )
                   else
                     const Text('Nguồn này không có đoạn trích để hiển thị.'),
                 ],

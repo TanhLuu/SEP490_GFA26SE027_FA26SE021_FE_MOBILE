@@ -7,6 +7,7 @@ import 'bloc/assistant_bloc.dart';
 import 'assistant_chat_actions.dart';
 import 'assistant_chat_list.dart';
 import 'assistant_welcome.dart';
+import 'assistant_document_control.dart';
 
 class AssistantChatScaffold extends StatelessWidget {
   const AssistantChatScaffold({
@@ -60,6 +61,7 @@ class AssistantChatScaffold extends StatelessWidget {
     ),
     body: Column(
       children: [
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) AssistantDocumentControl(state: state),
         _ConversationPane(
           associationName: associationName,
           state: state,

@@ -22,8 +22,8 @@ class AssistantWelcome extends StatelessWidget {
   static const _suggestions = [
     'Tóm tắt nội dung chính của tài liệu giúp tôi.',
     'Giải thích một phần trong tài liệu giúp tôi.',
-    'Tôi đang sử dụng gói hội viên nào?',
-    'Tư cách hội viên của tôi có thời hạn đến khi nào?',
+    'Tài liệu này nêu những điều kiện nào?',
+    'Compare the policies described in the documents.',
   ];
 
   @override
@@ -44,7 +44,7 @@ class AssistantWelcome extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Text(
-        'Hỏi đáp, giải thích và tóm tắt tài liệu của $associationName; kiểm tra gói và thời hạn hội viên của bạn.',
+        'Tra cứu, giải thích, tóm tắt và so sánh tài liệu được cấp quyền của $associationName, kèm nguồn tham khảo. Hỗ trợ tiếng Việt và tiếng Anh.',
         style: AppTypography.bodyMedium.copyWith(fontSize: 15),
       ),
       if (allowance case final allowance? when allowance.included) ...[

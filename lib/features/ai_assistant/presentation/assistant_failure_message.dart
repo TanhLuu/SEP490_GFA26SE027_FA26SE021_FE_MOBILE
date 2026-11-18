@@ -15,6 +15,8 @@ const assistantTerminalCodes = {
   'AI_QUESTION_TOO_LONG',
   'AI_RATE_LIMITED',
   'AI_BUSY',
+  'AI_DOCUMENT_SELECTION_REQUIRED',
+  'AI_DOCUMENT_SELECTION_UNAVAILABLE',
 };
 
 String assistantFailureMessage(AppFailure error, int? maximum) => switch (error.code) {
@@ -25,6 +27,9 @@ String assistantFailureMessage(AppFailure error, int? maximum) => switch (error.
   'ACTIVE_COMPANY_REQUIRED' => 'Doanh nghiệp cần đang hoạt động để dùng trợ lý AI.',
   'AI_QUESTION_TOO_LONG' =>
     maximum == null ? 'Câu hỏi quá dài. Vui lòng viết ngắn hơn.' : 'Câu hỏi tối đa $maximum ký tự.',
+  'AI_DOCUMENT_SELECTION_REQUIRED' => 'Vui lòng chọn từ 1 đến 5 tài liệu.',
+  'AI_DOCUMENT_SELECTION_UNAVAILABLE' =>
+    'Tài liệu đã thay đổi hoặc không còn được phép đọc. Tải lại danh sách và chọn lại tài liệu.',
   'AI_BUSY' => 'Hệ thống AI đang bận. Vui lòng thử lại sau.',
   'AI_RATE_LIMITED' => 'Thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
   'AI_OUTPUT_TRUNCATED' =>
@@ -45,5 +50,7 @@ bool assistantCanRetry(AppFailure? error) =>
     error != null &&
     !assistantAccessCodes.contains(error.code) &&
     error.code != 'AI_QUESTION_TOO_LONG' &&
+    error.code != 'AI_DOCUMENT_SELECTION_UNAVAILABLE' &&
+    error.code != 'AI_DOCUMENT_SELECTION_REQUIRED' &&
     error.category != FailureCategory.unauthorized &&
     error.category != FailureCategory.forbidden;

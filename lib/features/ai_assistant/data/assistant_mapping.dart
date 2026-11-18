@@ -9,6 +9,7 @@ AssistantCitation assistantCitationFromJson(Json json) => AssistantCitation(
   externalSourceId: (json['externalSourceId'] as String?) ?? '',
   score: (json['score'] as num?)?.toDouble(),
   sourceVersion: (json['sourceVersion'] as String?) ?? '',
+  supports: (json['supports'] as List?)?.whereType<String>().toList(growable: false) ?? const [],
 );
 AssistantAllowance assistantAllowanceFromJson(Json value) {
   final maximum = value['maxQuestionChars'];
@@ -37,6 +38,7 @@ AssistantAnswer assistantAnswerFromJson(Json value) => AssistantAnswer(
   noEvidence: value['noEvidence'] == true,
   executionId: value['executionId'] as String?,
   retrievedChunkCount: value['retrievedChunkCount'] as int?,
+  readCoverage: assistantReadCoverageFromJson(value['readCoverage']),
   citations: value['citations'] is List
       ? (value['citations'] as List)
             .whereType<Map>()
@@ -44,3 +46,66 @@ AssistantAnswer assistantAnswerFromJson(Json value) => AssistantAnswer(
             .toList(growable: false)
       : const [],
 );
+
+AssistantReadingProgress? assistantReadingProgressFromJson(Json value) {
+  final stage = switch (value['stage']) {
+    'SEARCHING' => AssistantReadStage.searching,
+    'READING' => AssistantReadStage.reading,
+    'SYNTHESIZING' => AssistantReadStage.synthesizing,
+    _ => null,
+  };
+  final completed = value['completed'], total = value['total'];
+  if (stage == null ||
+      completed is! int ||
+      total is! int ||
+      completed < 0 ||
+      total < completed ||
+      total > 24) {
+    return null;
+  }
+  return AssistantReadingProgress(stage, completed, total);
+}
+
+AssistantReadCoverage? assistantReadCoverageFromJson(Object? value) {
+  if (value is! Map) return null;
+  final selected = value['documentsSelected'],
+      read = value['documentsRead'],
+      chunks = value['chunksRead'],
+      available = value['chunksAvailable'],
+      calls = value['readCalls'],
+      partial = value['partial'];
+  if (selected is! int ||
+      read is! int ||
+      chunks is! int ||
+      calls is! int ||
+      partial is! bool ||
+      selected < read ||
+      read < 0 ||
+      chunks < 0 ||
+      calls < 1 ||
+      calls > 24 ||
+      (available != null && (available is! int || available < chunks))) {
+    return null;
+  }
+  return AssistantReadCoverage(
+    documentsSelected: selected,
+    documentsRead: read,
+    chunksRead: chunks,
+    chunksAvailable: available as int?,
+    readCalls: calls,
+    partial: partial,
+  );
+}
+
+AssistantDocument assistantDocumentFromJson(Json value) {
+  final id = value['documentId'], title = value['title'], version = value['sourceVersion'];
+  if (id is! String ||
+      id.isEmpty ||
+      title is! String ||
+      title.trim().isEmpty ||
+      version is! int ||
+      version < 1) {
+    throw const FormatException('Invalid assistant document');
+  }
+  return AssistantDocument(id, title, version);
+}

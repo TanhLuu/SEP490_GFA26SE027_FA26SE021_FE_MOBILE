@@ -20,7 +20,9 @@ class ControlledAssistant extends FakeAssistant {
     String conversation,
     String message,
     String id, {
+    List<String>? documentIds,
     void Function(String)? onDelta,
+    void Function(AssistantReadingProgress)? onProgress,
     RequestCancellation? cancellation,
   }) async {
     requests.add(id);

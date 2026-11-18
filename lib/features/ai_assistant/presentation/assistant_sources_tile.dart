@@ -4,11 +4,14 @@ import 'bloc/assistant_bloc.dart';
 import 'assistant_source_sheet.dart';
 
 class AssistantSourcesTile extends StatelessWidget {
-  const AssistantSourcesTile({super.key, required this.message});
+  const AssistantSourcesTile({super.key, required this.message, this.paragraph});
   final AssistantMessage message;
+  final String? paragraph;
   @override
   Widget build(BuildContext context) {
-    final groups = AssistantSourceGroup.from(message.citations);
+    final groups = AssistantSourceGroup.from(
+      message.citations.where((c) => paragraph == null || c.supports.contains(paragraph)).toList(),
+    );
     if (groups.isEmpty) return const SizedBox.shrink();
     return TextButton.icon(
       onPressed: () {
@@ -22,7 +25,11 @@ class AssistantSourcesTile extends StatelessWidget {
         );
       },
       icon: const Icon(Icons.source_outlined),
-      label: Text('Tham khảo (${groups.length} tài liệu)'),
+      label: Text(
+        paragraph == null
+            ? 'Tham khảo (${groups.length} tài liệu)'
+            : 'Nguồn đoạn này (${groups.length})',
+      ),
     );
   }
 }

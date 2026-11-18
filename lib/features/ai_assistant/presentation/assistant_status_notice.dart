@@ -71,18 +71,25 @@ class AssistantFailureNotice extends StatelessWidget {
 }
 
 class AssistantWaiting extends StatelessWidget {
-  const AssistantWaiting({super.key});
+  const AssistantWaiting({super.key, this.progress});
+  final AssistantReadingProgress? progress;
+  String get label => switch (progress?.stage) {
+    AssistantReadStage.searching => 'Đang tìm tài liệu…',
+    AssistantReadStage.reading => 'Đang đọc tài liệu (${progress!.completed}/${progress!.total})…',
+    AssistantReadStage.synthesizing => 'Đang tổng hợp câu trả lời…',
+    null => 'Đang trả lời',
+  };
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(AppSpacing.s4),
     child: Semantics(
       liveRegion: true,
-      label: 'Đang trả lời',
-      child: const Row(
+      label: label,
+      child: Row(
         children: [
-          SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-          SizedBox(width: AppSpacing.s3),
-          Text('Đang trả lời'),
+          const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: AppSpacing.s3),
+          Flexible(child: Text(label)),
         ],
       ),
     ),

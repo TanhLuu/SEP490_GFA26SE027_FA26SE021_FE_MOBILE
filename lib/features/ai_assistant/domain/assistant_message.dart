@@ -1,4 +1,5 @@
 import 'assistant_citation.dart';
+import 'assistant_reading.dart';
 
 enum AssistantRole { user, assistant }
 
@@ -15,11 +16,13 @@ class AssistantMessage {
     this.noEvidence = false,
     this.duplicate = false,
     this.executionId,
+    this.readCoverage,
   });
   final AssistantRole role;
   final String id, text;
   final String? disclaimer, executionId;
   final List<AssistantCitation> citations;
+  final AssistantReadCoverage? readCoverage;
   final AssistantDelivery delivery;
   final bool noEvidence, duplicate;
   bool get isUser => role == AssistantRole.user;
@@ -34,5 +37,6 @@ class AssistantMessage {
     noEvidence: noEvidence,
     duplicate: duplicate,
     executionId: executionId,
+    readCoverage: readCoverage,
   );
 }
