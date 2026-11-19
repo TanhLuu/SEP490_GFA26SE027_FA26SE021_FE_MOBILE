@@ -32,7 +32,7 @@ class DiscoveryPartnerSuggestion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = item.scoreKind == 'EMBEDDING_COSINE';
-    final score = item.score.toStringAsFixed(semantic ? 2 : 3).replaceAll('.', ',');
+    final score = item.score.toStringAsFixed(semantic || item.isBasic ? 2 : 3).replaceAll('.', ',');
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Material(

@@ -41,7 +41,10 @@ class DiscoveryNeedSuggestionsCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               if (list.pending)
-                Text('AI đang chuẩn bị gợi ý cho bài đăng này.', style: AppTypography.bodyMedium)
+                Text(
+                  'Hệ thống đang chuẩn bị gợi ý cho bài đăng này.',
+                  style: AppTypography.bodyMedium,
+                )
               else if (list.items.isEmpty)
                 Text(
                   'Chưa tìm thấy doanh nghiệp phù hợp. Thử bổ sung từ khóa về sản phẩm, dịch vụ '

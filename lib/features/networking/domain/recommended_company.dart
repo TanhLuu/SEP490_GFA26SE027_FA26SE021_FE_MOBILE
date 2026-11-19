@@ -27,7 +27,11 @@ final class RecommendedCompany {
       company: CompanyProfile.fromJson(row),
       rank: networkingInt(row, 'rank'),
       score: score.toDouble(),
-      scoreKind: row['scoreKind'] == 'EMBEDDING_COSINE' ? 'EMBEDDING_COSINE' : 'LEXICAL_FTS',
+      scoreKind: switch (row['scoreKind']) {
+        'EMBEDDING_COSINE' => 'EMBEDDING_COSINE',
+        'BASIC_KEYWORD' => 'BASIC_KEYWORD',
+        _ => 'LEXICAL_FTS',
+      },
       isNew: row['isNew'] == true,
       firstRecommendedAt: networkingDate(row, 'firstRecommendedAt'),
       relatedPost: row['relatedPost'] is Map
@@ -45,6 +49,9 @@ final class RecommendedCompany {
   final double score;
   final RelatedPost? relatedPost;
   final String scoreKind;
+
+  /// Ranked by B2B keywords while the AI Service was unavailable; never shown as an AI suggestion.
+  bool get isBasic => scoreKind == 'BASIC_KEYWORD';
 
   /// Trade terms compared with [relatedPost]; kept apart from [score].
   final List<TradeCondition> conditions;

@@ -22,7 +22,7 @@ class RecommendationsOverviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
-    title: 'Gợi ý đối tác (AI)',
+    title: 'Gợi ý đối tác',
     child: (context, association) {
       final companyId = ownCompanyId(context);
       return BlocProvider(
@@ -35,7 +35,7 @@ class RecommendationsOverviewPage extends StatelessWidget {
           ),
         )..add(PageRefreshRequested()),
         child: Scaffold(
-          appBar: businessAppBar(context, AppBar(title: const Text('Gợi ý đối tác (AI)'))),
+          appBar: businessAppBar(context, AppBar(title: const Text('Gợi ý đối tác'))),
           body: PagedListView<NeedRecommendationsSummary>(
             copy: networkingCopy,
             describe: networkingMessage,

@@ -135,7 +135,7 @@ class _ConnectionSourceRow extends StatelessWidget {
         'BUSINESS_NEED' => 'Từ bài đăng B2B',
         'BUSINESS_CARD' => 'Từ danh thiếp',
         'INTRODUCTION' => 'Từ lời giới thiệu',
-        'AI_RECOMMENDATION' => 'Từ gợi ý AI',
+        'AI_RECOMMENDATION' => 'Từ gợi ý đối tác',
         _ => item.sourceType,
       },
       subtitle: when(item.createdAt),

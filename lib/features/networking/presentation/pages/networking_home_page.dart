@@ -36,7 +36,11 @@ class NetworkingHomePage extends StatelessWidget {
 
   // Every B2B tool, in a grid under the search line (short labels; the page names them fully).
   static const _tools = [
-    (path: networkingRecommendationsPath, title: 'Đối tác AI', icon: Icons.auto_awesome_outlined),
+    (
+      path: networkingRecommendationsPath,
+      title: 'Đối tác gợi ý',
+      icon: Icons.auto_awesome_outlined,
+    ),
     (path: networkingConnectionsPath, title: 'Kết nối', icon: Icons.handshake_outlined),
     (path: networkingMeetingsPath, title: 'Lịch hẹn', icon: Icons.event_available_outlined),
     (path: '/networking/ai-assistant', title: 'Trợ lý AI', icon: Icons.chat_bubble_outline),

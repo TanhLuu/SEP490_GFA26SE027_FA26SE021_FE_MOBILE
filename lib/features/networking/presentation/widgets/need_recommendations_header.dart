@@ -27,7 +27,7 @@ class NeedRecommendationsHeader extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Đối tác AI gợi ý',
+            'Đối tác được gợi ý',
             style: AppTypography.titleLarge.copyWith(
               fontSize: 22,
               height: 28 / 22,

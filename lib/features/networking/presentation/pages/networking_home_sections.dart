@@ -33,7 +33,7 @@ class _NetworkingHomeSections extends StatelessWidget {
         Text('Dành cho bạn', style: discoveryH2),
         const SizedBox(height: 2),
         Text(
-          'Đối tác AI gợi ý cho các bài đăng của doanh nghiệp.',
+          'Đối tác được gợi ý cho các bài đăng của doanh nghiệp.',
           style: AppTypography.bodyMedium.copyWith(fontSize: 14),
         ),
         const SizedBox(height: 12),
@@ -49,9 +49,9 @@ class _NetworkingHomeSections extends StatelessWidget {
         else if (!fits.loading && partners.isEmpty)
           Text(
             summaries.isEmpty
-                ? 'Đăng nhu cầu mua hoặc bán để AI gợi ý đối tác phù hợp.'
+                ? 'Đăng nhu cầu mua hoặc bán để nhận gợi ý đối tác phù hợp.'
                 : preparing
-                ? 'AI đang chuẩn bị gợi ý cho các bài đăng của bạn.'
+                ? 'Hệ thống đang chuẩn bị gợi ý cho các bài đăng của bạn.'
                 : 'Chưa tìm thấy đối tác phù hợp. Thử bổ sung mô tả sản phẩm, dịch vụ trong bài đăng.',
             style: AppTypography.caption,
           )
@@ -62,7 +62,7 @@ class _NetworkingHomeSections extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: () => context.push(networkingRecommendationsPath),
-              child: const Text('Xem tất cả gợi ý của AI'),
+              child: const Text('Xem tất cả gợi ý đối tác'),
             ),
           ),
         const SizedBox(height: 18),

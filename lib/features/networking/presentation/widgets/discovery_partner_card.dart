@@ -58,6 +58,8 @@ class DiscoveryPartnerCard extends StatelessWidget {
     final semantic = item.scoreKind == 'EMBEDDING_COSINE';
     final match = semantic
         ? 'Liên quan ${item.score.clamp(0, 1).toStringAsFixed(2).replaceAll('.', ',')}/1'
+        : item.isBasic
+        ? 'Gợi ý cơ bản · trùng từ khóa'
         : 'Trùng từ khóa';
     final terms = _termsLine;
     return SizedBox(
@@ -106,7 +108,7 @@ class DiscoveryPartnerCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Xem đánh giá của AI',
+                        'Xem đánh giá mức phù hợp',
                         style: AppTypography.bodySemiBold.copyWith(
                           fontSize: 14,
                           color: AppColors.link,

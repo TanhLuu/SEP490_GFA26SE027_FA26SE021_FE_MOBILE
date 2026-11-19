@@ -47,12 +47,16 @@ class PartnerScoreBreakdown extends StatelessWidget {
           Row(
             children: [
               Text(
-                semantic ? 'Độ liên quan nội dung' : 'Điểm trùng khớp từ khóa',
+                semantic
+                    ? 'Độ liên quan nội dung'
+                    : item.isBasic
+                    ? 'Gợi ý cơ bản (AI tạm ngưng)'
+                    : 'Điểm trùng khớp từ khóa',
                 style: AppTypography.caption,
               ),
               const Spacer(),
               Text(
-                semantic ? '$score / 1' : score,
+                semantic || item.isBasic ? '$score / 1' : score,
                 style: AppTypography.bodySemiBold.copyWith(fontSize: 14),
               ),
             ],

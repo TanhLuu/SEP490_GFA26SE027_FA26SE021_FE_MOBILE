@@ -51,7 +51,7 @@ void discoveryShowPartnerAssessment(
         children: [
           Row(
             children: [
-              Expanded(child: Text('Đánh giá của AI', style: AppTypography.titleMedium)),
+              Expanded(child: Text('Đánh giá mức phù hợp', style: AppTypography.titleMedium)),
               IconButton(
                 tooltip: 'Đóng',
                 onPressed: () => Navigator.pop(sheetContext),

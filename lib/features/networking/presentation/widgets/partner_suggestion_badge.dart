@@ -19,7 +19,7 @@ class PartnerSuggestionBadge extends StatelessWidget {
         Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.link),
         const SizedBox(width: 6),
         Text(
-          item.isNew ? 'GỢI Ý MỚI' : 'AI GỢI Ý',
+          item.isNew ? 'GỢI Ý MỚI' : (item.isBasic ? 'GỢI Ý CƠ BẢN' : 'AI GỢI Ý'),
           style: AppTypography.eyebrow.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: .5,

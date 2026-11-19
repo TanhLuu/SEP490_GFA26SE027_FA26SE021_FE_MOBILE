@@ -33,6 +33,8 @@ class DiscoveryPartnerRow extends StatelessWidget {
     final facts = [
       semantic
           ? 'Liên quan ${item.score.clamp(0, 1).toStringAsFixed(2).replaceAll('.', ',')}/1'
+          : item.isBasic
+          ? 'Gợi ý cơ bản · trùng từ khóa'
           : 'Trùng từ khóa',
       if (item.relatedPost case final post?) 'bài “${post.title}”',
     ].join(' · ');
