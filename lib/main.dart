@@ -43,6 +43,7 @@ Future<void> main() async {
     refresher: (refreshToken) => IamSessionGateway.refresh(api, refreshToken),
   );
   api.tokens = tokens;
+  final community = ApiCommunityRepository(api, sessionKey: () => tokens.cacheScope);
   // Realtime hubs authenticate with the same session and close when it ends.
   final b2bHub = SignalRRealtimeHub(
     gatewayUrl: config.apiGatewayUrl,
@@ -55,6 +56,7 @@ Future<void> main() async {
     tokens: tokens,
   );
   tokens.cleared.listen((_) {
+    community.clearCoverCache();
     b2bHub.stop();
     notificationHub.stop();
   });
@@ -79,7 +81,7 @@ Future<void> main() async {
       supportRepository: ApiSupportRepository(api),
       membershipRepository: ApiMembershipRepository(api),
       paymentRepository: ApiPaymentRepository(api, const SecurePaymentAttemptStore()),
-      communityRepository: ApiCommunityRepository(api),
+      communityRepository: community,
       eventRepository: ApiEventRepository(api),
       networkingRepository: ApiNetworkingRepository(api, hub: b2bHub),
       assistantRepository: ApiAssistantRepository(api),

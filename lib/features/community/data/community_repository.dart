@@ -6,6 +6,7 @@ import '../../company/data/company_repository.dart';
 import '../../membership/data/membership_repository.dart' show associationDirectoryApi;
 import '../domain/community_models.dart';
 import '../domain/community_repository.dart';
+import 'article_cover_cache.dart';
 
 export '../domain/community_repository.dart';
 
@@ -17,9 +18,28 @@ const _statusRank = {'ACTIVE': 0, 'PENDING_FEE': 1, 'SUSPENDED': 2, 'EXPIRED': 3
 
 /// BUSINESS_OWNER participant reads/commands. The Company comes from IAM company-access; the
 /// tenant is only a selector among the Company's own memberships and the Backend re-verifies it.
-class ApiCommunityRepository implements CommunityRepository {
-  const ApiCommunityRepository(this.api);
+class ApiCommunityRepository implements CommunityRepository, ArticleCoverRepository {
+  ApiCommunityRepository(this.api, {String? Function()? sessionKey})
+    : _sessionKey = sessionKey ?? (() => null);
   final ApiClient api;
+  final String? Function() _sessionKey;
+  final _covers = ArticleCoverCache();
+
+  void clearCoverCache() => _covers.clear();
+
+  @override
+  Future<Uint8List> cover(String company, String tenant, String article, String file) {
+    final session = _sessionKey();
+    if (session == null || session.isEmpty) return articleFile(tenant, article, file);
+    return _covers.read(
+      session,
+      company,
+      tenant,
+      article,
+      file,
+      () => articleFile(tenant, article, file),
+    );
+  }
 
   Future<CommunityPage<T>> _page<T>(
     String tenantId,
@@ -28,14 +48,24 @@ class ApiCommunityRepository implements CommunityRepository {
     T Function(Map<String, dynamic>) item, {
     int pageSize = 20,
     String? view,
-  }) async => CommunityPage.fromJson(
-    await api.get(
-      communityPath(tenantId, path),
-      query: {'page': page, 'pageSize': pageSize, 'view': ?view},
-      authenticated: true,
-    ),
-    item,
-  );
+  }) async {
+    try {
+      return CommunityPage.fromJson(
+        await api.get(
+          communityPath(tenantId, path),
+          query: {'page': page, 'pageSize': pageSize, 'view': ?view},
+          authenticated: true,
+        ),
+        item,
+      );
+    } on AppFailure catch (failure) {
+      if (failure.category == FailureCategory.unauthorized ||
+          failure.category == FailureCategory.forbidden) {
+        _covers.clear();
+      }
+      rethrow;
+    }
+  }
 
   /// Associations from the Company's own memberships, named from the Platform directory.
   @override

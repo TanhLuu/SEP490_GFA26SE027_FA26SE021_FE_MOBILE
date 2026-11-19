@@ -54,6 +54,7 @@ class PagedBloc<T> extends Bloc<PagedEvent, PagedState<T>> {
     );
     try {
       final result = await _fetch(page);
+      if (isClosed) return;
       emit(
         PagedState(
           items: page == 1 ? result.items : [...previous.items, ...result.items],
@@ -62,8 +63,12 @@ class PagedBloc<T> extends Bloc<PagedEvent, PagedState<T>> {
         ),
       );
     } catch (error) {
+      if (isClosed) return;
       final failure = asFailure(error);
-      final revoked = failure.code == 'TENANT_NOT_ACTIVE';
+      final revoked =
+          failure.code == 'TENANT_NOT_ACTIVE' ||
+          failure.category == FailureCategory.unauthorized ||
+          failure.category == FailureCategory.forbidden;
       emit(
         PagedState(
           items: revoked ? [] : previous.items,

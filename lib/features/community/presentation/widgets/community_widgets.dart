@@ -1,4 +1,5 @@
 export 'participation_view_filter.dart';
+export 'participation_pages.dart';
 export 'community_scope_gate.dart';
 export 'community_no_association.dart';
 export 'failure_notice.dart';

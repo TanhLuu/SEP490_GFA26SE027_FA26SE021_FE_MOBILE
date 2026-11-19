@@ -1,4 +1,3 @@
-import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,13 +25,11 @@ class _SurveyListPageState extends State<SurveyListPage> {
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Khảo sát',
-    child: (context, association) => BlocProvider(
-      key: ValueKey('${association.tenantId}:$_view'),
-      create: (_) => PagedBloc<SurveySummary>(
-        (page) =>
-            context.read<CommunityRepository>().surveys(association.tenantId, page, view: _view),
-      )..add(PageRefreshRequested()),
-      child: Scaffold(
+    child: (context, association) => ParticipationPages<SurveySummary>(
+      view: _view,
+      fetch: (view, page) =>
+          context.read<CommunityRepository>().surveys(association.tenantId, page, view: view),
+      builder: (context, invalidate) => Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Khảo sát'))),
         body: PagedListView<SurveySummary>(
           copy: surveyCopy,
@@ -61,7 +58,10 @@ class _SurveyListPageState extends State<SurveyListPage> {
                 '${survey.status == 'CANCELLED' ? 'Đã hủy · ' : ''}${survey.alreadySubmitted ? 'Đã tham gia · ' : ''}${survey.anonymousResponse ? 'Ẩn danh · ' : ''}Hạn trả lời: ${when(survey.closesAt)}',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(communitySurveyPath(survey.surveyId)),
+              onTap: () async {
+                await context.push(communitySurveyPath(survey.surveyId));
+                if (context.mounted) invalidate();
+              },
             ),
           ),
         ),

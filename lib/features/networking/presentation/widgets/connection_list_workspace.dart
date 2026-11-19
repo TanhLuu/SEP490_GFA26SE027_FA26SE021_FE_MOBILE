@@ -48,7 +48,13 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
   Future<void> open(String path) async {
     await context.push(path);
     if (mounted) {
-      await context.read<ConnectionWorkspaceBloc>().ask(ConnectionWorkspaceRefreshRequested());
+      await context.read<ConnectionWorkspaceBloc>().ask(
+        ConnectionWorkspaceRefreshRequested(
+          sections: path.contains('?tab=messages')
+              ? {ConnectionSection.messages, ConnectionSection.contacts}
+              : null,
+        ),
+      );
     }
   }
 
@@ -69,7 +75,25 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
             filter();
           }
 
-          void changeTab(int value) => setState(() => tab = value);
+          void changeTab(int value) {
+            setState(() => tab = value);
+            if (value == 1) {
+              bloc.add(
+                const ConnectionWorkspaceLoadRequested(ConnectionSection.sent, ifStale: true),
+              );
+              bloc.add(
+                const ConnectionWorkspaceLoadRequested(ConnectionSection.received, ifStale: true),
+              );
+            } else {
+              bloc.add(
+                const ConnectionWorkspaceLoadRequested(ConnectionSection.contacts, ifStale: true),
+              );
+              bloc.add(
+                const ConnectionWorkspaceLoadRequested(ConnectionSection.messages, ifStale: true),
+              );
+            }
+          }
+
           return Scaffold(
             appBar: businessAppBar(context, AppBar(title: const Text('Kết nối'))),
             body: RefreshIndicator(

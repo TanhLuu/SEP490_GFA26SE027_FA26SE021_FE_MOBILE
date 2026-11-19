@@ -26,6 +26,9 @@ class SessionTokenManager implements AccessTokenSource {
   final _cleared = StreamController<void>.broadcast();
 
   TokenPair? _pair;
+
+  /// Stable, non-secret session binding for private display caches; never inspected from JWT claims.
+  String? get cacheScope => _pair?.sessionId;
   bool _loaded = false;
   Future<String?>? _refreshing;
 

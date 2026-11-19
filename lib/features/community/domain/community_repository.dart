@@ -2,6 +2,11 @@ import 'dart:typed_data';
 
 import 'community_models.dart';
 
+/// Optional bounded cover loading; ordinary file downloads remain uncached.
+abstract interface class ArticleCoverRepository {
+  Future<Uint8List> cover(String company, String tenant, String article, String file);
+}
+
 /// Business Owner reads and commands in an association community: articles, notices, surveys
 /// and voting. The tenant only selects among the Company's own memberships.
 abstract interface class CommunityRepository {

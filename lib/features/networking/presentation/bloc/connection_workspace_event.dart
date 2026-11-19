@@ -5,7 +5,8 @@ sealed class ConnectionWorkspaceEvent {
 }
 
 final class ConnectionWorkspaceRefreshRequested extends ConnectionWorkspaceEvent with Reply<void> {
-  ConnectionWorkspaceRefreshRequested();
+  ConnectionWorkspaceRefreshRequested({this.sections});
+  final Set<ConnectionSection>? sections;
 }
 
 final class ConnectionWorkspaceSearchRequested extends ConnectionWorkspaceEvent {
@@ -15,9 +16,10 @@ final class ConnectionWorkspaceSearchRequested extends ConnectionWorkspaceEvent 
 }
 
 final class ConnectionWorkspaceLoadRequested extends ConnectionWorkspaceEvent {
-  const ConnectionWorkspaceLoadRequested(this.section, {this.more = false});
+  const ConnectionWorkspaceLoadRequested(this.section, {this.more = false, this.ifStale = false});
   final ConnectionSection section;
   final bool more;
+  final bool ifStale;
 }
 
 final class ConnectionWorkspaceTransitionRequested extends ConnectionWorkspaceEvent

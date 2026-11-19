@@ -1,4 +1,3 @@
-import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,12 +25,11 @@ class _EventListPageState extends State<EventListPage> {
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Sự kiện',
-    child: (context, association) => BlocProvider(
-      key: ValueKey('${association.tenantId}:$_view'),
-      create: (_) => PagedBloc<EventSummary>(
-        (page) => context.read<EventRepository>().events(association.tenantId, page, view: _view),
-      )..add(PageRefreshRequested()),
-      child: Scaffold(
+    child: (context, association) => ParticipationPages<EventSummary>(
+      view: _view,
+      fetch: (view, page) =>
+          context.read<EventRepository>().events(association.tenantId, page, view: view),
+      builder: (context, invalidate) => Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Sự kiện'))),
         body: PagedListView<EventSummary>(
           copy: eventCopy,
@@ -58,7 +56,10 @@ class _EventListPageState extends State<EventListPage> {
                 '${event.paymentRequired ? ' · Có thu phí' : ''}',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(communityEventPath(event.eventId)),
+              onTap: () async {
+                await context.push(communityEventPath(event.eventId));
+                if (context.mounted) invalidate();
+              },
             ),
           ),
         ),

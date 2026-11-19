@@ -31,30 +31,59 @@ class ConversationMessages extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredBox(
       color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      child: ListView(
+      child: ListView.builder(
         controller: scroll,
+        reverse: state.messages.isNotEmpty,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3, vertical: AppSpacing.screen),
-        children: [
-          if (state.loading) const LinearProgressIndicator(),
-          if (state.hasMore)
-            TextButton(
+        itemCount: state.messages.length + 4,
+        findChildIndexCallback: (key) {
+          if (key is! ValueKey<String>) return null;
+          final index = state.messages.indexWhere((message) => message.messageId == key.value);
+          return index < 0 ? null : state.messages.length - index;
+        },
+        itemBuilder: (context, position) {
+          if (state.messages.isEmpty) {
+            if (position == 0) {
+              return state.loading ? const LinearProgressIndicator() : const SizedBox.shrink();
+            }
+            if (position == 1 && state.hasMore) {
+              return TextButton(
+                onPressed: state.loadingOlder || state.loading ? null : onLoadOlder,
+                child: Text(state.loadingOlder ? 'Đang tải…' : 'Xem tin nhắn cũ hơn'),
+              );
+            }
+            if (position == 2) return _ConversationLoadState(state: state, live: live);
+            return const SizedBox.shrink();
+          }
+          if (position == 0) return const SizedBox(height: AppSpacing.s2);
+          if (position <= state.messages.length) {
+            final index = state.messages.length - position;
+            final message = state.messages[index];
+            return Column(
+              key: ValueKey(message.messageId),
+              children: [
+                if (index == 0 ||
+                    !connectionSameDay(state.messages[index - 1].sentAt, message.sentAt))
+                  _ConversationDateDivider(at: message.sentAt),
+                ConnectionBubble(
+                  message: message,
+                  mine: message.sentBy(ownCompanyId),
+                  onImageLoaded: onImageLoaded,
+                ),
+              ],
+            );
+          }
+          if (position == state.messages.length + 1) {
+            return _ConversationLoadState(state: state, live: live);
+          }
+          if (position == state.messages.length + 2 && state.hasMore) {
+            return TextButton(
               onPressed: state.loadingOlder || state.loading || state.sending ? null : onLoadOlder,
               child: Text(state.loadingOlder ? 'Đang tải…' : 'Xem tin nhắn cũ hơn'),
-            ),
-          _ConversationLoadState(state: state, live: live),
-          for (var index = 0; index < state.messages.length; index++) ...[
-            if (index == 0 ||
-                !connectionSameDay(state.messages[index - 1].sentAt, state.messages[index].sentAt))
-              _ConversationDateDivider(at: state.messages[index].sentAt),
-            ConnectionBubble(
-              key: ValueKey(state.messages[index].messageId),
-              message: state.messages[index],
-              mine: state.messages[index].sentBy(ownCompanyId),
-              onImageLoaded: onImageLoaded,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.s2),
-        ],
+            );
+          }
+          return state.loading ? const LinearProgressIndicator() : const SizedBox.shrink();
+        },
       ),
     );
   }

@@ -1,4 +1,3 @@
-import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,16 +25,14 @@ class _VotingListPageState extends State<VotingListPage> {
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Biểu quyết',
-    child: (context, association) => BlocProvider(
-      key: ValueKey('${association.tenantId}:$_view'),
-      create: (_) => PagedBloc<VotingSummary>(
-        (page) => context.read<CommunityRepository>().votingSessions(
-          association.tenantId,
-          page,
-          view: _view,
-        ),
-      )..add(PageRefreshRequested()),
-      child: Scaffold(
+    child: (context, association) => ParticipationPages<VotingSummary>(
+      view: _view,
+      fetch: (view, page) => context.read<CommunityRepository>().votingSessions(
+        association.tenantId,
+        page,
+        view: view,
+      ),
+      builder: (context, invalidate) => Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Biểu quyết'))),
         body: PagedListView<VotingSummary>(
           copy: votingCopy,
@@ -76,7 +73,10 @@ class _VotingListPageState extends State<VotingListPage> {
                     : 'Đã hủy'} · Đóng ${when(session.closesAt)}',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(communityBallotPath(session.votingSessionId)),
+              onTap: () async {
+                await context.push(communityBallotPath(session.votingSessionId));
+                if (context.mounted) invalidate();
+              },
             ),
           ),
         ),

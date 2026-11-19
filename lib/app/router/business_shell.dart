@@ -28,6 +28,12 @@ import '../../features/company/company_api.dart'
     show RequiredDocumentsPrompt, VerificationRepository;
 
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/home/home_api.dart';
+import '../../features/membership/domain/membership_repository.dart';
+import '../../features/event/domain/event_repository.dart';
+import '../../features/networking/domain/networking_repository.dart';
+import '../../features/notification/domain/notification_repository.dart';
+import '../../features/notification/notification_api.dart';
 
 import '../widgets/shell_scope.dart';
 import '../widgets/business_shell_scaffold.dart';
@@ -66,11 +72,29 @@ class BusinessShell extends StatelessWidget {
             : configuration.uri.path;
         return RepositoryProvider.value(
           value: NetworkingIdentity(companyId: companyId, accountId: state.account?.id),
-          child: BlocProvider(
+          child: MultiBlocProvider(
             key: ValueKey('${state.account?.id}:$companyId'),
-            create: (_) =>
-                CommunityScopeBloc(context.read<CommunityRepository>(), companyId)
-                  ..add(CommunityScopeLoadRequested()),
+            providers: [
+              BlocProvider(
+                create: (_) =>
+                    CommunityScopeBloc(context.read<CommunityRepository>(), companyId)
+                      ..add(CommunityScopeLoadRequested()),
+              ),
+              BlocProvider(
+                create: (_) => HomeTodayBloc(
+                  companyId: companyId,
+                  memberships: _maybe<MembershipRepository>(context),
+                  events: _maybe<EventRepository>(context),
+                  community: _maybe<CommunityRepository>(context),
+                  networking: _maybe<NetworkingRepository>(context),
+                ),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    UnreadNotificationsBloc(context.read<NotificationRepository>())
+                      ..add(const UnreadNotificationsStartRequested()),
+              ),
+            ],
             child: RequiredDocumentsPrompt(
               repository: context.read<VerificationRepository>(),
               companyId: companyId,
@@ -84,5 +108,13 @@ class BusinessShell extends StatelessWidget {
         );
       },
     );
+  }
+
+  static T? _maybe<T>(BuildContext context) {
+    try {
+      return context.read<T>();
+    } on ProviderNotFoundException {
+      return null;
+    }
   }
 }

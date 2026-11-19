@@ -21,6 +21,7 @@ class ArticleFileTile extends StatelessWidget {
     }
     // Registered under the base type the builder below looks up, not the inferred subclass.
     return BlocProvider<LoadBloc<Uint8List>>(
+      key: ValueKey((tenantId, articleId, id)),
       create: (_) {
         final bloc = ArticleFileBloc(
           () => context.read<CommunityRepository>().articleFile(tenantId, articleId, id),
@@ -109,9 +110,18 @@ class ArticleCoverImage extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: aspectRatio,
         child: BlocProvider<LoadBloc<Uint8List>>(
-          create: (_) => ArticleFileBloc(
-            () => context.read<CommunityRepository>().articleFile(tenantId, articleId, objectKey),
-          )..add(LoadRequested()),
+          key: ValueKey((tenantId, articleId, objectKey)),
+          create: (_) => ArticleFileBloc(() {
+            final repository = context.read<CommunityRepository>();
+            return repository is ArticleCoverRepository
+                ? (repository as ArticleCoverRepository).cover(
+                    context.read<CommunityScopeBloc>().companyId,
+                    tenantId,
+                    articleId,
+                    objectKey,
+                  )
+                : repository.articleFile(tenantId, articleId, objectKey);
+          })..add(LoadRequested()),
           child: BlocBuilder<LoadBloc<Uint8List>, LoadState<Uint8List>>(
             builder: (context, state) => AnimatedSwitcher(
               duration: const Duration(milliseconds: 280),

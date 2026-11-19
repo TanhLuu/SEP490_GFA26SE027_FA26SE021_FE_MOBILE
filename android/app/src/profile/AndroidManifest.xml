@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Profile builds: allow plain HTTP for local development and testing via ADB reverse -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

@@ -49,7 +49,9 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        super(HomeTodayState()) {
-    on<HomeTodayLoadRequested>((event, emit) => event.settle(() => _onLoad(emit)));
+    on<HomeTodayLoadRequested>(
+      (event, emit) => event.settle(() => _onLoad(emit, force: event.force)),
+    );
   }
 
   final String companyId;
@@ -60,11 +62,23 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
   final CommunityRepository? community;
   final NetworkingRepository? networking;
   final DateTime Function() _clock;
+  DateTime? _loadedAt;
 
-  Future<void> _onLoad(Emitter<HomeTodayState> emit) async {
+  Future<void> _onLoad(Emitter<HomeTodayState> emit, {required bool force}) async {
     if (state.loading) return;
-    emit(_copy(loading: true));
     final now = _clock();
+    final age = _loadedAt == null ? null : now.difference(_loadedAt!);
+    if (!force &&
+        state.loaded &&
+        age != null &&
+        !age.isNegative &&
+        age < const Duration(seconds: 45) &&
+        _loadedAt!.year == now.year &&
+        _loadedAt!.month == now.month &&
+        _loadedAt!.day == now.day) {
+      return;
+    }
+    emit(_copy(loading: true));
     try {
       final own = memberships == null
           ? const MembershipSnapshot()
@@ -86,6 +100,7 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
         Future.wait([for (final member in active) sources.notices(member, community)]),
       ).wait;
       if (isClosed) return;
+      _loadedAt = _clock();
       emit(
         HomeTodayState(
           plan: TodayPlan.of(

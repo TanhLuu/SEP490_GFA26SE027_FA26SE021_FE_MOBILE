@@ -1,5 +1,6 @@
 import '../../../../core/bloc/load_bloc.dart';
 import '../bloc/article_file_bloc.dart';
+import '../bloc/community_scope_bloc.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';

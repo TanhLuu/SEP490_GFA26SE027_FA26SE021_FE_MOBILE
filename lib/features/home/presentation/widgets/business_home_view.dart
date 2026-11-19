@@ -33,7 +33,7 @@ class BusinessHomeView extends StatelessWidget {
         return Scaffold(
           appBar: businessAppBar(context, AppBar(title: const Text('Hôm nay'))),
           body: RefreshIndicator(
-            onRefresh: () => bloc.ask(HomeTodayLoadRequested()),
+            onRefresh: () => bloc.ask(HomeTodayLoadRequested(force: true)),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, AppSpacing.s8),
               children: [
@@ -42,49 +42,49 @@ class BusinessHomeView extends StatelessWidget {
                   style: AppTypography.eyebrow,
                 ),
                 const SizedBox(height: 12),
-                  const CompanySuspensionNotice(),
-                  if (state.failure != null)
-                    RecordError(
-                      failure: state.failure!,
-                      reload: () => bloc.add(HomeTodayLoadRequested()),
-                      message: workflowFailure(state.failure!),
-                    ),
-                  if (state.loaded && state.memberships.isEmpty) const _NoMembershipPanel(),
-                  if (state.loading && !state.loadedOnce)
-                    const _HeroPlaceholder()
-                  else
-                    FadeSlideIn(
-                      delay: const Duration(milliseconds: 60),
-                      child: TodayHero(name: name, actions: state.plan.actions),
-                    ),
-                  if (state.loaded && state.memberships.any((m) => m.status == 'ACTIVE')) ...[
-                    const SizedBox(height: 26),
-                    SectionTitle(
-                      _unread(state) == 0
-                          ? 'Thông báo từ hiệp hội'
-                          : 'Thông báo từ hiệp hội (${_unread(state)})',
-                      trailing: TextButton(
-                        onPressed: () => context.push(BusinessRoutePaths.homeNotices),
-                        child: const Text('Xem tất cả'),
-                      ),
-                    ),
-                    FadeSlideIn(
-                      delay: const Duration(milliseconds: 100),
-                      child: TodayNotices(
-                        notices: state.notices,
-                        onOpened: () => bloc.add(HomeTodayLoadRequested()),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 26),
-                  const SectionTitle('Tuần này'),
+                const CompanySuspensionNotice(),
+                if (state.failure != null)
+                  RecordError(
+                    failure: state.failure!,
+                    reload: () => bloc.add(HomeTodayLoadRequested(force: true)),
+                    message: workflowFailure(state.failure!),
+                  ),
+                if (state.loaded && state.memberships.isEmpty) const _NoMembershipPanel(),
+                if (state.loading && !state.loadedOnce)
+                  const _HeroPlaceholder()
+                else
                   FadeSlideIn(
-                    delay: const Duration(milliseconds: 140),
-                    child: TodayWeek(key: ValueKey(state.plan), plan: state.plan),
+                    delay: const Duration(milliseconds: 60),
+                    child: TodayHero(name: name, actions: state.plan.actions),
+                  ),
+                if (state.loaded && state.memberships.any((m) => m.status == 'ACTIVE')) ...[
+                  const SizedBox(height: 26),
+                  SectionTitle(
+                    _unread(state) == 0
+                        ? 'Thông báo từ hiệp hội'
+                        : 'Thông báo từ hiệp hội (${_unread(state)})',
+                    trailing: TextButton(
+                      onPressed: () => context.push(BusinessRoutePaths.homeNotices),
+                      child: const Text('Xem tất cả'),
+                    ),
+                  ),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 100),
+                    child: TodayNotices(
+                      notices: state.notices,
+                      onOpened: () => bloc.add(HomeTodayLoadRequested(force: true)),
+                    ),
                   ),
                 ],
-              ),
+                const SizedBox(height: 26),
+                const SectionTitle('Tuần này'),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 140),
+                  child: TodayWeek(key: ValueKey(state.plan), plan: state.plan),
+                ),
+              ],
             ),
+          ),
         );
       },
     );

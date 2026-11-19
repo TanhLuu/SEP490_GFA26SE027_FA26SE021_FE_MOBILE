@@ -196,6 +196,31 @@ class _Networking implements NetworkingRepository {
 }
 
 void main() {
+  test(
+    'Today reuses 45-second state, supports force, expires, and never shares across blocs',
+    () async {
+      var now = _now;
+      final members = _CountingMemberships();
+      final bloc = HomeTodayBloc(companyId: 'company', memberships: members, clock: () => now);
+      addTearDown(bloc.close);
+      await bloc.ask(HomeTodayLoadRequested());
+      final first = members.calls;
+      expect(first, greaterThan(0));
+      await bloc.ask(HomeTodayLoadRequested());
+      expect(members.calls, first);
+      await bloc.ask(HomeTodayLoadRequested(force: true));
+      expect(members.calls, greaterThan(first));
+      final forced = members.calls;
+      now = now.add(const Duration(seconds: 46));
+      await bloc.ask(HomeTodayLoadRequested());
+      expect(members.calls, greaterThan(forced));
+      final expired = members.calls;
+      final other = HomeTodayBloc(companyId: 'other', memberships: members, clock: () => now);
+      addTearDown(other.close);
+      await other.ask(HomeTodayLoadRequested());
+      expect(members.calls, greaterThan(expired));
+    },
+  );
   test('Suspended associations contribute no community or tenant tasks to Today', () async {
     final bloc = HomeTodayBloc(
       companyId: 'company',
@@ -319,4 +344,18 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+class _CountingMemberships extends _Memberships {
+  int calls = 0;
+  @override
+  Future<MembershipResultPage<MembershipRecord>> entries(
+    String company,
+    int page, {
+    bool applications = false,
+    bool invitations = false,
+  }) {
+    calls++;
+    return super.entries(company, page, applications: applications, invitations: invitations);
+  }
 }

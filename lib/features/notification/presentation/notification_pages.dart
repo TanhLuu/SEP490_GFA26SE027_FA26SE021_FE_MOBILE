@@ -32,25 +32,37 @@ class NotificationBellButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final repository = _repository(context);
     if (repository == null) return const SizedBox.shrink();
+    try {
+      context.read<UnreadNotificationsBloc>();
+      return const _BellView();
+    } on ProviderNotFoundException {
+      // Standalone surfaces own and dispose their fallback bloc.
+    }
     return BlocProvider(
       create: (_) =>
           UnreadNotificationsBloc(repository)..add(const UnreadNotificationsStartRequested()),
-      child: BlocBuilder<UnreadNotificationsBloc, int?>(
-        builder: (context, count) {
-          final unread = count ?? 0;
-          return IconButton(
-            tooltip: unread > 0 ? 'Thông báo, $unread chưa đọc' : 'Thông báo',
-            onPressed: () => context.push(notificationsPath),
-            icon: Badge(
-              isLabelVisible: unread > 0,
-              label: Text(unread > 99 ? '99+' : '$unread'),
-              child: const Icon(Icons.notifications_outlined),
-            ),
-          );
-        },
-      ),
+      child: const _BellView(),
     );
   }
+}
+
+class _BellView extends StatelessWidget {
+  const _BellView();
+  @override
+  Widget build(BuildContext context) => BlocBuilder<UnreadNotificationsBloc, int?>(
+    builder: (context, count) {
+      final unread = count ?? 0;
+      return IconButton(
+        tooltip: unread > 0 ? 'Thông báo, $unread chưa đọc' : 'Thông báo',
+        onPressed: () => context.push(notificationsPath),
+        icon: Badge(
+          isLabelVisible: unread > 0,
+          label: Text(unread > 99 ? '99+' : '$unread'),
+          child: const Icon(Icons.notifications_outlined),
+        ),
+      );
+    },
+  );
 }
 
 /// `/notifications`: the signed-in Business Owner's in-app inbox.

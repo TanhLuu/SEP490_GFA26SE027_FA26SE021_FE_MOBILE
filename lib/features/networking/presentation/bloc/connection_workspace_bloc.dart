@@ -33,6 +33,7 @@ class ConnectionWorkspaceBloc extends Bloc<ConnectionWorkspaceEvent, ConnectionW
   final NetworkingRepository repository;
   final String companyId;
   final _versions = <ConnectionSection, int>{};
+  final _loaded = <ConnectionSection, DateTime>{};
   String keyword = '';
   String? tenantId;
 
@@ -46,7 +47,11 @@ class ConnectionWorkspaceBloc extends Bloc<ConnectionWorkspaceEvent, ConnectionW
         ConnectionWorkspaceState(
           lists: {...state.lists, section: list},
           busy: state.busy,
-          failure: state.failure,
+          failure:
+              state.failure?.category == FailureCategory.unauthorized ||
+                  state.failure?.category == FailureCategory.forbidden
+              ? null
+              : state.failure,
         ),
       );
     }
@@ -57,9 +62,14 @@ class ConnectionWorkspaceBloc extends Bloc<ConnectionWorkspaceEvent, ConnectionW
     Emitter<ConnectionWorkspaceState> emit,
   ) async {
     await Future.wait(
-      ConnectionSection.values.map(
-        (section) => _onLoad(ConnectionWorkspaceLoadRequested(section), emit),
-      ),
+      (event.sections ??
+              {
+                ConnectionSection.messages,
+                ConnectionSection.contacts,
+                ConnectionSection.received,
+                if (state.lists.containsKey(ConnectionSection.sent)) ConnectionSection.sent,
+              })
+          .map((section) => _onLoad(ConnectionWorkspaceLoadRequested(section), emit)),
     );
   }
 
@@ -83,18 +93,20 @@ class ConnectionWorkspaceBloc extends Bloc<ConnectionWorkspaceEvent, ConnectionW
     final ConnectionWorkspaceLoadRequested(:section, :more) = event;
     final old = state.list(section);
     if (more && (old.loading || !old.hasMore)) return;
+    if (event.ifStale &&
+        (old.loading ||
+            old.page > 0 &&
+                _loaded[section] != null &&
+                DateTime.now().difference(_loaded[section]!) < const Duration(seconds: 45))) {
+      return;
+    }
     final version = (_versions[section] ?? 0) + 1;
     _versions[section] = version;
     final page = more ? old.page + 1 : 1;
     _put(
       emit,
       section,
-      PagedState(
-        items: more ? old.items : const [],
-        page: more ? old.page : 0,
-        total: more ? old.total : 0,
-        loading: true,
-      ),
+      PagedState(items: old.items, page: old.page, total: old.total, loading: true),
     );
     try {
       final result = await repository.connections(
@@ -119,6 +131,7 @@ class ConnectionWorkspaceBloc extends Bloc<ConnectionWorkspaceEvent, ConnectionW
         messaging: section == ConnectionSection.messages,
       );
       if (!isClosed && _versions[section] == version) {
+        _loaded[section] = DateTime.now();
         _put(
           emit,
           section,
@@ -131,15 +144,29 @@ class ConnectionWorkspaceBloc extends Bloc<ConnectionWorkspaceEvent, ConnectionW
       }
     } catch (error) {
       if (!isClosed && _versions[section] == version) {
+        final failure = communityFailure(error);
+        final revoked =
+            failure.category == FailureCategory.unauthorized ||
+            failure.category == FailureCategory.forbidden;
+        if (revoked) {
+          _loaded.clear();
+          for (final key in _versions.keys.toList()) {
+            _versions[key] = _versions[key]! + 1;
+          }
+          emit(
+            ConnectionWorkspaceState(
+              lists: {section: PagedState(failure: failure)},
+              busy: state.busy,
+              failure: failure,
+            ),
+          );
+          return;
+        }
+        _loaded.remove(section);
         _put(
           emit,
           section,
-          PagedState(
-            items: more ? old.items : const [],
-            page: more ? old.page : 0,
-            total: more ? old.total : 0,
-            failure: communityFailure(error),
-          ),
+          PagedState(items: old.items, page: old.page, total: old.total, failure: failure),
         );
       }
     }

@@ -30,7 +30,7 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   String? _attachmentError;
   final List<ChatDraftFile> _files = [];
   bool _forceScroll = false;
-  bool get _nearBottom => !_scroll.hasClients || _scroll.position.extentAfter < 80;
+  bool get _nearBottom => !_scroll.hasClients || _scroll.position.extentBefore < 80;
 
   @override
   void initState() {
@@ -48,7 +48,7 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
     _followingLatest = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      _scroll.jumpTo(0);
       if (_newMessages) setState(() => _newMessages = false);
     });
   }
@@ -228,16 +228,10 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   Future<void> _loadOlder() async {
     final bloc = context.read<ConversationBloc>();
     final offset = _scroll.hasClients ? _scroll.offset : 0.0;
-    final extent = _scroll.hasClients ? _scroll.position.maxScrollExtent : 0.0;
     await bloc.ask(ConversationLoadOlderRequested());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _scroll.hasClients) {
-        _scroll.jumpTo(
-          (offset + _scroll.position.maxScrollExtent - extent).clamp(
-            0.0,
-            _scroll.position.maxScrollExtent,
-          ),
-        );
+        _scroll.jumpTo(offset.clamp(0.0, _scroll.position.maxScrollExtent));
       }
     });
   }

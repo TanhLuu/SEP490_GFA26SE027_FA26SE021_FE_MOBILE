@@ -16,14 +16,19 @@ mixin NotificationLiveRefresh<S> on BlocBase<S> {
   StreamSubscription<bool>? _connection;
   StreamSubscription<void>? _changes;
   Timer? _timer;
+  bool _started = false;
+  int _generation = 0;
 
   /// [followChanges]: also re-read after read / read-all done elsewhere in the app.
   void startLive({bool followChanges = true}) {
+    if (_started) return;
+    _started = true;
+    final generation = ++_generation;
     if (followChanges) _changes = repository.changes.listen((_) => requestRefresh());
     _poll(true);
     repository.watchCreated(requestRefresh).then((subscription) {
       if (subscription == null) return;
-      if (isClosed) {
+      if (isClosed || generation != _generation) {
         subscription.cancel();
         return;
       }
@@ -43,6 +48,8 @@ mixin NotificationLiveRefresh<S> on BlocBase<S> {
   }
 
   Future<void> stopLive() async {
+    _started = false;
+    _generation++;
     _timer?.cancel();
     await _changes?.cancel();
     await _connection?.cancel();

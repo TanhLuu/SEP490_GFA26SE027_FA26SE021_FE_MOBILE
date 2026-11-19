@@ -26,7 +26,11 @@ class CommunityScopeGate extends StatelessWidget {
         return CommunityUnavailable(title: title, association: current);
       }
       if (current != null) {
-        return KeyedSubtree(key: ValueKey(current.tenantId), child: child(context, current));
+        // CommunityScopeBloc is recreated by the shell for every account/company change.
+        return KeyedSubtree(
+          key: ValueKey((context.read<CommunityScopeBloc>(), current.tenantId)),
+          child: child(context, current),
+        );
       }
       return CommunityNoAssociation(title: title, scope: scope);
     },

@@ -22,16 +22,19 @@ class BusinessHomePage extends StatelessWidget {
   const BusinessHomePage({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => HomeTodayBloc(
-      companyId: ownerCompanyId(context),
-      memberships: _maybe(context),
-      events: _maybe(context),
-      community: _maybe(context),
-      networking: _maybe(context),
-    )..add(HomeTodayLoadRequested()),
-    child: const BusinessHomeView(),
-  );
+  Widget build(BuildContext context) {
+    if (_maybe<HomeTodayBloc>(context) != null) return const _HomeActivation();
+    return BlocProvider(
+      create: (_) => HomeTodayBloc(
+        companyId: ownerCompanyId(context),
+        memberships: _maybe(context),
+        events: _maybe(context),
+        community: _maybe(context),
+        networking: _maybe(context),
+      ),
+      child: const _HomeActivation(),
+    );
+  }
 
   static T? _maybe<T>(BuildContext context) {
     try {
@@ -40,4 +43,21 @@ class BusinessHomePage extends StatelessWidget {
       return null;
     }
   }
+}
+
+class _HomeActivation extends StatefulWidget {
+  const _HomeActivation();
+  @override
+  State<_HomeActivation> createState() => _HomeActivationState();
+}
+
+class _HomeActivationState extends State<_HomeActivation> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<HomeTodayBloc>().add(HomeTodayLoadRequested());
+  }
+
+  @override
+  Widget build(BuildContext context) => const BusinessHomeView();
 }

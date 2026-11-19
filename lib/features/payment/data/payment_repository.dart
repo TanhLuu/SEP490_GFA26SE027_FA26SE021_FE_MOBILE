@@ -98,15 +98,16 @@ class ApiPaymentRepository implements PaymentRepository {
         return null; // A missing association identity must not hide the invoice.
       }
     });
-    final items = [
-      for (final row in result.items)
-        {
+    final items = await Future.wait(
+      result.items.map(
+        (row) async => {
           ...row,
           'tenantName':
               (textOf(row, 'tenantId').isEmpty ? null : await name(textOf(row, 'tenantId'))) ??
               'Hiệp hội',
         },
-    ];
+      ),
+    );
     return InvoicePage(items.map(invoiceFromJson).toList(), result.page, result.total);
   }
 

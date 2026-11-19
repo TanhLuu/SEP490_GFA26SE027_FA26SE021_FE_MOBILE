@@ -38,6 +38,7 @@ class CommunityScopeBloc extends Bloc<CommunityScopeEvent, CommunityScopeState> 
   }
   final CommunityRepository _repository;
   final String _companyId;
+  String get companyId => _companyId;
   int _loadVersion = 0;
 
   Future<void> _onLoad(CommunityScopeLoadRequested event, Emitter<CommunityScopeState> emit) async {

@@ -5,5 +5,6 @@ sealed class HomeTodayEvent {
 }
 
 final class HomeTodayLoadRequested extends HomeTodayEvent with Reply<void> {
-  HomeTodayLoadRequested();
+  HomeTodayLoadRequested({this.force = false});
+  final bool force;
 }
