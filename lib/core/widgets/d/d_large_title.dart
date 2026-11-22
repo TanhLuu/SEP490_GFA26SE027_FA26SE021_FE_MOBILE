@@ -10,9 +10,6 @@ class DLargeTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Semantics(
-      header: true,
-      child: Text(text, style: AppTypography.screenTitle),
-    ),
+    child: Semantics(header: true, child: Text(text, style: AppTypography.screenTitle)),
   );
 }

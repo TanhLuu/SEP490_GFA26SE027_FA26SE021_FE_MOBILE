@@ -72,7 +72,9 @@ class FormScreen extends StatelessWidget {
                                 if (canPop) const HeaderFrame(child: BackButton()),
                                 if (signedOut) ...[
                                   const Spacer(),
-                                  HeaderFrame(child: AppearanceToggle(color: AppColors.textPrimary)),
+                                  HeaderFrame(
+                                    child: AppearanceToggle(color: AppColors.textPrimary),
+                                  ),
                                 ],
                               ],
                             ),
