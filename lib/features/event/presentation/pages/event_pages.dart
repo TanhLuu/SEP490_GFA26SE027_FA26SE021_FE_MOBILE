@@ -1,0 +1,11 @@
+export 'event_pages_helpers.dart';
+export 'event_list_page.dart';
+export 'event_detail_page.dart';
+export '../widgets/event_detail_view.dart';
+export '../widgets/event_hero.dart';
+export '../widgets/event_join_bar.dart';
+export '../widgets/event_registration_card.dart';
+export '../widgets/event_fee_payment_section.dart';
+export '../widgets/event_venue_scan_section.dart';
+export '../widgets/event_facts.dart';
+export '../widgets/event_facts_and_program.dart';

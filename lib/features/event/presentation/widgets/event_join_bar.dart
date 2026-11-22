@@ -1,0 +1,59 @@
+import '../../../../core/utils/date_format.dart';
+
+import 'package:flutter/material.dart';
+
+import '../../../../app/theme/app_colors.dart';
+
+import '../../../../app/theme/app_typography.dart';
+
+import '../../../../core/widgets/loading_button.dart';
+
+import '../../domain/event_models.dart';
+
+/// The price and the register action, pinned under the page while registration is open.
+class EventJoinBar extends StatelessWidget {
+  const EventJoinBar({super.key, required this.event, required this.busy, required this.onJoin});
+  final EventDetail event;
+  final bool busy;
+  final VoidCallback onJoin;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      border: Border(top: BorderSide(color: AppColors.border)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    !event.paymentRequired
+                        ? 'Miễn phí'
+                        : event.feeAmount == null
+                        ? 'Có thu phí'
+                        : formatMoney(event.feeAmount!),
+                    style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    event.paymentRequired ? 'mỗi doanh nghiệp' : 'cho doanh nghiệp hội viên',
+                    style: AppTypography.caption,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            LoadingButton(label: 'Đăng ký tham gia', loading: busy, onPressed: onJoin),
+          ],
+        ),
+      ),
+    ),
+  );
+}

@@ -1,0 +1,182 @@
+import '../../../../core/utils/date_format.dart';
+
+import 'package:flutter/material.dart';
+import '../../../../core/widgets/d_list.dart';
+import '../../../../core/widgets/app_ui.dart' show SegmentedChoice;
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../app/theme/app_spacing.dart';
+
+import '../../../../app/theme/app_typography.dart';
+
+import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/loading_button.dart';
+
+import 'package:bizconnect_mobile/features/community/community_api.dart';
+
+import '../../domain/networking_messages.dart';
+
+import '../bloc/networking_blocs.dart';
+import '../networking_paths.dart';
+
+import '../pages/connection_pages_helpers.dart';
+
+class MeetingProposalForm extends StatefulWidget {
+  const MeetingProposalForm({super.key});
+
+  @override
+  State<MeetingProposalForm> createState() => _MeetingProposalFormState();
+}
+
+class _MeetingProposalFormState extends State<MeetingProposalForm> {
+  final _title = TextEditingController();
+  final _place = TextEditingController();
+  String _type = 'ONLINE';
+  DateTime? _start;
+  Duration _length = const Duration(hours: 1);
+  String? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _place.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickStart() async {
+    final now = vietnamWallTime(DateTime.now());
+    final date = await showDatePicker(
+      context: context,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      initialDate: _start == null ? now.add(const Duration(days: 1)) : vietnamWallTime(_start!),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+    );
+    if (time == null) return;
+    setState(
+      () => _start = vietnamInstant(date.year, date.month, date.day, time.hour, time.minute),
+    );
+  }
+
+  void _submit() {
+    final start = _start;
+    final place = _place.text.trim();
+    String? error;
+    if (_title.text.trim().isEmpty) {
+      error = 'Nhập tiêu đề lịch hẹn.';
+    } else if (start == null || !start.isAfter(DateTime.now())) {
+      error = 'Chọn thời gian bắt đầu ở tương lai.';
+    } else if (_type == 'ONLINE' && !RegExp(r'^https?://\S+$').hasMatch(place)) {
+      error = 'Nhập đường dẫn họp trực tuyến (http/https).';
+    } else if (_type == 'OFFLINE' && place.isEmpty) {
+      error = 'Nhập địa điểm gặp.';
+    }
+    setState(() => _error = error);
+    if (error != null) return;
+    context.read<MeetingProposalBloc>().add(
+      MeetingProposalSubmitted(
+        tenantId: context.read<CommunityScopeBloc>().state.current?.tenantId,
+        title: _title.text.trim(),
+        meetingType: _type,
+        startsAt: start!,
+        endsAt: start.add(_length),
+        meetingUrl: _type == 'ONLINE' ? place : null,
+        locationText: _type == 'OFFLINE' ? place : null,
+      ),
+    );
+  }
+
+  void _created(BuildContext context, MeetingProposalState state) {
+    final id = state.createdMeetingId;
+    if (id != null) connectionOpenFromSheet(context, networkingMeetingPath(id));
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocConsumer<MeetingProposalBloc, MeetingProposalState>(
+    listenWhen: (previous, current) => current.createdMeetingId != previous.createdMeetingId,
+    listener: _created,
+    builder: (context, state) {
+      return ListView(
+        padding: const EdgeInsets.all(AppSpacing.screen),
+        children: [
+          const _MeetingParticipationNotice(),
+          const SizedBox(height: AppSpacing.s4),
+          TextField(
+            controller: _title,
+            maxLength: 250,
+            decoration: const InputDecoration(labelText: 'Tiêu đề *'),
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          SegmentedChoice<String>(
+            options: const [('ONLINE', 'Trực tuyến'), ('OFFLINE', 'Gặp trực tiếp')],
+            selected: _type,
+            onChanged: (value) => setState(() => _type = value),
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          TextField(
+            controller: _place,
+            decoration: InputDecoration(
+              labelText: _type == 'ONLINE' ? 'Đường dẫn họp' : 'Địa điểm',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          _MeetingTimeFacts(start: _start, pickStart: _pickStart),
+          const SizedBox(height: AppSpacing.s4),
+          Text('Thời lượng', style: AppTypography.caption),
+          const SizedBox(height: 6),
+          ParticipationViewFilter(
+            label: 'Thời lượng',
+            value: '${_length.inMinutes}',
+            options: const {'30': '30 phút', '60': '1 giờ', '120': '2 giờ'},
+            onChanged: (value) => setState(() => _length = Duration(minutes: int.parse(value))),
+          ),
+          if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),
+          if (state.failure != null)
+            InlineAlert(tone: AlertTone.danger, message: networkingMessage(state.failure!)),
+          const SizedBox(height: AppSpacing.s2),
+          LoadingButton(
+            label: 'Gửi đề xuất lịch hẹn',
+            loading: state.submitting,
+            onPressed: _submit,
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _MeetingTimeFacts extends StatelessWidget {
+  const _MeetingTimeFacts({required this.start, required this.pickStart});
+
+  final DateTime? start;
+  final Future<void> Function() pickStart;
+
+  @override
+  Widget build(BuildContext context) {
+    return DFactGroup([
+      (
+        icon: Icons.schedule_rounded,
+        label: 'Bắt đầu',
+        value: start == null ? 'Chọn ngày và giờ' : when(start),
+        onTap: pickStart,
+      ),
+    ]);
+  }
+}
+
+class _MeetingParticipationNotice extends StatelessWidget {
+  const _MeetingParticipationNotice();
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'Lịch hẹn được gửi tới người đại diện của đối tác trong cuộc trò chuyện này, bạn được thêm tự động. '
+      'Lịch hẹn được xác nhận khi đối tác đồng ý.',
+      style: AppTypography.caption,
+    );
+  }
+}

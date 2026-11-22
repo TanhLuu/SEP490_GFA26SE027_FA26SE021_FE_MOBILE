@@ -1,270 +1,71 @@
-# BizConnect Mobile Frontend — Architecture
-
-| Attribute | Value |
-|-----------|-------|
-| **Architecture status** | FROZEN BASELINE |
-| **Runtime implementation status** | NOT YET INITIALIZED |
-
-> This document is the canonical owner of: Mobile code organization, folder
-> responsibilities (`lib/`), BLoC architecture, dependency direction, simple vs
-> complex feature structure, and architecture evolution policy.
->
-> For product actor boundaries, see [ROLE-PERMISSION-MATRIX.md](ROLE-PERMISSION-MATRIX.md).
-> For network and API communication, see [API-CONVENTIONS.md](API-CONVENTIONS.md).
-
----
-
-## 1. Repository Overview
-
-BizConnect Mobile Frontend is a dedicated repository (`SEP490_GFA26SE027_FA26SE021_FE_MOBILE`)
-housing the Flutter application for the BizConnect platform.
-
-| Application | Technology (Planned) | Status |
-|-------------|----------------------|--------|
-| Mobile Application | Flutter + Dart + BLoC (`flutter_bloc`) | **NOT YET INITIALIZED** |
-
-The Mobile application is completely independent of the Web application.
-The repository root itself is the Flutter application root — there is no `mobile/`
-wrapper directory.
-
-### Product Scope: `BUSINESS_OWNER` Only
-
-The Mobile product serves **`BUSINESS_OWNER` ONLY**. Administrative roles
-(`SUPER_ADMIN`, `ASSOCIATION_ADMIN`, Association Custom Staff) are strictly
-hosted on the Web application.
-
----
-
-## 2. Architectural Approach
-
-### Feature-First Architecture + Selective Clean Architecture
-
-BizConnect Mobile Frontend uses **feature-first architecture** as the primary
-organizing principle, combined with **selective Clean Architecture** applied
-only where feature complexity genuinely justifies it.
-
-```
-Feature-first (lib/features/)
-+
-Selective Clean Architecture (data / domain / presentation)
-+
-BLoC state management (feature-local)
-+
-Centralized technical infrastructure (lib/core/)
-+
-Backend-authoritative security
-```
-
-> **Clean Architecture is a tool, not a folder-count objective.**
->
-> Do not create empty architecture layers (`data/`, `domain/`, `presentation/`)
-> simply to make the project look more architectural. Simple features may
-> remain flat. Complex features may later introduce layers when justified.
-
----
-
-## 3. Mobile Repository Structure
-
-```
-SEP490_GFA26SE027_FA26SE021_FE_MOBILE/
-│
-├── AGENTS.md                  ← Mandatory AI/agent entry point
-├── README.md                  ← Mobile repository overview
-├── .gitignore
-│
-├── lib/                       ← Flutter application source root
-│   ├── app/                   ← Bootstrap, routing, theme, app config
-│   │   ├── router/
-│   │   ├── theme/
-│   │   └── config/
-│   │
-│   ├── core/                  ← Application-wide technical infrastructure
-│   │   ├── network/           ← HTTP client (Dio planned), interceptors
-│   │   ├── auth/              ← Session management & auth state
-│   │   ├── storage/           ← Secure storage & persistence abstractions
-│   │   ├── error/             ← Mobile error types & failure mapping
-│   │   ├── constants/         ← App-wide constants
-│   │   ├── utils/             ← Helper utilities
-│   │   └── widgets/           ← Generic reusable widgets (no domain logic)
-│   │
-│   └── features/              ← Business features for BUSINESS_OWNER
-│       ├── auth/              ← Business Owner login, session, profile
-│       ├── account/           ← Personal account settings & security
-│       ├── company/           ← Company profile & business details
-│       ├── membership/        ← Association membership status & dues
-│       ├── event/             ← Event discovery, registration, check-in
-│       ├── networking/        ← B2B connections & member directory
-│       ├── payment/           ← Membership & event payment tracking
-│       └── notification/      ← Mobile push notifications center
-│
-├── test/                      ← Mobile test suites
-│   ├── core/
-│   ├── features/
-│   └── helpers/
-│
-├── contracts/
-│   └── openapi/               ← Backend API contracts (inspect before integrating)
-│
-├── docs/                      ← Canonical governance documentation
-└── scripts/                   ← Repository helper scripts
-```
-
----
-
-## 4. Folder Responsibilities
-
-### `lib/app/`
-
-Application bootstrap, navigation setup, theme configuration, and app-wide constants.
-
-- **router/** — Route definitions (e.g., GoRouter when initialized) and authentication guards.
-- **theme/** — Design token implementation (`app_colors.dart`, `app_typography.dart`, `app_spacing.dart`, `app_radius.dart`, `app_theme.dart`).
-- **config/** — Environment configuration (API Gateway URL, flavor configs).
-
-### `lib/core/`
-
-Application-wide **technical infrastructure**. These are platform-level concerns, not business features.
-
-| Subfolder | Responsibility |
-|-----------|----------------|
-| `network/` | HTTP client configuration, gateway URL handling, Bearer token interceptor |
-| `auth/` | Session state, token refresh coordinator |
-| `storage/` | Secure storage abstraction (`flutter_secure_storage` planned) and local persistence |
-| `error/` | Failure and exception classes, error normalization |
-| `constants/` | App-wide timing, key constants |
-| `utils/` | Formatting, validation, date helpers |
-| `widgets/` | Generic reusable widgets (buttons, inputs, cards) with ZERO domain logic |
-
-> `core/` must NOT become a business-logic dumping ground. Feature-specific rules belong strictly inside `features/`.
-
-### `lib/features/`
-
-Business domain features for `BUSINESS_OWNER`. Each folder represents a cohesive business area.
-
----
-
-## 5. BLoC State Management Architecture
-
-The BizConnect team architecture decision is:
-
-> **BLoC via `flutter_bloc`** is the standard state-management pattern.
->
-> Do NOT combine BLoC with Riverpod or Provider for the same responsibility.
-
-### BLoC Placement: Feature-Local
-
-**Rule: DO NOT create a global `lib/bloc/` dumping folder.**
-
-BLoCs belong to the **presentation layer of the feature** that owns that state.
-
-When a feature becomes complex, its structure may look like:
-
-```
-lib/features/event/
-├── data/
-│   ├── datasources/
-│   ├── models/
-│   └── repositories/
-│
-├── domain/
-│   ├── entities/
-│   ├── repositories/
-│   └── usecases/
-│
-└── presentation/
-    ├── bloc/
-    │   ├── event_bloc.dart
-    │   ├── event_event.dart
-    │   └── event_state.dart
-    ├── pages/
-    └── widgets/
-```
-
-*(Note: These subfolders are NOT created now. They will be added as features are developed.)*
-
----
-
-## 6. Mobile Dependency Direction
-
-For complex features applying Clean Architecture:
-
-```
-presentation (pages, widgets, bloc)
-          ↓
-       domain (entities, usecases, repository interfaces)
-```
-
-```
-       data (datasources, models, repository implementations)
-          ↓
-       domain
-```
-
-**Mobile domain layer rules:**
-
-The domain layer must NOT depend on:
-- Flutter Widgets (`package:flutter`)
-- BLoC implementation (`flutter_bloc`)
-- HTTP client library (e.g., `Dio`)
-- Secure storage or local database
-- Firebase or device plugins (camera, location)
-
-Domain contains pure Dart entities, repository interfaces, and use cases.
-
-### Data Flow Example
-
-```
-Page (UI)
-  ↓ triggers
-Event dispatched to Bloc
-  ↓ executes
-UseCase
-  ↓ calls
-Repository interface (Domain)
-  ↓ implemented by
-Repository implementation (Data)
-  ↓ calls
-Remote Datasource / Local Datasource
-  ↓ performs
-API Gateway HTTP call / Secure storage read
-```
-
----
-
-## 7. Role and Product Scope
-
-BizConnect Mobile is strictly designed for **`BUSINESS_OWNER`**.
-
-Mobile must NOT contain product surfaces, navigation, or features for:
-- `SUPER_ADMIN`
-- `ASSOCIATION_ADMIN`
-- Association Custom Staff administration
-- Platform administration
-- Role definition or staff management
-- Platform SMTP configuration
-
-See [ROLE-PERMISSION-MATRIX.md](ROLE-PERMISSION-MATRIX.md) for full actor boundary details.
-
----
-
-## 8. `contracts/openapi/`
-
-Backend OpenAPI specifications are placed here. Before implementing any mobile API call, inspect the contract. If missing, stop and report the missing dependency.
-
----
-
-## 9. Test Placement
-
-| Test Type | Location |
-|-----------|----------|
-| Core infrastructure tests | `test/core/` |
-| Feature BLoC / usecase / widget tests | `test/features/` |
-| Test helpers, fakes, mocks | `test/helpers/` |
-
-Automated mobile tests must NOT call the live production backend.
-
----
-
-## 10. Architecture Evolution Policy
-
-This baseline is frozen. Any change to state management (e.g., introducing a new library), clean architecture guidelines, or directory structure must be explicitly approved and documented in this canonical document before implementation.
+# Kiến trúc BizConnect Mobile
+
+Mobile phục vụ BUSINESS_OWNER, dùng Flutter và flutter_bloc.
+Không có màn quản trị SA/AA/Staff, Riverpod hoặc Provider.
+
+## Thư mục và luồng dữ liệu
+
+- `main.dart`: khởi tạo API, storage, repository và ứng dụng.
+- `app/`: composition, router, business shell và theme sáng/tối.
+- `core/`: auth/session, network, storage, lỗi, định dạng, Bloc nền và widget dùng chung.
+- `features/<feature>/data/`: adapter API, mapping JSON, cache và storage.
+- `features/<feature>/domain/`: model Dart có kiểu và hợp đồng repository.
+- `presentation/bloc/`: mỗi Bloc một file `x_bloc.dart`, event ở `x_event.dart` (part);
+  state nằm cùng file bloc hoặc ở `x_state.dart` (part).
+- `presentation/pages/`: màn hình, provider và điều hướng.
+- `presentation/widgets/`: thành phần hiển thị của feature.
+
+Luồng chuẩn là `presentation → domain ← data`. Domain không import Flutter.
+Core và theme không import feature. Composition được phép biết adapter để tiêm phụ thuộc.
+Mọi feature có API đều có hợp đồng repository ở domain; adapter (Api*, Iam*, Firebase*,
+Secure*) nằm ở data và chỉ main.dart tạo. Trong lib, ngoài data và main.dart không import data.
+Các model mới của Company/Membership/Payment/Support/AI parse response tại data.
+
+Ngoại lệ hiện tại: một số factory JSON thuần Dart cũ của Community/Event/Networking/
+Notification vẫn nằm cùng model domain. Không dùng ngoại lệ này để đưa Flutter hoặc
+HTTP client vào domain.
+Home chỉ tổng hợp dữ liệu Membership/Community/Event qua Bloc, không có API/storage
+riêng nên không tạo thư mục data/domain rỗng.
+
+## State và UI
+
+Widget hiển thị state và gửi event (`bloc.add`); không tự tải server state bằng FutureBuilder.
+Khi màn hình cần kết quả (mã vừa tạo, file tải về, link thanh toán, được phép đóng sheet), event
+mang `Reply<R>` và màn hình chờ `bloc.ask(event)`; handler trả lời qua `event.settle`.
+Callback chạy muộn (Timer, realtime, polling) gửi event bằng `add`, không giữ `Emitter`.
+setState dành cho nhập liệu, tab, mở/đóng, controller, file picker và animation.
+Closure một query trong BlocProvider.create là wiring cho LoadBloc/PagedBloc;
+Bloc sở hữu loading/error/retry/paging. Không gọi closure trực tiếp từ build.
+Quy trình nhiều bước và tổng hợp Home có Bloc riêng.
+State mới trả model cụ thể; không giữ raw JSON để widget đọc khóa.
+Map cục bộ từ model cho form metadata/RecordFacts và map input command được phép dùng.
+
+## Thành phần dùng chung
+
+- `core/bloc/`: LoadBloc, PagedBloc, CommandBloc, SubmissionBloc cùng state/event; `bloc_reply.dart`
+  (`Reply`, `ask`). Feature import trực tiếp từ `core/bloc`, không re-export qua API feature.
+- `core/models/page_slice.dart`: hợp đồng phân trang.
+- `core/widgets/d/`: widget D; d_list.dart là entry point tương thích.
+- `record_widgets.dart`: hiển thị bản ghi theo metadata.
+- `status_palette.dart`: sắc thái trạng thái, giữ biến thể word/dot/support.
+- `d/chat_bubble_frame.dart`: khung hội thoại, nội dung thuộc từng feature.
+- `company_mark.dart`: ảnh/chữ viết tắt thuần hiển thị; CompanyAvatar tải logo qua cache/Bloc.
+- `core/utils/date_format.dart`: tiền và các biến thể lịch/thời gian Việt Nam.
+- `core/network/request_id.dart`: mã yêu cầu chống gửi trùng.
+
+## Tích hợp feature và route
+
+Dùng `<feature>/<feature>_api.dart` cho route/state/widget nhúng công khai.
+Không import trực tiếp page/widget nội bộ của feature khác.
+Các export facade cũ còn được dùng giữ vai trò tương thích, không sao chép logic.
+Route ở *_routes.dart; hằng đường dẫn ở *_paths.dart hoặc *_route_paths.dart.
+Giữ redirect /welcome và /networking/connections/history cho liên kết cũ.
+
+## Ranh giới phải giữ
+
+API qua Gateway; dùng endpoint/query/body đã kiểm chứng trong contracts/openapi/.
+Token và payment attempt dùng secure storage; không đưa secret vào source/log.
+Payment lưu request id trước POST; quay về từ PayOS không chứng minh đã thanh toán.
+Support phản hồi lần lượt, retry cùng id và kết thúc sau RESOLVED.
+Giữ design D, dữ liệu, chữ, nền chuyển động chưa đăng nhập và nút sáng/tối.
+Backend quyết định quyền và trạng thái chính thức; frontend hỗ trợ trải nghiệm.

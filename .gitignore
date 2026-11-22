@@ -3,6 +3,9 @@
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
+*.iml
+.pub-cache/
+.pub/
 
 # Environment
 .env
@@ -20,3 +23,31 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Firebase configuration is supplied per environment; private Admin credentials never belong in Mobile.
+/android/app/google-services.json
+**/*firebase-adminsdk*.json
+**/service-account*.json
+
+# Machine-local tools, generated reports and Android caches
+.local/
+.artifacts/
+.secrets/
+coverage/
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+local.properties
+key.properties
+**/key.properties
+*.keystore
+**/*.keystore
+*.jks
+**/*.jks
+
+# Flutter-generated iOS files (contain machine-local paths)
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+/ios/Flutter/ephemeral/
+/ios/Runner/GeneratedPluginRegistrant.*

@@ -1,0 +1,59 @@
+import '../../../core/error/app_failure.dart';
+
+const assistantAccessCodes = {
+  'MEMBERSHIP_BENEFIT_LIMIT_REACHED',
+  'MEMBERSHIP_BENEFIT_NOT_INCLUDED',
+  'MEMBERSHIP_NOT_ACTIVE',
+  'ACTIVE_MEMBERSHIP_REQUIRED',
+  'ACTIVE_COMPANY_REQUIRED',
+};
+const assistantTerminalCodes = {
+  ...assistantAccessCodes,
+  'AI_ASSISTANT_INVALID_RESPONSE',
+  'ASSISTANT_INVALID_RESPONSE',
+  'AI_OUTPUT_TRUNCATED',
+  'AI_QUESTION_TOO_LONG',
+  'AI_RATE_LIMITED',
+  'AI_BUSY',
+  'AI_PROVIDER_TIMEOUT',
+  'AI_DOCUMENT_SELECTION_REQUIRED',
+  'AI_DOCUMENT_SELECTION_UNAVAILABLE',
+};
+
+String assistantFailureMessage(AppFailure error, int? maximum) => switch (error.code) {
+  'MEMBERSHIP_BENEFIT_LIMIT_REACHED' => 'Bạn đã dùng hết lượt hỏi AI trong tháng này.',
+  'MEMBERSHIP_BENEFIT_NOT_INCLUDED' => 'Gói hội viên hiện tại chưa bao gồm trợ lý AI.',
+  'ACTIVE_MEMBERSHIP_REQUIRED' ||
+  'MEMBERSHIP_NOT_ACTIVE' => 'Tư cách hội viên tại hiệp hội này chưa hoạt động.',
+  'ACTIVE_COMPANY_REQUIRED' => 'Doanh nghiệp cần đang hoạt động để dùng trợ lý AI.',
+  'AI_QUESTION_TOO_LONG' =>
+    maximum == null ? 'Câu hỏi quá dài. Vui lòng viết ngắn hơn.' : 'Câu hỏi tối đa $maximum ký tự.',
+  'AI_DOCUMENT_SELECTION_REQUIRED' => 'Vui lòng chọn từ 1 đến 5 tài liệu.',
+  'AI_DOCUMENT_SELECTION_UNAVAILABLE' =>
+    'Tài liệu đã thay đổi hoặc không còn được phép đọc. Tải lại danh sách và chọn lại tài liệu.',
+  'AI_BUSY' => 'Hệ thống AI đang bận. Vui lòng thử lại sau.',
+  'AI_PROVIDER_TIMEOUT' =>
+    'AI xử lý quá thời gian cho phép. Bạn có thể chọn ít tài liệu hơn hoặc hỏi từng ý rồi thử lại.',
+  'AI_RATE_LIMITED' => 'Thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
+  'AI_OUTPUT_TRUNCATED' =>
+    'AI chưa trả lời trọn vẹn. Bạn có thể hỏi từng ý hoặc yêu cầu tóm tắt ngắn hơn.',
+  'AI_ASSISTANT_INVALID_RESPONSE' ||
+  'ASSISTANT_INVALID_RESPONSE' => 'AI chưa tạo được câu trả lời phù hợp. Bạn có thể thử lại.',
+  _ => switch (error.category) {
+    FailureCategory.network =>
+      'Kết nối bị gián đoạn, chưa xác định kết quả. Thử lại để kiểm tra câu hỏi này.',
+    FailureCategory.unauthorized => 'Phiên đăng nhập cần được xác thực lại.',
+    FailureCategory.forbidden =>
+      'Bạn chưa có quyền dùng trợ lý tại hiệp hội này. Hãy kiểm tra lại quyền.',
+    _ => 'Chưa thể nhận câu trả lời. Nội dung câu hỏi được giữ lại để thử lại.',
+  },
+};
+
+bool assistantCanRetry(AppFailure? error) =>
+    error != null &&
+    !assistantAccessCodes.contains(error.code) &&
+    error.code != 'AI_QUESTION_TOO_LONG' &&
+    error.code != 'AI_DOCUMENT_SELECTION_UNAVAILABLE' &&
+    error.code != 'AI_DOCUMENT_SELECTION_REQUIRED' &&
+    error.category != FailureCategory.unauthorized &&
+    error.category != FailureCategory.forbidden;
