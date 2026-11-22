@@ -66,7 +66,7 @@ jobs:
           target.write_text(raw, encoding="utf-8")
           PY
       - name: Build debug APK
-        # Development-signed artifact; no release signing credentials or deployment.
+        # Development-signed APK for Android testing.
         run: flutter build apk --debug --no-pub
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -75,3 +75,42 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    name: Publish debug APK to Releases
+    needs: quality
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: bizconnect-mobile-debug-${{ github.sha }}
+          path: ${{ runner.temp }}/mobile-release
+      - name: Publish debug APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          apk="${RUNNER_TEMP}/mobile-release/app-debug.apk"
+          tag="mobile-debug-${GITHUB_RUN_NUMBER}"
+          notes="${RUNNER_TEMP}/mobile-release-notes.md"
+          test -s "$apk"
+          cat > "$notes" <<'EOF'
+          APK debug cho Android.
+
+          Tải file `app-debug.apk` trong phần Assets bên dưới để cài đặt.
+          EOF
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              --target "$GITHUB_SHA" \
+              --title "BizConnect Mobile - Debug APK #${GITHUB_RUN_NUMBER}" \
+              --notes-file "$notes" \
+              --prerelease --draft
+          fi
+          gh release upload "$tag" "$apk" --clobber
+          gh release edit "$tag" --draft=false --prerelease
