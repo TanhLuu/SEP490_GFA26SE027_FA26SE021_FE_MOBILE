@@ -39,6 +39,39 @@ jobs:
         run: flutter analyze --no-pub
       - name: Run widget and logic tests
         run: flutter test --no-pub
+      - name: Configure Android Firebase
+        # Fork pull requests run the existing checks without repository secrets.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          if not raw.strip():
+              sys.exit("::error::Repository secret GOOGLE_SERVICES_JSON is missing or empty.")
+          try:
+              config = json.loads(raw)
+          except json.JSONDecodeError:
+              sys.exit("::error::GOOGLE_SERVICES_JSON must contain valid JSON.")
+          if not isinstance(config, dict) or not isinstance(config.get("project_info"), dict) or not isinstance(config.get("client"), list):
+              sys.exit("::error::GOOGLE_SERVICES_JSON must contain an Android google-services.json configuration.")
+
+          target = Path("android/app/google-services.json")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(raw, encoding="utf-8")
+          PY
       - name: Build debug APK
         # Development-signed artifact; no release signing credentials or deployment.
         run: flutter build apk --debug --no-pub
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bizconnect-mobile-debug-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
