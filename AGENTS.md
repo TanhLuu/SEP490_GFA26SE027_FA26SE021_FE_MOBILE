@@ -17,12 +17,7 @@ Read these documents **in full** before taking any implementation action:
 | # | Document | Primary Responsibility |
 |---|----------|------------------------|
 | 1 | [docs/FRONTEND-ARCHITECTURE.md](docs/FRONTEND-ARCHITECTURE.md) | Code organization, folder responsibilities, dependency direction |
-| 2 | [docs/ROLE-PERMISSION-MATRIX.md](docs/ROLE-PERMISSION-MATRIX.md) | Actor model, product surface boundaries, permission philosophy |
-| 3 | [docs/API-CONVENTIONS.md](docs/API-CONVENTIONS.md) | Backend communication, API Gateway rule, contract handling |
-| 4 | [docs/AUTH-FLOW.md](docs/AUTH-FLOW.md) | Client-side authentication and session workflow |
-| 5 | [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Visual language, tokens, typography, color, spacing |
-| 6 | [docs/UI-UX-GUIDELINES.md](docs/UI-UX-GUIDELINES.md) | Mobile interface behavior, touch interactions, copy guidelines |
-| 7 | [docs/FRONTEND-CODING-CONVENTIONS.md](docs/FRONTEND-CODING-CONVENTIONS.md) | Dart/Flutter naming, BLoC conventions, widget rules, testing |
+| 2 | [docs/FRONTEND-CODING-CONVENTIONS.md](docs/FRONTEND-CODING-CONVENTIONS.md) | Dart/Flutter naming, BLoC conventions, widget rules, testing |
 
 > **Do not skip this reading order.** The documents are interdependent.
 > Rules in later documents reference principles defined in earlier ones.
@@ -162,11 +157,6 @@ quick-reference summary only — always read the full document for details.
 | Document | Owns |
 |----------|------|
 | [FRONTEND-ARCHITECTURE.md](docs/FRONTEND-ARCHITECTURE.md) | Code organization, folder responsibilities, dependency direction |
-| [ROLE-PERMISSION-MATRIX.md](docs/ROLE-PERMISSION-MATRIX.md) | Actor model, product surface boundaries, permission philosophy |
-| [API-CONVENTIONS.md](docs/API-CONVENTIONS.md) | Backend communication, DTO handling, error mapping |
-| [AUTH-FLOW.md](docs/AUTH-FLOW.md) | Client-side auth/session workflow |
-| [DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Visual language, tokens, color, typography, spacing |
-| [UI-UX-GUIDELINES.md](docs/UI-UX-GUIDELINES.md) | Interface behavior, interaction, copy guidelines |
 | [FRONTEND-CODING-CONVENTIONS.md](docs/FRONTEND-CODING-CONVENTIONS.md) | Dart naming, BLoC rules, widget guidelines, testing |
 | **AGENTS.md** (this file) | AI workflow, mandatory reading process |
 
@@ -174,5 +164,3 @@ When rules appear to conflict between documents, fix the rule in the
 **canonical owner document**. Do not duplicate or override it elsewhere.
 
 ---
-
-*See [docs/README.md](docs/README.md) for the full documentation index.*

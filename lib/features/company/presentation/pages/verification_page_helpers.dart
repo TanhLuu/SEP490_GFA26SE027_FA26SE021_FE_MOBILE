@@ -1,0 +1,142 @@
+import '../../../../core/utils/date_format.dart';
+import '../../domain/company_profile_change.dart';
+import '../../../../core/error/app_failure.dart';
+
+import '../../../../core/widgets/record_widgets.dart';
+
+import '../company_fields.dart';
+
+const verificationKindLabels = {
+  'CHANGE_REQUEST': 'Yêu cầu thay đổi thông tin',
+  'REVERIFICATION': 'Yêu cầu xác minh lại',
+};
+
+const verificationStatusLabels = {
+  'AWAITING_OWNER': 'Chờ doanh nghiệp bổ sung',
+  'SUBMITTED': 'Đã nộp, chờ duyệt',
+  'UNDER_REVIEW': 'Đang xem xét',
+  'APPROVED': 'Đã duyệt',
+  'REJECTED': 'Không được duyệt',
+  'CANCELLED': 'Đã hủy',
+};
+
+const verificationStatusTones = {
+  'AWAITING_OWNER': StatusTone.warning,
+  'SUBMITTED': StatusTone.info,
+  'UNDER_REVIEW': StatusTone.info,
+  'APPROVED': StatusTone.success,
+  'REJECTED': StatusTone.danger,
+  'CANCELLED': StatusTone.neutral,
+};
+
+const verificationProposalKeys = {
+  'legalName': 'proposedLegalName',
+  'taxId': 'proposedTaxId',
+  'displayName': 'proposedDisplayName',
+  'email': 'proposedEmail',
+  'phone': 'proposedPhone',
+  'address': 'proposedAddress',
+  'foundedDate': 'proposedFoundedDate',
+};
+
+const verificationHistoryLabels = {
+  ...verifiedFieldLabels,
+  'LEGAL_NAME': 'Tên pháp lý',
+  'TAX_ID': 'Mã số thuế',
+  'DISPLAY_NAME': 'Tên hiển thị',
+  'EMAIL': 'Email doanh nghiệp',
+  'PHONE': 'Số điện thoại doanh nghiệp',
+  'ADDRESS': 'Địa chỉ doanh nghiệp',
+  'FOUNDED_DATE': 'Ngày thành lập',
+  'DESCRIPTION': 'Giới thiệu',
+  'LOGO': 'Logo',
+  'INDUSTRY': 'Ngành nghề',
+  'PUBLIC_SETTINGS': 'Thông tin công khai',
+  'REPRESENTATIVE': 'Người đại diện',
+  'INDUSTRIES': 'Ngành nghề',
+};
+
+/// What a history entry says: the logo reads as added, replaced or removed (its stored file names
+/// mean nothing to people), the description as updated, anything else as old → new.
+String verificationHistoryDetail(CompanyProfileChange change) {
+  final field = change.field;
+  if (field == 'DESCRIPTION') return 'Nội dung giới thiệu đã được cập nhật';
+  if (field == 'PUBLIC_SETTINGS') {
+    // Only what changed: fields made public and fields hidden.
+    Set<String> fields(String key) => {
+      for (final item in change.valueFor(key).split(','))
+        if (item.trim().isNotEmpty) verificationHistoryLabels[item.trim()] ?? item.trim(),
+    };
+    final before = fields('oldValue'), after = fields('newValue');
+    final shown = after.difference(before), hidden = before.difference(after);
+    return [
+      if (shown.isNotEmpty) 'Công khai thêm: ${shown.join(', ')}',
+      if (hidden.isNotEmpty) 'Ẩn: ${hidden.join(', ')}',
+      if (shown.isEmpty && hidden.isEmpty) 'Cập nhật cài đặt hiển thị',
+    ].join(' · ');
+  }
+  if (field == 'LOGO') {
+    final before = change.oldValue.isNotEmpty;
+    final after = change.newValue.isNotEmpty;
+    return !before ? 'Đã thêm logo' : (after ? 'Đã thay logo' : 'Đã xóa logo');
+  }
+  // A value that appears or disappears reads as added/removed instead of "— → value".
+  if (change.oldValue.trim().isEmpty) {
+    return 'Thêm: ${verificationHistoryValue(change, 'newValue')}';
+  }
+  if (change.newValue.trim().isEmpty) {
+    return 'Bỏ: ${verificationHistoryValue(change, 'oldValue')}';
+  }
+  return '${verificationHistoryValue(change, 'oldValue')} → ${verificationHistoryValue(change, 'newValue')}';
+}
+
+/// Day heading of the change log, in Vietnam time.
+String verificationDay(DateTime instant) {
+  final at = vietnamWallTime(instant);
+  return '${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')}/${at.year}';
+}
+
+String verificationHistoryValue(CompanyProfileChange change, String key) {
+  final value = change.valueFor(key);
+  if (value.isEmpty) return '—';
+  if (change.field == 'PUBLIC_SETTINGS') {
+    return value
+        .split(',')
+        .map((field) => verificationHistoryLabels[field.trim()] ?? field.trim())
+        .join(', ');
+  }
+  if (change.field == 'FOUNDED_DATE') {
+    final date = DateTime.tryParse(value);
+    if (date != null) {
+      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    }
+  }
+  return value;
+}
+
+const verificationFailures = {
+  'VERIFICATION_CASE_ALREADY_OPEN': 'Doanh nghiệp đang có một hồ sơ cùng loại chưa xử lý xong.',
+  'VERIFICATION_CASE_NOT_EDITABLE': 'Hồ sơ đã được nộp hoặc đã đóng, không thể chỉnh sửa.',
+  'INVALID_VERIFICATION_TRANSITION': 'Trạng thái hồ sơ vừa thay đổi. Hãy tải lại.',
+  'CHANGE_REQUEST_EMPTY': 'Chưa có thông tin nào khác với hiện tại.',
+  'LEGAL_CHANGE_DOCUMENT_REQUIRED':
+      'Thay đổi tên pháp lý, mã số thuế hoặc ngày thành lập cần kèm giấy tờ chứng minh.',
+  'REQUESTED_DOCUMENTS_MISSING': 'Chưa nộp đủ các loại giấy tờ được yêu cầu.',
+  'VERIFICATION_SUPPLEMENT_REQUIRED': 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
+  'DOCUMENT_ALREADY_SUBMITTED': 'Giấy tờ đã nộp để xét duyệt được giữ lại làm bằng chứng.',
+  'DOCUMENT_TYPE_ALREADY_UPLOADED':
+      'Loại giấy tờ này đã có 1 file trong lần nộp hiện tại. Xóa file mới trước khi tải lại.',
+  'DOCUMENT_TYPE_NOT_REQUESTED': 'Chỉ nộp các loại giấy tờ được yêu cầu.',
+  'DOCUMENT_LIMIT_REACHED': 'Mỗi hồ sơ được tải tối đa 20 tệp.',
+  'COMPANY_TAX_ID_IN_USE': 'Mã số thuế đã được đăng ký trên hệ thống.',
+  'COMPANY_NOT_ACTIVE': 'Doanh nghiệp đang bị đình chỉ nên chưa thể gửi yêu cầu thay đổi.',
+  'CONCURRENCY_CONFLICT': 'Hồ sơ vừa được cập nhật. Hãy tải lại rồi thử lại.',
+  'REGISTRATION_DOCUMENT_TYPE_INVALID': 'Chỉ nhận tệp PDF, PNG hoặc JPG.',
+  'REGISTRATION_DOCUMENT_SIZE_INVALID': 'Tệp phải lớn hơn 0 và không quá 10 MB.',
+};
+
+String verificationFailure(AppFailure failure) =>
+    verificationFailures[failure.code] ?? 'Chưa thực hiện được thao tác. Vui lòng thử lại.';
+
+String verificationDate(Object? value) =>
+    formatTimeFirst(DateTime.tryParse(value?.toString() ?? ''));

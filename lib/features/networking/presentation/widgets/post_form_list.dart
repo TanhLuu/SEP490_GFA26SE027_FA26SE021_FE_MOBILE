@@ -1,0 +1,31 @@
+part of 'post_form.dart';
+
+class _PostFormList extends StatelessWidget {
+  const _PostFormList({required this.post});
+
+  final BusinessNeed? post;
+
+  @override
+  Widget build(BuildContext context) {
+    final post = this.post;
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.screen),
+      children: [
+        Text(post!.title, style: AppTypography.display),
+        const SizedBox(height: AppSpacing.s3),
+        const Text('Đã đóng'),
+        if (post.expiresAt != null) Text('Kết thúc hiển thị: ${when(post.expiresAt)}'),
+        const SizedBox(height: AppSpacing.s4),
+        Text(post.description),
+        BusinessTradeDetails(need: post),
+        const SizedBox(height: AppSpacing.s4),
+        FilledButton(
+          onPressed: () => context.push(
+            '$networkingMyPostsPath/new?copyFrom=${Uri.encodeComponent(post.businessNeedId)}',
+          ),
+          child: const Text('Đăng lại'),
+        ),
+      ],
+    );
+  }
+}

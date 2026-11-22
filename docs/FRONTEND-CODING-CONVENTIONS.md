@@ -1,125 +1,66 @@
-# BizConnect Mobile Frontend — Coding Conventions
+# Quy ước code Mobile
 
-| Attribute | Value |
-|-----------|-------|
-| **Coding standard** | FROZEN BASELINE |
-| **Application source** | NOT YET INITIALIZED |
+Đọc cùng FRONTEND-ARCHITECTURE.md và hợp đồng thật trong contracts/openapi/.
 
-> This document is the canonical owner of: Dart and Flutter coding standards,
-> BLoC state-management rules, widget architecture, dependency governance,
-> and testing conventions.
->
-> For mobile folder responsibilities, see [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md).
-> For mobile theme tokens, see [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+## Quy tắc
 
----
+| Mã | Quy tắc |
+|---|---|
+| R1 | Server state, paging, lỗi và command do Bloc quản lý; widget gửi event, không gọi method của Bloc. |
+| R2 | data/domain/presentation theo trách nhiệm thực tế; domain không Flutter; response mới có model cụ thể. |
+| R3 | Presentation dùng domain, data thực hiện hợp đồng; core/theme không import feature. Ngoại lệ hiện tại được mô tả trong kiến trúc. |
+| R4 | File Dart ứng dụng tối đa 300 dòng, mục tiêu 200; build tối đa 80; một Bloc mỗi file, event ở file part riêng. |
+| R5 | Thành phần dùng nhiều nơi có một implementation; tham số hóa khác biệt cần giữ. |
+| R6 | File snake_case khớp class chính; route/hằng đường dẫn thuộc feature. |
+| R8 | flutter analyze phải báo No issues found. |
+| R9 | Toàn bộ test pass; mỗi Bloc mới kiểm tra luồng chính và trường hợp lỗi. |
+| R11 | Chỉ xóa sau khi kiểm tra ít nhất hai cách tìm và cả tham chiếu gián tiếp. |
 
-## 1. General Principles
+R7/R10 không được định nghĩa trong kế hoạch làm sạch; không tự thêm yêu cầu dưới các mã đó.
 
-- Write **clean, readable Dart code** following the official Dart style guide.
-- Modules, use cases, and BLoCs should be **cohesive** with one clear responsibility.
-- No secrets, tokens, or private credentials in source code.
-- No direct microservice URLs hardcoded in mobile feature code.
-- No arbitrary hex colors or hardcoded spacings. Use the design tokens in `lib/app/theme/`.
-- No invented backend contracts. Always inspect `contracts/openapi/`.
+## Widget và Bloc
 
----
+- Tách build dài thành widget có ý nghĩa, không đổi thành hàm _buildXxx để né giới hạn.
+- State/controller/animation có một chủ sở hữu, dispose tại nơi tạo.
+- Đặt callback bất đồng bộ ở widget/State sống đủ lâu cho điều hướng sau await.
+- Kiểm tra mounted trước khi dùng context sau await; trong Bloc chỉ emit trong handler.
+- Test widget: gửi event rồi `tester.pump()`; không `await bloc.close()` hay `pumpEventQueue()`
+  trong `testWidgets` (thời gian giả lập).
+- Widget dùng AppColors/AppTypography tĩnh phải theo dõi theme khi cần rebuild sáng/tối.
+- Không gọi repository trong setState hoặc dùng FutureBuilder/StreamBuilder tải server state.
+- Wiring một query cho LoadBloc/PagedBloc trong provider là ngoại lệ đã mô tả trong kiến trúc;
+  không đặt quy trình nghiệp vụ nhiều bước trong closure đó.
+- Giữ loading/empty/error/retry/paging và nội dung cũ khi luồng hiện tại yêu cầu.
+- Có thể dùng part cho nội bộ cùng thư viện; không thêm tầng/pattern chỉ để chia dòng.
 
-## 2. Dart & Flutter Naming Conventions
+## Model và adapter
 
-| Artifact | Convention | Examples |
-|----------|------------|---------|
-| Class / Widget / Enum | PascalCase | `EventCard`, `MembershipStatus`, `AuthBloc` |
-| File / Directory | snake_case | `event_card.dart`, `membership_status.dart` |
-| Variable / Function / Method | lowerCamelCase | `fetchEvents()`, `isSubmitting`, `userProfile` |
-| Constant (local) | lowerCamelCase | `const defaultPadding = 16.0;` |
-| Constant (global/static) | lowerCamelCase or SCREAMING | `appTimeoutDuration`, `MAX_RETRIES` |
+- Response mới parse tại data, dùng đúng khóa/cấu trúc đã kiểm chứng.
+- Model domain thuần Dart, không giữ raw response map để đưa ra widget.
+- Giữ phân biệt null, thiếu giá trị, 0 và chuỗi rỗng khi hành vi phụ thuộc chúng.
+- Form metadata/RecordFacts được phép dùng map cục bộ từ model có kiểu.
+- Giữ request id, optimistic version, uncertain state và quy tắc phục hồi.
+- Dùng API công khai của feature; không kéo page/widget riêng qua feature khác.
 
----
+## Design D và feature mới
 
-## 3. BLoC Architecture & Conventions
+Dùng token trong app/theme/ và widget ở core/widgets/d/.
+Tái sử dụng DHeaderPill, DListRow, DHeading, DDetailHeader, AppPanel, RecordCard,
+CompanyMark, ChatBubbleFrame; giữ biến thể định dạng/màu có chủ đích bằng tham số.
+Không thay bố cục, màu, chữ hoặc dữ liệu trong đợt tái cấu trúc.
+Chạm tối thiểu 44×44 logical px; kiểm tra màn hẹp, text scale và bàn phím.
 
-The BizConnect architectural decision is:
+1. Đọc hợp đồng và ví dụ feature gần nhất.
+2. Tạo model/hợp đồng ở domain, mapping/adapter ở data.
+3. Tạo Bloc, event và state trong presentation/bloc rồi UI gửi event và dùng state đó.
+4. Đăng ký repository tại composition, route theo feature và public API khi có consumer.
+5. Kiểm tra thành công/lỗi và hành vi quan trọng; chạy analyze, toàn bộ test và build phù hợp.
+6. Đối chiếu máy thật khi có thiết bị/backend; ghi rõ phần chưa xác minh.
 
-> **BLoC via `flutter_bloc`** is the standard state-management solution for Mobile.
+## Checkout đang sửa
 
-### BLoC Placement: Strictly Feature-Local
-
-- **Rule:** DO NOT create a global `lib/bloc/` dumping folder.
-- BLoCs belong strictly in the presentation layer of the feature owning that state:
-  `lib/features/<feature>/presentation/bloc/`
-
-### BLoC Artifact Naming
-
-| Artifact | Suffix / Pattern | Example |
-|----------|------------------|---------|
-| Bloc Class | `<Feature>Bloc` | `EventBloc` |
-| Event Class | `<Feature>Event` / `<Action><Feature>Event` | `LoadEventsEvent`, `RegisterEventEvent` |
-| State Class | `<Feature>State` / `<Feature><State>` | `EventInitial`, `EventLoading`, `EventLoaded`, `EventFailure` |
-
-### BLoC Responsibility Boundaries
-
-- **BLoC does NOT make raw HTTP calls.** BLoC invokes UseCases or Repository interfaces.
-- **BLoC does NOT touch low-level storage.** It delegates persistence to repository abstractions.
-- **Widgets do NOT own business or network logic.** Widgets dispatch events to BLoC and listen to state via `BlocBuilder` / `BlocConsumer`.
-- **Domain layer is framework-independent.** Domain entities and repository interfaces must NEVER import `flutter_bloc` or Flutter widgets.
-
----
-
-## 4. Flutter Widget Guidelines
-
-- **Const Constructors:** Use `const` constructors wherever possible to optimize widget rebuilds.
-- **Decompose Large Widgets:** Avoid monster `build()` methods exceeding 100 lines. Break complex screens into small, cohesive, private widget classes.
-- **Widget Placement:**
-  - Generic reusable widgets (buttons, inputs) → `lib/core/widgets/`
-  - Feature-specific widgets (e.g., `EventListItem`) → `lib/features/<feature>/presentation/widgets/`
-
----
-
-## 5. Dependency Governance
-
-> **Do NOT introduce Riverpod, Provider, GetX, or MobX.**
->
-> The team architecture decision is **BLoC** (via future `flutter_bloc`).
-> Introducing competing state-management libraries for the same responsibility
-> is strictly prohibited.
-
-Before proposing any new dependency in `pubspec.yaml` (when initialized), verify:
-1. Can the existing stack solve this cleanly without an extra package?
-2. Is the package actively maintained and widely adopted by the Flutter community?
-3. Does it duplicate an existing capability?
-4. Does it introduce architecture coupling or version conflicts?
-5. Is the dependency justified beyond a minor convenience?
-
-### Current Technology Status
-
-| Technology | Status |
-|------------|--------|
-| Flutter & Dart | PLANNED (Not yet initialized) |
-| `flutter_bloc` | PLANNED (Not yet installed) |
-| Network client (`Dio`) | PLANNED (Not yet installed) |
-| Secure storage (`flutter_secure_storage`) | PLANNED (Not yet installed) |
-
-Do NOT claim packages are currently installed. `pubspec.yaml` has not yet been initialized.
-
----
-
-## 6. Testing Conventions
-
-- **Unit Tests (`test/core/`, `test/features/`):** Test UseCases, Models, and Repository implementations.
-- **Bloc Tests:** Use `bloc_test` to test event-state transitions in isolation.
-- **Widget Tests:** Verify UI behavior, error states, and user interaction flows.
-- **No live API calls:** Automated tests must never contact live backend services; always use mocks and fakes.
-
----
-
-## 7. Prohibited Practices
-
-| Prohibited Action | Reason |
-|-------------------|--------|
-| Creating global `lib/bloc/` folder | BLoCs must be feature-local. |
-| Introducing Riverpod / Provider | BLoC is the approved team standard. |
-| Implementing admin screens on Mobile | Mobile is strictly for `BUSINESS_OWNER`. |
-| Hardcoding microservice URLs | All communication goes through API Gateway. |
-| Hardcoding custom role codes | Custom role codes are dynamic tenant data. |
-| Guessing endpoint paths or DTOs | Always inspect real contracts in `contracts/openapi/`. |
+Giữ thay đổi có sẵn; không reset/stash/clean hoặc ghi đè công việc agent khác.
+Chỉ format file đã sửa: dart format -l 100 <files>.
+Không tự đổi package/asset/API/route/hành vi ngoài phạm vi.
+Không stage/commit/push, ghi DB hoặc restart/stop service khi chưa được yêu cầu.
+Khi kế hoạch và hợp đồng mâu thuẫn, báo bằng chứng và xin quyết định; không tự đoán.

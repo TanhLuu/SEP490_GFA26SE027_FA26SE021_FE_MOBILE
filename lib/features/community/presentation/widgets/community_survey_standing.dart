@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+
+import '../../../../app/theme/app_colors.dart';
+
+import '../../../../app/theme/app_typography.dart';
+
+import '../../domain/community_models.dart';
+
+import 'community_widgets.dart';
+
+/// Where the survey stands for the company: answered (and when), anonymous, or cancelled.
+class CommunitySurveyStanding extends StatelessWidget {
+  const CommunitySurveyStanding({super.key, required this.survey, required this.submitted});
+  final SurveyParticipation survey;
+  final bool submitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final cancelled = survey.cancelled;
+    final title = cancelled
+        ? (submitted ? 'Hiệp hội đã hủy khảo sát này' : 'Khảo sát đã bị hiệp hội hủy')
+        : 'Doanh nghiệp đã trả lời khảo sát này';
+    final detail = [
+      if (cancelled && submitted)
+        'Doanh nghiệp đã trả lời trước khi khảo sát bị hủy. Nội dung khảo sát và câu trả lời không còn được hiển thị.',
+      if (cancelled && !submitted) 'Khảo sát không còn nhận câu trả lời.',
+      if (submitted && survey.submittedAt != null) 'Đã gửi lúc ${when(survey.submittedAt)}.',
+      if (submitted && !cancelled && survey.anonymousResponse)
+        'Khảo sát ẩn danh: câu trả lời không được lưu kèm tài khoản hay doanh nghiệp, nên không thể mở lại để xem.',
+      if (submitted && !cancelled && !survey.anonymousResponse && survey.myAnswers.isEmpty)
+        'Không tìm thấy nội dung đã gửi của doanh nghiệp.',
+    ].join(' ');
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cancelled ? AppColors.dangerSurface : AppColors.card,
+        borderRadius: const BorderRadius.all(Radius.circular(16)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              cancelled ? Icons.cancel_rounded : Icons.check_circle_rounded,
+              size: 22,
+              color: cancelled ? AppColors.dangerAction : AppColors.success,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTypography.bodySemiBold),
+                  if (detail.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(detail, style: AppTypography.bodyMedium),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

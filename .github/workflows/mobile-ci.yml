@@ -1,0 +1,77 @@
+name: Mobile CI
+
+on:
+  push:
+    branches: [main, develop, "feature/implementation_BusinessMembershipExperience", "feature/capstone-completion"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Format, analyze and debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          # Matches the tracked .metadata revision and Dart ^3.12.0.
+          flutter-version: "3.44.0"
+          channel: stable
+          cache: true
+      - name: Fetch locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Check source formatting
+        # Limit to authored Dart, excluding generated build/.dart_tool files.
+        run: dart format --output=none --set-exit-if-changed lib
+      - name: Analyze
+        run: flutter analyze --no-pub
+      - name: Run widget and logic tests
+        run: flutter test --no-pub
+      - name: Configure Android Firebase
+        # Fork pull requests run the existing checks without repository secrets.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          if not raw.strip():
+              sys.exit("::error::Repository secret GOOGLE_SERVICES_JSON is missing or empty.")
+          try:
+              config = json.loads(raw)
+          except json.JSONDecodeError:
+              sys.exit("::error::GOOGLE_SERVICES_JSON must contain valid JSON.")
+          if not isinstance(config, dict) or not isinstance(config.get("project_info"), dict) or not isinstance(config.get("client"), list):
+              sys.exit("::error::GOOGLE_SERVICES_JSON must contain an Android google-services.json configuration.")
+
+          target = Path("android/app/google-services.json")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(raw, encoding="utf-8")
+          PY
+      - name: Build debug APK
+        # Development-signed artifact; no release signing credentials or deployment.
+        run: flutter build apk --debug --no-pub
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bizconnect-mobile-debug-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
