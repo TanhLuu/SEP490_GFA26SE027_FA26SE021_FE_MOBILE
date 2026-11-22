@@ -90,7 +90,7 @@ class SessionTokenManager implements AccessTokenSource {
     await _load();
     final pair = _pair;
     if (pair == null || !pair.refreshTokenExpiresAt.isAfter(_clock())) {
-      await clear();
+      await onAuthenticationLost();
       return null;
     }
     try {
@@ -105,7 +105,9 @@ class SessionTokenManager implements AccessTokenSource {
         _ => false,
       };
       if (!rejected) rethrow;
-      await clear();
+      // Preserve the loss notification while the current pair is still available.
+      // Clearing first would suppress the HTTP client's later notification to AuthBloc.
+      await onAuthenticationLost();
       return null;
     }
   }
