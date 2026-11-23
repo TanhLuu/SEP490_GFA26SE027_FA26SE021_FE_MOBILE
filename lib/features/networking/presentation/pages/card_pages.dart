@@ -97,8 +97,20 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
   @override
   Widget build(BuildContext context) => BlocConsumer<CardResolveBloc, CardResolveState>(
     listenWhen: (previous, current) => current.connection != null && previous.connection == null,
-    listener: (context, state) =>
-        context.push(networkingConnectionPath(state.connection!.connectionId)),
+    listener: (context, state) {
+      final connection = state.connection!;
+      // Same confirmation as the profile's connect button (MSG54), kept visible across the push.
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            connection.status == 'PENDING'
+                ? 'Đã gửi lời mời kết nối.'
+                : 'Hai doanh nghiệp đã có kết nối.',
+          ),
+        ),
+      );
+      context.push(networkingConnectionPath(connection.connectionId));
+    },
     builder: (context, state) {
       final bloc = context.read<CardResolveBloc>();
       final preview = state.preview;
