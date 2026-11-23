@@ -66,8 +66,11 @@ jobs:
           target.write_text(raw, encoding="utf-8")
           PY
       - name: Build debug APK
-        # Development-signed APK for Android testing.
-        run: flutter build apk --debug --no-pub
+        # Development-signed APK for Android testing, pointed at the deployed Gateway (repository
+        # variable API_GATEWAY_URL, otherwise the server at bizsep490.xyz).
+        env:
+          API_GATEWAY_URL: ${{ vars.API_GATEWAY_URL || 'https://bizsep490.xyz' }}
+        run: flutter build apk --debug --no-pub --dart-define=API_GATEWAY_URL="$API_GATEWAY_URL"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
