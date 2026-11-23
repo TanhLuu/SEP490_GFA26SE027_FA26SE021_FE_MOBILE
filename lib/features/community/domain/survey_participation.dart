@@ -54,6 +54,9 @@ final class SurveyParticipation {
   final String status;
   bool get cancelled => status == 'CANCELLED';
 
+  /// Closed, or not open yet: no questionnaire, no answers accepted (MSG46).
+  bool get notAccepting => status == 'CLOSED' || status == 'SCHEDULED';
+
   /// When the company's own (not anonymous) response was sent, with its answers by question.
   final DateTime? submittedAt;
   final Map<String, SurveyOwnAnswer> myAnswers;

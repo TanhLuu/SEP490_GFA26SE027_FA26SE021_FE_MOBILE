@@ -17,10 +17,15 @@ class CommunitySurveyStanding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cancelled = survey.cancelled;
+    // Closed or not open yet, and not answered: MSG46, nothing to fill in.
+    final closed = !cancelled && !submitted && survey.notAccepting;
     final title = cancelled
         ? (submitted ? 'Hiệp hội đã hủy khảo sát này' : 'Khảo sát đã bị hiệp hội hủy')
+        : closed
+        ? (survey.status == 'SCHEDULED' ? 'Khảo sát chưa mở' : 'Khảo sát đã đóng')
         : 'Doanh nghiệp đã trả lời khảo sát này';
     final detail = [
+      if (closed) 'Khảo sát đã đóng hoặc chưa đến thời gian nhận câu trả lời.',
       if (cancelled && submitted)
         'Doanh nghiệp đã trả lời trước khi khảo sát bị hủy. Nội dung khảo sát và câu trả lời không còn được hiển thị.',
       if (cancelled && !submitted) 'Khảo sát không còn nhận câu trả lời.',
@@ -41,9 +46,17 @@ class CommunitySurveyStanding extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              cancelled ? Icons.cancel_rounded : Icons.check_circle_rounded,
+              cancelled
+                  ? Icons.cancel_rounded
+                  : closed
+                  ? Icons.lock_clock_outlined
+                  : Icons.check_circle_rounded,
               size: 22,
-              color: cancelled ? AppColors.dangerAction : AppColors.success,
+              color: cancelled
+                  ? AppColors.dangerAction
+                  : closed
+                  ? AppColors.textSecondary
+                  : AppColors.success,
             ),
             const SizedBox(width: 12),
             Expanded(
