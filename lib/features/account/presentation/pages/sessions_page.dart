@@ -9,6 +9,8 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
+import '../../../../core/widgets/loading_button.dart';
+import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import '../../domain/account_error_messages.dart';
 import '../../domain/account_models.dart';
 import '../../domain/account_repository.dart';
@@ -45,6 +47,17 @@ class _SessionsView extends StatelessWidget {
       confirmLabel: 'Kết thúc phiên',
     );
     if (confirmed) await bloc.ask(RevocableListRevokeRequested(session.id));
+  }
+
+  Future<void> _logoutAll(BuildContext context) async {
+    final auth = context.read<AuthBloc>();
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'Đăng xuất khỏi mọi thiết bị?',
+      message: 'Tất cả phiên đăng nhập của tài khoản, kể cả phiên này, sẽ kết thúc.',
+      confirmLabel: 'Đăng xuất tất cả',
+    );
+    if (confirmed) auth.add(const AuthLogoutRequested(allDevices: true));
   }
 
   @override
@@ -93,6 +106,12 @@ class _SessionsView extends StatelessWidget {
                           onRevoke: session.isCurrent ? null : () => _revoke(context, session),
                         ),
                       ),
+                  const SizedBox(height: AppSpacing.s4),
+                  LoadingButton(
+                    label: 'Đăng xuất khỏi mọi thiết bị',
+                    variant: LoadingButtonVariant.outline,
+                    onPressed: () => _logoutAll(context),
+                  ),
                 ],
               ),
             );

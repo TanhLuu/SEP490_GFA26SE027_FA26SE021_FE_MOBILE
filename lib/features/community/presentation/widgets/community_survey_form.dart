@@ -49,7 +49,7 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
       // Opened again from "Đã trả lời": the survey and its standing, not a fresh confirmation.
       if (survey != null &&
           ((state.submitted && state.submittedAt == null) ||
-              (survey.cancelled && !state.submitted))) {
+              ((survey.cancelled || survey.notAccepting) && !state.submitted))) {
         return Scaffold(
           appBar: AppBar(),
           body: CommunitySurveyFormList(survey: survey, state: state),
