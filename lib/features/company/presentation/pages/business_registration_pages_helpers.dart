@@ -23,6 +23,8 @@ String? registrationFailure(AppFailure failure) => switch (failure.code) {
   'REGISTRATION_ALREADY_EXISTS' =>
     'Bạn đã có hồ sơ doanh nghiệp. Mở Hồ sơ của tôi để theo dõi hoặc bổ sung.',
   'COMPANY_TAX_ID_IN_USE' => 'Mã số thuế đã được đăng ký trên hệ thống.',
+  'ACCOUNT_ALREADY_OWNS_COMPANY' =>
+    'Tài khoản đang quản lý một doanh nghiệp. Mỗi tài khoản chỉ đăng ký một doanh nghiệp; hãy dùng tài khoản khác.',
   'REGISTRATION_SUPPLEMENT_REQUIRED' =>
     'Hãy sửa thông tin hoặc bổ sung giấy tờ sau lần xét duyệt trước khi nộp lại.',
   'REGISTRATION_NOT_EDITABLE' ||
