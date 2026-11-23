@@ -51,3 +51,7 @@ key.properties
 /ios/Flutter/flutter_export_environment.sh
 /ios/Flutter/ephemeral/
 /ios/Runner/GeneratedPluginRegistrant.*
+
+# Release APK copied for the download image (built by CI)
+/BizConnect.apk
+deploy/apk/*.apk
