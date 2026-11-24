@@ -91,6 +91,9 @@ jobs:
             exit 0
           fi
           keystore="$RUNNER_TEMP/bizconnect-upload.jks"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            keystore="$(cygpath -m "$RUNNER_TEMP")/bizconnect-upload.jks"
+          fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           {
             echo "storeFile=$keystore"
