@@ -37,7 +37,7 @@ jobs:
           # Matches the tracked .metadata revision and Dart ^3.12.0.
           flutter-version: "3.44.0"
           channel: stable
-          cache: true
+          cache: false
       - name: Fetch locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Check source formatting
