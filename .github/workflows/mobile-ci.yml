@@ -2,7 +2,7 @@ name: Mobile CI
 
 on:
   push:
-    branches: [main, develop, "feature/implementation_BusinessMembershipExperience", "feature/capstone-completion"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -16,7 +16,10 @@ concurrency:
 jobs:
   quality:
     name: Format, analyze and build APK
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Windows, X64, bizconnect-mobile-local]
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 40
     outputs:
       signed: ${{ steps.signing.outputs.signed }}
@@ -26,6 +29,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: subosito/flutter-action@v2
         with:
           # Matches the tracked .metadata revision and Dart ^3.12.0.
@@ -47,7 +53,7 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           import json
           import os
           from pathlib import Path
@@ -117,7 +123,7 @@ jobs:
     needs: quality
     # main publishes latest (the public download); develop publishes branch-develop for testing.
     if: needs.quality.outputs.signed == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -161,7 +167,7 @@ jobs:
     name: Publish APK to Releases
     needs: quality
     if: needs.quality.outputs.signed == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
     timeout-minutes: 10
     permissions:
       contents: write

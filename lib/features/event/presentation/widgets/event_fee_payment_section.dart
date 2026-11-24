@@ -43,6 +43,15 @@ class EventFeePaymentSection extends StatelessWidget {
             if (state.paymentStatus != null) PayOsFacts(status: state.paymentStatus!),
             if (state.requiresReconciliation)
               const Text('PayOS đã ghi nhận tiền. Khoản thanh toán đang chờ đối soát.'),
+            if (!state.paid && !state.closed && !state.requiresReconciliation)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s2),
+                child: Text(
+                  'Phí được chuyển trực tiếp cho hiệp hội và không được hoàn qua BizConnect. '
+                  'Nếu sự kiện bị hủy, vui lòng liên hệ hiệp hội về khoản phí.',
+                  style: AppTypography.caption,
+                ),
+              ),
             if (!state.paid && !state.closed && !state.requiresReconciliation && payUrl == null)
               LoadingButton(
                 label: 'Thanh toán phí tham dự',
