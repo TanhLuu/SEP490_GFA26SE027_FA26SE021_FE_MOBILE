@@ -3,7 +3,6 @@ name: Mobile CI
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -16,10 +15,7 @@ concurrency:
 jobs:
   quality:
     name: Format, analyze and build APK
-    runs-on: [self-hosted, Windows, X64, bizconnect-mobile-local]
-    defaults:
-      run:
-        shell: bash
+    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
     timeout-minutes: 40
     outputs:
       signed: ${{ steps.signing.outputs.signed }}
@@ -29,15 +25,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - uses: subosito/flutter-action@v2
         with:
           # Matches the tracked .metadata revision and Dart ^3.12.0.
           flutter-version: "3.44.0"
           channel: stable
-          cache: false
+          cache: true
       - name: Fetch locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Check source formatting
@@ -53,7 +46,7 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import json
           import os
           from pathlib import Path
@@ -91,9 +84,6 @@ jobs:
             exit 0
           fi
           keystore="$RUNNER_TEMP/bizconnect-upload.jks"
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            keystore="$(cygpath -m "$RUNNER_TEMP")/bizconnect-upload.jks"
-          fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           {
             echo "storeFile=$keystore"
