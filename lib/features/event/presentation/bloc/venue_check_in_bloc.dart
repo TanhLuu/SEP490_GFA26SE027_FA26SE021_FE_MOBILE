@@ -28,7 +28,7 @@ class VenueCheckInBloc extends Bloc<VenueCheckInEvent, VenueCheckInState> {
   final String _tenantId;
   final String _eventId;
 
-  /// Re-reads the event screen so the recorded attendance replaces the check-in options.
+  /// Re-reads the event screen so it shows the recorded attendance next to this scan result.
   final Future<void> Function()? onCheckedIn;
 
   Future<void> _onSubmit(VenueCheckInSubmitted event, Emitter<VenueCheckInState> emit) async {

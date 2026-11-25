@@ -30,8 +30,10 @@ class _EventRegistrationStatus extends StatelessWidget {
     }
     if (registration.status == RegistrationStatus.confirmed) {
       children.add(_AttendanceLine(state: state));
-      // Only a confirmed registration within the check-in window can open the venue scanner.
-      if (state.attendance == null && registration.checkInEligibleFor(event, now)) {
+      // Only a confirmed registration within the check-in window can open the venue scanner. It
+      // stays after attendance is recorded, so the scan result (MSG51) remains visible and a
+      // second scan reports the earlier check-in (MSG52).
+      if (registration.checkInEligibleFor(event, now)) {
         children.add(_VenueCheckIn(registration: registration, bloc: bloc, event: event));
       } else if (state.attendance == null) {
         children.add(
