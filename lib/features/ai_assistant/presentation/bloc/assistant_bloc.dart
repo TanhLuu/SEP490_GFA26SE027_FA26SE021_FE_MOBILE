@@ -85,7 +85,30 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         !state.documentSelectionUsable) {
       return;
     }
-    if (text.length > allowance.maximumChars) {
+    if (!allowance.included) {
+      emit(
+        state.copy(
+          failure: const AppFailure(
+            FailureCategory.forbidden,
+            code: 'MEMBERSHIP_BENEFIT_NOT_INCLUDED',
+          ),
+        ),
+      );
+      return;
+    }
+    final maximum = allowance.maximumChars;
+    if (maximum == null || maximum <= 0) {
+      emit(
+        state.copy(
+          failure: const AppFailure(
+            FailureCategory.unexpected,
+            code: 'AI_ALLOWANCE_INVALID_RESPONSE',
+          ),
+        ),
+      );
+      return;
+    }
+    if (text.length > maximum) {
       emit(
         state.copy(
           failure: const AppFailure(FailureCategory.validation, code: 'AI_QUESTION_TOO_LONG'),

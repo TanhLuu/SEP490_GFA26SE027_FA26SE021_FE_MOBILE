@@ -57,3 +57,27 @@ bool assistantCanRetry(AppFailure? error) =>
     error.code != 'AI_DOCUMENT_SELECTION_REQUIRED' &&
     error.category != FailureCategory.unauthorized &&
     error.category != FailureCategory.forbidden;
+
+String assistantAccessFailureMessage(AppFailure error) {
+  if (assistantAccessCodes.contains(error.code)) return assistantFailureMessage(error, null);
+  return switch (error.code) {
+    'AI_ALLOWANCE_INVALID_RESPONSE' =>
+      'Thông tin hạn mức AI chưa hợp lệ. Vui lòng thử lại hoặc liên hệ quản trị viên.',
+    'AI_USAGE_POLICY_NOT_CONFIGURED' || 'AI_USAGE_LIMIT_NOT_CONFIGURED' =>
+      'Giới hạn sử dụng AI chưa được cấu hình hợp lệ. Vui lòng liên hệ quản trị viên.',
+    'AI_SYNC_NOT_CONFIGURED' =>
+      'Kết nối đến hệ thống AI chưa được cấu hình. Vui lòng liên hệ quản trị viên.',
+    'PLATFORM_QUOTA_UNAVAILABLE' => 'Chưa tải được hạn mức gói của hiệp hội. Vui lòng thử lại sau.',
+    'PLATFORM_OPERATIONAL_ACCESS_DENIED' =>
+      'Hiệp hội hiện chưa đủ điều kiện hoạt động để dùng trợ lý AI.',
+    _ => switch (error.category) {
+      FailureCategory.unauthorized => 'Phiên đăng nhập cần được xác thực lại.',
+      FailureCategory.forbidden => 'Bạn chưa có quyền dùng trợ lý tại hiệp hội này.',
+      FailureCategory.network => 'Không kết nối được để kiểm tra hạn mức AI. Vui lòng thử lại.',
+      FailureCategory.rateLimited => 'Thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
+      FailureCategory.notFound => 'Không tìm thấy thông tin để kiểm tra quyền dùng AI.',
+      FailureCategory.server => 'Chưa tải được hạn mức AI từ hệ thống. Vui lòng thử lại sau.',
+      _ => 'Chưa đọc được thông tin hạn mức AI. Vui lòng kiểm tra lại.',
+    },
+  };
+}

@@ -19,6 +19,7 @@ class AssistantChatActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final maximum = state.allowance?.maximumChars;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -35,7 +36,7 @@ class AssistantChatActions extends StatelessWidget {
               controller: controller,
               focusNode: focusNode,
               enabled: !state.busy,
-              maxLength: state.allowance?.maximumChars,
+              maxLength: maximum,
               maxLengthEnforcement: MaxLengthEnforcement.none,
               minLines: 1,
               maxLines: 5,
@@ -44,13 +45,9 @@ class AssistantChatActions extends StatelessWidget {
               textInputAction: TextInputAction.newline,
               decoration: InputDecoration(
                 hintText: 'Nhắn tin cho trợ lý…',
-                counterText: state.allowance == null
-                    ? ''
-                    : '${controller.text.length}/${state.allowance!.maximumChars}',
-                errorText:
-                    state.allowance != null &&
-                        controller.text.length > state.allowance!.maximumChars
-                    ? 'Tối đa ${state.allowance!.maximumChars} ký tự.'
+                counterText: maximum == null ? '' : '${controller.text.length}/$maximum',
+                errorText: maximum != null && controller.text.length > maximum
+                    ? 'Tối đa $maximum ký tự.'
                     : null,
               ),
             ),

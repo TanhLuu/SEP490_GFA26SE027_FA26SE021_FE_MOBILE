@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import 'bloc/assistant_bloc.dart';
+import 'assistant_failure_message.dart';
 
 class AssistantInformationSheet extends StatelessWidget {
   const AssistantInformationSheet({super.key, required this.associationName});
@@ -58,7 +59,7 @@ class _AllowanceDetails extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (state.allowance case final allowance?) ...[
+      if (state.allowance case final allowance? when state.allowanceFailure == null) ...[
         const SizedBox(height: AppSpacing.s4),
         Text(
           allowance.included
@@ -74,7 +75,7 @@ class _AllowanceDetails extends StatelessWidget {
         label: Text(state.checkingAccess ? 'Đang kiểm tra quyền…' : 'Kiểm tra lại quyền'),
       ),
       if (state.policyFailure != null) const Text('Chưa tải được thông báo của trợ lý.'),
-      if (state.allowanceFailure != null) const Text('Chưa kiểm tra được quyền dùng trợ lý.'),
+      if (state.allowanceFailure case final error?) Text(assistantAccessFailureMessage(error)),
     ],
   );
 }

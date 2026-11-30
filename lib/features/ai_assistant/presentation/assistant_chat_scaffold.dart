@@ -107,6 +107,8 @@ class _ConversationPane extends StatelessWidget {
             state.failure == null &&
             state.policyFailure == null &&
             state.allowanceFailure == null &&
+            state.allowance?.included == true &&
+            (state.allowance?.remaining ?? 0) > 0 &&
             !state.checkingAccess)
           AssistantWelcome(
             associationName: associationName,

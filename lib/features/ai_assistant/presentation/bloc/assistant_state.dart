@@ -61,8 +61,10 @@ class AssistantState {
       allowanceFailure == null &&
       allowance != null &&
       allowance!.included &&
+      allowance!.maximumChars != null &&
+      allowance!.maximumChars! > 0 &&
       text.trim().isNotEmpty &&
-      text.trim().length <= allowance!.maximumChars &&
+      text.trim().length <= allowance!.maximumChars! &&
       (allowance!.remaining > 0 || (uncertain && retryText == text.trim()));
 
   AssistantState copy({

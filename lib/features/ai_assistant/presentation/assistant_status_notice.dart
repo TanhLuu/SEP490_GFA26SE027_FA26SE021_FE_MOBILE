@@ -14,7 +14,7 @@ class AssistantAccessNotice extends StatelessWidget {
     final text = state.checkingAccess
         ? 'Đang kiểm tra quyền dùng trợ lý…'
         : state.allowanceFailure != null
-        ? 'Chưa kiểm tra được quyền dùng AI.'
+        ? assistantAccessFailureMessage(state.allowanceFailure!)
         : state.policyFailure != null
         ? 'Chưa tải được thông báo của trợ lý.'
         : allowance == null

@@ -1,4 +1,5 @@
 import '../../../core/network/json_readers.dart';
+import '../../../core/error/app_failure.dart';
 import '../domain/assistant_models.dart';
 
 AssistantCitation assistantCitationFromJson(Json json) => AssistantCitation(
@@ -14,18 +15,25 @@ AssistantCitation assistantCitationFromJson(Json json) => AssistantCitation(
 AssistantAllowance assistantAllowanceFromJson(Json value) {
   final maximum = value['maxQuestionChars'];
   final benefits = value['allowances'];
-  if (maximum is! int || maximum <= 0 || benefits is! List) {
-    throw const FormatException('Invalid AI allowance');
+  const invalid = AppFailure(FailureCategory.unexpected, code: 'AI_ALLOWANCE_INVALID_RESPONSE');
+  if (benefits is! List) {
+    throw invalid;
   }
   final benefit = benefits
       .whereType<Map>()
       .where((b) => b['fieldName'] == 'aiQuestionsPerMonth')
-      .single;
-  final limit = benefit['limit'], remaining = benefit['remaining'];
-  if (limit is! int || remaining is! int || limit < 0 || remaining < 0) {
-    throw const FormatException('Invalid AI allowance');
+      .toList(growable: false);
+  if (benefit.length != 1) throw invalid;
+  final limit = benefit.single['limit'], remaining = benefit.single['remaining'];
+  if (limit is! int || remaining is! int || limit < 0 || remaining < 0 || remaining > limit) {
+    throw invalid;
   }
-  return AssistantAllowance(maximum, limit, remaining, limit > 0);
+  // A zero AI allowance legitimately has no question-length configuration.
+  // A positive allowance must still carry a verified, positive character limit.
+  if ((maximum != null && (maximum is! int || maximum <= 0)) || (limit > 0 && maximum == null)) {
+    throw invalid;
+  }
+  return AssistantAllowance(maximum as int?, limit, remaining, limit > 0);
 }
 
 AssistantPolicy assistantPolicyFromJson(Json value) =>
