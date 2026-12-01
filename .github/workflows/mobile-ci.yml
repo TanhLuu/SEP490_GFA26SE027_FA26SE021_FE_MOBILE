@@ -28,6 +28,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # GitHub-hosted runners start empty: keep Gradle's downloads between runs so a build does not
+      # fetch every Android/Kotlin artifact again from Maven Central (which rate-limits shared runner IPs).
+      - uses: gradle/actions/setup-gradle@v4
       - uses: subosito/flutter-action@v2
         with:
           # Matches the tracked .metadata revision and Dart ^3.12.0.
@@ -50,7 +53,22 @@ jobs:
           org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8
           org.gradle.workers.max=2
           org.gradle.parallel=false
+          # Retry with back-off when a repository answers 429 or drops the connection.
+          systemProp.org.gradle.internal.http.connectionTimeout=120000
+          systemProp.org.gradle.internal.http.socketTimeout=120000
+          systemProp.org.gradle.internal.repository.max.retries=8
+          systemProp.org.gradle.internal.repository.initial.backoff=2000
           EOF
+      - name: Install the Android NDK the build uses
+        # Installed up front with retries; a download Gradle starts mid-build fails the whole build.
+        run: |
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          for attempt in 1 2 3; do
+            yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" > /dev/null && break
+            echo "NDK install attempt $attempt failed; retrying"
+            sleep 20
+          done
+          test -f "$sdk/ndk/28.2.13676358/source.properties"
       - name: Configure Android Firebase
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -106,7 +124,13 @@ jobs:
         env:
           API_GATEWAY_URL: ${{ vars.API_GATEWAY_URL || 'https://bizsep490.xyz' }}
         run: |
-          flutter build apk --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --dart-define=API_GATEWAY_URL="$API_GATEWAY_URL"
+          # A second attempt rides out a transient repository outage; real build errors fail both.
+          for attempt in 1 2; do
+            flutter build apk --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --dart-define=API_GATEWAY_URL="$API_GATEWAY_URL" && break
+            [ "$attempt" = 2 ] && exit 1
+            echo "Build attempt $attempt failed; retrying in 60 s"
+            sleep 60
+          done
           cp build/app/outputs/flutter-apk/app-release.apk BizConnect.apk
       - name: Remove signing material
         if: always()
