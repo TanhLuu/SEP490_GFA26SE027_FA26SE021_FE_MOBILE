@@ -15,7 +15,7 @@ import '../../../../core/widgets/record_widgets.dart';
 import '../../../../core/widgets/inline_alert.dart';
 
 import 'membership_directory_row.dart';
-import 'membership_package_offer_tile.dart';
+import 'membership_intake_sheet.dart';
 part 'membership_directory_results.dart';
 
 class MembershipIntakeForm extends StatefulWidget {
@@ -28,7 +28,7 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
   final _search = TextEditingController();
   final _scroll = ScrollController();
 
-  String? _selectedName;
+  bool _sheetOpen = false;
 
   @override
   void dispose() {
@@ -41,45 +41,49 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
     AssociationDirectoryLoadRequested(search: _search.text),
   );
 
-  void _select(AssociationSummary association) {
-    setState(() => _selectedName = association.displayName);
-    context.read<IntakeBloc>().add(const IntakeClearRequested());
-    context.read<IntakeBloc>().add(IntakeLookupRequested(association.tenantId));
-  }
-
-  void _changed(BuildContext context, IntakeState state) {
-    if (state.createdId != null) context.go('/memberships/applications/${state.createdId}');
-    // The packages of the association just picked come in under the list: bring them in view.
-    if (state.options != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) {
-          _scroll.animateTo(
-            _scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
-          );
-        }
-      });
-    }
+  Future<void> _select(AssociationSummary association) async {
+    final intake = context.read<IntakeBloc>();
+    if (_sheetOpen || intake.state.busy || intake.state.uncertain) return;
+    final repository = context.read<MembershipRepository>();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _sheetOpen = true);
+    intake.add(const IntakeClearRequested());
+    intake.add(IntakeLookupRequested(association.tenantId));
+    final applicationId = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: AppRadius.xxl.topLeft),
+      ),
+      clipBehavior: Clip.antiAlias,
+      builder: (_) => RepositoryProvider<MembershipRepository>.value(
+        value: repository,
+        child: BlocProvider.value(
+          value: intake,
+          child: FractionallySizedBox(
+            heightFactor: .85,
+            child: MembershipIntakeSheet(association: association),
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _sheetOpen = false);
+    if (applicationId != null) context.go('/memberships/applications/$applicationId');
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<IntakeBloc, IntakeState>(
-    listener: _changed,
-    listenWhen: (previous, next) =>
-        previous.createdId != next.createdId || previous.options != next.options,
+  Widget build(BuildContext context) => BlocBuilder<IntakeBloc, IntakeState>(
     builder: (context, state) {
       final directory = context.watch<AssociationDirectoryBloc>().state;
-      final options = state.options;
-      final busy = state.busy;
-      final uncertain = state.uncertain;
-      final locked = busy || uncertain || directory.loading;
-      final error = state.failure == null ? null : workflowFailure(state.failure!);
+      final locked = state.busy || state.uncertain || directory.loading || _sheetOpen;
       return Scaffold(
         appBar: AppBar(),
-        bottomNavigationBar: options == null
-            ? null
-            : _CreateApplicationBar(busy: busy, uncertain: uncertain, selectedName: _selectedName),
         body: ListView(
           controller: _scroll,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -106,49 +110,23 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
               locked: locked,
               onSelect: _select,
             ),
-            if (busy) const LinearProgressIndicator(),
-            if (error != null) ...[
+            if (state.uncertain) ...[
               const SizedBox(height: 12),
-              InlineAlert(tone: AlertTone.danger, message: error),
-            ],
-            if (options != null) ...[
-              const SizedBox(height: 28),
-              _IntakePackagesHeading(selectedName: _selectedName),
-              const SizedBox(height: 6),
-              Text(
-                'Hiệp hội xem hồ sơ đã được Super Admin duyệt để chấp nhận gia nhập. Sau khi được '
-                'chấp nhận, bạn chọn một gói và thanh toán.',
-                style: AppTypography.bodyMedium,
+              const InlineAlert(
+                tone: AlertTone.warning,
+                message:
+                    'Chưa xác định được kết quả tạo yêu cầu. Kiểm tra yêu cầu đã gửi trước khi tiếp tục.',
               ),
-              const SizedBox(height: 12),
-              if (options.packages.isEmpty)
-                Text('Hiệp hội chưa công bố gói hội viên.', style: AppTypography.caption),
-              for (final package in options.packages) MembershipPackageOfferTile(package: package),
+              TextButton(
+                onPressed: () => context.go('/memberships/applications'),
+                child: const Text('Xem yêu cầu đã gửi'),
+              ),
             ],
           ],
         ),
       );
     },
   );
-}
-
-class _IntakePackagesHeading extends StatelessWidget {
-  const _IntakePackagesHeading({required this.selectedName});
-
-  final String? selectedName;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      selectedName == null ? 'Gói hội viên' : 'Gói hội viên của $selectedName',
-      style: AppTypography.titleLarge.copyWith(
-        fontSize: 22,
-        height: 28 / 22,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -.3,
-      ),
-    );
-  }
 }
 
 class _LoadMoreAssociationsButton extends StatelessWidget {
@@ -167,38 +145,6 @@ class _LoadMoreAssociationsButton extends StatelessWidget {
                 const AssociationDirectoryLoadRequested(more: true),
               ),
         child: const Text('Tải thêm hiệp hội'),
-      ),
-    );
-  }
-}
-
-class _CreateApplicationBar extends StatelessWidget {
-  const _CreateApplicationBar({
-    required this.busy,
-    required this.uncertain,
-    required this.selectedName,
-  });
-
-  final bool busy;
-  final bool uncertain;
-  final String? selectedName;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: FilledButton(
-          onPressed: busy || uncertain
-              ? null
-              : () => context.read<IntakeBloc>().add(const IntakeCreateRequested()),
-          child: Text(
-            selectedName == null ? 'Tạo yêu cầu gia nhập' : 'Tạo yêu cầu gia nhập $selectedName',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
       ),
     );
   }
