@@ -65,6 +65,17 @@ class InvoiceCardHeader extends StatelessWidget {
                   number.isEmpty ? 'Hóa đơn' : number,
                   style: AppTypography.caption.copyWith(fontSize: 12, color: AppColors.textMuted),
                 ),
+                if (invoice.refundedOn case final refundedOn?) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Hiệp hội đã hoàn phí ngoài BizConnect ngày ${refundDate(refundedOn)}',
+                    style: AppTypography.caption.copyWith(
+                      fontSize: 12,
+                      color: StatusBadge.colorOf(StatusTone.info),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -87,4 +98,10 @@ class InvoiceCardHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// `2026-11-26` → `26/11/2026`; anything else is shown as received.
+String refundDate(String value) {
+  final parts = value.split('-');
+  return parts.length == 3 ? '${parts[2]}/${parts[1]}/${parts[0]}' : value;
 }

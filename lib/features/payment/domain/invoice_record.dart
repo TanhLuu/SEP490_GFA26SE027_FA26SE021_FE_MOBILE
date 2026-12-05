@@ -13,9 +13,14 @@ final class InvoiceRecord {
     this.dueAt,
     this.issuedAt,
     this.paidAt,
+    this.refundedOn,
+    this.refundNote,
   });
   final String invoiceId, status, sourceType, tenantName;
   final String? invoiceNumber, discountDescription, dueAt, issuedAt, paidAt;
+
+  /// The association recorded (yyyy-MM-dd) that it paid this event fee back outside BizConnect.
+  final String? refundedOn, refundNote;
   final num? totalAmount, remainingAmount, paidAmount, discountAmount;
   Map<String, Object?> get displayValues => {
     'invoiceNumber': invoiceNumber,
