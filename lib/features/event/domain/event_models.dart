@@ -87,6 +87,9 @@ final class EventDetail {
     this.capacity,
     this.registrationOpensAt,
     this.registrationClosesAt,
+    this.registeredCount,
+    this.pendingPaymentCount,
+    this.waitlistedCount,
     this.schedule = const [],
   });
 
@@ -119,6 +122,9 @@ final class EventDetail {
       capacity: row['capacity'] is num ? (row['capacity'] as num).toInt() : null,
       registrationOpensAt: _date(row, 'registrationOpensAt'),
       registrationClosesAt: _date(row, 'registrationClosesAt'),
+      registeredCount: (row['registeredCount'] as num?)?.toInt(),
+      pendingPaymentCount: (row['pendingPaymentCount'] as num?)?.toInt(),
+      waitlistedCount: (row['waitlistedCount'] as num?)?.toInt(),
       schedule: schedule,
     );
   }
@@ -136,6 +142,13 @@ final class EventDetail {
   final String? addressText;
   final String? onlineUrl;
   final int? capacity;
+  final int? registeredCount, pendingPaymentCount, waitlistedCount;
+
+  /// Pending payments reserve seats too; missing counts must not imply an empty event.
+  int? get remainingSeats =>
+      capacity == null || registeredCount == null || pendingPaymentCount == null
+      ? null
+      : (capacity! - registeredCount! - pendingPaymentCount!).clamp(0, capacity!);
   final DateTime? registrationOpensAt;
   final DateTime? registrationClosesAt;
   final List<EventScheduleItem> schedule;

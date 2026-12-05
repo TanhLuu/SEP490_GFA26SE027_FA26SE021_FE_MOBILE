@@ -75,6 +75,20 @@ class EventFacts extends StatelessWidget {
             : 'Miễn phí',
         event.capacity == null ? 'Không giới hạn chỗ' : '${event.capacity} chỗ',
       ),
+      if (event.registeredCount != null)
+        fact(
+          Icons.people_outline,
+          event.capacity == null
+              ? 'Đã xác nhận: ${event.registeredCount} người'
+              : 'Đã xác nhận: ${event.registeredCount} / ${event.capacity} chỗ',
+          [
+            if (event.paymentRequired && (event.pendingPaymentCount ?? 0) > 0)
+              'Giữ chỗ chờ thanh toán: ${event.pendingPaymentCount}',
+            if ((event.waitlistedCount ?? 0) > 0) 'Danh sách chờ: ${event.waitlistedCount}',
+            if (event.registrationOpenAt(DateTime.now()) && event.remainingSeats != null)
+              'Còn ${event.remainingSeats} chỗ',
+          ].join('\n'),
+        ),
     ];
     return EventFactsAndProgram(facts: facts, event: event, time: time);
   }

@@ -102,11 +102,15 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
       }
     } catch (error) {
       if (!isClosed) {
+        final failure = communityFailure(error);
+        final inactive = failure.code == 'TENANT_NOT_ACTIVE';
         emit(
           EventDetailState(
-            event: communityFailure(error).code == 'TENANT_NOT_ACTIVE' ? null : state.event,
+            event: inactive ? null : state.event,
+            registration: inactive ? null : state.registration,
+            attendance: inactive ? null : state.attendance,
             loading: false,
-            failure: communityFailure(error),
+            failure: failure,
           ),
         );
       }
@@ -131,7 +135,7 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
       final registration = await action();
       if (!isClosed) {
         emit(EventDetailState(event: state.event, registration: registration, loading: false));
-        _scheduleRefresh();
+        await _onLoad(EventDetailLoadRequested(), emit);
       }
     } catch (error) {
       final failure = communityFailure(error);
