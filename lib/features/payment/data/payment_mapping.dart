@@ -15,7 +15,12 @@ InvoiceRecord invoiceFromJson(Json row) => InvoiceRecord(
   dueAt: row['dueAt'] as String?,
   issuedAt: row['issuedAt'] as String?,
   paidAt: row['paidAt'] as String?,
+  refundedOn: _refund(row)?['refundedOn'] as String?,
+  refundNote: _refund(row)?['note'] as String?,
 );
+
+/// The association's external refund statement (`externalRefund`), absent for most invoices.
+Json? _refund(Json row) => row['externalRefund'] is Map ? jsonObject(row['externalRefund']) : null;
 PaymentIntent paymentIntentFromJson(Json row) {
   final details = jsonObject(row['providerDetails'] ?? {});
   return PaymentIntent(
