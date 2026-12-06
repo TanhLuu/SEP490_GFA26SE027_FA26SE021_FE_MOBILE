@@ -3,6 +3,7 @@ import '../domain/payment_repository.dart';
 
 InvoiceRecord invoiceFromJson(Json row) => InvoiceRecord(
   invoiceId: textOf(row, 'invoiceId'),
+  tenantId: textOf(row, 'tenantId'),
   invoiceNumber: row['invoiceNumber'] as String?,
   status: textOf(row, 'status'),
   sourceType: textOf(row, 'sourceType'),

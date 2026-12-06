@@ -6,6 +6,7 @@ import '../../domain/payment_repository.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
+import 'external_refund_notice.dart';
 import 'transaction_history_invoice_details.dart';
 import 'transaction_history_helpers.dart';
 import 'invoice_card_header.dart';
@@ -57,6 +58,7 @@ class _InvoiceCardState extends State<TransactionHistoryInvoiceCard> {
               invoiceId: invoice.invoiceId,
               companyId: widget.companyId,
             ),
+            if (invoice.refundedOn != null) ExternalRefundNotice(invoice: invoice),
           ],
         ),
       ),
