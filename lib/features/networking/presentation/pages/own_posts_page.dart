@@ -86,9 +86,7 @@ class _OwnPostsPageState extends State<OwnPostsPage> {
               if (post.expiresAt != null) 'kết thúc ${when(post.expiresAt)}',
             ].join(' · '),
             onTap: () async {
-              await context.push(
-                '$networkingMyPostsPath/${Uri.encodeComponent(post.businessNeedId)}',
-              );
+              await openOwnPost(context, post.businessNeedId);
               if (context.mounted) {
                 await context.read<PagedBloc<BusinessNeed>>().ask(PageRefreshRequested());
               }

@@ -17,6 +17,7 @@ import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
 import '../networking_paths.dart';
+import 'post_pages_helpers.dart';
 import '../networking_identity.dart';
 
 import '../widgets/need_recommendations_card.dart';
@@ -109,8 +110,7 @@ class _OwnNeedNotice extends StatelessWidget {
       title: 'Bài đăng của doanh nghiệp bạn',
       subtitle: 'Sửa nội dung, gia hạn hoặc đóng bài',
       last: true,
-      onTap: () =>
-          context.push('$networkingMyPostsPath/${Uri.encodeComponent(need.businessNeedId)}'),
+      onTap: () => openOwnPost(context, need.businessNeedId),
     );
   }
 }
