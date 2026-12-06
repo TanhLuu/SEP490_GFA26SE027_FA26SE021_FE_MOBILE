@@ -20,9 +20,13 @@ class _PostFormList extends StatelessWidget {
         BusinessTradeDetails(need: post),
         const SizedBox(height: AppSpacing.s4),
         FilledButton(
-          onPressed: () => context.push(
-            '$networkingMyPostsPath/new?copyFrom=${Uri.encodeComponent(post.businessNeedId)}',
-          ),
+          onPressed: () async {
+            final draft = await context.push<String>(
+              '$networkingMyPostsPath/new?copyFrom=${Uri.encodeComponent(post.businessNeedId)}',
+            );
+            // Leave the closed post with the saved draft; openOwnPost opens the draft in its place.
+            if (draft != null && context.mounted) context.pop(draft);
+          },
           child: const Text('Đăng lại'),
         ),
       ],

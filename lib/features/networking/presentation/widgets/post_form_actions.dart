@@ -21,10 +21,11 @@ extension _PostFormActions on _PostFormState {
       'associationScopeTenantIds': _scopes.toList(),
       if (widget.post != null) 'expectedVersion': widget.post!.version,
     };
-    final ok = await context.read<PostEditorBloc>().ask(
-      PostEditorSaveRequested(widget.post?.businessNeedId, input),
-    );
-    if (ok && mounted) context.pop(true);
+    final editor = context.read<PostEditorBloc>();
+    final ok = await editor.ask(PostEditorSaveRequested(widget.post?.businessNeedId, input));
+    if (!ok || !mounted) return;
+    // A repost answers with its new draft, which the caller opens instead of the closed post.
+    context.pop(widget.copy == null ? true : editor.state.result?.businessNeedId);
   }
 
   Future<void> _delete() async {
