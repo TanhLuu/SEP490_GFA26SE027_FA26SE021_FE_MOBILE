@@ -1,6 +1,7 @@
 final class InvoiceRecord {
   const InvoiceRecord({
     this.invoiceId = '',
+    this.tenantId = '',
     this.invoiceNumber,
     this.status = '',
     this.sourceType = '',
@@ -16,7 +17,7 @@ final class InvoiceRecord {
     this.refundedOn,
     this.refundNote,
   });
-  final String invoiceId, status, sourceType, tenantName;
+  final String invoiceId, tenantId, status, sourceType, tenantName;
   final String? invoiceNumber, discountDescription, dueAt, issuedAt, paidAt;
 
   /// The association recorded (yyyy-MM-dd) that it paid this event fee back outside BizConnect.
