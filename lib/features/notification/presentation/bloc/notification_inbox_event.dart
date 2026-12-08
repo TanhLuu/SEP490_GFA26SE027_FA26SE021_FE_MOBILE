@@ -4,6 +4,11 @@ sealed class NotificationInboxEvent {
   const NotificationInboxEvent();
 }
 
+final class NotificationInboxDeleteAllRequested extends NotificationInboxEvent with Reply<bool> {
+  NotificationInboxDeleteAllRequested(this.before);
+  final DateTime before;
+}
+
 final class NotificationInboxStartRequested extends NotificationInboxEvent {
   const NotificationInboxStartRequested();
 }

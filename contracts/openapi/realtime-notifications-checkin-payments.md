@@ -1,5 +1,14 @@
 # Realtime, thông báo, điểm danh QR tại sự kiện, phí sự kiện và cổng thanh toán
 
+## Mobile: quay lại sau thanh toán và xem tài liệu (08/12/2026)
+
+- Mobile gửi `returnToMobile: true` khi tạo payment intent. Billing dùng origin đã được cấu hình/cho phép và callback `/payment/mobile/return` hoặc `/payment/mobile/cancel`, kèm `paymentIntentId`. Không đổi liên kết PayOS đã tạo trước đó.
+- Android nhận HTTPS App Links cho `bizsep490.xyz/payment/mobile/`. Native bridge giữ màn đang mở; nếu khởi động lạnh thì chờ đăng nhập, kiểm tra intent theo scope doanh nghiệp rồi mở danh sách thanh toán. `status`, `code`, `cancel` trong URL không xác nhận việc thu tiền; app luôn kiểm tra Billing/PayOS.
+- Triển khai Billing, Web và APK mới cùng đợt. Web phục vụ `/.well-known/assetlinks.json` với package `vn.bizconnect.bizconnect_mobile` và SHA-256 của chứng thư ký bản phát hành; thay khóa ký phải cập nhật file này. Debug APK không dùng chứng thư production nên không tự được xác minh trên domain production. Nếu trình duyệt không chuyển tự động, trang callback có nút mở app; không cam kết mọi trình duyệt đều tự đóng tab.
+- `GET /company-membership/api/companies/{companyId}/tenants/{tenantId}/ai/documents/{documentId}/content` trả `{documentId,title,sourceVersion,text}` với `Cache-Control: no-store`. Chỉ chủ doanh nghiệp ACTIVE, có hội viên ACTIVE còn hạn ở đúng hiệp hội, đọc được tài liệu ACTIVE. Không trả file gốc hoặc URL tải xuống; bản xem là văn bản trích xuất, không giữ nguyên bố cục Word.
+- Mobile bật Android `FLAG_SECURE` trước khi tải/hiển thị nội dung; lỗi bật bảo vệ thì không hiện tài liệu. Không có chọn/copy, tải, chia sẻ hoặc lưu file vào máy. Rời màn hình thì giải phóng chế độ bảo vệ. Cơ chế này không chặn máy ảnh bên ngoài hoặc thiết bị đã bị can thiệp.
+- API nội bộ `POST /internal/ai/context/files/preview` dùng xác thực service-to-service và cùng bộ phân tích TXT/DOC/DOCX có giới hạn của upload. Chỉ chuyển đổi đọc, không ingest, gọi model hay trừ lượt AI.
+
 Đối chiếu trực tiếp controller, hub và service Backend ngày 2026-10-13. Không dùng FCM: thông báo đến qua SignalR khi ứng dụng đang mở, HTTP polling là đường dự phòng.
 
 ## Realtime hub (SignalR qua Gateway, chỉ WebSocket)
@@ -19,6 +28,9 @@
 - GET: query `unreadOnly?,page=1,pageSize=20` → `{items,page,pageSize,total,unreadCount}`; item `{notificationId,topicCode,tenantId,title,body,objectType,objectId,createdAt,readAt}`.
 - GET `/unread-count` → `{unreadCount}`.
 - POST `/{notificationId}/read` → 204 (idempotent). POST `/read-all` → `{updated}`.
+- GET trả thêm `asOf` (UTC, mốc server). DELETE `?before=<asOf>` → `{deleted}`: xóa cứng hộp thư của tài khoản đăng nhập qua mọi trang, gồm đã đọc/chưa đọc, tại hoặc trước mốc này. Lặp lại cùng mốc không xóa thông báo mới hơn. Thiếu mốc hoặc mốc tương lai: 400 `INVALID_NOTIFICATION_DELETE_BEFORE`.
+- Xóa bản ghi người nhận và dữ liệu gửi liên quan; giữ nội dung dùng chung khi người khác còn nhận. Khi hết người nhận, xóa nội dung gốc và chỉ giữ khóa sự kiện kỹ thuật, không có nội dung/tài khoản, để chống tạo lại khi producer gửi trùng. Không xóa email nghiệp vụ hoặc dữ liệu nguồn.
+- Sau xóa, SignalR gửi `NotificationInboxChanged {}` tới đúng nhóm tài khoản; client đọc lại danh sách và badge. Push đã được chuyển tới Android trước đó không thể thu hồi bằng API hộp thư này.
 - Điều hướng theo `objectType`: `MEMBERSHIP` → chi tiết hội viên, `MEMBERSHIP_APPLICATION` → hồ sơ gia nhập, `EVENT` → sự kiện. Chủ đề hiện có: quyết định gia nhập, kích hoạt/sắp hết hạn (7 và 1 ngày)/hết hạn gói hội viên, sự kiện mới được công bố.
 
 ## Điểm danh: hội viên quét QR của sự kiện

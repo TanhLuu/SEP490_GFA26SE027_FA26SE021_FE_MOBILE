@@ -2,6 +2,7 @@ import 'assistant_models.dart';
 import '../../../core/network/request_cancellation.dart';
 
 abstract interface class AssistantRepository {
+  Future<AssistantDocumentContent> documentContent(String company, String tenant, String document);
   Future<List<AssistantDocument>> documents(
     String company,
     String tenant, {

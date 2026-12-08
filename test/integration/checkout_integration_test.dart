@@ -62,7 +62,7 @@ void main() {
           .where((r) => r.method == 'POST' && r.uri.path.endsWith('/payment-intents'))
           .toList();
       expect(posts, hasLength(2));
-      expect(posts[0].body, {'clientRequestId': saved!.clientRequestId});
+      expect(posts[0].body, {'clientRequestId': saved!.clientRequestId, 'returnToMobile': true});
       expect(posts[1].body, posts[0].body);
       expect(posts.every((r) => r.authorization == 'Bearer access-a'), isTrue);
       expect(await const SecurePaymentAttemptStore().read('account-a', 'invoice-a'), isNull);

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import '../core/auth/access_context.dart';
+import '../core/platform/payment_return_bridge.dart';
+import '../features/payment/payment_api.dart' show paymentsPath;
 import '../features/notification/presentation/bloc/mobile_push_bloc.dart';
 import '../features/notification/presentation/notification_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -86,6 +88,9 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
   late final GoRouter _router = createAppRouter(_authBloc);
 
   StreamSubscription<AuthState>? _pushAuth;
+  final _paymentReturn = PaymentReturnBridge();
+  StreamSubscription<PaymentReturn>? _paymentReturns;
+  PaymentReturn? _pendingPaymentReturn;
   String? _catalogAccount;
   StreamSubscription<dynamic>? _pushOpens;
   late final AppearanceController _appearance = widget.appearance ?? AppearanceController();
@@ -97,6 +102,7 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     _appearance.addListener(_restyle);
     _pushAuth = _authBloc.stream.listen((state) {
+      _resumePendingPayment(state);
       final account = state.status == AuthStatus.authenticated ? state.account?.id : null;
       if (_catalogAccount != account) {
         widget.networkingRepository?.clearProductCategoryCache();
@@ -123,6 +129,35 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
         }
       }
     });
+    _paymentReturns = _paymentReturn.returns.listen((result) {
+      _pendingPaymentReturn = result;
+      _resumePendingPayment(_authBloc.state);
+    });
+    unawaited(_paymentReturn.start());
+  }
+
+  void _resumePendingPayment(AuthState state) {
+    final pending = _pendingPaymentReturn;
+    final payments = widget.paymentRepository;
+    if (pending == null || payments == null || state.status != AuthStatus.authenticated) return;
+    if (state.access case ResolvedAccess(
+      role: SystemRole.businessOwner,
+      scopeType: 'COMPANY',
+      scopeId: final String company,
+    )) {
+      _pendingPaymentReturn = null;
+      final account = state.account?.id;
+      unawaited(() async {
+        try {
+          await payments.refresh(company, pending.intentId);
+        } catch (_) {
+          /* The normal payment screen retains its retry and authoritative status. */
+        }
+        if (mounted && _authBloc.state.account?.id == account && pending.coldStart) {
+          _router.go(paymentsPath);
+        }
+      }());
+    }
   }
 
   @override
@@ -160,6 +195,8 @@ class _BizConnectAppState extends State<BizConnectApp> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     _pushAuth?.cancel();
     _pushOpens?.cancel();
+    _paymentReturns?.cancel();
+    _paymentReturn.dispose();
     widget.mobilePush?.close();
     _router.dispose();
     _authBloc.close();

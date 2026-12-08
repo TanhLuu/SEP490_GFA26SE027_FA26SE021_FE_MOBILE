@@ -5,6 +5,7 @@ import '../../../app/theme/app_typography.dart';
 import '../../../core/bloc/bloc_reply.dart';
 import 'bloc/assistant_bloc.dart';
 import 'assistant_document_picker.dart';
+import 'assistant_document_page.dart';
 
 class AssistantDocumentControl extends StatelessWidget {
   const AssistantDocumentControl({super.key, required this.state});
@@ -21,6 +22,16 @@ class AssistantDocumentControl extends StatelessWidget {
         documents: state.documents,
         selected: state.selectedDocumentIds,
         apply: (ids) => bloc.ask(AssistantDocumentsSelected(ids)),
+        onView: (document) => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AssistantDocumentPage(
+              repository: bloc.repository,
+              company: bloc.company,
+              tenant: bloc.tenant,
+              document: document,
+            ),
+          ),
+        ),
       ),
     );
   }

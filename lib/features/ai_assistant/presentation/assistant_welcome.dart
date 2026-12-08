@@ -11,19 +11,21 @@ import '../domain/assistant_models.dart';
 class AssistantWelcome extends StatelessWidget {
   const AssistantWelcome({
     super.key,
-    required this.associationName,
     required this.allowance,
     required this.onPick,
+    required this.documentCount,
   });
-  final String associationName;
   final AssistantAllowance? allowance;
   final ValueChanged<String> onPick;
+  final int documentCount;
 
-  static const _suggestions = [
-    'Tóm tắt nội dung chính của tài liệu giúp tôi.',
-    'Giải thích một phần trong tài liệu giúp tôi.',
-    'Tài liệu này nêu những điều kiện nào?',
-    'Compare the policies described in the documents.',
+  List<String> get _suggestions => [
+    documentCount > 1
+        ? 'Tóm tắt nội dung chính của tất cả tài liệu đã chọn.'
+        : 'Tóm tắt nội dung chính của tài liệu giúp tôi.',
+    documentCount > 1 ? 'Summarize all selected documents.' : 'Summarize the selected document.',
+    if (documentCount > 1)
+      'So sánh nội dung của các tài liệu đã chọn. Nếu khác chủ đề, hãy nói rõ.',
   ];
 
   @override
@@ -44,7 +46,7 @@ class AssistantWelcome extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Text(
-        'Tra cứu, giải thích, tóm tắt và so sánh tài liệu được cấp quyền của $associationName, kèm nguồn tham khảo. Hỗ trợ tiếng Việt và tiếng Anh.',
+        'Tra cứu, giải thích, tóm tắt và so sánh tài liệu được cấp quyền, kèm nguồn tham khảo. Hỗ trợ tiếng Việt và tiếng Anh.',
         style: AppTypography.bodyMedium.copyWith(fontSize: 15),
       ),
       if (allowance case final allowance? when allowance.included) ...[

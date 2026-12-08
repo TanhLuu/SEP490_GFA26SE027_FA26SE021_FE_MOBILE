@@ -7,7 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../app/theme/login_theme.dart';
 import '../../../../core/widgets/auth_backdrop.dart';
-import '../../../../core/widgets/brand_mark.dart';
+import '../../../../core/widgets/entry_brand_mark.dart';
 
 /// A mobile, keyboard-safe presentation shell (design D): a plain page with the brand mark, one
 /// large statement or title, the form and the footer. Authentication stays in each page.
@@ -116,7 +116,7 @@ class LoginActionSurface extends StatelessWidget {
   );
 }
 
-/// The BizConnect logo (the network mark shared with Web), the light/dark switch and the back
+/// The BizConnect BC logo shared with Web, the light/dark switch and the back
 /// button when there is one.
 class _LoginBrand extends StatelessWidget {
   const _LoginBrand();

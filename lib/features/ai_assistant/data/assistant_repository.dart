@@ -11,6 +11,29 @@ import 'assistant_mapping.dart';
 class ApiAssistantRepository implements AssistantRepository {
   const ApiAssistantRepository(this.api);
   final ApiClient api;
+  @override
+  Future<AssistantDocumentContent> documentContent(
+    String company,
+    String tenant,
+    String document,
+  ) async {
+    final row = jsonObject(
+      await api.get(
+        '/company-membership/api/companies/${Uri.encodeComponent(company)}/tenants/${Uri.encodeComponent(tenant)}/ai/documents/${Uri.encodeComponent(document)}/content',
+        authenticated: true,
+      ),
+    );
+    final title = row['title'], version = row['sourceVersion'], text = row['text'];
+    if (title is! String ||
+        version is! int ||
+        text is! String ||
+        text.isEmpty ||
+        text.length > 1000000) {
+      throw const FormatException('Invalid document content');
+    }
+    return AssistantDocumentContent(title, version, text);
+  }
+
   String _base(String company, String tenant) =>
       '/company-membership/api/companies/${Uri.encodeComponent(company)}/tenants/${Uri.encodeComponent(tenant)}/ai/conversations';
   Future<Json> _post(String path, {RequestCancellation? cancellation}) async => jsonObject(

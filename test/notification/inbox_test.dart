@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
 import 'package:bizconnect_mobile/features/notification/domain/notification_repository.dart';
@@ -14,19 +15,36 @@ InAppNotification item(String id) => InAppNotification(
 
 class FakeNotifications implements NotificationRepository {
   bool fail = false;
+  bool deleted = false;
+  DateTime? deleteBefore;
+  Completer<InAppNotificationPage>? pending;
   int readCalls = 0;
   @override
-  Future<InAppNotificationPage> list(
-    int page, {
-    bool unreadOnly = false,
-    int pageSize = 20,
-  }) async => InAppNotificationPage(
-    items: page == 1 ? [item('a')] : [item('a'), item('b')],
-    page: page,
-    pageSize: 1,
-    total: 2,
-    unreadCount: 2,
-  );
+  Future<InAppNotificationPage> list(int page, {bool unreadOnly = false, int pageSize = 20}) async {
+    if (pending case final request?) {
+      pending = null;
+      return request.future;
+    }
+    return InAppNotificationPage(
+      items: deleted
+          ? [item('new')]
+          : page == 1
+          ? [item('a')]
+          : [item('a'), item('b')],
+      page: page,
+      pageSize: 1,
+      total: 2,
+      unreadCount: 2,
+    );
+  }
+
+  @override
+  Future<void> deleteAll(DateTime before) async {
+    if (fail) throw const AppFailure(FailureCategory.network);
+    deleteBefore = before;
+    deleted = true;
+  }
+
   @override
   Future<void> markRead(String notificationId) async {
     readCalls++;
@@ -81,5 +99,33 @@ void main() {
     await pumpEventQueue();
     expect(bloc.state.unreadCount, 0);
     expect(bloc.state.items.every((n) => !n.unread), isTrue);
+  });
+  test('clear uses the captured server cutoff and rejects an older refresh result', () async {
+    await bloc.ask(NotificationInboxRefreshRequested());
+    final old = Completer<InAppNotificationPage>();
+    repository.pending = old;
+    final refresh = bloc.ask(NotificationInboxRefreshRequested());
+    await pumpEventQueue();
+    final before = DateTime.utc(2026, 12, 8);
+    expect(await bloc.ask(NotificationInboxDeleteAllRequested(before)), isTrue);
+    old.complete(
+      InAppNotificationPage(
+        items: [item('stale')],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+        unreadCount: 1,
+      ),
+    );
+    await refresh;
+    expect(repository.deleteBefore, before);
+    expect(bloc.state.items.single.id, 'new');
+  });
+  test('failed clear preserves the inbox and exposes the error', () async {
+    await bloc.ask(NotificationInboxRefreshRequested());
+    repository.fail = true;
+    expect(await bloc.ask(NotificationInboxDeleteAllRequested(DateTime.utc(2026, 12, 8))), isFalse);
+    expect(bloc.state.items.single.id, 'a');
+    expect(bloc.state.actionFailure, isNotNull);
   });
 }
