@@ -9,10 +9,12 @@ class AssistantDocumentPicker extends StatefulWidget {
     required this.documents,
     this.selected,
     required this.apply,
+    this.onView,
   });
   final List<AssistantDocument> documents;
   final List<String>? selected;
   final Future<bool> Function(List<String>?) apply;
+  final ValueChanged<AssistantDocument>? onView;
   @override
   State<AssistantDocumentPicker> createState() => _PickerState();
 }
@@ -99,6 +101,7 @@ class _PickerState extends State<AssistantDocumentPicker> {
               chosen: chosen,
               disabled: saving,
               toggle: _toggle,
+              onView: widget.onView,
             ),
             _SelectionFooter(
               count: chosen.length,
@@ -121,11 +124,13 @@ class _DocumentChoices extends StatelessWidget {
     required this.chosen,
     required this.disabled,
     required this.toggle,
+    this.onView,
   });
   final List<AssistantDocument> documents;
   final Set<String> chosen;
   final bool disabled;
   final ValueChanged<String> toggle;
+  final ValueChanged<AssistantDocument>? onView;
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -141,6 +146,13 @@ class _DocumentChoices extends StatelessWidget {
           value: chosen.contains(document.id),
           title: Text(document.title),
           subtitle: Text('Phiên bản ${document.sourceVersion}'),
+          secondary: onView == null
+              ? null
+              : IconButton(
+                  tooltip: 'Xem tài liệu',
+                  icon: const Icon(Icons.visibility_outlined),
+                  onPressed: disabled ? null : () => onView!(document),
+                ),
           controlAffinity: ListTileControlAffinity.leading,
           onChanged: disabled ? null : (_) => toggle(document.id),
         ),

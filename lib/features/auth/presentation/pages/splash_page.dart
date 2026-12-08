@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/widgets/brand_mark.dart';
+import '../../../../core/widgets/entry_brand_mark.dart';
 
 /// Shown while the stored session is being restored.
 class SplashPage extends StatelessWidget {

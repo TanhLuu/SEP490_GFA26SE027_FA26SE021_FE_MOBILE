@@ -20,6 +20,7 @@ class UnreadNotificationsBloc extends Bloc<UnreadNotificationsEvent, int?>
   final NotificationRepository repository;
   @override
   final Duration pollInterval;
+  int _revision = 0;
 
   Future<void> _onStart(UnreadNotificationsStartRequested event, Emitter<int?> emit) async {
     startLive();
@@ -30,9 +31,10 @@ class UnreadNotificationsBloc extends Bloc<UnreadNotificationsEvent, int?>
   void requestRefresh() => add(const UnreadNotificationsRefreshRequested());
 
   Future<void> _refresh(Emitter<int?> emit) async {
+    final revision = ++_revision;
     try {
       final count = await repository.unreadCount();
-      if (!isClosed) emit(count);
+      if (!isClosed && revision == _revision) emit(count);
     } catch (_) {
       // The badge is advisory: keep the last known count.
     }

@@ -18,11 +18,14 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private lateinit var paymentReturn: PaymentReturnBridge
     private var attachmentResult: MethodChannel.Result? = null
     private var cameraFile: File? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        paymentReturn = PaymentReturnBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        DocumentProtection(this, flutterEngine.dartExecutor.binaryMessenger)
         // Chat attachments: the camera, the photo album (system photo picker) and Google Drive.
         // Device files keep using the file_picker plugin.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.bizconnect/attachment-picker")
@@ -96,6 +99,12 @@ class MainActivity : FlutterActivity() {
             cameraFile = null
             result.error("camera_unavailable", null, null)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        paymentReturn.accept(intent)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

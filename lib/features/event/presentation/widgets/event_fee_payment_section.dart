@@ -18,8 +18,33 @@ import '../bloc/event_fee_payment_bloc.dart';
 import '../pages/event_pages_helpers.dart';
 
 /// Paid event: pay the registration's Billing invoice through the configured gateway (PayOS).
-class EventFeePaymentSection extends StatelessWidget {
+class EventFeePaymentSection extends StatefulWidget {
   const EventFeePaymentSection({super.key});
+  @override
+  State<EventFeePaymentSection> createState() => _EventFeePaymentSectionState();
+}
+
+class _EventFeePaymentSectionState extends State<EventFeePaymentSection>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final bloc = context.read<EventFeePaymentBloc>();
+    if (state == AppLifecycleState.resumed && bloc.state.started && !bloc.state.busy) {
+      bloc.add(const EventFeePaymentCheckRequested());
+    }
+  }
 
   @override
   Widget build(BuildContext context) => BlocBuilder<EventFeePaymentBloc, EventFeePaymentState>(

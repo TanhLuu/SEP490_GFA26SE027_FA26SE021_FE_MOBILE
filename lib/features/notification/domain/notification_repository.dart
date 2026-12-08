@@ -16,5 +16,6 @@ abstract interface class NotificationRepository {
   Future<int> unreadCount();
   Future<void> markRead(String notificationId);
   Future<void> markAllRead();
+  Future<void> deleteAll(DateTime before);
   Future<RealtimeSubscription?> watchCreated(void Function() onCreated);
 }

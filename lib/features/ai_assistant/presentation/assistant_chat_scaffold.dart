@@ -12,7 +12,6 @@ import 'assistant_document_control.dart';
 class AssistantChatScaffold extends StatelessWidget {
   const AssistantChatScaffold({
     super.key,
-    required this.associationName,
     required this.state,
     required this.controller,
     required this.focus,
@@ -24,7 +23,6 @@ class AssistantChatScaffold extends StatelessWidget {
     required this.onInformation,
     required this.onPick,
   });
-  final String associationName;
   final AssistantState state;
   final TextEditingController controller;
   final FocusNode focus;
@@ -35,35 +33,11 @@ class AssistantChatScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: businessAppBar(
-      context,
-      AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Trợ lý AI'),
-            Text(
-              associationName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption,
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Thông tin & hạn mức',
-            onPressed: onInformation,
-            icon: const Icon(Icons.info_outline_rounded),
-          ),
-        ],
-      ),
-    ),
+    appBar: businessAppBar(context, AppBar(title: const Text('Trợ lý AI'))),
     body: Column(
       children: [
         if (MediaQuery.viewInsetsOf(context).bottom == 0) AssistantDocumentControl(state: state),
         _ConversationPane(
-          associationName: associationName,
           state: state,
           scroll: scroll,
           onRetry: onRetry,
@@ -85,7 +59,6 @@ class AssistantChatScaffold extends StatelessWidget {
 
 class _ConversationPane extends StatelessWidget {
   const _ConversationPane({
-    required this.associationName,
     required this.state,
     required this.scroll,
     required this.onRetry,
@@ -93,7 +66,6 @@ class _ConversationPane extends StatelessWidget {
     required this.onPick,
     required this.onLatest,
   });
-  final String associationName;
   final AssistantState state;
   final ScrollController scroll;
   final bool showLatest;
@@ -111,9 +83,9 @@ class _ConversationPane extends StatelessWidget {
             (state.allowance?.remaining ?? 0) > 0 &&
             !state.checkingAccess)
           AssistantWelcome(
-            associationName: associationName,
             allowance: state.allowance,
             onPick: onPick,
+            documentCount: state.selectedDocumentIds?.length ?? state.documents.length,
           )
         else
           AssistantChatList(scroll: scroll, state: state, onRetry: onRetry),

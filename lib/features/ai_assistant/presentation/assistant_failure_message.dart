@@ -32,11 +32,15 @@ String assistantFailureMessage(AppFailure error, int? maximum) => switch (error.
   'AI_DOCUMENT_SELECTION_UNAVAILABLE' =>
     'Tài liệu đã thay đổi hoặc không còn được phép đọc. Tải lại danh sách và chọn lại tài liệu.',
   'AI_BUSY' => 'Hệ thống AI đang bận. Vui lòng thử lại sau.',
-  'AI_PROVIDER_TIMEOUT' =>
+  'AI_ASSISTANT_TIMEOUT' || 'AI_PROVIDER_TIMEOUT' =>
     'AI xử lý quá thời gian cho phép. Bạn có thể chọn ít tài liệu hơn hoặc hỏi từng ý rồi thử lại.',
   'AI_RATE_LIMITED' => 'Thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
   'AI_OUTPUT_TRUNCATED' =>
     'AI chưa trả lời trọn vẹn. Bạn có thể hỏi từng ý hoặc yêu cầu tóm tắt ngắn hơn.',
+  'AI_PROVIDER_UNAVAILABLE' => 'Chưa kết nối được máy chủ AI. Vui lòng thử lại sau.',
+  'AI_PROVIDER_DISABLED' ||
+  'AI_MODEL_NOT_CONFIGURED' => 'Hệ thống AI chưa sẵn sàng. Vui lòng liên hệ quản trị viên.',
+  'AI_CONTEXT_PERSISTENCE_UNAVAILABLE' => 'Chưa đọc được dữ liệu tài liệu. Vui lòng thử lại sau.',
   'AI_ASSISTANT_INVALID_RESPONSE' ||
   'ASSISTANT_INVALID_RESPONSE' => 'AI chưa tạo được câu trả lời phù hợp. Bạn có thể thử lại.',
   _ => switch (error.category) {

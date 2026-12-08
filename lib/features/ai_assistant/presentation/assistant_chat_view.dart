@@ -122,7 +122,6 @@ class _ChatState extends State<AssistantChatView> with WidgetsBindingObserver {
         old.phase != next.phase,
     listener: (_, state) => _changed(state),
     builder: (context, state) => AssistantChatScaffold(
-      associationName: widget.associationName,
       state: state,
       controller: controller,
       focus: focus,

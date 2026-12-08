@@ -14,6 +14,7 @@ import '../domain/notification_models.dart';
 import 'bloc/notification_blocs.dart';
 import 'bloc/mobile_push_bloc.dart';
 import 'notification_routes.dart';
+import 'notification_delete_action.dart';
 import '../../../app/router/business_shell.dart';
 
 NotificationRepository? _repository(BuildContext context) {
@@ -122,6 +123,7 @@ class _InboxView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
         children: [
           const _MobilePushControl(),
+          NotificationDeleteAction(state: state),
           if (state.actionFailure != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),

@@ -6,10 +6,6 @@ import 'app_palette.dart';
 /// Semantic color tokens of the palette in use. [AppTheme] switches the palette before the app
 /// is rebuilt, so widgets read these while building and never keep them in constants.
 abstract final class AppColors {
-  /// Forest green wordmark accent shared by the mobile entry screens.
-  static const landingBrand = Color(0xFF0B0D0C);
-  static const landingBrandInk = Color(0xFF0B0D0C);
-
   /// Soft mint membership pass with dark green text.
   static List<Color> get membershipGradient => isDark
       ? const [Color(0xFF1C1C1E), Color(0xFF1C1C1E), Color(0xFF1C1C1E)]
@@ -18,11 +14,6 @@ abstract final class AppColors {
   static Color get membershipMuted => isDark ? const Color(0xFFAEAEB2) : const Color(0xFF5F6461);
   static Color get membershipFooter => isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF5F5F4);
   static Color get membershipBorder => isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE6E6E4);
-
-  /// Forest green logo gradient.
-  static const logoGradient = [Color(0xFF0B0D0C), Color(0xFF0B0D0C), Color(0xFF0B0D0C)];
-  static const authLogoFill = Color(0xFF0B0D0C);
-  static const authLogoBorder = Color(0xFF0A7A57);
 
   /// Content on an association's own brand color (association header, membership card and pass):
   /// white at fixed strengths, whatever the light/dark appearance.

@@ -66,6 +66,7 @@ final class InAppNotificationPage {
     required this.pageSize,
     required this.total,
     required this.unreadCount,
+    this.asOf,
   });
 
   factory InAppNotificationPage.fromJson(Object? value) {
@@ -81,6 +82,7 @@ final class InAppNotificationPage {
       pageSize: pageSize,
       total: total,
       unreadCount: unread,
+      asOf: DateTime.tryParse(row['asOf']?.toString() ?? '')?.toUtc(),
     );
   }
 
@@ -89,5 +91,6 @@ final class InAppNotificationPage {
   final int pageSize;
   final int total;
   final int unreadCount;
+  final DateTime? asOf;
   bool get hasMore => page * pageSize < total;
 }

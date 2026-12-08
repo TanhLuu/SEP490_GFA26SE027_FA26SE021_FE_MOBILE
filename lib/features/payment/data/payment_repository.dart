@@ -43,7 +43,7 @@ class ApiPaymentRepository implements PaymentRepository {
           await api.post(
             '$prefix/invoices/$invoiceId/payment-intents',
             query: scope(companyId),
-            body: {'clientRequestId': requestId},
+            body: {'clientRequestId': requestId, 'returnToMobile': true},
             authenticated: true,
             replayOnUnauthorized: false,
           ),
