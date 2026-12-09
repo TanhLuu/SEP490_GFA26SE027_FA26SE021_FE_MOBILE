@@ -16,7 +16,7 @@ class _ChatState extends State<AssistantChatView> with WidgetsBindingObserver {
   final controller = TextEditingController();
   final scroll = ScrollController();
   final focus = FocusNode();
-  int _completed = 0, _resetCount = 0;
+  int _resetCount = 0, _submissions = 0;
   bool _showLatest = false, _forceReveal = false;
   bool get _nearBottom => !scroll.hasClients || scroll.position.extentAfter <= AppSpacing.s12;
   @override
@@ -68,8 +68,10 @@ class _ChatState extends State<AssistantChatView> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!mounted) return;
     final bloc = context.read<AssistantBloc>();
-    if (state == AppLifecycleState.paused) bloc.add(const AssistantInterrupted());
-    if (state == AppLifecycleState.resumed) bloc.add(AssistantLoadPolicyRequested());
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+      bloc.add(const AssistantBackgrounded());
+    }
+    if (state == AppLifecycleState.resumed) bloc.add(AssistantResumed());
   }
 
   void _information() {
@@ -94,10 +96,9 @@ class _ChatState extends State<AssistantChatView> with WidgetsBindingObserver {
       controller.clear();
       _resetCount = state.resetCount;
     }
-    if (state.completed != _completed) {
-      _completed = state.completed;
+    if (state.submissions != _submissions) {
+      _submissions = state.submissions;
       if (controller.text.trim() == state.lastSubmittedText) controller.clear();
-      if (ModalRoute.of(context)?.isCurrent ?? true) focus.requestFocus();
     }
     if (reveal) _revealLatest();
   }
@@ -118,6 +119,7 @@ class _ChatState extends State<AssistantChatView> with WidgetsBindingObserver {
     listenWhen: (old, next) =>
         old.messages != next.messages ||
         old.completed != next.completed ||
+        old.submissions != next.submissions ||
         old.resetCount != next.resetCount ||
         old.phase != next.phase,
     listener: (_, state) => _changed(state),

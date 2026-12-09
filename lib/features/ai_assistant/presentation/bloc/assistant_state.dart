@@ -11,6 +11,7 @@ class AssistantState {
     this.phase = AssistantPhase.idle,
     this.failure,
     this.completed = 0,
+    this.submissions = 0,
     this.resetCount = 0,
     this.disclaimer = '',
     this.policyFailure,
@@ -42,7 +43,7 @@ class AssistantState {
   final AppFailure? failure, policyFailure, allowanceFailure;
   final String disclaimer;
   final String? lastSubmittedText;
-  final int completed, resetCount;
+  final int completed, resetCount, submissions;
   final bool checkingAccess, uncertain;
   final AssistantAllowance? allowance;
   bool get busy => phase != AssistantPhase.idle;
@@ -74,11 +75,12 @@ class AssistantState {
     Object? policyFailure = _keep,
     Object? allowanceFailure = _keep,
     int? completed,
+    int? submissions,
     int? resetCount,
     String? disclaimer,
     bool? checkingAccess,
     AssistantAllowance? allowance,
-    String? lastSubmittedText,
+    Object? lastSubmittedText = _keep,
     bool? uncertain,
     Object? readingProgress = _keep,
     List<AssistantDocument>? documents,
@@ -104,11 +106,14 @@ class AssistantState {
         ? this.allowanceFailure
         : allowanceFailure as AppFailure?,
     completed: completed ?? this.completed,
+    submissions: submissions ?? this.submissions,
     resetCount: resetCount ?? this.resetCount,
     disclaimer: disclaimer ?? this.disclaimer,
     checkingAccess: checkingAccess ?? this.checkingAccess,
     allowance: allowance ?? this.allowance,
-    lastSubmittedText: lastSubmittedText ?? this.lastSubmittedText,
+    lastSubmittedText: identical(lastSubmittedText, _keep)
+        ? this.lastSubmittedText
+        : lastSubmittedText as String?,
     uncertain: uncertain ?? this.uncertain,
     readingProgress: identical(readingProgress, _keep)
         ? this.readingProgress
