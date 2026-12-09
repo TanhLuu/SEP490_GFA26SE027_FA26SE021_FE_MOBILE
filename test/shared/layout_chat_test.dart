@@ -201,7 +201,7 @@ void main() {
     expect(find.text('Quyền lợi đã được kích hoạt.'), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(find.text('Điều lệ hội viên'), findsNothing);
-    await tester.tap(find.text('Tham khảo (1 tài liệu)'));
+    await tester.tap(find.text('Tài liệu tham khảo (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Điều lệ hội viên'), findsOneWidget);
     expect(find.text('Quyền lợi trong kỳ.'), findsOneWidget);
