@@ -44,7 +44,7 @@ class AssistantChatActions extends StatelessWidget {
               keyboardType: TextInputType.multiline,
               textInputAction: TextInputAction.newline,
               decoration: InputDecoration(
-                hintText: 'Nhắn tin cho trợ lý…',
+                hintText: 'Đặt câu hỏi bằng tiếng Việt…',
                 counterText: maximum == null ? '' : '${controller.text.length}/$maximum',
                 errorText: maximum != null && controller.text.length > maximum
                     ? 'Tối đa $maximum ký tự.'

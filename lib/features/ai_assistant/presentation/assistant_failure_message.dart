@@ -13,6 +13,8 @@ const assistantTerminalCodes = {
   'ASSISTANT_INVALID_RESPONSE',
   'AI_OUTPUT_TRUNCATED',
   'AI_QUESTION_TOO_LONG',
+  'AI_ASSISTANT_VIETNAMESE_REQUIRED',
+  'AI_ASSISTANT_SENSITIVE_REQUEST',
   'AI_RATE_LIMITED',
   'AI_BUSY',
   'AI_PROVIDER_TIMEOUT',
@@ -21,6 +23,10 @@ const assistantTerminalCodes = {
 };
 
 String assistantFailureMessage(AppFailure error, int? maximum) => switch (error.code) {
+  'AI_ASSISTANT_VIETNAMESE_REQUIRED' =>
+    'Vui lòng đặt câu hỏi bằng tiếng Việt; tiếng Anh chỉ dùng cho tên riêng và thuật ngữ.',
+  'AI_ASSISTANT_SENSITIVE_REQUEST' =>
+    'Trợ lý có thể hướng dẫn bảo mật. Hãy giữ riêng mật khẩu, mã xác thực, số căn cước và khóa truy cập.',
   'MEMBERSHIP_BENEFIT_LIMIT_REACHED' => 'Bạn đã dùng hết lượt hỏi AI trong tháng này.',
   'MEMBERSHIP_BENEFIT_NOT_INCLUDED' => 'Gói hội viên hiện tại chưa bao gồm trợ lý AI.',
   'ACTIVE_MEMBERSHIP_REQUIRED' ||
@@ -57,6 +63,8 @@ bool assistantCanRetry(AppFailure? error) =>
     error != null &&
     !assistantAccessCodes.contains(error.code) &&
     error.code != 'AI_QUESTION_TOO_LONG' &&
+    error.code != 'AI_ASSISTANT_VIETNAMESE_REQUIRED' &&
+    error.code != 'AI_ASSISTANT_SENSITIVE_REQUEST' &&
     error.code != 'AI_DOCUMENT_SELECTION_UNAVAILABLE' &&
     error.code != 'AI_DOCUMENT_SELECTION_REQUIRED' &&
     error.category != FailureCategory.unauthorized &&

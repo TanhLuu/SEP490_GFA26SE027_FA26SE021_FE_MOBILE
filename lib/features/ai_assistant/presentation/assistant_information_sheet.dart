@@ -22,7 +22,7 @@ class AssistantInformationSheet extends StatelessWidget {
             Text(associationName, style: AppTypography.bodySemiBold),
             const SizedBox(height: AppSpacing.s2),
             const Text(
-              'Chỉ trả lời từ tài liệu được cấp quyền, kèm nguồn tham khảo. Hỗ trợ hỏi tiếp, giải thích, tóm tắt và so sánh bằng tiếng Việt hoặc tiếng Anh. Không tra cứu gói, thời hạn hay thanh toán thực tế của tài khoản.',
+              'Trợ lý đọc tài liệu được cấp quyền và giữ trích đoạn nguồn nguyên văn. Hãy đặt câu hỏi bằng tiếng Việt. Tên riêng và thuật ngữ tiếng Anh được giữ trong phần trả lời bằng tiếng Việt. Trợ lý cung cấp thông tin từ tài liệu của hiệp hội.',
             ),
             _AllowanceDetails(state: state),
             if (state.disclaimer.isNotEmpty) ...[
