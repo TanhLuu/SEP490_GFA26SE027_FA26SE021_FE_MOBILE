@@ -11,14 +11,19 @@ export '../../domain/assistant_models.dart';
 export 'assistant_state.dart';
 part 'assistant_event.dart';
 part 'assistant_access.dart';
+part 'assistant_lifecycle.dart';
 
 class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
-  AssistantBloc(this.repository, this.company, this.tenant) : super(const AssistantState()) {
+  AssistantBloc(this.repository, this.company, this.tenant, {DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      super(const AssistantState()) {
     on<AssistantLoadPolicyRequested>((event, emit) => event.settle(() => _loadAccess(emit)));
     on<AssistantSendRequested>((event, emit) => _send(event.input, emit));
     on<AssistantRetryRequested>((event, emit) async {
       final text = state.retryText;
-      if (text != null && assistantCanRetry(state.failure)) await _send(text, emit);
+      if (text != null && assistantCanRetry(state.failure)) {
+        await _send(text, emit, fromComposer: false);
+      }
     });
     on<AssistantResetRequested>(_reset);
     on<AssistantDocumentsSelected>(
@@ -29,10 +34,11 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         emit(state.copy(readingProgress: event.progress));
       }
     });
-    on<AssistantInterrupted>((event, emit) {
-      _operation?.cancel();
-    });
+    on<AssistantBackgrounded>((event, emit) => _backgroundedAt ??= _now());
+    on<AssistantResumed>((event, emit) => event.settle(() => _resume(emit)));
   }
+  final DateTime Function() _now;
+  DateTime? _backgroundedAt;
   final AssistantRepository repository;
   final String company, tenant;
   String? _conversation, _attemptText, _attemptId, _turnId;
@@ -74,7 +80,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
     emit(state.copy(messages: List.unmodifiable(items)));
   }
 
-  Future<void> _send(String input, Emitter<AssistantState> emit) async {
+  Future<void> _send(String input, Emitter<AssistantState> emit, {bool fromComposer = true}) async {
     final text = input.trim(), allowance = state.allowance;
     if (state.busy ||
         state.checkingAccess ||
@@ -140,6 +146,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         phase: _conversation == null ? AssistantPhase.creating : AssistantPhase.answering,
         failure: null,
         lastSubmittedText: text,
+        submissions: state.submissions + (fromComposer ? 1 : 0),
         uncertain: false,
         readingProgress: null,
       ),
@@ -147,9 +154,11 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
     _updateUser(emit, AssistantDelivery.sending, insert: true);
     var terminal = false;
     try {
-      _conversation ??= await repository.create(company, tenant, cancellation: cancellation);
-      if (!_alive) return;
+      final conversation =
+          _conversation ?? await repository.create(company, tenant, cancellation: cancellation);
+      if (!_alive || !identical(_operation, cancellation)) return;
       cancellation.check();
+      _conversation = conversation;
       emit(state.copy(phase: AssistantPhase.answering));
       final answer = await repository.answer(
         company,
@@ -166,7 +175,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         },
         cancellation: cancellation,
       );
-      if (!_alive) return;
+      if (!_alive || !identical(_operation, cancellation)) return;
       cancellation.check();
       terminal = answer.status == 'FAILED' || answer.status == 'CANCELLED';
       if (answer.status != 'SUCCEEDED' || (answer.content?.trim().isEmpty ?? true)) {
@@ -200,7 +209,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
       _attemptId = null;
       _turnId = null;
     } catch (error) {
-      if (!_alive) return;
+      if (!_alive || !identical(_operation, cancellation)) return;
       final failure = _failure(error);
       terminal = terminal || assistantTerminalCodes.contains(failure.code);
       if (terminal) _attemptId = null;
@@ -214,8 +223,10 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         ),
       );
     } finally {
-      if (identical(_operation, cancellation)) _operation = null;
-      if (_alive) await _loadAccess(emit, withPolicy: false);
+      if (identical(_operation, cancellation)) {
+        _operation = null;
+        if (_alive) await _loadAccess(emit, withPolicy: false);
+      }
     }
   }
 
@@ -232,7 +243,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
       if (_conversation != null) {
         await repository.deactivate(company, tenant, _conversation!, cancellation: cancellation);
       }
-      if (!_alive) return;
+      if (!_alive || !identical(_operation, cancellation)) return;
       cancellation.check();
       _conversation = null;
       _attemptText = null;
@@ -248,7 +259,9 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         ),
       );
     } catch (error) {
-      if (_alive) emit(state.copy(phase: AssistantPhase.idle, failure: _failure(error)));
+      if (_alive && identical(_operation, cancellation)) {
+        emit(state.copy(phase: AssistantPhase.idle, failure: _failure(error)));
+      }
     } finally {
       if (identical(_operation, cancellation)) _operation = null;
     }

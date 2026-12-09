@@ -19,20 +19,32 @@ class CommunityScopeGate extends StatelessWidget {
   Widget build(BuildContext context) => BlocBuilder<CommunityScopeBloc, CommunityScopeState>(
     builder: (context, scope) {
       final current = scope.current;
-      if (scope.loading || scope.failure != null) {
+      if (current == null) {
         return CommunityNoAssociation(title: title, scope: scope);
       }
-      if (current != null && !current.communityAvailable) {
+      if (!current.communityAvailable) {
         return CommunityUnavailable(title: title, association: current);
       }
-      if (current != null) {
-        // CommunityScopeBloc is recreated by the shell for every account/company change.
-        return KeyedSubtree(
-          key: ValueKey((context.read<CommunityScopeBloc>(), current.tenantId)),
-          child: child(context, current),
-        );
-      }
-      return CommunityNoAssociation(title: title, scope: scope);
+      // Keep the page mounted during refresh; a confirmed loss of access removes it above.
+      // Block interaction until verification succeeds and cover cached content on failure.
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeSemantics(
+            excluding: scope.loading || scope.failure != null,
+            child: AbsorbPointer(
+              absorbing: scope.loading || scope.failure != null,
+              child: KeyedSubtree(
+                key: ValueKey((context.read<CommunityScopeBloc>(), current.tenantId)),
+                child: child(context, current),
+              ),
+            ),
+          ),
+          if (scope.loading)
+            const Align(alignment: Alignment.topCenter, child: LinearProgressIndicator()),
+          if (scope.failure != null) CommunityNoAssociation(title: title, scope: scope),
+        ],
+      );
     },
   );
 }

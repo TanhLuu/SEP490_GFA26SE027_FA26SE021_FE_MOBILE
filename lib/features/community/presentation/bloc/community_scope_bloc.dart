@@ -62,12 +62,24 @@ class CommunityScopeBloc extends Bloc<CommunityScopeEvent, CommunityScopeState> 
       }
     } catch (error) {
       if (!isClosed && version == _loadVersion) {
-        emit(CommunityScopeState(loading: false, failure: communityFailure(error)));
+        final failure = communityFailure(error);
+        final denied =
+            failure.category == FailureCategory.unauthorized ||
+            failure.category == FailureCategory.forbidden;
+        emit(
+          CommunityScopeState(
+            associations: denied ? const [] : state.associations,
+            selectedTenantId: state.selectedTenantId,
+            loading: false,
+            failure: failure,
+          ),
+        );
       }
     }
   }
 
   void _onSelect(CommunityScopeSelectRequested event, Emitter<CommunityScopeState> emit) {
+    if (state.loading || state.failure != null) return;
     final CommunityScopeSelectRequested(:tenantId) = event;
     if (state.associations.any((association) => association.tenantId == tenantId)) {
       emit(

@@ -291,7 +291,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('AI uncertain retry retains draft; exhausted quota blocks a different new question', (
+  testWidgets('AI uncertain retry keeps the failed turn; exhausted quota blocks a new question', (
     tester,
   ) async {
     viewport(tester, const Size(411, 900));
@@ -303,14 +303,15 @@ void main() {
     await tester.pump();
     repository.response!.completeError(const AppFailure(FailureCategory.network));
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Hỏi về hội viên');
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.text('Hỏi về hội viên'), findsOneWidget);
     repository.quota = const AssistantAllowance(2000, 100, 0, true);
     // Refresh the existing policy/allowance without making another answer request.
     final context = tester.element(find.byType(AssistantChatView));
     context.read<AssistantBloc>().add(AssistantLoadPolicyRequested());
     await tester.pumpAndSettle();
     expect(
-      tester.widget<IconButton>(find.byKey(const ValueKey('assistant-send'))).onPressed,
+      tester.widget<TextButton>(find.widgetWithText(TextButton, 'Kiểm tra lại câu hỏi')).onPressed,
       isNotNull,
     );
     await tester.enterText(find.byType(TextField), 'Một câu hỏi mới');

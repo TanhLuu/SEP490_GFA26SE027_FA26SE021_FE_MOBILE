@@ -35,7 +35,7 @@ class AssistantChatActions extends StatelessWidget {
               key: const ValueKey('assistant-composer'),
               controller: controller,
               focusNode: focusNode,
-              enabled: !state.busy,
+              enabled: state.phase != AssistantPhase.resetting,
               maxLength: maximum,
               maxLengthEnforcement: MaxLengthEnforcement.none,
               minLines: 1,
@@ -60,13 +60,7 @@ class AssistantChatActions extends StatelessWidget {
             key: const ValueKey('assistant-send'),
             tooltip: 'Gửi câu hỏi',
             onPressed: state.canSend(controller.text) ? onSend : null,
-            icon: state.busy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.arrow_upward, size: 22),
+            icon: const Icon(Icons.arrow_upward, size: 22),
           ),
         ),
       ],

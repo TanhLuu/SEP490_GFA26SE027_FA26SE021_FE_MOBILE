@@ -184,19 +184,26 @@ void main() {
       expect(bloc.state.messages, hasLength(1));
     },
   );
-  test('MOB-AI-012 app pause cancels waiting; resume does not resubmit automatically', () async {
+  test('MOB-AI-012 background network loss requires an explicit retry with the same ID', () async {
     final repository = ControlledAssistant()..pending = Completer<AssistantAnswer>();
     final bloc = await loaded(repository);
     bloc.add(const AssistantSendRequested('Câu hỏi'));
     await pumpEventQueue();
-    bloc.add(const AssistantInterrupted());
+    bloc.add(const AssistantBackgrounded());
     await pumpEventQueue();
-    expect(repository.cancellation!.isCancelled, isTrue);
+    expect(repository.cancellation!.isCancelled, isFalse);
+    repository.pending!.completeError(const AppFailure(FailureCategory.network));
+    await pumpEventQueue();
     expect(bloc.state.uncertain, isTrue);
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantResumed());
     await pumpEventQueue();
     expect(repository.requests, hasLength(1));
     expect(bloc.state.retryText, 'Câu hỏi');
+    repository.pending = null;
+    bloc.add(const AssistantRetryRequested());
+    await pumpEventQueue();
+    expect(repository.requests, hasLength(2));
+    expect(repository.requests[0], repository.requests[1]);
   });
   test('MOB-AI-013 reset failure keeps messages and conversation for the next question', () async {
     final repository = ControlledAssistant();

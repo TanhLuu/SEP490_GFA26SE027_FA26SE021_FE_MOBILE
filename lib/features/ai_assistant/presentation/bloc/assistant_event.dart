@@ -21,8 +21,12 @@ final class AssistantRetryRequested extends AssistantEvent {
   const AssistantRetryRequested();
 }
 
-final class AssistantInterrupted extends AssistantEvent {
-  const AssistantInterrupted();
+final class AssistantBackgrounded extends AssistantEvent {
+  const AssistantBackgrounded();
+}
+
+final class AssistantResumed extends AssistantEvent with Reply<void> {
+  AssistantResumed();
 }
 
 final class AssistantProgressReceived extends AssistantEvent {
