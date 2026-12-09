@@ -204,6 +204,7 @@ jobs:
           gh release edit "$tag" --draft=false --latest
       - name: Roll out the download page on the VPS
         # Skipped without the VPS settings; the VPS cron picks the image up within 10 minutes.
+        # The dedicated command deploys/verifies this APK without updating the whole stack.
         if: steps.image.outcome == 'success'
         env:
           VPS_SSH_TARGET: ${{ vars.VPS_SSH_TARGET }}
@@ -225,7 +226,7 @@ jobs:
           printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" | tr -d '\r' > "$dir/known_hosts"
           ssh -i "$dir/key" -p "${VPS_SSH_PORT:-22}" -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
-              -o ConnectTimeout=20 -o ServerAliveInterval=30 "$VPS_SSH_TARGET" update < /dev/null
+              -o ConnectTimeout=20 -o ServerAliveInterval=30 "$VPS_SSH_TARGET" "apk $GITHUB_SHA" < /dev/null
       - name: Remove local APK copies
         if: always()
         run: rm -f BizConnect.apk deploy/apk/BizConnect.apk
