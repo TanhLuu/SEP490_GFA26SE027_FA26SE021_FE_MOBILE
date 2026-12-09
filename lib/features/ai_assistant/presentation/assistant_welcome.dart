@@ -23,7 +23,7 @@ class AssistantWelcome extends StatelessWidget {
     documentCount > 1
         ? 'Tóm tắt nội dung chính của tất cả tài liệu đã chọn.'
         : 'Tóm tắt nội dung chính của tài liệu giúp tôi.',
-    documentCount > 1 ? 'Summarize all selected documents.' : 'Summarize the selected document.',
+    'Giải thích nội dung chính trong tài liệu.',
     if (documentCount > 1)
       'So sánh nội dung của các tài liệu đã chọn. Nếu khác chủ đề, hãy nói rõ.',
   ];
@@ -46,7 +46,7 @@ class AssistantWelcome extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Text(
-        'Tra cứu, giải thích, tóm tắt và so sánh tài liệu được cấp quyền, kèm nguồn tham khảo. Hỗ trợ tiếng Việt và tiếng Anh.',
+        'Tra cứu, giải thích, tóm tắt và so sánh tài liệu được cấp quyền, kèm nguồn tham khảo. Hãy đặt câu hỏi bằng tiếng Việt, có thể dùng tên riêng và thuật ngữ tiếng Anh.',
         style: AppTypography.bodyMedium.copyWith(fontSize: 15),
       ),
       if (allowance case final allowance? when allowance.included) ...[

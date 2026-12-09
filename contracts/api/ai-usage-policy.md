@@ -1,5 +1,13 @@
 # Hợp đồng sử dụng AI theo lượt
 
+## Ngôn ngữ trợ lý tài liệu
+
+- Câu hỏi và phần giải thích dùng tiếng Việt, có thể chứa tên riêng và thuật ngữ tiếng Anh. Tên, nội dung và trích đoạn của tài liệu giữ ngôn ngữ gốc.
+- HTTP 422 `AI_ASSISTANT_VIETNAMESE_REQUIRED` yêu cầu sửa câu hỏi bằng tiếng Việt. Mã được giữ nguyên qua SSE.
+- HTTP 422 `AI_ASSISTANT_SENSITIVE_REQUEST`: yêu cầu lấy trực tiếp giá trị như mật khẩu, mã xác thực, số căn cước hoặc khóa truy cập. Mobile hiển thị hướng dẫn bảo mật. Mã được giữ qua SSE và giao diện không gửi lại cùng câu hỏi.
+- Đây là lỗi đã xác định, không tự gửi lại cùng câu hỏi; giữ nội dung để chỉnh sửa và giữ cơ chế hoàn lượt hiện có. Không xóa hội thoại hoặc tài liệu cũ.
+- Trợ lý kiểm tra quyền, trạng thái và phiên bản nguồn khi đọc tài liệu. Tên hoặc thuật ngữ lạ trong câu hỏi có thể cần bổ sung vào danh mục.
+
 ## Gói và chu kỳ
 
 - `AI_QUESTIONS_PER_MEMBER_MONTH` do Company thực thi: lượt hỏi tối đa mỗi hội viên/tháng.
