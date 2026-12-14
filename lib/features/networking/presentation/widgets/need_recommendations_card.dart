@@ -51,7 +51,9 @@ class NeedRecommendationsCard extends StatelessWidget {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text('Đã ẩn ${state.hidden!.company.displayName} khỏi gợi ý.'),
+              content: Text(
+                'Đã ẩn ${state.hidden!.company.displayName} khỏi gợi ý của bài này tại tất cả hiệp hội.',
+              ),
               action: SnackBarAction(
                 label: 'Hoàn tác',
                 onPressed: () => bloc.add(const NeedRecommendationsRestoreRequested()),

@@ -3,6 +3,10 @@ part of 'post_form.dart';
 extension _PostFormActions on _PostFormState {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    if (_unavailable.isNotEmpty) {
+      _update(() => _error = 'Gỡ các hiệp hội không khả dụng trước khi lưu.');
+      return;
+    }
     if (_scopes.isEmpty) {
       _update(() => _error = 'Chọn ít nhất một hiệp hội.');
       return;
@@ -55,8 +59,10 @@ extension _PostFormActions on _PostFormState {
       builder: (context) => AlertDialog(
         scrollable: true,
         title: Text('$label bài đăng?'),
-        content: const Text(
-          'Thao tác áp dụng cho bài đã lưu. Nội dung đang sửa chưa được lưu sẽ không được gửi.',
+        content: Text(
+          action == 'renew-display'
+              ? 'Hạn mới dự kiến: ${when(DateTime.now().add(const Duration(days: defaultPostLifetimeDays)))}. Tính từ lúc xác nhận, không cộng vào hạn cũ. Thay đổi chưa lưu sẽ không được gửi.'
+              : 'Thao tác áp dụng cho bài đã lưu. Nội dung đang sửa chưa được lưu sẽ không được gửi.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),

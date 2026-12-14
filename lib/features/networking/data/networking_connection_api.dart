@@ -59,7 +59,7 @@ mixin NetworkingConnectionApi on NetworkingTransport {
   /// `accept` / `decline` (recipient, PENDING), `close` (CONNECTED), `block` (PENDING/CONNECTED).
   Future<Connection> transition(
     String companyId,
-    Connection connection,
+    ConnectionVersion connection,
     String command,
   ) async => Connection.fromJson(
     jsonObject(

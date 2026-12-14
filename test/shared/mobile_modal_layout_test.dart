@@ -80,7 +80,7 @@ void main() {
         ),
         home: BlocProvider<MeetingProposalBloc>.value(
           value: bloc,
-          child: const Scaffold(body: MeetingProposalForm()),
+          child: const Scaffold(body: MeetingProposalForm(choices: {'t': 'Hiệp hội'})),
         ),
       ),
     );
@@ -88,6 +88,7 @@ void main() {
     final place = find.byWidgetPredicate(
       (w) => w is TextField && w.decoration?.labelText == 'Đường dẫn họp',
     );
+    await tester.scrollUntilVisible(place, 100, scrollable: find.byType(Scrollable).first);
     expect(
       tester.getTopLeft(place).dy - tester.getBottomLeft(find.byType(SegmentedChoice<String>)).dy,
       greaterThanOrEqualTo(16),

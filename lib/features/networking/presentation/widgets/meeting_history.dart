@@ -12,15 +12,30 @@ import '../../domain/networking_repository.dart';
 import '../../domain/networking_models.dart';
 import '../networking_identity.dart';
 
-/// "Bạn" when the reader made the change, "Đối tác" otherwise. A former decline (DECLINED) reads as a cancellation.
+/// "Bạn" when the reader made the change, "Đối tác" otherwise. Saying no to a proposal is recorded as DECLINED.
 String meetingHistoryLabel(MeetingHistoryEntry entry, String? reader) {
   final mine = reader != null && entry.changedByAccountId?.toLowerCase() == reader.toLowerCase();
+  if (entry.eventType == 'CANCELLED' && entry.details == 'Meeting cancelled automatically') {
+    return 'Lịch hẹn tự hủy khi kết nối kết thúc';
+  }
   final who = mine ? 'Bạn' : 'Đối tác';
+  if (entry.eventType == 'RESCHEDULED') {
+    final parts = entry.details
+        ?.replaceFirst('Schedule changed from ', '')
+        .split(RegExp(' to |/'))
+        .map(DateTime.tryParse)
+        .whereType<DateTime>()
+        .toList();
+    if (parts != null && parts.length == 4) {
+      return '$who đã đổi thời gian\nTừ ${when(parts[0])} – ${when(parts[1])}\nSang ${when(parts[2])} – ${when(parts[3])}';
+    }
+  }
   return switch (entry.eventType) {
     'CREATED' => '$who đã tạo lịch hẹn',
     'RESCHEDULED' => '$who đã đổi thời gian',
     'CONFIRMED' => '$who đã đồng ý, lịch hẹn được xác nhận',
-    'CANCELLED' || 'DECLINED' => '$who đã hủy lịch hẹn',
+    'CANCELLED' => '$who đã hủy lịch hẹn',
+    'DECLINED' => '$who đã từ chối lịch hẹn',
     'COMPLETED' => '$who đã đánh dấu đã diễn ra',
     'EXPIRED' => 'Tự hủy do quá giờ chưa xác nhận',
     _ => entry.eventType,

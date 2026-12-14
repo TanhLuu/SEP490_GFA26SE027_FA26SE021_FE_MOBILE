@@ -36,11 +36,25 @@ class ConnectionListWorkspace extends StatefulWidget {
 }
 
 class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
+  late final AppLifecycleListener _lifecycle;
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (mounted) {
+          context.read<ConnectionWorkspaceBloc>().add(ConnectionWorkspaceRefreshRequested());
+        }
+      },
+    );
+  }
+
   final search = TextEditingController();
   int tab = 0;
   String? tenantId;
   @override
   void dispose() {
+    _lifecycle.dispose();
     search.dispose();
     super.dispose();
   }
@@ -156,8 +170,11 @@ class _ConnectionWorkspaceState extends State<ConnectionListWorkspace> {
         },
       );
 
-  List<Connection> _ended(ConnectionWorkspaceState state) =>
-      state.list(ConnectionSection.messages).items.where((c) => c.status != 'CONNECTED').toList();
+  List<Connection> _ended(ConnectionWorkspaceState state) => state
+      .list(ConnectionSection.messages)
+      .items
+      .where((c) => c.status != 'CONNECTED' && c.status != 'PENDING')
+      .toList();
 
   Widget _section(ConnectionWorkspaceState state, ConnectionSection section) {
     final list = state.list(section);

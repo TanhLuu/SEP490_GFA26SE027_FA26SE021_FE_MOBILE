@@ -21,7 +21,7 @@ import '../../domain/networking_models.dart';
 import '../networking_paths.dart';
 import '../networking_identity.dart';
 
-import '../pages/discovery_pages_helpers.dart';
+import 'package:bizconnect_mobile/features/community/community_api.dart' show when;
 import 'company_card_headline.dart';
 import 'discovery_connection_state_pill.dart';
 
@@ -44,8 +44,32 @@ class _DiscoveryCompanyCardState extends State<DiscoveryCompanyCard> {
     context.read<NetworkingRepository>(),
     ownCompanyId(context),
   );
+  Timer? _timer;
+  void _schedule() {
+    _timer?.cancel();
+    final retry = widget.company.connection?.retryAt;
+    if (retry != null && retry.isAfter(DateTime.now())) {
+      _timer = Timer(retry.difference(DateTime.now()), () {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(DiscoveryCompanyCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _schedule();
+  }
+
   @override
   void dispose() {
+    _timer?.cancel();
     _bloc.close();
     super.dispose();
   }
@@ -75,12 +99,14 @@ class _DiscoveryCompanyCardState extends State<DiscoveryCompanyCard> {
                   connectionId: result.connectionId,
                   status: result.status,
                   isIncoming: result.incomingFor(ownCompanyId(context)),
+                  version: result.version,
+                  retryAt: result.retryAt,
                 );
           final company = widget.company;
           final known = sent ?? company.connection;
-          final connection = known == null || reconnectable(known.status) ? null : known;
+          final connection = known == null || known.ended ? null : known;
           Future<void> openProfile() async {
-            await context.push(networkingCompanyPath(company.companyId));
+            await context.push(networkingCompanyPath(company.companyId, tenantId: widget.tenantId));
             if (mounted) {
               _bloc.add(const ConnectionRequestResetRequested());
               widget.onProfileClosed();
@@ -119,16 +145,24 @@ class _DiscoveryCompanyCardState extends State<DiscoveryCompanyCard> {
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               textStyle: AppTypography.bodySemiBold.copyWith(fontSize: 14),
                             ),
-                            onPressed: busy ? null : connect,
+                            onPressed: busy || known?.coolingDown == true ? null : connect,
                             child: busy
                                 ? const SizedBox.square(
                                     dimension: 16,
                                     child: CircularProgressIndicator(strokeWidth: 2),
                                   )
-                                : const Text('Kết nối'),
+                                : Text(
+                                    known?.coolingDown == true
+                                        ? 'Chờ'
+                                        : known?.ended == true
+                                        ? 'Mời lại'
+                                        : 'Kết nối',
+                                  ),
                           ),
                       ],
                     ),
+                    if (known?.coolingDown == true)
+                      Text('Có thể gửi lại lúc ${when(known!.retryAt)}'),
                     if (error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

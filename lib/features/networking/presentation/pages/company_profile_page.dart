@@ -13,11 +13,13 @@ import '../../../company/company_api.dart';
 import '../widgets/discovery_company_profile_list.dart';
 
 class CompanyProfilePage extends StatelessWidget {
-  const CompanyProfilePage({super.key, required this.companyId});
+  const CompanyProfilePage({super.key, required this.companyId, this.tenantId});
+  final String? tenantId;
   final String companyId;
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
+    tenantId: tenantId,
     title: 'Hồ sơ doanh nghiệp',
     child: (context, association) => BlocProvider(
       key: ValueKey(association.tenantId),

@@ -24,10 +24,13 @@ class _MeetingDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final meeting = this.meeting, mine = this.mine;
+    final editable = mine != null && meeting?.editableAt(DateTime.now()) == true;
     return Scaffold(
       appBar: AppBar(),
       // Design D: the answer the meeting is waiting for stays in reach at the bottom.
-      bottomNavigationBar: answer ? _MeetingAnswerBar(bloc: bloc, state: state) : null,
+      bottomNavigationBar: answer
+          ? _MeetingAnswerBar(decline: onCancel, bloc: bloc, state: state)
+          : null,
       body: RefreshIndicator(
         onRefresh: () => bloc.ask(MeetingLoadRequested()),
         child: ListView(
@@ -64,7 +67,8 @@ class _MeetingDetailView extends StatelessWidget {
                   message: networkingMessage(state.actionFailure!),
                 ),
               ],
-              if (meeting.completableAt(DateTime.now()) || meeting.active) ...[
+              if (mine != null &&
+                  (meeting.completableAt(DateTime.now()) || editable && !answer)) ...[
                 const DHeading('Thao tác'),
                 if (meeting.completableAt(DateTime.now()))
                   DActionRow(
@@ -72,7 +76,7 @@ class _MeetingDetailView extends StatelessWidget {
                     label: 'Đánh dấu đã diễn ra',
                     onTap: onComplete,
                   ),
-                if (meeting.active)
+                if (editable && !answer)
                   DActionRow(
                     icon: Icons.event_busy_outlined,
                     label: 'Hủy lịch hẹn',
@@ -80,7 +84,7 @@ class _MeetingDetailView extends StatelessWidget {
                     onTap: onCancel,
                   ),
               ],
-              if (mine != null && (meeting.status == 'PROPOSED' || meeting.status == 'CONFIRMED'))
+              if (editable)
                 MeetingReschedule(
                   key: ValueKey('reschedule-${meeting.version}'),
                   meeting: meeting,

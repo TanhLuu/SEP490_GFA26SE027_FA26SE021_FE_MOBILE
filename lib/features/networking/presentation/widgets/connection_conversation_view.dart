@@ -12,7 +12,8 @@ import '../networking_identity.dart';
 import 'conversation_body.dart';
 
 class ConnectionConversationView extends StatefulWidget {
-  const ConnectionConversationView({super.key, required this.connection});
+  const ConnectionConversationView({super.key, this.postTitle, required this.connection});
+  final String? postTitle;
   final Connection connection;
   bool get live => connection.status == 'CONNECTED';
 
@@ -35,6 +36,10 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   @override
   void initState() {
     super.initState();
+    if (widget.live && widget.postTitle != null) {
+      _draft.text = 'Tôi muốn trao đổi về bài đăng “${widget.postTitle}”. ';
+      _draft.selection = TextSelection.collapsed(offset: _draft.text.length);
+    }
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_onScroll);
   }

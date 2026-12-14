@@ -17,7 +17,13 @@ import '../widgets/connection_workspace.dart';
 
 /// Connection detail for participants only (the Backend returns 404 to anyone else).
 class ConnectionDetailPage extends StatelessWidget {
-  const ConnectionDetailPage({super.key, required this.connectionId, this.openMeeting = false});
+  const ConnectionDetailPage({
+    super.key,
+    this.postTitle,
+    required this.connectionId,
+    this.openMeeting = false,
+  });
+  final String? postTitle;
   final String connectionId;
   final bool openMeeting;
 
@@ -60,6 +66,7 @@ class ConnectionDetailPage extends StatelessWidget {
             key: ValueKey(connectionId),
             detail: detail,
             openMeeting: openMeeting,
+            postTitle: postTitle,
           );
         },
       ),

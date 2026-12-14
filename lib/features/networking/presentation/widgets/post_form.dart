@@ -77,9 +77,11 @@ class _PostFormState extends State<PostForm> {
     final deadline = widget.post?.expiresAt;
     if (deadline == null || !['ACTIVE', 'PAUSED'].contains(widget.post?.displayStatus)) return;
     final left = deadline.difference(DateTime.now());
-    final delay = left > const Duration(days: 20)
+    final extensionBoundary = left - const Duration(days: defaultPostLifetimeDays);
+    final untilChange = extensionBoundary.isNegative ? left : extensionBoundary;
+    final delay = untilChange > const Duration(days: 20)
         ? const Duration(days: 20)
-        : left + const Duration(milliseconds: 50);
+        : untilChange + const Duration(milliseconds: 50);
     _expiryTimer = Timer(delay, () {
       if (mounted) {
         setState(() {});
@@ -100,8 +102,9 @@ class _PostFormState extends State<PostForm> {
       .read<CommunityScopeBloc>()
       .state
       .associations
-      .where((a) => a.membershipStatus == 'ACTIVE')
+      .where((a) => a.communityAvailable && a.membershipStatus == 'ACTIVE')
       .toList();
+  Set<String> get _unavailable => _scopes.difference(_associations.map((a) => a.tenantId).toSet());
   void _toggleScope(String tenant, bool? selected) => setState(() {
     if (selected == true) {
       _scopes.add(tenant);
@@ -126,6 +129,17 @@ class _PostFormState extends State<PostForm> {
           padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             if (post != null) _PostStatusLine(post: post),
+            if (_unavailable.isNotEmpty) ...[
+              Text(
+                '${_unavailable.length} hiệp hội không còn khả dụng. Nếu chỉ bị tạm ngưng, bạn có thể chờ khôi phục hoặc gỡ khỏi bài để tiếp tục sửa.',
+              ),
+              TextButton(
+                onPressed: command.busy
+                    ? null
+                    : () => _update(() => _scopes.removeAll(_unavailable)),
+                child: const Text('Gỡ hiệp hội không khả dụng'),
+              ),
+            ],
             _PostScopeFields(
               associations: _associations,
               scopes: _scopes,
@@ -184,6 +198,11 @@ class _PostFormState extends State<PostForm> {
                 post: post,
                 busy: command.busy,
                 conflict: conflict,
+                hasScope:
+                    post.associationScopeTenantIds.isNotEmpty &&
+                    post.associationScopeTenantIds.every(
+                      (id) => _associations.any((a) => a.tenantId == id),
+                    ),
                 onTransition: _transition,
                 onDelete: _delete,
               ),

@@ -19,7 +19,10 @@ List<RouteBase> networkingRoutes() => [
   GoRoute(path: networkingCompaniesPath, builder: (_, _) => const CompanyDirectoryPage()),
   GoRoute(
     path: '$networkingCompaniesPath/:id',
-    builder: (_, s) => CompanyProfilePage(companyId: s.pathParameters['id']!),
+    builder: (_, s) => CompanyProfilePage(
+      tenantId: s.uri.queryParameters['tenantId'],
+      companyId: s.pathParameters['id']!,
+    ),
   ),
   GoRoute(path: networkingNeedsPath, builder: (_, _) => const NeedListPage()),
   GoRoute(
@@ -28,7 +31,10 @@ List<RouteBase> networkingRoutes() => [
   ),
   GoRoute(
     path: '$networkingNeedsPath/:id',
-    builder: (_, s) => NeedDetailPage(needId: s.pathParameters['id']!),
+    builder: (_, s) => NeedDetailPage(
+      tenantId: s.uri.queryParameters['tenantId'],
+      needId: s.pathParameters['id']!,
+    ),
   ),
   GoRoute(path: networkingRecommendedPostsPath, builder: (_, _) => const RecommendedPostsPage()),
   GoRoute(path: networkingMyPostsPath, builder: (_, _) => const OwnPostsPage()),
@@ -47,6 +53,7 @@ List<RouteBase> networkingRoutes() => [
     builder: (_, s) => ConnectionDetailPage(
       connectionId: s.pathParameters['id']!,
       openMeeting: s.uri.queryParameters['tab'] == 'meetings',
+      postTitle: s.extra is String ? s.extra as String : null,
     ),
   ),
   GoRoute(path: networkingMeetingsPath, builder: (_, _) => const MeetingListPage()),

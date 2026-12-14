@@ -1,3 +1,4 @@
+import '../../../../core/network/request_id.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
 
@@ -25,6 +26,7 @@ class MeetingProposalBloc extends Bloc<MeetingProposalEvent, MeetingProposalStat
   final NetworkingRepository _repository;
   final String _companyId;
   final ConnectionDetail _detail;
+  final _requestIds = <Record, String>{};
 
   Future<void> _onSubmit(MeetingProposalSubmitted event, Emitter<MeetingProposalState> emit) async {
     if (state.submitting) return;
@@ -33,6 +35,16 @@ class MeetingProposalBloc extends Bloc<MeetingProposalEvent, MeetingProposalStat
       final id = await _repository.createMeeting(
         _companyId,
         _detail.connection.connectionId,
+        clientRequestId: _requestIds.putIfAbsent((
+          event.title,
+          event.meetingType,
+          event.startsAt,
+          event.endsAt,
+          event.description,
+          event.meetingUrl,
+          event.locationText,
+          event.tenantId,
+        ), newClientRequestId),
         title: event.title,
         meetingType: event.meetingType,
         startsAt: event.startsAt,

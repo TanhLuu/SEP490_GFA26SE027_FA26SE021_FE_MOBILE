@@ -71,7 +71,9 @@ class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push(networkingNeedPath(post.businessNeedId)),
+                        onTap: () => context.push(
+                          networkingNeedPath(post.businessNeedId, tenantId: widget.tenantId),
+                        ),
                       ),
                   ],
                   if (page.totalCount > page.pageSize)

@@ -77,7 +77,7 @@ void discoveryShowPartnerAssessment(
             TextButton(
               onPressed: () {
                 Navigator.pop(sheetContext);
-                context.push(networkingNeedPath(needId));
+                context.push(networkingNeedPath(needId, tenantId: tenantId));
               },
               child: const Text('Xem tất cả đối tác gợi ý cho bài này'),
             ),
@@ -86,6 +86,3 @@ void discoveryShowPartnerAssessment(
     ),
   );
 }
-
-/// A connection that was withdrawn, declined or ended can be requested again (Backend retry rule).
-bool reconnectable(String status) => const {'CANCELLED', 'DECLINED', 'CLOSED'}.contains(status);

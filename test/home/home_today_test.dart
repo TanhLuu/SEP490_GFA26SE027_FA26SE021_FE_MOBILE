@@ -135,25 +135,31 @@ class _Community implements CommunityRepository {
 
 class _Networking implements NetworkingRepository {
   @override
-  Future<CommunityPage<Meeting>> meetings(String companyId, int page, {String? status}) async =>
-      CommunityPage(
-        [
-          if (status == 'CONFIRMED')
-            Meeting(
-              meetingId: 'mt1',
-              connectionId: 'c',
-              title: 'Gặp Cty An Phát',
-              meetingType: 'ONLINE',
-              status: 'CONFIRMED',
-              version: 1,
-              createdByAccountId: 'a',
-              startsAt: _at(9),
-            ),
-        ],
-        1,
-        page,
-        20,
-      );
+  Future<CommunityPage<Meeting>> meetings(
+    String companyId,
+    int page, {
+    String? status,
+    String? view,
+    DateTime? from,
+    DateTime? to,
+  }) async => CommunityPage(
+    [
+      if (status == 'CONFIRMED')
+        Meeting(
+          meetingId: 'mt1',
+          connectionId: 'c',
+          title: 'Gặp Cty An Phát',
+          meetingType: 'ONLINE',
+          status: 'CONFIRMED',
+          version: 1,
+          createdByAccountId: 'a',
+          startsAt: _at(9),
+        ),
+    ],
+    1,
+    page,
+    20,
+  );
 
   @override
   Future<CommunityPage<Connection>> connections(

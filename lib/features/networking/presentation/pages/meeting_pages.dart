@@ -1,3 +1,5 @@
+import '../../../../core/utils/date_format.dart';
+import '../widgets/meeting_overlap.dart';
 import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
@@ -33,19 +35,32 @@ class MeetingListPage extends StatefulWidget {
 }
 
 class _MeetingListPageState extends State<MeetingListPage> {
-  String _status = '';
+  String _view = 'upcoming';
+  int _generation = 0;
+  late final AppLifecycleListener _lifecycle;
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (mounted) setState(() => _generation++);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final own = ownCompanyId(context);
     return BlocProvider(
-      key: ValueKey(_status),
+      key: ValueKey((_view, _generation)),
       create: (_) => PagedBloc<Meeting>(
-        (page) => context.read<NetworkingRepository>().meetings(
-          own,
-          page,
-          status: _status.isEmpty ? null : _status,
-        ),
+        (page) => context.read<NetworkingRepository>().meetings(own, page, view: _view),
       )..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Lịch hẹn giao thương'))),
@@ -53,25 +68,36 @@ class _MeetingListPageState extends State<MeetingListPage> {
           copy: networkingCopy,
           header: ParticipationViewFilter(
             label: 'Trạng thái',
-            value: _status,
-            options: const {'': 'Tất cả', ...meetingStatusLabels},
-            onChanged: (value) => setState(() => _status = value),
+            value: _view,
+            options: const {
+              'upcoming': 'Sắp tới và đang diễn ra',
+              'pending': 'Chờ bạn xác nhận',
+              'history': 'Lịch sử',
+            },
+            onChanged: (value) => setState(() => _view = value),
           ),
           describe: networkingMessage,
           emptyTitle: 'Chưa có lịch hẹn',
           emptyMessage: 'Đề xuất lịch hẹn từ trang kết nối với doanh nghiệp đối tác.',
           itemBuilder: (context, meeting) => DListRow(
-            leading: DDateBadge(meeting.startsAt),
+            leading: DDateBadge(_calendarDay(meeting.startsAt)),
             title: meeting.title,
-            lead: meetingStatusLabels[meeting.status] ?? meeting.status,
+            lead: meeting.labelAt(
+              DateTime.now(),
+              meetingStatusLabels[meeting.status] ?? meeting.status,
+            ),
             leadColor: dStatusColor(meeting.status),
             subtitle: [
+              meeting.partnerName,
               _time(meeting.startsAt),
               meeting.meetingType == 'ONLINE'
                   ? 'Trực tuyến'
                   : meeting.locationText ?? 'Gặp trực tiếp',
             ].whereType<String>().join(' · '),
-            onTap: () => context.push(networkingMeetingPath(meeting.meetingId)),
+            onTap: () async {
+              await context.push(networkingMeetingPath(meeting.meetingId));
+              if (mounted) setState(() => _generation++);
+            },
           ),
         ),
       ),
@@ -116,11 +142,15 @@ class MeetingDetailPage extends StatelessWidget {
               : () async {
                   final confirmed = await showConfirmSheet(
                     context,
-                    title: 'Hủy lịch hẹn?',
+                    title: answer ? 'Từ chối lịch hẹn?' : 'Hủy lịch hẹn?',
                     message: 'Lịch hẹn đã hủy không thể khôi phục.',
-                    confirmLabel: 'Hủy lịch hẹn',
+                    confirmLabel: answer ? 'Từ chối' : 'Hủy lịch hẹn',
                   );
-                  if (confirmed) await bloc.ask(MeetingCancelRequested());
+                  if (confirmed &&
+                      !bloc.isClosed &&
+                      bloc.state.meeting?.version == meeting?.version) {
+                    await bloc.ask(MeetingCancelRequested());
+                  }
                 },
           state: state,
           who: who,
@@ -130,8 +160,14 @@ class MeetingDetailPage extends StatelessWidget {
   );
 }
 
+DateTime? _calendarDay(DateTime? instant) {
+  if (instant == null) return null;
+  final day = vietnamWallTime(instant);
+  return DateTime(day.year, day.month, day.day);
+}
+
 String? _time(DateTime? at) {
-  final local = at?.toLocal();
+  final local = at == null ? null : vietnamWallTime(at);
   if (local == null) return null;
   return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
 }

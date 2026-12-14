@@ -24,7 +24,13 @@ import 'connection_overview.dart';
 import 'connection_conversation_tab.dart';
 
 class ConnectionWorkspace extends StatefulWidget {
-  const ConnectionWorkspace({super.key, required this.detail, required this.openMeeting});
+  const ConnectionWorkspace({
+    super.key,
+    this.postTitle,
+    required this.detail,
+    required this.openMeeting,
+  });
+  final String? postTitle;
   final ConnectionDetail detail;
   final bool openMeeting;
   @override
@@ -132,11 +138,12 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
           ),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Đặt lịch hẹn',
-            icon: const Icon(Icons.event_available_outlined),
-            onPressed: () => _showDetails(meeting: true),
-          ),
+          if (connection.status == 'CONNECTED')
+            IconButton(
+              tooltip: 'Đặt lịch hẹn',
+              icon: const Icon(Icons.event_available_outlined),
+              onPressed: () => _showDetails(meeting: true),
+            ),
           IconButton(
             tooltip: 'Thông tin kết nối',
             icon: const Icon(Icons.info_outline),
@@ -144,7 +151,7 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
           ),
         ],
       ),
-      body: ConnectionConversationTab(connection: connection),
+      body: ConnectionConversationTab(connection: connection, postTitle: widget.postTitle),
     );
   }
 }

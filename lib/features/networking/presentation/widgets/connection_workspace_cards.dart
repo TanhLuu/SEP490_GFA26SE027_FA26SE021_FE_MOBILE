@@ -149,7 +149,8 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
                         final confirmed = await showConfirmSheet(
                           context,
                           title: value == 'close' ? 'Kết thúc kết nối?' : 'Chặn doanh nghiệp này?',
-                          message: 'Hai bên sẽ không thể tiếp tục nhắn tin.',
+                          message:
+                              'Hai bên sẽ không thể tiếp tục nhắn tin.${connection.cancellationWarning}',
                           confirmLabel: value == 'close' ? 'Kết thúc kết nối' : 'Chặn',
                         );
                         if (confirmed && mounted) await action(value);

@@ -13,6 +13,8 @@ const _codeMessages = {
   'INVALID_NEED_EXPIRY': 'Chọn ngày và giờ kết thúc trong tương lai.',
   'NEED_DISPLAY_EXTENSION_NOT_NEEDED':
       'Bài đang có thời hạn dài hơn kỳ mặc định. Bạn có thể chọn ngày kết thúc khác.',
+  'ELIGIBLE_SCOPE_MEMBERSHIP_REQUIRED':
+      'Vui lòng kiểm tra lại tư cách hội viên tại các hiệp hội đã chọn.',
   'NEED_DISPLAY_ENDED': 'Bài đã kết thúc hiển thị. Bạn có thể đăng lại thành bản nháp mới.',
   'POST_POLICY_NOT_CONFIGURED': 'Chưa có cấu hình thời hạn bài đăng. Vui lòng liên hệ hỗ trợ.',
   'INVALID_NEED_PRICE': 'Giá hoặc cách tính giá không hợp lệ.',
@@ -42,6 +44,11 @@ const _codeMessages = {
       'Chưa thể gửi lại lời mời trong thời gian chờ chống làm phiền. Vui lòng thử lại sau.',
   'CONNECTION_BLOCKER_REQUIRED': 'Chỉ doanh nghiệp đã chặn mới được bỏ chặn.',
   'CONNECTION_REQUESTER_REQUIRED': 'Chỉ bên gửi được rút lời mời đang chờ.',
+  'MEETING_TIME_UNCHANGED': 'Hãy chọn thời gian khác lịch hiện tại.',
+  'MEETING_ALREADY_STARTED': 'Lịch đã bắt đầu, không thể đổi giờ hoặc hủy.',
+  'MEETING_TENANT_CONTEXT_REQUIRED': 'Chọn hiệp hội phù hợp với kết nối này.',
+  'MEETING_REQUEST_CONFLICT':
+      'Yêu cầu này đã được dùng cho một lịch khác. Hãy kiểm tra danh sách lịch hẹn.',
   'MEETING_RESPONSE_WINDOW_ENDED': 'Lịch hẹn đã tới giờ và không còn nhận phản hồi.',
   'MEMBERSHIP_BENEFIT_LIMIT_REACHED':
       'Đã hết hạn mức của gói hội viên. Liên hệ hiệp hội để nâng cấp hoặc gia hạn.',
@@ -81,7 +88,8 @@ const _codeMessages = {
   'INVALID_OFFLINE_MEETING_LOCATION': 'Lịch hẹn trực tiếp cần có địa điểm.',
   'INVALID_MEETING_URL': 'Đường dẫn họp trực tuyến không hợp lệ.',
   'MEETING_VERSION_CONFLICT': 'Lịch hẹn vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
-  'MEETING_COMPLETION_NOT_ALLOWED': 'Chỉ đánh dấu hoàn thành lịch hẹn đã xác nhận và đã đến giờ.',
+  'MEETING_COMPLETION_NOT_ALLOWED':
+      'Chỉ đánh dấu hoàn thành lịch hẹn đã xác nhận sau giờ kết thúc.',
   'MEETING_RESPONSE_CONFLICT': 'Bạn đã phản hồi lịch hẹn này.',
   'MEETING_OWN_RESPONSE_REQUIRED': 'Bạn không nằm trong danh sách được mời của lịch hẹn này.',
   'MEETING_TERMINAL': 'Lịch hẹn đã kết thúc hoặc bị hủy.',

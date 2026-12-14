@@ -141,7 +141,10 @@ class _ConnectionSourceRow extends StatelessWidget {
       subtitle: when(item.createdAt),
       last: index == state.detail!.contexts.length - 1,
       onTap: item.sourceType == 'BUSINESS_NEED' && item.sourceRefId != null
-          ? () => connectionOpenFromSheet(context, networkingNeedPath(item.sourceRefId!))
+          ? () => connectionOpenFromSheet(
+              context,
+              networkingNeedPath(item.sourceRefId!, tenantId: item.tenantId),
+            )
           : null,
     );
   }
@@ -157,8 +160,10 @@ class _RequestAgainAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return DActionRow(
       icon: Icons.send_rounded,
-      label: 'Gửi lại lời mời',
-      onTap: state.busy
+      label: state.detail!.connection.coolingDown
+          ? 'Có thể gửi lại lúc ${when(state.detail!.connection.retryAt)}'
+          : 'Gửi lại lời mời',
+      onTap: state.busy || state.detail!.connection.coolingDown
           ? null
           : () => run(
               'request-again',
@@ -188,7 +193,7 @@ class _BlockAction extends StatelessWidget {
               'block',
               confirmTitle: 'Chặn doanh nghiệp này?',
               confirmMessage:
-                  'Hai bên không thể gửi tin nhắn. Cuộc trò chuyện vẫn được giữ. Khi bỏ chặn, kết nối sẽ kết thúc; muốn nhắn lại cần gửi và chấp nhận lời mời mới.',
+                  'Hai bên không thể gửi tin nhắn. Cuộc trò chuyện vẫn được giữ. Khi bỏ chặn, kết nối sẽ kết thúc; muốn nhắn lại cần gửi và chấp nhận lời mời mới.${state.detail!.connection.cancellationWarning}',
             ),
     );
   }
@@ -211,7 +216,8 @@ class _EndConnectionAction extends StatelessWidget {
           : () => run(
               'close',
               confirmTitle: 'Kết thúc kết nối?',
-              confirmMessage: 'Cuộc trò chuyện riêng sẽ đóng; hai bên không thể nhắn tin tiếp.',
+              confirmMessage:
+                  'Cuộc trò chuyện riêng sẽ đóng; hai bên không thể nhắn tin tiếp.${state.detail!.connection.cancellationWarning}',
             ),
     );
   }

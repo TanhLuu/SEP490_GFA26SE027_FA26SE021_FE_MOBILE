@@ -9,11 +9,16 @@ const networkingConnectionHistoryPath = '/networking/connections/history';
 const networkingMeetingsPath = '/networking/meetings';
 const networkingCardsPath = '/networking/cards';
 const networkingIntroductionsPath = '/networking/introductions';
-String networkingCompanyPath(String id) => '$networkingCompaniesPath/${Uri.encodeComponent(id)}';
-String networkingNeedPath(String id) => '$networkingNeedsPath/${Uri.encodeComponent(id)}';
+String networkingCompanyPath(String id, {String? tenantId}) =>
+    _scopedPath('$networkingCompaniesPath/${Uri.encodeComponent(id)}', tenantId);
+String networkingNeedPath(String id, {String? tenantId}) =>
+    _scopedPath('$networkingNeedsPath/${Uri.encodeComponent(id)}', tenantId);
 String networkingConnectionPath(String id) =>
     '$networkingConnectionsPath/${Uri.encodeComponent(id)}';
 String networkingMeetingPath(String id) => '$networkingMeetingsPath/${Uri.encodeComponent(id)}';
 
 bool isNetworkingLocation(String location) =>
     location == networkingPath || location.startsWith('$networkingPath/');
+
+String _scopedPath(String path, String? tenantId) =>
+    tenantId == null ? path : Uri(path: path, queryParameters: {'tenantId': tenantId}).toString();

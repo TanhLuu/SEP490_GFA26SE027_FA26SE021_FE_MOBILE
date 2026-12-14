@@ -1,3 +1,4 @@
+import 'company_connection.dart';
 import 'trade_details.dart';
 
 import 'product_category_summary.dart';
@@ -12,6 +13,7 @@ final class BusinessNeed {
     required this.needType,
     required this.status,
     this.expiresAt,
+    this.connection,
     this.trade = const TradeDetails(),
     this.unitName,
     this.packContentUnitName,
@@ -23,6 +25,9 @@ final class BusinessNeed {
   factory BusinessNeed.fromJson(Map<String, dynamic> row) => BusinessNeed(
     productCategory: row['productCategory'] is Map
         ? ProductCategorySummary.fromJson(networkingMap(row['productCategory']))
+        : null,
+    connection: row['connection'] is Map
+        ? CompanyConnection.fromJson(networkingMap(row['connection']))
         : null,
     expiresAt: networkingDate(row, 'expiresAt'),
     trade: row['trade'] is Map
@@ -41,7 +46,13 @@ final class BusinessNeed {
         .cast<String>(),
   );
 
+  final CompanyConnection? connection;
   final DateTime? expiresAt;
+  bool canExtendAt(DateTime now, int days) =>
+      (status == 'ACTIVE' || status == 'PAUSED') &&
+      expiresAt != null &&
+      expiresAt!.isAfter(now) &&
+      expiresAt!.isBefore(now.add(Duration(days: days)));
   String get displayStatus =>
       (status == 'ACTIVE' || status == 'PAUSED') &&
           expiresAt != null &&

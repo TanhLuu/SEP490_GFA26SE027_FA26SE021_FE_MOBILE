@@ -1,11 +1,23 @@
 part of 'networking_repository.dart';
 
 mixin NetworkingMeetingApi on NetworkingTransport {
-  Future<CommunityPage<Meeting>> meetings(String companyId, int page, {String? status}) => _page(
+  Future<CommunityPage<Meeting>> meetings(
+    String companyId,
+    int page, {
+    String? status,
+    String? view,
+    DateTime? from,
+    DateTime? to,
+  }) => _page(
     '${networkingRepositoryCompany(companyId)}/meetings',
     page,
     (row) => Meeting.fromJson(row),
-    query: {'status': ?status},
+    query: {
+      'status': ?status,
+      'view': ?view,
+      'from': ?from?.toUtc().toIso8601String(),
+      'to': ?to?.toUtc().toIso8601String(),
+    },
   );
 
   Future<Meeting> meeting(String companyId, String meetingId) async => Meeting.detailFromJson(
@@ -18,6 +30,7 @@ mixin NetworkingMeetingApi on NetworkingTransport {
   Future<String> createMeeting(
     String companyId,
     String connectionId, {
+    required String clientRequestId,
     required String title,
     required String meetingType,
     required DateTime startsAt,
@@ -31,6 +44,7 @@ mixin NetworkingMeetingApi on NetworkingTransport {
       await _post(
         '${networkingRepositoryCompany(companyId)}/connections/${networkingRepositoryId(connectionId)}/meetings',
         {
+          'clientRequestId': clientRequestId,
           'tenantId': tenantId,
           'title': title,
           'description': description,
@@ -100,8 +114,9 @@ mixin NetworkingMeetingApi on NetworkingTransport {
     '${networkingRepositoryCompany(companyId)}/introductions/${networkingRepositoryId(introductionId)}/${accept ? 'accept' : 'decline'}',
   );
 
-  Future<void> acceptMeeting(String companyId, String meetingId) => _post(
+  Future<void> acceptMeeting(String companyId, String meetingId, int expectedVersion) => _post(
     '${networkingRepositoryCompany(companyId)}/meetings/${networkingRepositoryId(meetingId)}/accept',
+    {'expectedVersion': expectedVersion},
   );
 
   Future<void> endMeeting(String companyId, Meeting meeting, String command) => _post(

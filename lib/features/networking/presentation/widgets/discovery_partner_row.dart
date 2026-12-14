@@ -84,7 +84,7 @@ class DiscoveryPartnerRow extends StatelessWidget {
               enabled: !busy,
               onSelected: (_) => onDismiss(),
               itemBuilder: (_) => [
-                PopupMenuItem(value: 0, child: Text('Ẩn ${item.company.displayName}')),
+                PopupMenuItem(value: 0, child: Text('Ẩn ${item.company.displayName} cho bài này ở mọi hiệp hội')),
               ],
             ),
           ],

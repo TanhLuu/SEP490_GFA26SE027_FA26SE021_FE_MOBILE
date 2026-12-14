@@ -46,7 +46,7 @@ class _RecommendedPostsPageState extends State<RecommendedPostsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Bài đăng của doanh nghiệp khác khớp với ngành và các bài bạn đã đăng.',
+                'Bài mua hoặc bán phù hợp với bài đang hiển thị của bạn trong hiệp hội.',
                 style: AppTypography.bodyMedium.copyWith(fontSize: 14),
               ),
               const SizedBox(height: 12),
@@ -61,7 +61,7 @@ class _RecommendedPostsPageState extends State<RecommendedPostsPage> {
             ],
           ),
           emptyMessage: 'Bạn vẫn có thể tìm bài trong mục Bài đăng B2B.',
-          itemBuilder: (context, post) => RecommendedPostTile(post: post),
+          itemBuilder: (context, post) => RecommendedPostTile(reload:()=>context.read<PagedBloc<RecommendedPost>>().add(PageRefreshRequested()),post: post,tenantId:association.tenantId),
         ),
       ),
     ),

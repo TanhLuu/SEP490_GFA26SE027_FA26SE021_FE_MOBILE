@@ -16,6 +16,7 @@ Introduction introductionFromJson(Json row) => Introduction(
 );
 
 MeetingHistoryEntry meetingHistoryEntryFromJson(Json row) => MeetingHistoryEntry(
+  details: textOf(row, 'details'),
   eventType: textOf(row, 'eventType'),
   occurredAt: DateTime.tryParse(textOf(row, 'occurredAt')),
   changedByAccountId: textOf(row, 'changedByAccountId').isEmpty

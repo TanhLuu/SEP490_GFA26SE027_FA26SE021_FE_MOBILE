@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
-import 'package:go_router/go_router.dart';
-
 import '../networking_paths.dart';
 
 import 'discovery_tool_button.dart';
 import 'discovery_new_recommendations_badge.dart';
 
 class NetworkingToolGrid extends StatelessWidget {
-  const NetworkingToolGrid({super.key, required this.tools, required this.tenantId});
+  const NetworkingToolGrid({
+    super.key,
+    required this.tools,
+    required this.tenantId,
+    required this.open,
+  });
+  final ValueChanged<String> open;
 
   final List<({IconData icon, String path, String title})> tools;
   final String tenantId;
@@ -28,7 +32,7 @@ class NetworkingToolGrid extends StatelessWidget {
                 child: DiscoveryToolButton(
                   icon: tool.icon,
                   label: tool.title,
-                  onTap: () => context.push(tool.path),
+                  onTap: () => open(tool.path),
                   badge: tool.path == networkingRecommendationsPath
                       ? DiscoveryNewRecommendationsBadge(
                           key: ValueKey(tenantId),

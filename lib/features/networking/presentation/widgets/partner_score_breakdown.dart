@@ -75,7 +75,7 @@ class PartnerScoreBreakdown extends StatelessWidget {
           ],
           if (item.relatedPost != null) ...[
             const SizedBox(height: 12),
-            RelatedPostCard(item: item),
+            RelatedPostCard(item: item, tenantId: tenantId),
           ],
           TradeConditionList(conditions: item.conditions),
           RecommendationExplanation(
@@ -91,7 +91,8 @@ class PartnerScoreBreakdown extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: () => context.push(networkingCompanyPath(item.company.companyId)),
+            onPressed: () =>
+                context.push(networkingCompanyPath(item.company.companyId, tenantId: tenantId)),
             child: const Text('Xem doanh nghiệp'),
           ),
         ],

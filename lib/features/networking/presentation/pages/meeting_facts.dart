@@ -14,7 +14,10 @@ class _MeetingFacts extends StatelessWidget {
         value: '${when(meeting.startsAt)} – ${when(meeting.endsAt)}',
         onTap: null,
       ),
-      if (meeting.meetingType == 'ONLINE' && meeting.meetingUrl != null)
+      if (meeting.status == 'CONFIRMED' &&
+          meeting.endsAt?.isAfter(DateTime.now()) == true &&
+          meeting.meetingType == 'ONLINE' &&
+          meeting.meetingUrl != null)
         (
           icon: Icons.videocam_outlined,
           label: 'Họp trực tuyến',

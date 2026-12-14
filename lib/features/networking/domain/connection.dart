@@ -1,6 +1,7 @@
+import 'company_connection.dart';
 import 'networking_models_helpers.dart';
 
-final class Connection {
+final class Connection implements ConnectionVersion {
   const Connection({
     required this.connectionId,
     required this.companyAId,
@@ -8,6 +9,8 @@ final class Connection {
     required this.requestedByCompanyId,
     required this.status,
     required this.version,
+    this.retryAt,
+    this.upcomingMeetingCount = 0,
     this.requestedAt,
     this.connectedAt,
     this.closedAt,
@@ -27,6 +30,8 @@ final class Connection {
     requestedByCompanyId: networkingString(row, 'requestedByCompanyId'),
     status: networkingString(row, 'status'),
     version: networkingInt(row, 'version'),
+    retryAt: networkingDate(row, 'retryAt'),
+    upcomingMeetingCount: (row['upcomingMeetingCount'] as num?)?.toInt() ?? 0,
     requestedAt: networkingDate(row, 'requestedAt'),
     connectedAt: networkingDate(row, 'connectedAt'),
     closedAt: networkingDate(row, 'closedAt'),
@@ -42,12 +47,16 @@ final class Connection {
     lastMessageAt: networkingDate(row, 'lastMessageAt'),
   );
 
+  @override
   final String connectionId;
   final String companyAId;
   final String companyBId;
   final String requestedByCompanyId;
   final String status;
+  @override
   final int version;
+  final DateTime? retryAt;
+  final int upcomingMeetingCount;
   final DateTime? requestedAt;
   final DateTime? connectedAt;
   final DateTime? closedAt;
@@ -58,6 +67,9 @@ final class Connection {
   final List<String> tenantIds;
   final String? requestMessage;
   final DateTime? lastMessageAt;
+  bool get coolingDown => retryAt?.isAfter(DateTime.now()) == true;
+  String get cancellationWarning =>
+      upcomingMeetingCount > 0 ? ' $upcomingMeetingCount lịch hẹn chưa bắt đầu sẽ bị hủy.' : '';
   String? counterpartName(String own) =>
       networkingSame(companyAId, own) ? companyBName : companyAName;
 

@@ -22,3 +22,9 @@ final class ConnectionRequestSendRequested extends ConnectionRequestEvent with R
 final class ConnectionRequestResetRequested extends ConnectionRequestEvent {
   const ConnectionRequestResetRequested();
 }
+
+final class ConnectionRespondRequested extends ConnectionRequestEvent with Reply<bool> {
+  ConnectionRespondRequested(this.connection, this.command);
+  final CompanyConnection connection;
+  final String command;
+}

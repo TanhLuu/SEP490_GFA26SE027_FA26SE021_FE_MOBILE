@@ -30,7 +30,7 @@ abstract interface class NetworkingRepository {
     String? sourceRefId,
     String? reason,
   });
-  Future<Connection> transition(String companyId, Connection connection, String command);
+  Future<Connection> transition(String companyId, ConnectionVersion connection, String command);
   Future<Conversation?> conversation(String companyId, String connectionId);
   Future<Conversation> openConversation(String companyId, String connectionId);
   Future<CommunityPage<ChatMessage>> messages(
@@ -93,11 +93,19 @@ abstract interface class NetworkingRepository {
     String tenantId,
     String? reason,
   );
-  Future<CommunityPage<Meeting>> meetings(String companyId, int page, {String? status});
+  Future<CommunityPage<Meeting>> meetings(
+    String companyId,
+    int page, {
+    String? status,
+    String? view,
+    DateTime? from,
+    DateTime? to,
+  });
   Future<Meeting> meeting(String companyId, String meetingId);
   Future<String> createMeeting(
     String companyId,
     String connectionId, {
+    required String clientRequestId,
     required String title,
     required String meetingType,
     required DateTime startsAt,
@@ -123,7 +131,7 @@ abstract interface class NetworkingRepository {
     String? message,
   });
   Future<void> respondIntroduction(String companyId, String introductionId, bool accept);
-  Future<void> acceptMeeting(String companyId, String meetingId);
+  Future<void> acceptMeeting(String companyId, String meetingId, int expectedVersion);
   Future<void> endMeeting(String companyId, Meeting meeting, String command);
   Future<CommunityPage<RecommendedPost>> recommendedPosts(
     String companyId,

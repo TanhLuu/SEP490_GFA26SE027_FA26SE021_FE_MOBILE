@@ -9,6 +9,8 @@ final class Meeting {
     required this.meetingType,
     required this.status,
     required this.version,
+    this.partnerName,
+    this.needsResponse = false,
     required this.createdByAccountId,
     this.startsAt,
     this.endsAt,
@@ -26,6 +28,8 @@ final class Meeting {
         meetingType: networkingString(row, 'meetingType'),
         status: networkingString(row, 'status'),
         version: networkingInt(row, 'version'),
+        partnerName: networkingOptional(row, 'partnerName'),
+        needsResponse: row['needsResponse'] == true,
         createdByAccountId: networkingString(row, 'createdByAccountId'),
         startsAt: networkingDate(row, 'startsAt'),
         endsAt: networkingDate(row, 'endsAt'),
@@ -55,6 +59,8 @@ final class Meeting {
   final String meetingType;
   final String status;
   final int version;
+  final String? partnerName;
+  final bool needsResponse;
   final String createdByAccountId;
   final DateTime? startsAt;
   final DateTime? endsAt;
@@ -73,7 +79,22 @@ final class Meeting {
     return null;
   }
 
-  /// Completion is allowed only for a CONFIRMED meeting whose start time has passed.
+  bool editableAt(DateTime now) => active && startsAt?.isAfter(now) == true;
+  String labelAt(DateTime now, String fallback) {
+    if (status == 'PROPOSED') {
+      return !editableAt(now)
+          ? 'Hết hạn xác nhận'
+          : needsResponse
+          ? 'Chờ bạn xác nhận'
+          : 'Chờ đối tác xác nhận';
+    }
+    if (status == 'CONFIRMED' && !editableAt(now)) {
+      // Past its end a confirmed meeting simply belongs to the past; marking it held stays optional.
+      return completableAt(now) ? 'Đã qua giờ hẹn' : 'Đang diễn ra';
+    }
+    return fallback;
+  }
+
   bool completableAt(DateTime now) =>
-      status == 'CONFIRMED' && startsAt != null && !now.isBefore(startsAt!);
+      status == 'CONFIRMED' && endsAt != null && !now.isBefore(endsAt!);
 }

@@ -15,8 +15,6 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
-import '../pages/discovery_pages_helpers.dart';
-import 'existing_connection_button.dart';
 import 'connect_request_card.dart';
 import 'discovery_public_company_facts.dart';
 
@@ -83,10 +81,10 @@ class DiscoveryCompanyProfileList extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          if (!own && company.connection != null && !reconnectable(company.connection!.status))
-            ExistingConnectionButton(connection: company.connection!)
-          else if (!own)
+          if (!own && !state.loading && state.failure == null)
             ConnectRequestCard(
+              connection: company.connection,
+              reload: () => context.read<LoadBloc<CompanyProfile>>().add(LoadRequested()),
               tenantId: association.tenantId,
               targetCompanyId: company.companyId,
               sourceType: 'DIRECT',

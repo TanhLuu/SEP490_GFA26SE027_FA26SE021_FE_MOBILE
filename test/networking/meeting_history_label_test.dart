@@ -17,9 +17,9 @@ void main() {
     },
   );
 
-  test('A former decline is shown as the same single cancellation', () {
+  test('A decline reads as a decline, not a cancellation', () {
     const declined = MeetingHistoryEntry(eventType: 'DECLINED', changedByAccountId: partner);
-    expect(meetingHistoryLabel(declined, partner), 'Bạn đã hủy lịch hẹn');
-    expect(meetingHistoryLabel(declined, me), 'Đối tác đã hủy lịch hẹn');
+    expect(meetingHistoryLabel(declined, partner), 'Bạn đã từ chối lịch hẹn');
+    expect(meetingHistoryLabel(declined, me), 'Đối tác đã từ chối lịch hẹn');
   });
 }

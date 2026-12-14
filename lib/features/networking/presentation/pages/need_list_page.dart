@@ -89,7 +89,14 @@ class _NeedListPageState extends State<NeedListPage> {
             last: false,
             own: need.companyId == ownCompanyId(context),
             withDescription: true,
-            onTap: () => context.push(networkingNeedPath(need.businessNeedId)),
+            onTap: () async {
+              await context.push(
+                networkingNeedPath(need.businessNeedId, tenantId: association.tenantId),
+              );
+              if (context.mounted) {
+                context.read<PagedBloc<BusinessNeed>>().add(PageRefreshRequested());
+              }
+            },
           ),
         ),
       ),

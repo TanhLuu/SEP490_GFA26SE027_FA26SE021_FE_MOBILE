@@ -24,11 +24,13 @@ import '../widgets/need_recommendations_card.dart';
 import '../widgets/connect_request_card.dart';
 
 class NeedDetailPage extends StatelessWidget {
-  const NeedDetailPage({super.key, required this.needId});
+  const NeedDetailPage({super.key, required this.needId, this.tenantId});
+  final String? tenantId;
   final String needId;
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
+    tenantId: tenantId,
     title: 'Bài đăng B2B',
     child: (context, association) => BlocProvider(
       key: ValueKey(association.tenantId),
@@ -37,7 +39,8 @@ class NeedDetailPage extends StatelessWidget {
       )..add(LoadRequested()),
       child: BlocBuilder<LoadBloc<BusinessNeed>, LoadState<BusinessNeed>>(
         builder: (context, state) {
-          final need = state.data;
+          void reload() => context.read<LoadBloc<BusinessNeed>>().add(LoadRequested());
+          final need = state.failure == null ? state.data : null;
           final companyId = ownCompanyId(context);
           final own = need != null && need.companyId.toLowerCase() == companyId.toLowerCase();
           return Scaffold(
@@ -49,21 +52,28 @@ class NeedDetailPage extends StatelessWidget {
                 if (state.failure != null)
                   FailureNotice(
                     failure: state.failure!,
-                    message: networkingMessage(state.failure!, networkingCopy),
+                    message: state.failure?.code == 'BUSINESS_NEED_NOT_FOUND'
+                        ? 'Bài đăng đã ngừng hiển thị hoặc bạn không còn quyền xem trong hiệp hội này.'
+                        : networkingMessage(state.failure!, networkingCopy),
                     onRetry: () => context.read<LoadBloc<BusinessNeed>>().add(LoadRequested()),
                   ),
                 if (need != null) ...[
                   NeedHeading(need: need),
                   const SizedBox(height: 16),
                   if (own)
-                    _OwnNeedNotice(need: need)
+                    _OwnNeedNotice(need: need, reload: reload)
                   else
                     DListRow(
                       leading: Icon(Icons.storefront_outlined, color: AppColors.primary),
                       title: 'Xem hồ sơ doanh nghiệp đăng',
                       subtitle: 'Ngành nghề, giới thiệu và các bài đăng khác',
                       last: true,
-                      onTap: () => context.push(networkingCompanyPath(need.companyId)),
+                      onTap: () async {
+                        await context.push(
+                          networkingCompanyPath(need.companyId, tenantId: association.tenantId),
+                        );
+                        if (context.mounted) reload();
+                      },
                     ),
                   if (need.description.isNotEmpty) ...[
                     const DHeading('Mô tả'),
@@ -79,9 +89,12 @@ class NeedDetailPage extends StatelessWidget {
                       needTitle: need.title,
                     ),
                   ],
-                  if (!own) ...[
+                  if (!own && !state.loading) ...[
                     const DHeading('Liên hệ'),
                     ConnectRequestCard(
+                      connection: need.connection,
+                      postTitle: need.title,
+                      reload: reload,
                       tenantId: association.tenantId,
                       targetCompanyId: need.companyId,
                       sourceType: 'BUSINESS_NEED',
@@ -99,7 +112,8 @@ class NeedDetailPage extends StatelessWidget {
 }
 
 class _OwnNeedNotice extends StatelessWidget {
-  const _OwnNeedNotice({required this.need});
+  const _OwnNeedNotice({required this.need, required this.reload});
+  final VoidCallback reload;
 
   final BusinessNeed need;
 
@@ -110,7 +124,10 @@ class _OwnNeedNotice extends StatelessWidget {
       title: 'Bài đăng của doanh nghiệp bạn',
       subtitle: 'Sửa nội dung, gia hạn hoặc đóng bài',
       last: true,
-      onTap: () => openOwnPost(context, need.businessNeedId),
+      onTap: () async {
+        await openOwnPost(context, need.businessNeedId);
+        if (context.mounted) reload();
+      },
     );
   }
 }

@@ -1,3 +1,6 @@
+import 'package:bizconnect_mobile/features/membership/domain/membership_repository.dart';
+import '../networking_identity.dart';
+import 'meeting_overlap.dart';
 import '../../../../core/utils/date_format.dart';
 
 import 'package:flutter/material.dart';
@@ -23,7 +26,9 @@ import '../networking_paths.dart';
 import '../pages/connection_pages_helpers.dart';
 
 class MeetingProposalForm extends StatefulWidget {
-  const MeetingProposalForm({super.key});
+  const MeetingProposalForm({super.key, required this.choices, this.preferred});
+  final Map<String, String> choices;
+  final String? preferred;
 
   @override
   State<MeetingProposalForm> createState() => _MeetingProposalFormState();
@@ -57,13 +62,24 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
       context: context,
       initialTime: const TimeOfDay(hour: 9, minute: 0),
     );
-    if (time == null) return;
+    if (time == null || !mounted) return;
     setState(
       () => _start = vietnamInstant(date.year, date.month, date.day, time.hour, time.minute),
     );
   }
 
-  void _submit() {
+  String? _selected;
+  bool _checking = false;
+  final _remaining = <String, Future<num?>>{};
+  Future<num?> _quota(String id) async {
+    final rows = await context.read<MembershipRepository>().membershipUsage(
+      ownCompanyId(context),
+      id,
+    );
+    return rows.where((x) => x.fieldName == 'meetingRequestsPerMonth').firstOrNull?.remaining;
+  }
+
+  Future<void> _submit(String tenant) async {
     final start = _start;
     final place = _place.text.trim();
     String? error;
@@ -78,12 +94,27 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
     }
     setState(() => _error = error);
     if (error != null) return;
+    if (_checking) return;
+    setState(() => _checking = true);
+    final end = start!.add(_length);
+    final input = (_type, _title.text, _selected);
+    final proceed = await confirmMeetingOverlap(context, start, end);
+    if (!mounted) return;
+    setState(() => _checking = false);
+    if (!proceed ||
+        start != _start ||
+        end != start.add(_length) ||
+        place != _place.text.trim() ||
+        input != (_type, _title.text, _selected) ||
+        !widget.choices.containsKey(tenant)) {
+      return;
+    }
     context.read<MeetingProposalBloc>().add(
       MeetingProposalSubmitted(
-        tenantId: context.read<CommunityScopeBloc>().state.current?.tenantId,
+        tenantId: tenant,
         title: _title.text.trim(),
         meetingType: _type,
-        startsAt: start!,
+        startsAt: start,
         endsAt: start.add(_length),
         meetingUrl: _type == 'ONLINE' ? place : null,
         locationText: _type == 'OFFLINE' ? place : null,
@@ -101,10 +132,38 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
     listenWhen: (previous, current) => current.createdMeetingId != previous.createdMeetingId,
     listener: _created,
     builder: (context, state) {
+      final choices = widget.choices;
+      final tenant = choices.containsKey(_selected)
+          ? _selected!
+          : choices.containsKey(widget.preferred)
+          ? widget.preferred!
+          : choices.keys.first;
       return ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
           const _MeetingParticipationNotice(),
+          const SizedBox(height: 12),
+          if (choices.length > 1)
+            ParticipationViewFilter(
+              label: 'Hiệp hội sử dụng lượt hẹn',
+              value: tenant,
+              options: choices,
+              onChanged: (v) => setState(() => _selected = v),
+            )
+          else
+            Text('Hiệp hội: ${choices[tenant]}'),
+          FutureBuilder<num?>(
+            key: ValueKey(tenant),
+            future: _remaining.putIfAbsent(tenant, () => _quota(tenant)),
+            builder: (_, snapshot) => Text(
+              snapshot.data != null
+                  ? 'Còn ${snapshot.data} lượt đặt lịch trong tháng'
+                  : snapshot.hasError
+                  ? 'Chưa tải được hạn mức đặt lịch.'
+                  : '',
+              style: AppTypography.caption,
+            ),
+          ),
           const SizedBox(height: AppSpacing.s4),
           TextField(
             controller: _title,
@@ -120,6 +179,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
           const SizedBox(height: AppSpacing.s4),
           TextField(
             controller: _place,
+            maxLength: _type == 'ONLINE' ? 1000 : 2000,
             decoration: InputDecoration(
               labelText: _type == 'ONLINE' ? 'Đường dẫn họp' : 'Địa điểm',
             ),
@@ -141,8 +201,8 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
           const SizedBox(height: AppSpacing.s2),
           LoadingButton(
             label: 'Gửi đề xuất lịch hẹn',
-            loading: state.submitting,
-            onPressed: _submit,
+            loading: state.submitting || _checking,
+            onPressed: () => _submit(tenant),
           ),
         ],
       );
@@ -174,8 +234,7 @@ class _MeetingParticipationNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      'Lịch hẹn được gửi tới người đại diện của đối tác trong cuộc trò chuyện này, bạn được thêm tự động. '
-      'Lịch hẹn được xác nhận khi đối tác đồng ý.',
+      'Lịch hẹn được xác nhận khi đại diện đối tác đồng ý.',
       style: AppTypography.caption,
     );
   }

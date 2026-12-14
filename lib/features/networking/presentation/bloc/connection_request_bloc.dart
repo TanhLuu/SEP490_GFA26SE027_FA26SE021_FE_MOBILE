@@ -10,6 +10,11 @@ part 'connection_request_event.dart';
 
 class ConnectionRequestBloc extends CommandBloc<ConnectionRequestEvent, Connection> {
   ConnectionRequestBloc(this.repository, this.company) {
+    on<ConnectionRespondRequested>(
+      (event, emit) => event.settle(
+        () => run(emit, () => repository.transition(company, event.connection, event.command)),
+      ),
+    );
     on<ConnectionRequestSendRequested>(_onSend);
     on<ConnectionRequestResetRequested>(_onReset);
   }

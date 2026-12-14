@@ -8,6 +8,7 @@ import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_blocs.dart';
+import 'meeting_overlap.dart';
 
 class MeetingReschedule extends StatefulWidget {
   const MeetingReschedule({super.key, required this.meeting, required this.busy});
@@ -51,6 +52,15 @@ class _MeetingRescheduleState extends State<MeetingReschedule> {
       );
       return;
     }
+    if (start == widget.meeting.startsAt && end == widget.meeting.endsAt) {
+      setState(() => _error = 'Hãy chọn thời gian khác lịch hiện tại.');
+      return;
+    }
+    if (!await confirmMeetingOverlap(context, start, end, excluding: widget.meeting.meetingId) ||
+        !mounted) {
+      return;
+    }
+    if (context.read<MeetingBloc>().state.meeting?.version != widget.meeting.version) return;
     setState(() => _error = null);
     await context.read<MeetingBloc>().ask(MeetingRescheduleRequested(start, end));
   }
@@ -63,7 +73,7 @@ class _MeetingRescheduleState extends State<MeetingReschedule> {
         ? null
         : () async {
             final picked = await _pick(value);
-            if (picked != null) setState(() => onPicked(picked));
+            if (mounted && picked != null) setState(() => onPicked(picked));
           },
   );
 

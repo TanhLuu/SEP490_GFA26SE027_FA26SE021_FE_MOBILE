@@ -11,7 +11,8 @@ import '../networking_identity.dart';
 import 'connection_conversation_view.dart';
 
 class ConnectionConversationTab extends StatelessWidget {
-  const ConnectionConversationTab({super.key, required this.connection});
+  const ConnectionConversationTab({super.key, this.postTitle, required this.connection});
+  final String? postTitle;
   final Connection connection;
 
   @override
@@ -21,6 +22,6 @@ class ConnectionConversationTab extends StatelessWidget {
       ownCompanyId(context),
       connection.connectionId,
     )..add(const ConversationLoadRequested()),
-    child: ConnectionConversationView(connection: connection),
+    child: ConnectionConversationView(connection: connection, postTitle: postTitle),
   );
 }

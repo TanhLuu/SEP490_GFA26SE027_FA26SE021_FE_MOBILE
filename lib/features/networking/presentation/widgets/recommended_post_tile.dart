@@ -13,14 +13,24 @@ import '../networking_paths.dart';
 import '../pages/discovery_pages_helpers.dart';
 
 class RecommendedPostTile extends StatelessWidget {
-  const RecommendedPostTile({super.key, required this.post});
+  const RecommendedPostTile({
+    super.key,
+    required this.post,
+    required this.tenantId,
+    required this.reload,
+  });
+  final VoidCallback reload;
+  final String tenantId;
 
   final RecommendedPost post;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => context.push(networkingNeedPath(post.businessNeedId)),
+      onTap: () async {
+        await context.push(networkingNeedPath(post.businessNeedId, tenantId: tenantId));
+        if (context.mounted) reload();
+      },
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border)),

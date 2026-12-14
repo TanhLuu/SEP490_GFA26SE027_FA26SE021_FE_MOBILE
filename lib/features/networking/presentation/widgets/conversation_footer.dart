@@ -1,3 +1,4 @@
+import 'package:bizconnect_mobile/features/community/community_api.dart' show when;
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -63,7 +64,9 @@ class ConversationFooter extends StatelessWidget {
                   ConnectionDetailTransitionRequested('unblock'),
                 ),
               ),
-            if (canRequest)
+            if (canRequest && connection.coolingDown)
+              Text('Có thể gửi lại lời mời lúc ${when(connection.retryAt)}')
+            else if (canRequest)
               LoadingButton(
                 label: 'Gửi lại lời mời',
                 loading: detail.busy,

@@ -11,7 +11,8 @@ import '../../domain/networking_models.dart';
 import '../networking_paths.dart';
 
 class RelatedPostCard extends StatelessWidget {
-  const RelatedPostCard({super.key, required this.item});
+  const RelatedPostCard({super.key, required this.item, required this.tenantId});
+  final String tenantId;
 
   final RecommendedCompany item;
 
@@ -22,7 +23,7 @@ class RelatedPostCard extends StatelessWidget {
       borderRadius: AppRadius.md,
       child: InkWell(
         borderRadius: AppRadius.md,
-        onTap: () => context.push(networkingNeedPath(item.relatedPost!.id)),
+        onTap: () => context.push(networkingNeedPath(item.relatedPost!.id, tenantId: tenantId)),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

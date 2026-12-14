@@ -28,7 +28,11 @@ final class MeetingState {
 
 class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
   MeetingBloc(this._repository, this._companyId, this._meetingId) : super(const MeetingState()) {
-    on<MeetingLoadRequested>((event, emit) => event.settle(() => _onLoad(event, emit)));
+    on<MeetingLoadRequested>(
+      (event, emit) => event.settle(() async {
+        if (!state.busy) await _onLoad(event, emit);
+      }),
+    );
     on<MeetingAcceptRequested>(_onAccept);
     on<MeetingCancelRequested>((event, emit) => event.settle(() => _onCancel(event, emit)));
     on<MeetingCompleteRequested>(_onComplete);
@@ -38,12 +42,35 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
   final String _companyId;
   final String _meetingId;
 
+  Timer? _boundary;
+  @override
+  Future<void> close() {
+    _boundary?.cancel();
+    return super.close();
+  }
+
+  void _scheduleRefresh(Meeting meeting) {
+    _boundary?.cancel();
+    if (!meeting.active) return;
+    final now = DateTime.now();
+    final next = meeting.editableAt(now) ? meeting.startsAt : meeting.endsAt;
+    if (next != null && next.isAfter(now)) {
+      _boundary = Timer(next.difference(now), () {
+        if (!isClosed) add(MeetingLoadRequested());
+      });
+    }
+  }
+
+  bool _reading = false;
   Future<void> _onLoad(MeetingLoadRequested event, Emitter<MeetingState> emit) async {
+    if (_reading) return;
+    _reading = true;
     final MeetingLoadRequested(:keepActionFailure) = event;
     emit(MeetingState(meeting: state.meeting, actionFailure: keepActionFailure));
     try {
       final meeting = await _repository.meeting(_companyId, _meetingId);
       if (!isClosed) {
+        _scheduleRefresh(meeting);
         emit(MeetingState(meeting: meeting, loading: false, actionFailure: keepActionFailure));
       }
     } catch (error) {
@@ -52,6 +79,8 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
           MeetingState(meeting: state.meeting, loading: false, failure: communityFailure(error)),
         );
       }
+    } finally {
+      _reading = false;
     }
   }
 
@@ -60,7 +89,7 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
     Future<void> Function(Meeting meeting) action,
   ) async {
     final meeting = state.meeting;
-    if (meeting == null || state.busy) return;
+    if (meeting == null || state.busy || _reading) return;
     emit(MeetingState(meeting: meeting, loading: false, busy: true));
     try {
       await action(meeting);
@@ -68,7 +97,14 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
     } catch (error) {
       final failure = communityFailure(error);
       if (isClosed) return;
-      if (isVersionConflict(failure)) {
+      if (isVersionConflict(failure) ||
+          const {
+            'MEETING_TERMINAL',
+            'MEETING_STATE_CONFLICT',
+            'MEETING_RESPONSE_WINDOW_ENDED',
+            'MEETING_ALREADY_STARTED',
+            'MEETING_CONNECTED_CONNECTION_REQUIRED',
+          }.contains(failure.code)) {
         await _onLoad(MeetingLoadRequested(keepActionFailure: failure), emit);
       } else {
         emit(MeetingState(meeting: meeting, loading: false, actionFailure: failure));
@@ -76,8 +112,10 @@ class MeetingBloc extends Bloc<MeetingEvent, MeetingState> {
     }
   }
 
-  Future<void> _onAccept(MeetingAcceptRequested event, Emitter<MeetingState> emit) =>
-      _run(emit, (meeting) => _repository.acceptMeeting(_companyId, meeting.meetingId));
+  Future<void> _onAccept(MeetingAcceptRequested event, Emitter<MeetingState> emit) => _run(
+    emit,
+    (meeting) => _repository.acceptMeeting(_companyId, meeting.meetingId, meeting.version),
+  );
 
   Future<void> _onCancel(MeetingCancelRequested event, Emitter<MeetingState> emit) =>
       _run(emit, (meeting) => _repository.endMeeting(_companyId, meeting, 'cancel'));

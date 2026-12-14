@@ -4,12 +4,13 @@ class _PostStatusActions extends StatelessWidget {
   const _PostStatusActions({
     required this.post,
     required this.busy,
+    required this.hasScope,
     required this.conflict,
     required this.onTransition,
     required this.onDelete,
   });
   final BusinessNeed post;
-  final bool busy, conflict;
+  final bool busy, conflict, hasScope;
   final Future<void> Function(String, String) onTransition;
   final Future<void> Function() onDelete;
   @override
@@ -20,14 +21,16 @@ class _PostStatusActions extends StatelessWidget {
       if (['DRAFT', 'PAUSED'].contains(post.status))
         DActionRow(
           icon: Icons.campaign_outlined,
-          label: post.productCategory == null
+          label: !hasScope
+              ? 'Chọn hiệp hội và lưu trước khi công bố'
+              : post.productCategory == null
               ? 'Công bố bài đăng (cần chọn danh mục)'
               : 'Công bố bài đăng',
-          onTap: busy || conflict || post.productCategory == null
+          onTap: busy || conflict || !hasScope || post.productCategory == null
               ? null
               : () => onTransition('activate', 'Công bố'),
         ),
-      if (post.status == 'ACTIVE' || post.status == 'PAUSED')
+      if (hasScope && post.canExtendAt(DateTime.now(), defaultPostLifetimeDays))
         DActionRow(
           icon: Icons.update_rounded,
           label: 'Gia hạn hiển thị theo mặc định',

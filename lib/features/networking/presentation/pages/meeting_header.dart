@@ -12,7 +12,12 @@ class _MeetingHeader extends StatelessWidget {
     return DDetailHeader(
       eyebrow: 'Lịch hẹn giao thương',
       title: meeting.title,
-      status: meetingStatusLabels[meeting.status] ?? meeting.status,
+      status:
+          meeting.status == 'PROPOSED' &&
+              meeting.editableAt(DateTime.now()) &&
+              mine?.responseStatus == 'PENDING'
+          ? 'Chờ bạn xác nhận'
+          : meeting.labelAt(DateTime.now(), meetingStatusLabels[meeting.status] ?? meeting.status),
       statusColor: dStatusColor(meeting.status),
       detail: mine == null
           ? null

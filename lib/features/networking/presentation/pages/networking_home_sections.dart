@@ -23,12 +23,19 @@ class _NetworkingHomeSections extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Future<void> open(String path) async {
+      await context.push(path);
+      if (!context.mounted) return;
+      context.read<LoadBloc<CommunityPage<NeedRecommendationsSummary>>>().add(LoadRequested());
+      context.read<LoadBloc<CommunityPage<BusinessNeed>>>().add(LoadRequested());
+    }
+
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
       children: [
         // The tools first, in one compact scrollable row without scrolling vertically.
-        NetworkingToolGrid(tools: tools, tenantId: tenantId),
+        NetworkingToolGrid(open: open, tools: tools, tenantId: tenantId),
         const SizedBox(height: 18),
         Text('Dành cho bạn', style: discoveryH2),
         const SizedBox(height: 2),
@@ -61,7 +68,7 @@ class _NetworkingHomeSections extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () => context.push(networkingRecommendationsPath),
+              onPressed: () => open(networkingRecommendationsPath),
               child: const Text('Xem tất cả gợi ý đối tác'),
             ),
           ),
@@ -69,10 +76,7 @@ class _NetworkingHomeSections extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text('Mới đăng', style: discoveryH2)),
-            TextButton(
-              onPressed: () => context.push(networkingNeedsPath),
-              child: const Text('Tất cả'),
-            ),
+            TextButton(onPressed: () => open(networkingNeedsPath), child: const Text('Tất cả')),
           ],
         ),
         if (latest.loading && needs.isEmpty) const LinearProgressIndicator(),
@@ -89,7 +93,7 @@ class _NetworkingHomeSections extends StatelessWidget {
           DiscoveryLatestRow(
             need: need,
             last: index == needs.take(5).length - 1,
-            onTap: () => context.push(networkingNeedPath(need.businessNeedId)),
+            onTap: () => open(networkingNeedPath(need.businessNeedId, tenantId: tenantId)),
           ),
       ],
     );
