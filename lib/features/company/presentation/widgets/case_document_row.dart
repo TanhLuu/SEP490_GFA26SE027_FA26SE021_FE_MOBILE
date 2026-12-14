@@ -32,7 +32,7 @@ class _CaseDocumentRow extends StatelessWidget {
       last: index == documents.length - 1,
       subtitle:
           '${doc.documentTypeName}${doc.submitted == true ? ' · Đã nộp' : ''} · ${openingDocument ? 'Đang mở…' : 'Chạm để xem ảnh hoặc lưu tệp'}',
-      trailing: awaiting && doc.submitted != true
+      trailing: awaiting
           ? IconButton(
               tooltip: 'Xóa giấy tờ',
               icon: const Icon(Icons.delete_outline),
@@ -41,7 +41,9 @@ class _CaseDocumentRow extends StatelessWidget {
                       if (await showConfirmSheet(
                         context,
                         title: 'Xóa giấy tờ',
-                        message: 'Xóa "${doc.fileName}" khỏi hồ sơ?',
+                        message: doc.submitted == true
+                            ? 'Gỡ "${doc.fileName}" khỏi hồ sơ? Tệp đã nộp vẫn được giữ để nền tảng xem lại lần nộp trước.'
+                            : 'Xóa "${doc.fileName}" khỏi hồ sơ?',
                         confirmLabel: 'Xóa tệp',
                       )) {
                         await bloc.ask(VerificationDeleteDocumentRequested(view, doc.documentId));

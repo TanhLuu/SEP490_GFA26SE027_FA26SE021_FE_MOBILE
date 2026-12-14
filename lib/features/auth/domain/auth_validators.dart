@@ -1,8 +1,8 @@
 /// Client checks mirroring IAM AccountValidation / PasswordPolicy defaults (same semantics as Web).
 /// They return a Vietnamese message or null; IAM stays authoritative.
 abstract final class AuthValidators {
-  static const passwordMinLength = 10;
-  static const passwordMaxLength = 128;
+  static const passwordMinLength = 8;
+  static const passwordMaxLength = 16;
   static const _emailMaxLength = 320;
   static const _displayNameMaxLength = 150;
   static const _phoneMaxLength = 10;

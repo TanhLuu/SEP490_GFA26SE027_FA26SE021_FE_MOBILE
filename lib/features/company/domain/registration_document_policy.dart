@@ -4,6 +4,9 @@ abstract final class RegistrationDocumentPolicy {
     'REGISTRATION_DOCUMENT_MAX_BYTES',
     defaultValue: 10485760,
   );
+
+  static const maxFiles = 20;
+  static const maxFilesPerType = 5;
   static const types = {
     'pdf': 'application/pdf',
     'png': 'image/png',

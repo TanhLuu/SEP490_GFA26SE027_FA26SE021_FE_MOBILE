@@ -12,6 +12,7 @@ export 'survey_participation.dart';
 export 'survey_own_answer.dart';
 export 'survey_answer.dart';
 export 'voting_summary.dart';
+export 'voting_phase.dart';
 export 'voting_option.dart';
 export 'voting_participation.dart';
 export 'voting_option_result.dart';

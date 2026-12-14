@@ -8,6 +8,7 @@ VerificationCase verificationCaseFromJson(Json row) => VerificationCase(
   caseId: textOf(row, 'caseId'),
   kind: textOf(row, 'kind'),
   status: textOf(row, 'status'),
+  severity: textOf(row, 'severity'),
   reason: textOf(row, 'reason'),
   decisionReason: textOf(row, 'decisionReason'),
   proposedLegalName: textOf(row, 'proposedLegalName'),

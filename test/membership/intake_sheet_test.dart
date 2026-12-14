@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 
 class _Repository implements MembershipRepository {
   final searches = <String>[];
+  final delayed = <String, Completer<MembershipResultPage<AssociationSummary>>>{};
   final lookups = <String>[];
   final createdFor = <String>[];
   Completer<MembershipOptions>? optionsGate;
@@ -39,6 +40,8 @@ class _Repository implements MembershipRepository {
     int page,
   ) async {
     searches.add(term);
+    final gate = delayed[term];
+    if (gate != null) return gate.future;
     return MembershipResultPage(
       List.generate(
         20,
@@ -82,7 +85,11 @@ class _Repository implements MembershipRepository {
     if (createFailure != null) throw createFailure!;
     return createGate?.future ??
         const MembershipApplicationView(
-          application: MembershipRecord(applicationId: 'draft-new', status: 'DRAFT'),
+          application: MembershipRecord(
+            applicationId: 'request-new',
+            status: 'SUBMITTED',
+            expiresAt: '2027-01-12T16:59:59Z',
+          ),
         );
   }
 
@@ -114,7 +121,7 @@ Future<void> _mount(
       ),
       GoRoute(
         path: '/memberships/applications/:id',
-        builder: (_, _) => const Scaffold(body: Text('Created draft destination')),
+        builder: (_, _) => const Scaffold(body: Text('Sent request destination')),
       ),
       GoRoute(
         path: '/memberships/applications',
@@ -148,6 +155,48 @@ Future<void> _open(WidgetTester tester, {String name = 'Hiệp hội 1'}) async 
 
 void main() {
   tearDown(() => AppColors.use(Brightness.light));
+
+  testWidgets('Typing waits 400 ms and only sends the last term; clearing reloads all', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    await _mount(tester, repository);
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Hòa');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.enterText(field, 'Hòa Bình');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 399));
+    expect(repository.searches, ['']);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(repository.searches, ['', 'Hòa Bình']);
+    await tester.enterText(field, '');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(repository.searches, ['', 'Hòa Bình', '']);
+  });
+
+  testWidgets('A slow empty result cannot hide the newer match', (tester) async {
+    final repository = _Repository();
+    final slow = Completer<MembershipResultPage<AssociationSummary>>();
+    repository.delayed['old'] = slow;
+    await _mount(tester, repository);
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'old');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    repository.firstName = 'Hiệp hội Doanh nghiệp Hòa Bình';
+    await tester.enterText(field, 'hoa binh');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    slow.complete(const MembershipResultPage([], 1, 0));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(repository.searches, ['', 'old', 'hoa binh']);
+    expect(find.text(repository.firstName), findsOneWidget);
+  });
 
   testWidgets('selection opens a sheet and closing preserves search and directory scroll', (
     tester,
@@ -190,26 +239,33 @@ void main() {
     await _mount(tester, repository);
     await _open(tester);
     expect(find.text('Thử tải lại gói hội viên'), findsOneWidget);
-    expect(find.text('Tạo yêu cầu gia nhập'), findsNothing);
+    expect(find.text('Gửi yêu cầu gia nhập'), findsNothing);
     await tester.tap(find.text('Thử tải lại gói hội viên'));
     await tester.pumpAndSettle();
-    expect(find.text('Tạo yêu cầu gia nhập'), findsOneWidget);
+    expect(find.text('Gửi yêu cầu gia nhập'), findsOneWidget);
     expect(repository.lookups, [repository.tenant(1), repository.tenant(1)]);
     expect(repository.createdFor, isEmpty);
   });
 
-  testWidgets('profile failure does not block reviewing offers or creating a draft', (
+  testWidgets('profile failure does not block reviewing offers or sending a request', (
     tester,
   ) async {
     final repository = _Repository()..profileFails = true;
     await _mount(tester, repository);
     await _open(tester);
     expect(find.text('Chưa tải được thông tin hiệp hội.'), findsOneWidget);
-    await tester.tap(find.text('Tạo yêu cầu gia nhập'));
+    await tester.tap(find.text('Gửi yêu cầu gia nhập'));
+    await tester.pumpAndSettle();
+    expect(repository.createdFor, isEmpty);
+    await tester.tap(find.text('Gửi yêu cầu'));
     await tester.pumpAndSettle();
     expect(repository.createdFor, [repository.tenant(1)]);
-    expect(find.text('Created draft destination'), findsOneWidget);
+    // The request is already with the association: the directory stays, with its review deadline.
     expect(find.byType(MembershipIntakeSheet), findsNothing);
+    expect(find.textContaining('trước hết ngày 12/01/2027'), findsOneWidget);
+    await tester.tap(find.text('Xem yêu cầu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sent request destination'), findsOneWidget);
   });
 
   testWidgets(
@@ -222,11 +278,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(MembershipIntakeSheet), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsWidgets);
-      expect(find.text('Tạo yêu cầu gia nhập'), findsNothing);
+      expect(find.text('Gửi yêu cầu gia nhập'), findsNothing);
       repository.optionsGate!.complete(const MembershipOptions());
       await tester.pumpAndSettle();
       expect(find.text('Hiệp hội chưa công bố gói hội viên.'), findsOneWidget);
-      expect(find.text('Tạo yêu cầu gia nhập'), findsOneWidget);
+      expect(find.text('Gửi yêu cầu gia nhập'), findsOneWidget);
       expect(repository.createdFor, isEmpty);
     },
   );
@@ -235,22 +291,26 @@ void main() {
     final repository = _Repository()..createGate = Completer<MembershipApplicationView>();
     await _mount(tester, repository);
     await _open(tester);
-    await tester.tap(find.text('Tạo yêu cầu gia nhập'));
+    await tester.tap(find.text('Gửi yêu cầu gia nhập'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gửi yêu cầu'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     final close = find.byWidgetPredicate(
       (widget) => widget is IconButton && widget.tooltip == 'Đóng',
     );
     expect(tester.widget<IconButton>(close).onPressed, isNull);
-    await tester.tap(find.text('Tạo yêu cầu gia nhập'));
+    await tester.tap(find.text('Gửi yêu cầu gia nhập'));
     await tester.binding.handlePopRoute();
     await tester.pump();
     expect(repository.createdFor, [repository.tenant(1)]);
     expect(find.byType(MembershipIntakeSheet), findsOneWidget);
     repository.createGate!.complete(
-      const MembershipApplicationView(application: MembershipRecord(applicationId: 'draft-new')),
+      const MembershipApplicationView(application: MembershipRecord(applicationId: 'request-new')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Created draft destination'), findsOneWidget);
+    expect(find.byType(MembershipIntakeSheet), findsNothing);
+    expect(find.text('Xem yêu cầu'), findsOneWidget);
   });
 
   testWidgets('uncertain creation cannot be submitted again and links to sent applications', (
@@ -259,10 +319,12 @@ void main() {
     final repository = _Repository()..createFailure = const AppFailure(FailureCategory.network);
     await _mount(tester, repository);
     await _open(tester);
-    await tester.tap(find.text('Tạo yêu cầu gia nhập'));
+    await tester.tap(find.text('Gửi yêu cầu gia nhập'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gửi yêu cầu'));
     await tester.pumpAndSettle();
     final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Tạo yêu cầu gia nhập'),
+      find.widgetWithText(FilledButton, 'Gửi yêu cầu gia nhập'),
     );
     expect(button.onPressed, isNull);
     await tester.tap(find.byTooltip('Đóng'));
@@ -290,7 +352,7 @@ void main() {
           ..firstName = 'Hiệp hội kết nối và hỗ trợ doanh nghiệp Việt Nam';
         await _mount(tester, repository, brightness: brightness, scale: 2);
         await _open(tester, name: repository.firstName);
-        final button = find.text('Tạo yêu cầu gia nhập');
+        final button = find.text('Gửi yêu cầu gia nhập');
         final before = tester.getRect(button);
         expect(before.bottom, lessThanOrEqualTo(568));
         final scrollable = find

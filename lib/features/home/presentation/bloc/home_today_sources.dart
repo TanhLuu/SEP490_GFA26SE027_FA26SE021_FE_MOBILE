@@ -9,13 +9,9 @@ import '../../../membership/domain/membership_repository.dart';
 import '../../../networking/domain/networking_repository.dart';
 import '../../domain/today_plan.dart';
 
-/// The company's memberships with its unsent requests and unanswered invitations.
+/// The company's memberships with its unanswered invitations.
 final class MembershipSnapshot {
-  const MembershipSnapshot({
-    this.memberships = const [],
-    this.draftApplications = 0,
-    this.pendingInvitations = 0,
-  });
+  const MembershipSnapshot({this.memberships = const [], this.pendingInvitations = 0});
 
   static Future<MembershipSnapshot> load(MembershipRepository repository, String company) async {
     final results = await Future.wait([
@@ -25,13 +21,12 @@ final class MembershipSnapshot {
     ]);
     return MembershipSnapshot(
       memberships: results[0].items,
-      draftApplications: results[1].items.where((a) => a.status == 'DRAFT').length,
       pendingInvitations: results[2].items.where((i) => i.invitation?.status == 'PENDING').length,
     );
   }
 
   final List<MembershipRecord> memberships;
-  final int draftApplications, pendingInvitations;
+  final int pendingInvitations;
 
   Iterable<MembershipRecord> get active => memberships.where((m) => m.status == 'ACTIVE');
 }
@@ -82,14 +77,6 @@ final class TodaySources {
           tenantId: member.tenantId,
           source: member.tenantName,
         ),
-    if (own.draftApplications > 0)
-      TodayItem(
-        kind: TodayKind.application,
-        title: '${own.draftApplications} yêu cầu gia nhập chưa gửi',
-        detail: 'Hoàn tất và gửi cho hiệp hội',
-        path: applicationsPath,
-        source: 'Gia nhập hiệp hội',
-      ),
     if (own.pendingInvitations > 0)
       TodayItem(
         kind: TodayKind.invitation,
@@ -139,6 +126,7 @@ final class TodaySources {
     final found = await Future.wait([
       _safe(
         () async => [
+          // "registered" lists what is still ahead, soonest first.
           for (final event in (await events!.events(tenant, 1, view: 'registered')).items)
             if (event.status != 'CANCELLED')
               TodayItem(
@@ -147,7 +135,9 @@ final class TodaySources {
                 title: event.title,
                 detail: 'Sự kiện',
                 source: member.tenantName,
-                flag: 'đã đăng ký',
+                flag: event.status == 'CANCELLING'
+                    ? 'đang hủy'
+                    : (event.participation?.label ?? 'Đã đăng ký').toLowerCase(),
                 path: communityEventPath(event.eventId),
                 tenantId: tenant,
               ),

@@ -26,5 +26,10 @@ class PackageSubscription {
       operation,
       purchaseKind;
   final num? discountAmount;
+  bool isScheduledAt(DateTime now) =>
+      status == 'PAID' &&
+      replacedAt == null &&
+      DateTime.tryParse(startsAt ?? '')?.isAfter(now) == true;
+
   Map<String, Object?> displayDates() => {'startsAt': startsAt, 'endsAt': endsAt, 'dueAt': dueAt};
 }

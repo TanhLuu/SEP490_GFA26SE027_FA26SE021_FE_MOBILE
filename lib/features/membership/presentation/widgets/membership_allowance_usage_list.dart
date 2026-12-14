@@ -13,7 +13,10 @@ List<Widget> packageAllowanceWidgets(PackageOffer value, List<AllowanceField> fi
   final package = value;
   return fields.map<Widget>((field) {
     final key = field.fieldName;
-    final amount = package.allowanceValue(key);
+    // Company also sends what a member really gets once the association's platform plan caps the package.
+    final amount = key == 'aiQuestionsPerMonth'
+        ? package.allowanceValue('effectiveAiQuestionsPerMonth') ?? package.allowanceValue(key)
+        : package.allowanceValue(key);
     final label = amount == 0
         ? 'Không cho dùng'
         : amount == null

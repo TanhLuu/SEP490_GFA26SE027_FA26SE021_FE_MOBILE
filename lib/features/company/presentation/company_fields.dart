@@ -65,8 +65,9 @@ final changeRequestFields = [
     'taxId',
     'Mã số thuế',
     required: true,
-    maxLength: 10,
+    maxLength: 14,
     validator: validateCompanyTax,
+    checkUnchanged: false,
   ),
   ...profileFields.where((field) => field.key != 'description'),
   const RecordField(

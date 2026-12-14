@@ -50,11 +50,17 @@ List<RouteBase> communityRoutes() => [
   GoRoute(path: communityVotingPath, builder: (_, _) => const VotingListPage()),
   GoRoute(
     path: '$communityVotingPath/:id',
-    builder: (_, s) => BallotPage(sessionId: s.pathParameters['id']!),
+    builder: (_, state) => BallotPage(
+      sessionId: state.pathParameters['id']!,
+      tenantId: state.uri.queryParameters['tenantId'],
+    ),
   ),
   GoRoute(path: communityEventsPath, builder: (_, _) => const EventListPage()),
   GoRoute(
     path: '$communityEventsPath/:id',
-    builder: (_, s) => EventDetailPage(eventId: s.pathParameters['id']!),
+    builder: (_, state) => EventDetailPage(
+      eventId: state.pathParameters['id']!,
+      tenantId: state.uri.queryParameters['tenantId'],
+    ),
   ),
 ];

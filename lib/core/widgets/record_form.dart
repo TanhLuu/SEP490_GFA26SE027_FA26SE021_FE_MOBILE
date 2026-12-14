@@ -15,8 +15,21 @@ final class RecordField {
     this.kind = FieldKind.text,
     this.options,
     this.validator,
+    this.checkUnchanged = true,
   });
   final String? Function(String?)? validator;
+
+  /// False when stored values may predate the current rule: an unchanged prefilled value is
+  /// accepted as is, like the server does.
+  final bool checkUnchanged;
+
+  /// Validates [supplied] against this field's rule, skipping an unchanged [initial] value when allowed.
+  String? check(String? supplied, String initial) {
+    final value = supplied?.trim() ?? '';
+    if (!checkUnchanged && value.isNotEmpty && value == initial.trim()) return null;
+    return validator?.call(supplied);
+  }
+
   final String key;
   final String label;
   final bool required;
@@ -93,7 +106,7 @@ class _RecordFormState extends State<_RecordForm> {
   }
 
   String? _validate(RecordField field, String? supplied) {
-    if (field.validator != null) return field.validator!(supplied);
+    if (field.validator != null) return field.check(supplied, textOf(widget.initial, field.key));
     final value = supplied?.trim() ?? '';
     if (value.isEmpty) return field.required ? 'Vui lòng nhập ${field.label.toLowerCase()}.' : null;
     if (field.maxLength != null && value.length > field.maxLength!) {

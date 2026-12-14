@@ -75,7 +75,9 @@ String assistantAccessFailureMessage(AppFailure error) {
   return switch (error.code) {
     'AI_ALLOWANCE_INVALID_RESPONSE' =>
       'Thông tin hạn mức AI chưa hợp lệ. Vui lòng thử lại hoặc liên hệ quản trị viên.',
-    'AI_USAGE_POLICY_NOT_CONFIGURED' || 'AI_USAGE_LIMIT_NOT_CONFIGURED' =>
+    'AI_CONFIGURATION_INVALID' =>
+      'Cấu hình máy chủ AI chưa hợp lệ. Vui lòng liên hệ quản trị viên.',
+    'AI_USAGE_LIMIT_NOT_CONFIGURED' =>
       'Giới hạn sử dụng AI chưa được cấu hình hợp lệ. Vui lòng liên hệ quản trị viên.',
     'AI_SYNC_NOT_CONFIGURED' =>
       'Kết nối đến hệ thống AI chưa được cấu hình. Vui lòng liên hệ quản trị viên.',

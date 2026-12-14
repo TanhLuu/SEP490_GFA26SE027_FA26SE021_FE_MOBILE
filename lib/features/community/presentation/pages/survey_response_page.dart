@@ -18,13 +18,12 @@ class SurveyResponsePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Khảo sát',
+    tenantId: tenantId,
     child: (context, association) => BlocProvider(
-      key: ValueKey('${tenantId ?? association.tenantId}:$surveyId'),
-      create: (_) => SurveyFormBloc(
-        context.read<CommunityRepository>(),
-        tenantId ?? association.tenantId,
-        surveyId,
-      )..add(const SurveyFormLoadRequested()),
+      key: ValueKey(surveyId),
+      create: (_) =>
+          SurveyFormBloc(context.read<CommunityRepository>(), association.tenantId, surveyId)
+            ..add(const SurveyFormLoadRequested()),
       child: const CommunitySurveyForm(),
     ),
   );

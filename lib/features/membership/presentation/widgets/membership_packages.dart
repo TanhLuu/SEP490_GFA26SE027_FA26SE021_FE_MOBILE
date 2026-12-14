@@ -29,7 +29,9 @@ class _MembershipPackages extends StatelessWidget {
           MembershipPackagePanelPendingTerm(item: item, busy: state.busy, id: bloc.id),
         for (final item in scheduledTerms) _ScheduledTermPanel(item: item),
         if (canBuy && pendingTerms.isEmpty && scheduledTerms.isEmpty) ...[
-          if (member.packageId != null) RenewPackageButton(busy: state.busy, onRenew: onRenew),
+          // Renewal is offered only where the server accepts it: an active or expired membership with a package.
+          if (member.packageId != null && const ['ACTIVE', 'EXPIRED'].contains(member.status))
+            RenewPackageButton(busy: state.busy, onRenew: onRenew),
           SectionTitle(paidTermOpen ? 'Khám phá gói khác' : 'Chọn gói hội viên'),
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.s3),

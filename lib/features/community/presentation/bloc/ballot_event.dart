@@ -8,6 +8,8 @@ final class BallotLoadRequested extends BallotEvent {
   const BallotLoadRequested();
 }
 
+final class BallotRefreshRequested extends BallotEvent with Reply<void> {}
+
 final class BallotChooseRequested extends BallotEvent {
   const BallotChooseRequested(this.optionId);
   final String optionId;

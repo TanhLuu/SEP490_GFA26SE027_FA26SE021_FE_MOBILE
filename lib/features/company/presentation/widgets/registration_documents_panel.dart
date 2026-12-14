@@ -33,7 +33,10 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
         if (state.documents.isEmpty) const Text('Chưa có giấy tờ.'),
         if (state.editable) ...[
           const Text(
-            'Mỗi loại giấy tờ chỉ tải 1 file. Xóa file cũ nếu muốn thay file. PDF, PNG hoặc JPEG; tối đa ${RegistrationDocumentPolicy.maxBytes ~/ (1024 * 1024)} MB mỗi tệp. Tối đa 20 tệp, tổng 50 MB; PDF tối đa 200 trang, ảnh tối đa 20 triệu điểm ảnh.',
+            'Hồ sơ gồm tối đa ${RegistrationDocumentPolicy.maxFiles} tệp, tổng 50 MB, mỗi loại tối đa ${RegistrationDocumentPolicy.maxFilesPerType} tệp. Tệp giữ lại từ lần trước vẫn được tính. PDF, PNG hoặc JPEG; tối đa ${RegistrationDocumentPolicy.maxBytes ~/ (1024 * 1024)} MB mỗi tệp. PDF tối đa 200 trang, ảnh tối đa 20 triệu điểm ảnh.',
+          ),
+          Text(
+            'Đang có ${state.documents.length}/${RegistrationDocumentPolicy.maxFiles} tệp · Còn chỗ cho ${state.remainingFiles} tệp.',
           ),
           if (state.documentTypes.isEmpty)
             const Text('Hiện không có loại giấy tờ đang sử dụng để tải tệp.')
@@ -50,7 +53,7 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
               const Text('Cần tải đủ từng loại giấy tờ bắt buộc trước khi nộp hồ sơ.'),
             const SizedBox(height: AppSpacing.s3),
             if (state.availableDocumentTypes.isEmpty)
-              const Text('Các loại giấy tờ hiện có đã được tải đủ. Xóa file cũ nếu muốn thay file.')
+              const Text('Đã đạt giới hạn. Gỡ tệp cần thay trước khi tải tệp mới.')
             else ...[
               DropdownButtonFormField<String>(
                 itemHeight: null,
@@ -78,9 +81,10 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
                 isExpanded: true,
                 onChanged: state.writable ? onTypeChanged : null,
               ),
+              _TypeGuidance(state: state, documentType: documentType),
               OutlinedButton(
-                onPressed: state.writable && state.documents.length < 20 ? onUpload : null,
-                child: const Text('Tải giấy tờ lên'),
+                onPressed: state.writable ? onUpload : null,
+                child: const Text('Chọn tệp để tải lên'),
               ),
             ],
           ],
@@ -92,6 +96,26 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The selected type's guidance and how many files it already has.
+class _TypeGuidance extends StatelessWidget {
+  const _TypeGuidance({required this.state, required this.documentType});
+  final BusinessRegistrationState state;
+  final String? documentType;
+  @override
+  Widget build(BuildContext context) {
+    final types = state.availableDocumentTypes;
+    final type = types.firstWhere((x) => x.code == documentType, orElse: () => types.first);
+    final uploaded = state.countFor(type.code);
+    return Text(
+      [
+        if (type.description.isNotEmpty) type.description,
+        'Đã tải $uploaded/${RegistrationDocumentPolicy.maxFilesPerType} tệp cho loại này.',
+      ].join(' · '),
+      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
     );
   }
 }

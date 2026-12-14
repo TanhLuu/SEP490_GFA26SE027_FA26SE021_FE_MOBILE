@@ -37,6 +37,15 @@ String displayValue(String value) {
   return value;
 }
 
+/// The Vietnam calendar day of an ISO instant as `dd/MM/yyyy`; the value unchanged when it is not one.
+String displayDay(String value) {
+  final parsed = DateTime.tryParse(value);
+  if (parsed == null) return value;
+  final local = vietnamWallTime(parsed);
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(local.day)}/${two(local.month)}/${local.year}';
+}
+
 /// Whole VND with dot thousands separators, e.g. `100.000 ₫`.
 String formatMoney(num value, {String currency = '₫'}) {
   final digits = value.round().abs().toString();

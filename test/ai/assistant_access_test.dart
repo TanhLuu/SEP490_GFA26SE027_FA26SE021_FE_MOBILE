@@ -6,6 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'assistant_access_fakes.dart';
 
 void main() {
+  test('the server character limit permits 2000 characters and rejects an overlong draft', () {
+    final allowance = assistantAllowanceFromJson(allowanceResponse(maximum: 2000));
+    final state = AssistantState(
+      allowance: allowance,
+      checkingAccess: false,
+      documentsReady: true,
+      documents: const [AssistantDocument('document', 'Quy định hội viên', 1)],
+    );
+    expect(allowance.maximumChars, 2000);
+    expect(state.canSend('a' * 2000), isTrue);
+    expect(state.canSend('a' * 2001), isFalse);
+  });
+
   test('zero allowance accepts an absent character cap without inventing one', () {
     final response = allowanceResponse(maximum: null, limit: 0, remaining: 0);
     for (final omit in [false, true]) {

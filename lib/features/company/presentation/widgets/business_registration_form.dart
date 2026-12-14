@@ -73,7 +73,7 @@ class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
                         ? TextInputType.emailAddress
                         : null,
                     maxLines: field.kind == FieldKind.multiline ? 3 : 1,
-                    validator: field.validator,
+                    validator: (value) => field.check(value, widget.initial.text(field.key)),
                   ),
           ),
         FilledButton(

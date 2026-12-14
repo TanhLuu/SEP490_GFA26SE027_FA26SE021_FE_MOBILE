@@ -11,21 +11,15 @@ class _MembershipPackageSections extends StatelessWidget {
       final benefits = context.watch<MembershipAllowancesBloc>().state;
       bool isPending(PackageSubscriptionView r) => r.subscription.status == 'PENDING';
       final pendingTerms = state.terms.where(isPending).toList();
-      bool isScheduled(PackageSubscriptionView r) {
-        final term = r.subscription;
-        final starts = DateTime.tryParse((term.startsAt ?? ''));
-        return term.status == 'PAID' &&
-            term.replacedAt == null &&
-            starts != null &&
-            starts.isAfter(DateTime.now());
-      }
+      final now = DateTime.now();
+      bool isScheduled(PackageSubscriptionView r) => r.subscription.isScheduledAt(now);
 
       final scheduledTerms = state.terms.where(isScheduled).toList()
         ..sort((a, b) => (a.subscription.startsAt ?? '').compareTo(b.subscription.startsAt ?? ''));
       final pastTerms = state.terms.where((r) => !isPending(r) && !isScheduled(r)).toList();
       final canBuy = const ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].contains(member.status);
       final end = DateTime.tryParse((member.currentTermEndsAt ?? ''));
-      final paidTermOpen = member.status == 'ACTIVE' && end != null && end.isAfter(DateTime.now());
+      final paidTermOpen = member.status == 'ACTIVE' && end != null && end.isAfter(now);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

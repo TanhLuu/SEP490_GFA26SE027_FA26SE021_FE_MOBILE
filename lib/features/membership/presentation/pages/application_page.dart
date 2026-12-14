@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/utils/date_format.dart' show displayValue;
+import '../../../../core/utils/date_format.dart' show displayDay, displayValue;
+import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/d_list.dart';
 
@@ -60,12 +61,24 @@ class _ApplicationView extends StatelessWidget {
                 title: state.application.tenantName.isEmpty
                     ? 'Hiệp hội'
                     : state.application.tenantName,
-                status: statusLabel(state.application.status),
+                status:
+                    membershipApplicationStatuses[state.application.status] ??
+                    statusLabel(state.application.status),
                 statusColor: dStatusColor(state.application.status),
                 detail: (state.application.submittedAt ?? '').isEmpty
                     ? null
                     : 'gửi ${displayValue((state.application.submittedAt ?? ''))}',
               ),
+              if (state.application.status == 'SUBMITTED' &&
+                  (state.application.expiresAt ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.s2),
+                  child: InlineAlert(
+                    message:
+                        'Hiệp hội xét duyệt trước hết ngày ${displayDay(state.application.expiresAt!)}. '
+                        'Quá hạn mà chưa được xét, yêu cầu sẽ hết hạn và bạn có thể gửi yêu cầu mới.',
+                  ),
+                ),
               const SizedBox(height: 8),
               RecordCard(
                 title: 'Thông tin yêu cầu',
@@ -76,6 +89,7 @@ class _ApplicationView extends StatelessWidget {
                       'tenantName': 'Hiệp hội',
                       'decisionReason': 'Ghi chú / lý do từ chối',
                       'submittedAt': 'Ngày gửi',
+                      'expiresAt': 'Hạn xét duyệt',
                       'reviewedAt': 'Ngày duyệt',
                     },
                   ),
@@ -86,13 +100,6 @@ class _ApplicationView extends StatelessWidget {
                 ],
               ),
               _ApplicationCompanyRecord(state: state),
-              if (state.editable)
-                FilledButton(
-                  onPressed: state.canSubmit ? () => bloc.add(const ApplicationSubmitted()) : null,
-                  child: const Text('Gửi yêu cầu gia nhập'),
-                ),
-              if (state.editable && !state.canSubmit)
-                const Text('Doanh nghiệp cần có hồ sơ được Super Admin duyệt trước khi gia nhập.'),
               if (state.canWithdraw) ...[
                 const SizedBox(height: AppSpacing.s2),
                 OutlinedButton(
@@ -101,6 +108,10 @@ class _ApplicationView extends StatelessWidget {
                   child: const Text('Rút yêu cầu'),
                 ),
               ],
+              if (state.application.status == 'EXPIRED')
+                const Text(
+                  'Hiệp hội chưa xét duyệt trong 30 ngày nên yêu cầu đã hết hạn. Bạn có thể gửi yêu cầu mới.',
+                ),
               if (state.application.status == 'WITHDRAWN')
                 const Text(
                   'Bạn đã rút yêu cầu này. Có thể gửi yêu cầu mới tới hiệp hội bất cứ lúc nào.',
@@ -117,13 +128,11 @@ class _ApplicationView extends StatelessWidget {
 
 /// Confirms before taking the request back; the association no longer sees it to review.
 Future<void> _withdraw(BuildContext context, ApplicationBloc bloc) async {
-  final submitted = bloc.state.application.status == 'SUBMITTED';
   if (!await showConfirmSheet(
     context,
     title: 'Rút yêu cầu gia nhập?',
-    message: submitted
-        ? 'Hiệp hội sẽ không xét duyệt yêu cầu này nữa. Muốn tham gia, bạn có thể gửi yêu cầu mới.'
-        : 'Bản nháp sẽ được đóng lại. Muốn tham gia, bạn có thể gửi yêu cầu mới.',
+    message:
+        'Hiệp hội sẽ không xét duyệt yêu cầu này nữa. Muốn tham gia, bạn có thể gửi yêu cầu mới.',
     confirmLabel: 'Rút yêu cầu',
   )) {
     return;

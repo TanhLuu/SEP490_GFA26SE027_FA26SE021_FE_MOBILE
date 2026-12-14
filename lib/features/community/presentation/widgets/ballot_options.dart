@@ -23,14 +23,15 @@ class BallotOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selected = open || state.votedNow ? state.selectedOptionId : null;
     return RadioGroup<String>(
-      groupValue: state.selectedOptionId,
+      groupValue: selected,
       onChanged: (value) => value == null || !open ? null : bloc.add(BallotChooseRequested(value)),
       child: Column(
         children: [
           for (final option in ballot.options)
             ChoiceFrame(
-              selected: state.selectedOptionId == option.votingOptionId,
+              selected: selected == option.votingOptionId,
               child: RadioListTile<String>(
                 value: option.votingOptionId,
                 controlAffinity: ListTileControlAffinity.trailing,
@@ -39,12 +40,12 @@ class BallotOptions extends StatelessWidget {
                   option.optionText,
                   style: AppTypography.bodyLarge.copyWith(
                     fontSize: 17,
-                    fontWeight: state.selectedOptionId == option.votingOptionId
+                    fontWeight: selected == option.votingOptionId
                         ? FontWeight.w600
                         : FontWeight.w500,
                   ),
                 ),
-                enabled: open && !state.casting,
+                enabled: open && !state.casting && !state.loading,
               ),
             ),
         ],

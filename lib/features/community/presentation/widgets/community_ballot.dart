@@ -1,34 +1,95 @@
-import 'package:bizconnect_mobile/features/community/domain/voting_participation.dart';
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'dart:async';
 import '../../../../app/theme/app_colors.dart';
-
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/error/app_failure.dart';
-
 import '../../../../core/widgets/confirm_sheet.dart';
-import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
-
 import '../../domain/community_messages.dart';
-
+import '../../domain/community_models.dart';
 import '../bloc/community_blocs.dart';
-
-import 'community_widgets.dart';
-
-import 'community_back_to.dart';
 import '../pages/community_pages_helpers.dart';
 import 'ballot_options.dart';
+import 'ballot_standing.dart';
+import 'community_back_to.dart';
 import 'community_ballot_panel.dart';
 import 'community_results.dart';
+import 'community_widgets.dart';
 
-class CommunityBallot extends StatelessWidget {
-  const CommunityBallot({super.key, required this.associationName});
+class CommunityBallot extends StatefulWidget {
+  const CommunityBallot({super.key, required this.associationName, this.clock});
   final String associationName;
+  final DateTime Function()? clock;
+
+  @override
+  State<CommunityBallot> createState() => _CommunityBallotState();
+}
+
+class _CommunityBallotState extends State<CommunityBallot> with WidgetsBindingObserver {
+  Timer? _boundary;
+  DateTime? _deadline;
+  bool _visible = true;
+  bool _paused = false;
+  DateTime get _now => (widget.clock ?? DateTime.now)();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.valuesOf(context).enabled;
+    _schedule(context.read<BallotBloc>().state);
+  }
+
+  void _schedule(BallotState state) {
+    _boundary?.cancel();
+    final ballot = state.ballot;
+    if (ballot == null || ballot.status != 'OPEN') {
+      _deadline = null;
+      return;
+    }
+    final now = _now;
+    if (now.isBefore(ballot.closesAt)) _deadline = ballot.closesAt;
+    if (!_visible || _paused) return;
+    if (!now.isBefore(ballot.closesAt)) {
+      if (_deadline == ballot.closesAt && !state.casting) {
+        _deadline = null;
+        if (!state.loading) context.read<BallotBloc>().add(BallotRefreshRequested());
+      }
+      return;
+    }
+    final next = now.isBefore(ballot.opensAt) ? ballot.opensAt : ballot.closesAt;
+    _boundary = Timer(next.difference(now), _refreshTime);
+  }
+
+  void _refreshTime() {
+    _schedule(context.read<BallotBloc>().state);
+    setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _paused = state != AppLifecycleState.resumed;
+    if (_paused) {
+      _boundary?.cancel();
+    } else {
+      _refreshTime();
+    }
+  }
+
+  @override
+  void dispose() {
+    _boundary?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   Future<void> _confirm(BuildContext context, BallotState state) async {
     final option = state.ballot!.options.firstWhere(
@@ -44,44 +105,44 @@ class CommunityBallot extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<BallotBloc, BallotState>(
+  Widget build(BuildContext context) => BlocConsumer<BallotBloc, BallotState>(
+    listenWhen: (previous, next) =>
+        previous.ballot != next.ballot ||
+        previous.casting != next.casting ||
+        previous.loading != next.loading,
+    listener: (context, state) => _schedule(state),
     builder: (context, state) {
-      final bloc = context.read<BallotBloc>();
-      final ballot = state.ballot;
-      final open = ballot != null && !ballot.hasVoted && ballot.acceptsVotesAt(DateTime.now());
-      // Design D: the closing time over a large question, the choices as filled rows, the rules
-      // in a quiet block and "Gửi phiếu" pinned at the bottom while the session takes votes.
+      final phase = state.ballot?.phaseAt(_now);
+      final open = phase == VotingPhase.open && !state.ballot!.hasVoted && !state.needsVoteCheck;
       return Scaffold(
-        // Design D: Back carries the association's short name.
         appBar: AppBar(
           automaticallyImplyLeading: false,
           titleSpacing: 4,
-          title: CommunityBackTo(label: shortAssociationName(associationName)),
+          title: CommunityBackTo(label: shortAssociationName(widget.associationName)),
         ),
         bottomNavigationBar: open ? _BallotSubmitBar(state: state, confirm: _confirm) : null,
-        body: _CommunityBallotList(ballot: ballot, bloc: bloc, open: open, state: state),
+        body: RefreshIndicator(
+          onRefresh: () => context.read<BallotBloc>().ask(BallotRefreshRequested()),
+          child: _CommunityBallotList(state: state, phase: phase, open: open),
+        ),
       );
     },
   );
 }
 
 class _CommunityBallotList extends StatelessWidget {
-  const _CommunityBallotList({
-    required this.ballot,
-    required this.bloc,
-    required this.open,
-    required this.state,
-  });
+  const _CommunityBallotList({required this.state, required this.phase, required this.open});
 
-  final VotingParticipation? ballot;
-  final BallotBloc bloc;
+  final VotingPhase? phase;
   final bool open;
   final BallotState state;
 
   @override
   Widget build(BuildContext context) {
-    final ballot = this.ballot;
+    final ballot = state.ballot;
+    final bloc = context.read<BallotBloc>();
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
       children: [
         if (state.loading) const LinearProgressIndicator(),
@@ -93,7 +154,9 @@ class _CommunityBallotList extends StatelessWidget {
           ),
         if (ballot != null) ...[
           Text(
-            'Biểu quyết · đóng lúc ${when(ballot.closesAt)}',
+            phase == VotingPhase.cancelled
+                ? 'Biểu quyết'
+                : 'Biểu quyết · ${votingClosingTime(ballot.closesAt, ballot.closedAt)}',
             style: AppTypography.bodySemiBold.copyWith(fontSize: 14, color: AppColors.success),
           ),
           const SizedBox(height: 6),
@@ -118,34 +181,14 @@ class _CommunityBallotList extends StatelessWidget {
           const SizedBox(height: 6),
           Text('Mở từ ${when(ballot.opensAt)}', style: AppTypography.caption),
           const SizedBox(height: AppSpacing.s4),
-          if (ballot.hasVoted)
-            const InlineAlert(
-              tone: AlertTone.success,
-              message:
-                  'Doanh nghiệp đã bỏ phiếu. Mỗi doanh nghiệp chỉ bỏ một phiếu kín: hệ thống không lưu liên kết giữa doanh nghiệp và phương án đã chọn.',
-            ),
-          if (state.failure != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.s2),
-              child: InlineAlert(
-                tone: state.failure!.category == FailureCategory.conflict
-                    ? AlertTone.info
-                    : AlertTone.danger,
-                message: communityMessage(state.failure!, votingCopy),
-              ),
-            ),
-          if (!ballot.hasVoted && !open)
-            const InlineAlert(message: 'Phiên không nhận phiếu vào thời điểm này.'),
-          const SizedBox(height: AppSpacing.s2),
-          BallotOptions(open: open, bloc: bloc, ballot: ballot, state: state),
-          const SizedBox(height: AppSpacing.s3),
-          CommunityBallotPanel(ballot: ballot),
-          if (state.results != null) CommunityResults(results: state.results!),
-          if (state.resultsUnpublished)
-            const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.s4),
-              child: Text('Kết quả chưa được hiệp hội công bố.'),
-            ),
+          BallotStanding(ballot: ballot, phase: phase!, state: state),
+          if (phase != VotingPhase.cancelled) ...[
+            const SizedBox(height: AppSpacing.s2),
+            BallotOptions(open: open, bloc: bloc, ballot: ballot, state: state),
+            const SizedBox(height: AppSpacing.s3),
+            CommunityBallotPanel(ballot: ballot),
+            if (state.results != null) CommunityResults(results: state.results!),
+          ],
         ],
       ],
     );
@@ -171,7 +214,9 @@ class _BallotSubmitBar extends StatelessWidget {
             LoadingButton(
               label: 'Gửi phiếu',
               loading: state.casting,
-              onPressed: state.selectedOptionId == null ? null : () => confirm(context, state),
+              onPressed: state.loading || state.selectedOptionId == null
+                  ? null
+                  : () => confirm(context, state),
             ),
             const SizedBox(height: 8),
             Text(

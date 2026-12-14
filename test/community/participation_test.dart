@@ -1,61 +1,12 @@
+import 'dart:async';
+
 import 'package:bizconnect_mobile/core/bloc/paged_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bizconnect_mobile/core/error/app_failure.dart';
-import 'package:bizconnect_mobile/features/community/domain/community_repository.dart';
 import 'package:bizconnect_mobile/features/community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/community/presentation/bloc/community_blocs.dart';
 
-class FakeCommunity implements CommunityRepository {
-  List<SurveyAnswer> sent = [];
-  int surveyCalls = 0, voteCalls = 0;
-  AppFailure? failure;
-  SurveyParticipation surveyData = const SurveyParticipation(
-    surveyId: 'survey-a',
-    title: 'Khảo sát',
-    anonymousResponse: true,
-    questions: [
-      SurveyQuestion(
-        questionId: 'question-a',
-        questionText: 'Đánh giá',
-        type: SurveyQuestionType.rating,
-        isRequired: true,
-      ),
-    ],
-  );
-  VotingParticipation ballotData = VotingParticipation(
-    votingSessionId: 'vote-a',
-    title: 'Biểu quyết',
-    status: 'OPEN',
-    hasVoted: false,
-    opensAt: DateTime.utc(2026, 10, 29),
-    closesAt: DateTime.utc(2026, 10, 30),
-    options: const [VotingOption('option-a', 'Đồng ý')],
-  );
-  @override
-  Future<SurveyParticipation> survey(String tenantId, String surveyId) async => surveyData;
-  @override
-  Future<DateTime?> submitSurvey(
-    String tenantId,
-    String surveyId,
-    List<SurveyAnswer> answers,
-  ) async {
-    surveyCalls++;
-    if (failure != null) throw failure!;
-    sent = answers;
-    return DateTime.utc(2026, 10, 29);
-  }
-
-  @override
-  Future<VotingParticipation> ballot(String tenantId, String sessionId) async => ballotData;
-  @override
-  Future<void> castVote(String tenantId, String sessionId, String votingOptionId) async {
-    voteCalls++;
-    if (failure != null) throw failure!;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import 'participation_fake.dart';
 
 void main() {
   late FakeCommunity repository;
@@ -71,7 +22,7 @@ void main() {
   }
 
   Future<BallotBloc> ballot() async {
-    final bloc = BallotBloc(repository, 'tenant-a', 'vote-a');
+    final bloc = BallotBloc(repository, 'tenant-a', 'vote-a', clock: () => repository.now);
     addTearDown(bloc.close);
     bloc.add(const BallotLoadRequested());
     await pumpEventQueue();
@@ -160,15 +111,124 @@ void main() {
     () async {
       repository.failure = const AppFailure(FailureCategory.conflict);
       final bloc = await ballot();
+      repository.ballotData = repository.ballotData.voted();
       bloc.add(const BallotChooseRequested('option-a'));
       bloc.add(BallotCastRequested());
       await pumpEventQueue();
       bloc.add(BallotCastRequested());
       await pumpEventQueue();
       expect(bloc.state.ballot!.hasVoted, isTrue);
+      expect(bloc.state.votedNow, isFalse);
+      expect(bloc.state.selectedOptionId, isNull);
+      expect(bloc.state.failure, isNull);
+      expect(repository.ballotReads, 2);
       expect(repository.voteCalls, 1);
     },
   );
+  test('MOB-VOTE-004 [A] conflict followed by a failed read only retries the read', () async {
+    final bloc = await ballot();
+    repository.failure = const AppFailure(FailureCategory.conflict);
+    repository.readFailure = const AppFailure(FailureCategory.network);
+    bloc.add(const BallotChooseRequested('option-a'));
+    bloc.add(BallotCastRequested());
+    await pumpEventQueue();
+    expect(bloc.state.ballot, isNull);
+    expect(bloc.state.failure!.category, FailureCategory.network);
+    expect(bloc.state.votedNow, isFalse);
+    repository.readFailure = null;
+    repository.ballotData = repository.ballotData.voted();
+    bloc.add(const BallotLoadRequested());
+    await pumpEventQueue();
+    expect(bloc.state.ballot!.hasVoted, isTrue);
+    expect(repository.voteCalls, 1);
+    expect(repository.ballotReads, 3);
+  });
+
+  test('MOB-VOTE-005 [B] confirming on the deadline cannot submit a vote', () async {
+    final bloc = await ballot();
+    bloc.add(const BallotChooseRequested('option-a'));
+    await pumpEventQueue();
+    expect(bloc.state.selectedOptionId, 'option-a');
+    repository.now = repository.ballotData.closesAt;
+    bloc.add(BallotCastRequested());
+    await pumpEventQueue();
+    expect(repository.voteCalls, 0);
+    expect(bloc.state.ballot!.hasVoted, isFalse);
+    expect(bloc.state.selectedOptionId, isNull);
+    expect(bloc.state.ballot!.phaseAt(repository.now), VotingPhase.ended);
+  });
+
+  test('MOB-VOTE-006 [A] a rejected vote with an open session never confirms a vote', () async {
+    final bloc = await ballot();
+    repository.failure = const AppFailure(FailureCategory.conflict);
+    bloc.add(const BallotChooseRequested('option-a'));
+    bloc.add(BallotCastRequested());
+    await pumpEventQueue();
+    expect(bloc.state.ballot!.hasVoted, isFalse);
+    expect(bloc.state.selectedOptionId, isNull);
+    expect(bloc.state.failure?.category, FailureCategory.conflict);
+    expect(repository.voteCalls, 1);
+    expect(repository.ballotReads, 2);
+  });
+
+  test('MOB-VOTE-007 [A] a failed refresh keeps the draft without implying a vote', () async {
+    final bloc = await ballot();
+    bloc.add(const BallotChooseRequested('option-a'));
+    await pumpEventQueue();
+    repository.readFailure = const AppFailure(FailureCategory.network);
+    await bloc.ask(BallotRefreshRequested());
+    expect(bloc.state.refreshFailure?.category, FailureCategory.network);
+    expect(bloc.state.needsVoteCheck, isFalse);
+    expect(bloc.state.selectedOptionId, 'option-a');
+    expect(bloc.state.ballot?.hasVoted, isFalse);
+    repository.readFailure = null;
+    await bloc.ask(BallotRefreshRequested());
+    expect(bloc.state.refreshFailure, isNull);
+    expect(bloc.state.selectedOptionId, 'option-a');
+    expect(repository.voteCalls, 0);
+  });
+
+  test('MOB-VOTE-008 [B] a pending refresh blocks duplicate reads and vote submission', () async {
+    final bloc = await ballot();
+    bloc.add(const BallotChooseRequested('option-a'));
+    await pumpEventQueue();
+    final pending = Completer<void>();
+    repository.pendingBallot = pending.future;
+    final refresh = bloc.ask(BallotRefreshRequested());
+    await bloc.stream.firstWhere((state) => state.loading);
+    await bloc.ask(BallotRefreshRequested());
+    await bloc.ask(BallotCastRequested());
+    expect(repository.ballotReads, 2);
+    expect(repository.voteCalls, 0);
+    repository.ballotData = repository.ballotData.voted();
+    pending.complete();
+    await refresh;
+    expect(bloc.state.loading, isFalse);
+    expect(bloc.state.selectedOptionId, isNull);
+    expect(bloc.state.ballot?.hasVoted, isTrue);
+    expect(repository.voteCalls, 0);
+  });
+
+  test('MOB-SURVEY-006 [A] a failed status check preserves the draft until retry', () async {
+    final bloc = await survey();
+    repository.failure = const AppFailure(FailureCategory.conflict);
+    repository.readFailure = const AppFailure(FailureCategory.network);
+    bloc.add(const SurveyFormSetNumberRequested('question-a', '4'));
+    bloc.add(const SurveyFormSubmitted());
+    await pumpEventQueue();
+    expect(bloc.state.canEdit, isFalse);
+    expect(bloc.state.survey, isNull);
+    expect(bloc.state.answers['question-a']!.number, '4');
+    bloc.add(const SurveyFormSubmitted());
+    repository.readFailure = null;
+    bloc.add(const SurveyFormLoadRequested());
+    await pumpEventQueue();
+    expect(bloc.state.canEdit, isTrue);
+    expect(bloc.state.answers['question-a']!.number, '4');
+    expect(repository.surveyCalls, 1);
+    expect(repository.surveyReads, 3);
+  });
+
   test('MOB-COMMUNITY-001 [N] paging appends results then refresh replaces the list', () async {
     final bloc = PagedBloc<int>((page) async => CommunityPage([page], 2, page, 1));
     addTearDown(bloc.close);

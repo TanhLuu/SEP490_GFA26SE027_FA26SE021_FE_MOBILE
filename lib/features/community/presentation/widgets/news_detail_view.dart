@@ -21,18 +21,15 @@ class NewsDetailView extends StatelessWidget {
     required this.article,
     required this.tenantId,
     required this.state,
-    required this.association,
   });
 
   final Article? article;
-  final String? tenantId;
+  final String tenantId;
   final LoadState<Article> state;
-  final CommunityAssociation association;
 
   @override
   Widget build(BuildContext context) {
     final article = this.article;
-    final tenantId = this.tenantId;
     return Scaffold(
       appBar: AppBar(),
       body: ListView(
@@ -81,14 +78,14 @@ class NewsDetailView extends StatelessWidget {
                   if (ArticleCoverImage.canShow(article.coverObjectKey)) ...[
                     const SizedBox(height: 20),
                     ArticleCoverImage(
-                      tenantId: tenantId ?? association.tenantId,
+                      tenantId: tenantId,
                       articleId: article.articleId,
                       objectKey: article.coverObjectKey!,
                       borderRadius: const BorderRadius.all(Radius.circular(18)),
                     ),
                   ],
                   const SizedBox(height: 22),
-                  ArticleContent(article: article, tenantId: tenantId ?? association.tenantId),
+                  ArticleContent(article: article, tenantId: tenantId),
                 ],
               ),
             ),

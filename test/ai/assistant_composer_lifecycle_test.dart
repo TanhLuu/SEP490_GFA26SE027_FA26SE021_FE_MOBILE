@@ -73,7 +73,7 @@ void main() {
     expect(field(tester).controller!.text, isEmpty);
     expect(field(tester).enabled, isTrue);
     expect(find.text('Tóm tắt tài liệu'), findsOneWidget);
-    expect(find.text('Đang trả lời'), findsOneWidget);
+    expect(find.text('Đang tiếp nhận câu hỏi…'), findsOneWidget);
     expect(
       find.descendant(of: send, matching: find.byType(CircularProgressIndicator)),
       findsNothing,

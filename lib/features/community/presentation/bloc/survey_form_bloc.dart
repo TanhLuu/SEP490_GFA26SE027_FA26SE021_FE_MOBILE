@@ -27,24 +27,22 @@ final class SurveyFormState {
   final DateTime? submittedAt;
   final bool submitted;
 
+  bool get canEdit => !loading && !submitting && !submitted && survey?.status == 'OPEN';
+
   SurveyFormState copy({
-    SurveyParticipation? survey,
-    bool? loading,
     Map<String, AnswerDraft>? answers,
     Map<String, String>? errors,
     bool? submitting,
     AppFailure? failure,
-    DateTime? submittedAt,
-    bool? submitted,
   }) => SurveyFormState(
-    survey: survey ?? this.survey,
-    loading: loading ?? this.loading,
+    survey: survey,
+    loading: loading,
     answers: answers ?? this.answers,
     errors: errors ?? this.errors,
     submitting: submitting ?? this.submitting,
     failure: failure,
-    submittedAt: submittedAt ?? this.submittedAt,
-    submitted: submitted ?? this.submitted,
+    submittedAt: submittedAt,
+    submitted: submitted,
   );
 }
 
@@ -61,23 +59,52 @@ class SurveyFormBloc extends Bloc<SurveyFormEvent, SurveyFormState> {
   final CommunityRepository _repository;
   final String _tenantId;
   final String _surveyId;
+  bool _reading = false;
 
   Future<void> _onLoad(SurveyFormLoadRequested event, Emitter<SurveyFormState> emit) async {
-    emit(state.copy(loading: true));
+    if (_reading || state.submitting) return;
+    await _read(emit, submitted: state.submitted);
+  }
+
+  Future<void> _read(
+    Emitter<SurveyFormState> emit, {
+    bool submitted = false,
+    AppFailure? rejection,
+  }) async {
+    _reading = true;
+    final drafts = submitted ? const <String, AnswerDraft>{} : state.answers;
+    emit(SurveyFormState(answers: drafts, submitted: submitted));
     try {
       final survey = await _repository.survey(_tenantId, _surveyId);
       if (!isClosed) {
-        emit(state.copy(survey: survey, loading: false, submitted: survey.alreadySubmitted));
+        final answered = submitted || survey.alreadySubmitted;
+        final editable = !answered && survey.status == 'OPEN';
+        emit(
+          SurveyFormState(
+            survey: survey,
+            loading: false,
+            submitted: answered,
+            answers: editable ? drafts : const {},
+            failure: editable ? rejection : null,
+          ),
+        );
       }
     } catch (error) {
       if (!isClosed) {
         final failure = communityFailure(error);
         emit(
-          failure.code == 'TENANT_NOT_ACTIVE'
-              ? SurveyFormState(loading: false, failure: failure)
-              : state.copy(loading: false, failure: failure),
+          SurveyFormState(
+            loading: false,
+            failure: failure,
+            submitted: submitted,
+            answers: communityAccessLost(failure) || failure.category == FailureCategory.notFound
+                ? const {}
+                : drafts,
+          ),
         );
       }
+    } finally {
+      _reading = false;
     }
   }
 
@@ -86,6 +113,7 @@ class SurveyFormBloc extends Bloc<SurveyFormEvent, SurveyFormState> {
     String questionId,
     AnswerDraft Function(AnswerDraft) change,
   ) {
+    if (!state.canEdit) return;
     final answers = Map.of(state.answers);
     answers[questionId] = change(answers[questionId] ?? const AnswerDraft());
     final errors = Map.of(state.errors)..remove(questionId);
@@ -142,7 +170,7 @@ class SurveyFormBloc extends Bloc<SurveyFormEvent, SurveyFormState> {
 
   Future<void> _onSubmit(SurveyFormSubmitted event, Emitter<SurveyFormState> emit) async {
     final survey = state.survey;
-    if (survey == null || state.submitting || state.submitted) return;
+    if (survey == null || !state.canEdit) return;
     final errors = <String, String>{};
     final answers = <SurveyAnswer>[];
     for (final question in survey.questions) {
@@ -180,15 +208,25 @@ class SurveyFormBloc extends Bloc<SurveyFormEvent, SurveyFormState> {
     emit(state.copy(submitting: true, errors: const {}));
     try {
       final submittedAt = await _repository.submitSurvey(_tenantId, _surveyId, answers);
-      if (!isClosed) emit(state.copy(submitting: false, submittedAt: submittedAt, submitted: true));
+      if (isClosed) return;
+      if (submittedAt == null) {
+        await _read(emit, submitted: true);
+        return;
+      }
+      emit(
+        SurveyFormState(survey: survey, loading: false, submittedAt: submittedAt, submitted: true),
+      );
     } catch (error) {
       if (!isClosed) {
         final failure = communityFailure(error);
-        emit(
-          failure.code == 'TENANT_NOT_ACTIVE'
-              ? SurveyFormState(loading: false, failure: failure)
-              : state.copy(submitting: false, failure: failure),
-        );
+        if (communityAccessLost(failure)) {
+          emit(SurveyFormState(loading: false, failure: failure));
+        } else if (failure.category == FailureCategory.conflict ||
+            failure.category == FailureCategory.notFound) {
+          await _read(emit, rejection: failure);
+        } else {
+          emit(state.copy(submitting: false, failure: failure));
+        }
       }
     }
   }

@@ -19,6 +19,7 @@ class RegistrationDocumentTypeStatus extends StatelessWidget {
     return Builder(
       builder: (context) {
         final missing = state.missingDocumentTypes.any((x) => x.code == type.code);
+        final count = state.documents.where((x) => x.documentType == type.code).length;
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
@@ -31,7 +32,7 @@ class RegistrationDocumentTypeStatus extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(child: Text(type.name)),
               Text(
-                missing ? 'Chưa tải' : 'Đã tải',
+                missing ? 'Chưa tải' : 'Đã tải $count tệp',
                 style: AppTypography.caption.copyWith(
                   color: missing ? AppColors.warningText : AppColors.success,
                   fontWeight: FontWeight.w600,

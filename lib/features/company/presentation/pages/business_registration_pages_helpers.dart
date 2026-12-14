@@ -6,7 +6,14 @@ import '../company_fields.dart';
 import '../company_profile_validation.dart';
 
 const registrationFields = [
-  RecordField('taxId', 'Mã số thuế', required: true, maxLength: 10, validator: validateCompanyTax),
+  RecordField(
+    'taxId',
+    'Mã số thuế',
+    required: true,
+    maxLength: 14,
+    validator: validateCompanyTax,
+    checkUnchanged: false,
+  ),
   RecordField(
     'legalName',
     'Tên pháp lý',
@@ -23,6 +30,8 @@ String? registrationFailure(AppFailure failure) => switch (failure.code) {
   'REGISTRATION_ALREADY_EXISTS' =>
     'Bạn đã có hồ sơ doanh nghiệp. Mở Hồ sơ của tôi để theo dõi hoặc bổ sung.',
   'COMPANY_TAX_ID_IN_USE' => 'Mã số thuế đã được đăng ký trên hệ thống.',
+  'COMPANY_TAX_ID_INVALID' =>
+    'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
   'ACCOUNT_ALREADY_OWNS_COMPANY' =>
     'Tài khoản đang quản lý một doanh nghiệp. Mỗi tài khoản chỉ đăng ký một doanh nghiệp; hãy dùng tài khoản khác.',
   'REGISTRATION_SUPPLEMENT_REQUIRED' =>
@@ -33,8 +42,8 @@ String? registrationFailure(AppFailure failure) => switch (failure.code) {
   'REGISTRATION_DOCUMENT_SIZE_INVALID' => 'Tệp trống hoặc vượt quá dung lượng cho phép.',
   'DOCUMENT_TYPE_NOT_ACTIVE' =>
     'Loại giấy tờ đã ngừng sử dụng. Tải lại danh mục và chọn loại khác.',
-  'DOCUMENT_TYPE_ALREADY_UPLOADED' =>
-    'Loại giấy tờ này đã có 1 file. Xóa file cũ trước khi tải lại.',
+  'DOCUMENT_TYPE_FILE_LIMIT_REACHED' =>
+    'Loại giấy tờ này đã đủ 5 tệp. Xóa tệp cũ trước khi tải thêm.',
   'DOCUMENT_TYPE_CATALOG_UNAVAILABLE' =>
     'Chưa tải được danh mục loại giấy tờ. Vui lòng thử lại sau.',
   'REGISTRATION_DOCUMENT_COUNT_LIMIT' =>

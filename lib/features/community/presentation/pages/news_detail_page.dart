@@ -21,27 +21,21 @@ class NewsDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Tin tức',
+    tenantId: tenantId,
     child: (context, association) => BlocProvider(
-      key: ValueKey('${tenantId ?? association.tenantId}:$articleId'),
+      key: ValueKey(articleId),
       create: (_) => LoadBloc<Article>(() async {
         final repository = context.read<CommunityRepository>();
-        final article = await repository.article(tenantId ?? association.tenantId, articleId);
+        final article = await repository.article(association.tenantId, articleId);
         unawaited(
-          repository
-              .readArticle(tenantId ?? association.tenantId, articleId)
-              .catchError((Object _) {}),
+          repository.readArticle(association.tenantId, articleId).catchError((Object _) {}),
         );
         return article;
       })..add(LoadRequested()),
       child: BlocBuilder<LoadBloc<Article>, LoadState<Article>>(
         builder: (context, state) {
           final article = state.data;
-          return NewsDetailView(
-            article: article,
-            tenantId: tenantId,
-            state: state,
-            association: association,
-          );
+          return NewsDetailView(article: article, tenantId: association.tenantId, state: state);
         },
       ),
     ),

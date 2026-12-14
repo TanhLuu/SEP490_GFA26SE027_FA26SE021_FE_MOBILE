@@ -5,7 +5,8 @@ sealed class AssociationDirectoryEvent {
 }
 
 final class AssociationDirectoryLoadRequested extends AssociationDirectoryEvent {
-  const AssociationDirectoryLoadRequested({this.search, this.more = false});
+  const AssociationDirectoryLoadRequested({this.search, this.more = false, this.debounce = false});
   final String? search;
   final bool more;
+  final bool debounce;
 }

@@ -43,14 +43,25 @@ class EventJoinBar extends StatelessWidget {
                     style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
-                    event.paymentRequired ? 'mỗi doanh nghiệp' : 'cho doanh nghiệp hội viên',
+                    event.paymentRequired
+                        ? 'mỗi doanh nghiệp'
+                        : event.visibility == 'PUBLIC'
+                        ? 'sự kiện công khai'
+                        : 'dành cho hội viên',
                     style: AppTypography.caption,
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            LoadingButton(label: 'Đăng ký tham gia', loading: busy, onPressed: onJoin),
+            // A full event takes registrations on its waitlist: the button says so before it is pressed.
+            LoadingButton(
+              label: event.phaseAt(DateTime.now()) == EventPhase.full
+                  ? 'Vào danh sách chờ'
+                  : 'Đăng ký tham gia',
+              loading: busy,
+              onPressed: onJoin,
+            ),
           ],
         ),
       ),

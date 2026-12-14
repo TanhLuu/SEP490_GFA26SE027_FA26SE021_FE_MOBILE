@@ -67,6 +67,12 @@ class EventFacts extends StatelessWidget {
           'Tham gia trực tuyến',
           event.onlineUrl!,
           onTap: () => launchUrl(Uri.parse(event.onlineUrl!), mode: LaunchMode.externalApplication),
+        )
+      else if (event.onlineUrlHidden)
+        fact(
+          Icons.videocam_outlined,
+          'Tham gia trực tuyến',
+          'Đường dẫn tham gia hiện khi đăng ký được xác nhận.',
         ),
       fact(
         Icons.confirmation_number_outlined,

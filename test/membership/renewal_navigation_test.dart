@@ -101,4 +101,35 @@ void main() {
       expect(find.text('Checkout destination'), findsOneWidget);
     },
   );
+
+  testWidgets('A membership awaiting payment after its invoice was cancelled offers no renewal', (
+    tester,
+  ) async {
+    final repository = _Memberships();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RepositoryProvider<MembershipRepository>.value(
+          value: repository,
+          child: const Scaffold(
+            body: SingleChildScrollView(
+              child: MembershipPackagePanel(
+                companyId: 'company',
+                member: MembershipRecord(
+                  membershipId: 'membership',
+                  tenantId: 'tenant',
+                  packageId: 'package',
+                  status: 'PENDING_FEE',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gói hội viên'));
+    await tester.pumpAndSettle();
+    // The server refuses to renew here; the company chooses a package instead.
+    expect(find.text('Gia hạn gói hiện tại'), findsNothing);
+  });
 }

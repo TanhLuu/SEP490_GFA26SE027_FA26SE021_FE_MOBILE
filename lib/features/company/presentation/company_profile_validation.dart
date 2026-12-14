@@ -14,10 +14,23 @@ String? validateCompanyName(String? value) => _text(value, 'tên doanh nghiệp'
 String? validateCompanyAddress(String? value) => _text(value, 'địa chỉ doanh nghiệp', 5, 500);
 String? validateCompanyDescription(String? value) =>
     _text(value, 'giới thiệu', 10, 4000, multiline: true);
+const _taxWeights = [31, 29, 23, 19, 17, 13, 7, 5, 3];
+const _taxInvalid =
+    'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.';
+
+/// A tax ID the authority can issue: 10 digits whose last one checks the first nine,
+/// plus 001-999 for a branch (the dash is optional).
 String? validateCompanyTax(String? supplied) {
-  final value = supplied?.trim() ?? '';
+  final value = (supplied ?? '').replaceAll(RegExp(r'\s'), '');
   if (value.isEmpty) return 'Vui lòng nhập mã số thuế.';
-  return RegExp(r'^[0-9]{10}$').hasMatch(value) ? null : 'Mã số thuế phải gồm đúng 10 chữ số.';
+  final match = RegExp(r'^([0-9]{10})(?:-?([0-9]{3}))?$').firstMatch(value);
+  if (match == null || match.group(2) == '000') return _taxInvalid;
+  final digits = match.group(1)!.split('').map(int.parse).toList();
+  var sum = 0;
+  for (var i = 0; i < _taxWeights.length; i++) {
+    sum += _taxWeights[i] * digits[i];
+  }
+  return 10 - sum % 11 == digits[9] ? null : _taxInvalid;
 }
 
 String? validateCompanyEmail(String? supplied) {

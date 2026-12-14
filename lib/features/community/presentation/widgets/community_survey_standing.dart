@@ -20,16 +20,19 @@ class CommunitySurveyStanding extends StatelessWidget {
     // Closed or not open yet, and not answered: MSG46, nothing to fill in.
     final closed = !cancelled && !submitted && survey.notAccepting;
     final title = cancelled
-        ? (submitted ? 'Hiệp hội đã hủy khảo sát này' : 'Khảo sát đã bị hiệp hội hủy')
+        ? 'Khảo sát đã bị hủy'
         : closed
         ? (survey.status == 'SCHEDULED' ? 'Khảo sát chưa mở' : 'Khảo sát đã đóng')
         : 'Doanh nghiệp đã trả lời khảo sát này';
     final detail = [
-      if (closed) 'Khảo sát đã đóng hoặc chưa đến thời gian nhận câu trả lời.',
+      if (closed && survey.status == 'SCHEDULED') 'Khảo sát chưa đến thời gian nhận câu trả lời.',
+      if (closed && survey.status == 'CLOSED') 'Khảo sát không còn nhận câu trả lời.',
       if (cancelled && submitted)
         'Doanh nghiệp đã trả lời trước khi khảo sát bị hủy. Nội dung khảo sát và câu trả lời không còn được hiển thị.',
       if (cancelled && !submitted) 'Khảo sát không còn nhận câu trả lời.',
-      if (submitted && survey.submittedAt != null) 'Đã gửi lúc ${when(survey.submittedAt)}.',
+      if (cancelled && survey.cancellationReason != null) 'Lý do: ${survey.cancellationReason}',
+      if (submitted && !cancelled && !survey.anonymousResponse && survey.submittedAt != null)
+        'Đã gửi lúc ${when(survey.submittedAt)}.',
       if (submitted && !cancelled && survey.anonymousResponse)
         'Khảo sát ẩn danh: câu trả lời không được lưu kèm tài khoản hay doanh nghiệp, nên không thể mở lại để xem.',
       if (submitted && !cancelled && !survey.anonymousResponse && survey.myAnswers.isEmpty)

@@ -51,10 +51,7 @@ class _EventListPageState extends State<EventListPage> {
                 event.title,
                 style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
-                '${when(event.startsAt)} · ${eventStatusLabels[event.status] ?? event.status}'
-                '${event.paymentRequired ? ' · Có thu phí' : ''}',
-              ),
+              subtitle: _EventRowFacts(event: event),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 await context.push(communityEventPath(event.eventId));
@@ -66,4 +63,46 @@ class _EventListPageState extends State<EventListPage> {
       ),
     ),
   );
+}
+
+/// Time, place and fee, then where the event stands and where the company stands, side by side.
+class _EventRowFacts extends StatelessWidget {
+  const _EventRowFacts({required this.event});
+  final EventSummary event;
+
+  @override
+  Widget build(BuildContext context) {
+    final participation = event.participation;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          [
+            when(event.startsAt),
+            if (event.place != null) event.place!,
+            if (event.paymentRequired) 'Có thu phí',
+          ].join(' · '),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Chip(
+                label: Text(event.phaseAt(DateTime.now()).label),
+                visualDensity: VisualDensity.compact,
+              ),
+              if (participation != null)
+                Chip(
+                  avatar: const Icon(Icons.check_circle_outline, size: 16),
+                  label: Text(participation.label),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

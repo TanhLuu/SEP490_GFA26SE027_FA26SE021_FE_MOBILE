@@ -4,8 +4,6 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../../../app/theme/app_typography.dart';
 
-import '../../../community/domain/community_messages.dart';
-
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
@@ -72,7 +70,7 @@ class EventHero extends StatelessWidget {
                       Text(
                         [
                           'Tổ chức bởi $associationName',
-                          if (event != null) eventStatusLabels[event.status] ?? event.status,
+                          if (event != null) event.phaseAt(DateTime.now()).label,
                         ].join(' · '),
                         style: AppTypography.bodyMedium.copyWith(
                           fontSize: 14,

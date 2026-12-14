@@ -108,11 +108,18 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              request.overdue
-                  ? 'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Doanh nghiệp có thể bị tạm '
-                        'ngưng hoạt động cho đến khi hồ sơ được nộp và duyệt.'
-                  : 'Doanh nghiệp cần nộp giấy tờ xác minh trước $due. Quá hạn, doanh nghiệp sẽ bị tạm '
-                        'ngưng hoạt động trên nền tảng.',
+              // Only an enforced request suspends the company (MSG88); a reminder only asks.
+              switch ((request.overdue, caseOf(request).enforced)) {
+                (true, true) =>
+                  'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Doanh nghiệp có thể bị tạm '
+                      'ngưng hoạt động cho đến khi hồ sơ được nộp và duyệt.',
+                (false, true) =>
+                  'Doanh nghiệp cần nộp giấy tờ xác minh trước $due. Quá hạn, doanh nghiệp sẽ bị tạm '
+                      'ngưng hoạt động trên nền tảng.',
+                (true, false) =>
+                  'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Hãy nộp sớm để hồ sơ được duyệt.',
+                (false, false) => 'Doanh nghiệp cần nộp giấy tờ xác minh trước $due.',
+              },
             ),
             if (names.isNotEmpty) ...[
               const SizedBox(height: 12),

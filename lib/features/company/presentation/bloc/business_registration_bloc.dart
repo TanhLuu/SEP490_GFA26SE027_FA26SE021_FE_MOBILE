@@ -8,6 +8,7 @@ import '../../domain/registration_view.dart';
 import '../../domain/document_requirement.dart';
 import '../../domain/company_document.dart';
 import '../../domain/registration_history_entry.dart';
+import '../../domain/registration_document_policy.dart';
 import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
@@ -37,9 +38,16 @@ final class BusinessRegistrationState {
   RegistrationRecord get registration => view?.registration ?? const RegistrationRecord();
   RegistrationChecklist get documentChecklist => view?.checklist ?? const RegistrationChecklist();
   List<DocumentRequirement> get documentTypes => documentChecklist.types;
-  List<DocumentRequirement> get availableDocumentTypes => documentTypes
-      .where((type) => !documents.any((doc) => doc.documentType == type.code))
-      .toList();
+  List<DocumentRequirement> get availableDocumentTypes =>
+      documentTypes.where((type) => roomFor(type.code) > 0).toList();
+
+  int get remainingFiles => (RegistrationDocumentPolicy.maxFiles - documents.length).clamp(
+    0,
+    RegistrationDocumentPolicy.maxFiles,
+  );
+  int countFor(String type) => documents.where((doc) => doc.documentType == type).length;
+  int roomFor(String type) =>
+      (RegistrationDocumentPolicy.maxFilesPerType - countFor(type)).clamp(0, remainingFiles);
   List<DocumentRequirement> get missingDocumentTypes => documentChecklist.missingTypes;
   bool get documentsComplete => documentChecklist.isComplete;
   CompanyRecord get company => view?.company ?? const CompanyRecord();

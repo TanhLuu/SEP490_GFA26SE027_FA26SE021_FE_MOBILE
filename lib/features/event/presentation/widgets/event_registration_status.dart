@@ -29,13 +29,13 @@ class _EventRegistrationStatus extends StatelessWidget {
       );
     }
     if (registration.status == RegistrationStatus.confirmed) {
-      children.add(_AttendanceLine(state: state));
+      children.add(_AttendanceLine(state: state, event: event, now: now));
       // Only a confirmed registration within the check-in window can open the venue scanner. It
       // stays after attendance is recorded, so the scan result (MSG51) remains visible and a
       // second scan reports the earlier check-in (MSG52).
       if (registration.checkInEligibleFor(event, now)) {
         children.add(_VenueCheckIn(registration: registration, bloc: bloc, event: event));
-      } else if (state.attendance == null) {
+      } else if (state.attendance == null && now.isBefore(event.startsAt)) {
         children.add(
           Text(
             'Điểm danh mở từ ${when(event.startsAt)} đến ${when(event.endsAt)}.',

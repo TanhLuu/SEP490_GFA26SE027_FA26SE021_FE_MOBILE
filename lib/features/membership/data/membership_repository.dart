@@ -165,13 +165,6 @@ class ApiMembershipRepository implements MembershipRepository {
   Future<Uint8List> downloadDocument(String id, String documentId) =>
       api.download('${applicationPath(id)}/approved-business-documents/$documentId/download');
   @override
-  Future<void> submit(String id, int version) async => api.post(
-    '${applicationPath(id)}/submit',
-    body: {'version': version},
-    authenticated: true,
-    replayOnUnauthorized: false,
-  );
-  @override
   Future<void> withdrawApplication(String id, int version) async => api.post(
     '${applicationPath(id)}/withdraw',
     body: {'version': version},

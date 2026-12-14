@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/inline_alert.dart';
+
 import '../../../community/domain/community_messages.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
@@ -57,8 +59,24 @@ class EventDetailView extends StatelessWidget {
                         onRetry: () => bloc.add(EventDetailLoadRequested()),
                       ),
                     if (event != null) ...[
+                      if (event.status == 'CANCELLED')
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: InlineAlert(
+                            tone: AlertTone.danger,
+                            message:
+                                'Hiệp hội đã hủy sự kiện này.${event.cancellationReason == null ? '' : ' Lý do: ${event.cancellationReason}'}',
+                          ),
+                        ),
                       EventFacts(event: event),
-                      EventRegistrationCard(state: state, event: event),
+                      if (event.status == 'CANCELLING')
+                        const InlineAlert(
+                          tone: AlertTone.warning,
+                          message:
+                              'Hiệp hội đang hủy sự kiện và đối chiếu các khoản đã thanh toán. Vui lòng không chuyển thêm tiền.',
+                        )
+                      else
+                        EventRegistrationCard(state: state, event: event),
                     ],
                   ],
                 ),

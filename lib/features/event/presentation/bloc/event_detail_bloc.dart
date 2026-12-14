@@ -43,16 +43,34 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
   final String _tenantId;
   final String _eventId;
   Timer? _refresh;
-  void _scheduleRefresh() {
+
+  /// Consecutive failed reloads; polling backs off and stops after [_maxFailures].
+  int _failures = 0;
+  static const _maxFailures = 5;
+
+  /// Re-reads while the server may still change the company's state: a payment or waitlist move, or
+  /// (during the event) a check-in the organizer records by hand.
+  void _scheduleRefresh({bool afterFailure = false}) {
     _refresh?.cancel();
-    if (state.registration?.status != RegistrationStatus.pendingPayment &&
-        state.registration?.status != RegistrationStatus.waitlisted) {
-      return;
-    }
+    final registration = state.registration;
+    final event = state.event;
+    final now = DateTime.now();
+    final waiting =
+        registration?.status == RegistrationStatus.pendingPayment ||
+        registration?.status == RegistrationStatus.waitlisted;
+    final live =
+        event != null &&
+        registration?.status == RegistrationStatus.confirmed &&
+        state.attendance == null &&
+        !now.isBefore(event.startsAt) &&
+        now.isBefore(event.endsAt);
+    if (!waiting && !live) return;
+    if (afterFailure && _failures > _maxFailures) return;
     final awaitingInvoice =
-        state.registration?.status == RegistrationStatus.pendingPayment &&
-        state.registration?.billingInvoiceId == null;
-    _refresh = Timer(Duration(seconds: awaitingInvoice ? 2 : 15), () {
+        registration?.status == RegistrationStatus.pendingPayment &&
+        registration?.billingInvoiceId == null;
+    final base = Duration(seconds: awaitingInvoice ? 2 : (waiting ? 15 : 30));
+    _refresh = Timer(afterFailure ? base * (1 << _failures.clamp(0, 4)) : base, () {
       if (!isClosed && !state.busy && !state.loading) {
         add(EventDetailLoadRequested());
       } else if (!isClosed) {
@@ -98,6 +116,7 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
             actionFailure: actionFailure,
           ),
         );
+        _failures = 0;
         _scheduleRefresh();
       }
     } catch (error) {
@@ -113,6 +132,9 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
             failure: failure,
           ),
         );
+        // A dropped connection must not stop a waiting screen from catching up.
+        _failures++;
+        _scheduleRefresh(afterFailure: true);
       }
     }
   }

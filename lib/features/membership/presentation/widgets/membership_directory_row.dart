@@ -32,8 +32,6 @@ class MembershipDirectoryRow extends StatelessWidget {
         ? null
         : relationship.membershipId != null
         ? (membershipStatusLabels[relationship.membershipStatus] ?? 'Đã tham gia')
-        : relationship.applicationStatus == 'DRAFT'
-        ? 'Có yêu cầu chưa gửi'
         : 'Đang chờ hiệp hội duyệt';
     final verified = association.legalVerifiedAt.isNotEmpty;
     final short = association.shortName;

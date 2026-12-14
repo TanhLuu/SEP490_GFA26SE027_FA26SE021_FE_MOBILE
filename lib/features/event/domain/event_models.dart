@@ -32,6 +32,67 @@ int _int(Map<String, dynamic> row, String key) {
   return value.toInt();
 }
 
+/// Where an event stands for a participant, from its times and seats (the organizer's workflow state is not shown).
+enum EventPhase {
+  registrationSoon('Sắp mở đăng ký'),
+  open('Đang nhận đăng ký'),
+  full('Hết chỗ – nhận danh sách chờ'),
+  registrationClosed('Đã đóng đăng ký'),
+  live('Đang diễn ra'),
+  ended('Đã kết thúc'),
+  cancelling('Đang hủy'),
+  cancelled('Đã hủy');
+
+  const EventPhase(this.label);
+  final String label;
+
+  /// [taken] counts confirmed and payment-pending seats; unknown seats never mean "full".
+  static EventPhase of({
+    required String status,
+    required DateTime startsAt,
+    required DateTime? endsAt,
+    required DateTime now,
+    DateTime? opensAt,
+    DateTime? closesAt,
+    int? capacity,
+    int? taken,
+  }) {
+    if (status == 'CANCELLED') return EventPhase.cancelled;
+    if (status == 'CANCELLING') return EventPhase.cancelling;
+    if (status == 'COMPLETED' || (endsAt != null && !now.isBefore(endsAt))) return EventPhase.ended;
+    if (!now.isBefore(startsAt)) return EventPhase.live;
+    if (status == 'PUBLISHED' || (opensAt != null && now.isBefore(opensAt))) {
+      return EventPhase.registrationSoon;
+    }
+    if (status != 'OPEN' || (closesAt != null && !now.isBefore(closesAt))) {
+      return EventPhase.registrationClosed;
+    }
+    if (capacity != null && taken != null && taken >= capacity) return EventPhase.full;
+    return EventPhase.open;
+  }
+}
+
+/// The company's own standing in an event; null when it has not registered.
+enum Participation {
+  pendingPayment('Chờ thanh toán'),
+  waitlisted('Danh sách chờ'),
+  confirmed('Đã xác nhận'),
+  checkedIn('Đã điểm danh'),
+  cancelled('Đã hủy đăng ký');
+
+  const Participation(this.label);
+  final String label;
+
+  static Participation? of(RegistrationStatus? status, {DateTime? checkedInAt}) => switch (status) {
+    null => null,
+    _ when checkedInAt != null => Participation.checkedIn,
+    RegistrationStatus.pendingPayment => Participation.pendingPayment,
+    RegistrationStatus.waitlisted => Participation.waitlisted,
+    RegistrationStatus.confirmed => Participation.confirmed,
+    RegistrationStatus.cancelled => Participation.cancelled,
+  };
+}
+
 final class EventSummary {
   const EventSummary({
     required this.eventId,
@@ -41,6 +102,16 @@ final class EventSummary {
     required this.startsAt,
     required this.paymentRequired,
     this.feeAmount,
+    this.endsAt,
+    this.venueName,
+    this.addressText,
+    this.registrationStatus,
+    this.capacity,
+    this.registeredCount,
+    this.pendingPaymentCount,
+    this.registrationOpensAt,
+    this.registrationClosesAt,
+    this.checkedInAt,
   });
 
   factory EventSummary.fromJson(Map<String, dynamic> row) => EventSummary(
@@ -51,6 +122,16 @@ final class EventSummary {
     startsAt: _requiredDate(row, 'startsAt'),
     paymentRequired: row['paymentRequired'] == true,
     feeAmount: (row['feeAmount'] as num?)?.toDouble(),
+    endsAt: _date(row, 'endsAt'),
+    venueName: _optional(row, 'venueName'),
+    addressText: _optional(row, 'addressText'),
+    registrationStatus: RegistrationStatus.tryParse(row['registrationStatus']),
+    capacity: (row['capacity'] as num?)?.toInt(),
+    registeredCount: (row['registeredCount'] as num?)?.toInt(),
+    pendingPaymentCount: (row['pendingPaymentCount'] as num?)?.toInt(),
+    registrationOpensAt: _date(row, 'registrationOpensAt'),
+    registrationClosesAt: _date(row, 'registrationClosesAt'),
+    checkedInAt: _date(row, 'checkedInAt'),
   );
 
   final String eventId;
@@ -60,6 +141,38 @@ final class EventSummary {
   final DateTime startsAt;
   final bool paymentRequired;
   final double? feeAmount;
+  final DateTime? endsAt;
+  final String? venueName;
+  final String? addressText;
+
+  /// The caller's latest registration (cancelled ones included); null when it never registered.
+  final RegistrationStatus? registrationStatus;
+  final int? capacity;
+  final int? registeredCount;
+
+  /// Seats held while a payment is pending: they are taken too.
+  final int? pendingPaymentCount;
+  final DateTime? registrationOpensAt;
+  final DateTime? registrationClosesAt;
+  final DateTime? checkedInAt;
+
+  String? get place => venueName ?? addressText;
+
+  EventPhase phaseAt(DateTime now) => EventPhase.of(
+    status: status,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    now: now,
+    opensAt: registrationOpensAt,
+    closesAt: registrationClosesAt,
+    capacity: capacity,
+    taken: registeredCount == null || pendingPaymentCount == null
+        ? null
+        : registeredCount! + pendingPaymentCount!,
+  );
+
+  Participation? get participation =>
+      Participation.of(registrationStatus, checkedInAt: checkedInAt);
 }
 
 final class EventScheduleItem {
@@ -91,6 +204,8 @@ final class EventDetail {
     this.pendingPaymentCount,
     this.waitlistedCount,
     this.schedule = const [],
+    this.cancellationReason,
+    this.onlineUrlHidden = false,
   });
 
   factory EventDetail.fromJson(Object? value) {
@@ -126,6 +241,8 @@ final class EventDetail {
       pendingPaymentCount: (row['pendingPaymentCount'] as num?)?.toInt(),
       waitlistedCount: (row['waitlistedCount'] as num?)?.toInt(),
       schedule: schedule,
+      cancellationReason: _optional(row, 'cancellationReason'),
+      onlineUrlHidden: row['onlineUrlHidden'] == true,
     );
   }
 
@@ -143,6 +260,25 @@ final class EventDetail {
   final String? onlineUrl;
   final int? capacity;
   final int? registeredCount, pendingPaymentCount, waitlistedCount;
+
+  /// Why the association cancelled the event.
+  final String? cancellationReason;
+
+  /// The event is joined online but its link is shown only to a confirmed registration.
+  final bool onlineUrlHidden;
+
+  EventPhase phaseAt(DateTime now) => EventPhase.of(
+    status: status,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    now: now,
+    opensAt: registrationOpensAt,
+    closesAt: registrationClosesAt,
+    capacity: capacity,
+    taken: registeredCount == null || pendingPaymentCount == null
+        ? null
+        : registeredCount! + pendingPaymentCount!,
+  );
 
   /// Pending payments reserve seats too; missing counts must not imply an empty event.
   int? get remainingSeats =>
@@ -174,6 +310,14 @@ enum RegistrationStatus {
     (status) => status.code == code,
     orElse: () => throw const AppFailure(FailureCategory.unexpected),
   );
+
+  /// Null for a missing or unknown value (list rows of events the company never registered to).
+  static RegistrationStatus? tryParse(Object? code) {
+    for (final status in values) {
+      if (status.code == code) return status;
+    }
+    return null;
+  }
 }
 
 final class EventRegistration {
@@ -223,6 +367,7 @@ final class EventRegistration {
   bool cancellableFor(EventDetail event, DateTime now) =>
       active &&
       !(event.paymentRequired && status == RegistrationStatus.confirmed) &&
+      event.status != 'CANCELLING' &&
       event.status != 'COMPLETED' &&
       (event.status == 'CANCELLED' || now.isBefore(event.startsAt));
 }

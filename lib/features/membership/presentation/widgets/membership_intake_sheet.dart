@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/association_summary.dart';
 import '../bloc/intake_bloc.dart';
@@ -128,6 +129,20 @@ class _IntakeSheetBody extends StatelessWidget {
   );
 }
 
+/// Sends the request right away (there is no draft); the association then has 30 days to decide.
+Future<void> _send(BuildContext context) async {
+  final intake = context.read<IntakeBloc>();
+  if (await showConfirmSheet(
+    context,
+    title: 'Gửi yêu cầu gia nhập?',
+    message:
+        'Hồ sơ doanh nghiệp đã được Super Admin duyệt sẽ được gửi tới hiệp hội. Hiệp hội xét duyệt trong 30 ngày; bạn có thể rút yêu cầu khi chưa được xét.',
+    confirmLabel: 'Gửi yêu cầu',
+  )) {
+    intake.add(const IntakeCreateRequested());
+  }
+}
+
 class _IntakeSheetSubmit extends StatelessWidget {
   const _IntakeSheetSubmit({required this.state});
 
@@ -142,10 +157,8 @@ class _IntakeSheetSubmit extends StatelessWidget {
       AppSpacing.s3,
     ),
     child: FilledButton(
-      onPressed: state.busy || state.uncertain
-          ? null
-          : () => context.read<IntakeBloc>().add(const IntakeCreateRequested()),
-      child: const Text('Tạo yêu cầu gia nhập'),
+      onPressed: state.busy || state.uncertain ? null : () => _send(context),
+      child: const Text('Gửi yêu cầu gia nhập'),
     ),
   );
 }

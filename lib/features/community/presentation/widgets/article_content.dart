@@ -83,7 +83,7 @@ class ArticleContent extends StatelessWidget {
     return _ArticleMediaBlock(article: article, tenantId: tenantId, children: children);
   }
 
-  List<InlineSpan> _inline(String text) {
+  static List<InlineSpan> _inline(String text) {
     final parts = <InlineSpan>[];
     var cursor = 0;
     final pattern = RegExp(
@@ -170,8 +170,12 @@ class _ArticleTable extends StatelessWidget {
                 for (var c = 0; c < rows.first.length; c++)
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.s2),
-                    child: Text(
-                      c < rows[r].length ? rows[r][c].trim() : '',
+                    child: Text.rich(
+                      TextSpan(
+                        children: ArticleContent._inline(
+                          c < rows[r].length ? rows[r][c].trim() : '',
+                        ),
+                      ),
                       style: r == 0 ? AppTypography.bodySemiBold : AppTypography.bodyLarge,
                     ),
                   ),

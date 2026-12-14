@@ -18,12 +18,10 @@ void main() {
 
     expect(repost.requiredFrom, isNull);
     expect(repost.requiredUntil, isNull);
-    expect((repost.priceBasis, repost.price, repost.quantity, repost.unitId), (
-      'PER_UNIT',
-      2500,
-      20000,
-      'cai',
-    ));
+    expect(
+      (repost.priceBasis, repost.price, repost.quantity, repost.unitId),
+      ('PER_UNIT', 2500, 20000, 'cai'),
+    );
   });
 
   test('a repost keeps a delivery window that is still open', () {

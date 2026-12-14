@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/error/app_failure.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 
@@ -44,7 +45,9 @@ class SurveyStepBody extends StatelessWidget {
           if (survey == null && state.failure != null)
             FailureNotice(
               failure: state.failure!,
-              message: communityMessage(state.failure!, surveyCopy),
+              message: state.submitted && state.failure!.category == FailureCategory.network
+                  ? 'Doanh nghiệp đã trả lời khảo sát. Chưa thể tải thông tin đã gửi.'
+                  : communityMessage(state.failure!, surveyCopy),
               onRetry: () => bloc.add(const SurveyFormLoadRequested()),
             ),
           if (survey != null) ...[
@@ -75,7 +78,17 @@ class SurveyStepBody extends StatelessWidget {
             ],
             const SizedBox(height: 14),
             if (questions.isNotEmpty)
-              CommunityQuestionCard(index: step, question: questions[step], state: state),
+              ExcludeFocus(
+                excluding: state.submitting,
+                child: AbsorbPointer(
+                  absorbing: state.submitting,
+                  child: CommunityQuestionCard(
+                    index: step,
+                    question: questions[step],
+                    state: state,
+                  ),
+                ),
+              ),
             if (state.errors.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.s3),
               const InlineAlert(

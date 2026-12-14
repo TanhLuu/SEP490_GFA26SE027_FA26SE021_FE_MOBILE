@@ -65,9 +65,8 @@ abstract interface class MembershipRepository {
   Future<void> reconcilePackage(String company, String id, String subscriptionId);
   Future<void> cancelPackage(String company, String id, String subscriptionId);
   Future<Uint8List> downloadDocument(String id, String documentId);
-  Future<void> submit(String id, int version);
 
-  /// Takes back a join request the association has not decided (draft or submitted).
+  /// Takes back a join request the association has not decided yet.
   Future<void> withdrawApplication(String id, int version);
   Future<void> leave(
     String companyId,

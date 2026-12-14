@@ -18,6 +18,7 @@ import '../../../../core/widgets/record_widgets.dart';
 
 import '../../domain/registration_document_policy.dart';
 import '../../domain/company_repository.dart';
+import '../document_file_picker.dart';
 import '../registration_approval_progress.dart';
 import '../bloc/business_registration_bloc.dart';
 
@@ -42,24 +43,27 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
   String? documentType;
   Future<void> upload() async {
     final bloc = context.read<BusinessRegistrationBloc>();
+    final type = documentType;
+    if (type == null) return;
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: RegistrationDocumentPolicy.types.keys.toList(),
-      );
-      if (file == null || !mounted) return;
-      final invalid = RegistrationDocumentPolicy.validate(file.name, await file.length() ?? 0);
-      if (invalid.isNotEmpty) {
-        throw AppFailure(FailureCategory.validation, code: invalid, statusCode: 400);
+      final picked = await pickDocumentFiles(bloc.state.roomFor(type));
+      if (picked.files.isEmpty || !mounted) return;
+      var uploaded = 0;
+      for (final (name, bytes) in picked.files) {
+        final ok = await bloc.ask(BusinessRegistrationUploadRequested(type, name, bytes));
+        if (!ok) {
+          if (mounted && bloc.state.failure?.code == 'DOCUMENT_TYPE_NOT_ACTIVE') {
+            await bloc.ask(BusinessRegistrationLoadRequested());
+          }
+          return;
+        }
+        uploaded++;
+        if (!mounted) return;
       }
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      if (documentType == null) return;
-      final ok = await bloc.ask(
-        BusinessRegistrationUploadRequested(documentType!, file.name, bytes),
-      );
-      if (!ok && mounted && bloc.state.failure?.code == 'DOCUMENT_TYPE_NOT_ACTIVE') {
-        await bloc.ask(BusinessRegistrationLoadRequested());
+      if (picked.skipped > 0 && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(skippedDocumentsMessage(uploaded, picked.skipped))));
       }
     } catch (error) {
       if (mounted) {
@@ -80,7 +84,9 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
         scrollable: true,
         title: const Text('Xóa giấy tờ'),
         content: Text(
-          'Xóa "${document.fileName}" khỏi hồ sơ? Nếu xóa giấy đăng ký kinh doanh, bạn cần tải giấy hợp lệ lên lại trước khi gửi.',
+          document.submitted
+              ? 'Gỡ "${document.fileName}" khỏi hồ sơ hiện tại? Bản đã gửi vẫn được giữ trong lịch sử xét duyệt.'
+              : 'Xóa "${document.fileName}" khỏi hồ sơ?',
         ),
         actions: [
           TextButton(

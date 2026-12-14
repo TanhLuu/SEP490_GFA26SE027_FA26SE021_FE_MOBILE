@@ -77,7 +77,7 @@ class AssistantWaiting extends StatelessWidget {
     AssistantReadStage.searching => 'Đang tìm nội dung liên quan…',
     AssistantReadStage.reading => 'Đang đối chiếu nguồn…',
     AssistantReadStage.synthesizing => 'Đang tổng hợp câu trả lời…',
-    null => 'Đang trả lời',
+    null => 'Đang tiếp nhận câu hỏi…',
   };
   @override
   Widget build(BuildContext context) => Padding(

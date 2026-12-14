@@ -35,6 +35,7 @@ RegistrationHistoryEntry registrationHistoryFromJson(Json row) => RegistrationHi
 DocumentRequirement documentRequirementFromJson(Json row) => DocumentRequirement(
   code: textOf(row, 'code'),
   name: textOf(row, 'name'),
+  description: textOf(row, 'description'),
   isRequired: row['isRequired'] == true,
 );
 RegistrationView registrationViewFromJson(Json row) {

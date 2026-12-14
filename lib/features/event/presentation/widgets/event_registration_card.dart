@@ -63,6 +63,14 @@ class EventRegistrationCard extends StatelessWidget {
         ),
       );
       if (open) {
+        if (event.phaseAt(now) == EventPhase.full) {
+          children.add(
+            const InlineAlert(
+              message:
+                  'Sự kiện đã đủ chỗ. Đăng ký lúc này sẽ vào danh sách chờ; doanh nghiệp được chuyển lên khi có chỗ trống trước khi đóng đăng ký.',
+            ),
+          );
+        }
         if (event.paymentRequired) {
           children.add(
             const InlineAlert(
@@ -72,8 +80,8 @@ class EventRegistrationCard extends StatelessWidget {
           );
         }
         children.add(Text('Đăng ký bằng nút ở cuối trang.', style: AppTypography.caption));
-      } else if (!open) {
-        children.add(Text('Sự kiện hiện không nhận đăng ký.', style: AppTypography.caption));
+      } else {
+        children.add(Text(_closedReason(event, now), style: AppTypography.caption));
       }
     } else {
       children.add(
@@ -107,19 +115,41 @@ class EventRegistrationCard extends StatelessWidget {
   }
 }
 
+/// Why a company that is not registered cannot register now.
+String _closedReason(EventDetail event, DateTime now) => switch (event.phaseAt(now)) {
+  EventPhase.registrationSoon =>
+    event.registrationOpensAt == null
+        ? 'Hiệp hội chưa mở đăng ký cho sự kiện này.'
+        : 'Đăng ký mở lúc ${when(event.registrationOpensAt)}.',
+  EventPhase.registrationClosed =>
+    event.registrationClosesAt != null && !now.isBefore(event.registrationClosesAt!)
+        ? 'Đã hết hạn đăng ký lúc ${when(event.registrationClosesAt)}.'
+        : 'Hiệp hội đã đóng đăng ký.',
+  EventPhase.live => 'Sự kiện đang diễn ra nên không nhận đăng ký mới.',
+  EventPhase.ended => 'Sự kiện đã kết thúc.',
+  EventPhase.cancelling || EventPhase.cancelled => 'Sự kiện đã bị hủy.',
+  EventPhase.open || EventPhase.full => 'Sự kiện hiện không nhận đăng ký.',
+};
+
 class _AttendanceLine extends StatelessWidget {
-  const _AttendanceLine({required this.state});
+  const _AttendanceLine({required this.state, required this.event, required this.now});
 
   final EventDetailState state;
+  final EventDetail event;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
+    final attendance = state.attendance;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s2),
       child: Text(
-        state.attendance == null
-            ? 'Điểm danh: chưa điểm danh. Tại sự kiện, quét mã QR ban tổ chức chiếu để ghi nhận tham dự.'
-            : 'Điểm danh: đã điểm danh lúc ${when(state.attendance!.checkedInAt)} (${eventMethodLabels[state.attendance!.method] ?? state.attendance!.method}).',
+        attendance != null
+            ? 'Điểm danh: đã điểm danh lúc ${when(attendance.checkedInAt)} (${eventMethodLabels[attendance.method] ?? attendance.method}).'
+            // After the event there is nothing left to scan.
+            : now.isAfter(event.endsAt)
+            ? 'Điểm danh: không có ghi nhận điểm danh.'
+            : 'Điểm danh: chưa điểm danh. Tại sự kiện, quét mã QR ban tổ chức chiếu để ghi nhận tham dự.',
       ),
     );
   }

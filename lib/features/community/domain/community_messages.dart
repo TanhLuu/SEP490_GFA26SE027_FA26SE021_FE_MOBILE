@@ -73,9 +73,8 @@ const votingCopy = CommunityCopy(
   forbidden:
       'Doanh nghiệp không có quyền biểu quyết trong phiên này, hoặc hiệp hội chưa bật tính năng biểu quyết.',
   notFound: 'Không tìm thấy phiên biểu quyết.',
-  conflict: 'Doanh nghiệp đã bỏ phiếu trong phiên này hoặc phiên không còn mở.',
-  unavailable:
-      'Không thể xác nhận tư cách biểu quyết lúc này. Phiếu chưa được ghi nhận — vui lòng thử lại sau.',
+  conflict: 'Trạng thái phiên vừa thay đổi. Vui lòng kiểm tra lại trước khi bỏ phiếu.',
+  unavailable: 'Chưa thể xác nhận trạng thái biểu quyết. Vui lòng thử lại sau.',
 );
 
 const eventCopy = CommunityCopy(
@@ -95,6 +94,7 @@ const membershipStatusLabels = {
 };
 
 const eventStatusLabels = {
+  'CANCELLING': 'Đang hủy',
   'PUBLISHED': 'Đã công bố',
   'OPEN': 'Đang nhận đăng ký',
   'CLOSED': 'Đã đóng đăng ký',

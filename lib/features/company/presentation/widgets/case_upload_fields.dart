@@ -15,10 +15,8 @@ class _CaseUploadFields extends StatelessWidget {
   final VoidCallback onUpload;
   @override
   Widget build(BuildContext context) {
-    final uploadable = view.uploadableDocuments.where(
-      (type) =>
-          !view.documents.any((doc) => doc.submitted != true && doc.documentType == type.code),
-    );
+    final uploadable = view.uploadableDocuments.where((type) => roomInRound(view, type.code) > 0);
+    final type = uploadable.where((x) => x.code == selected).firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s3,
@@ -35,7 +33,17 @@ class _CaseUploadFields extends StatelessWidget {
           ],
           onChanged: onChanged,
         ),
-        OutlinedButton(onPressed: writable ? onUpload : null, child: const Text('Tải giấy tờ lên')),
+        if (type != null)
+          Text(
+            [
+              if (type.description.isNotEmpty) type.description,
+              'Đã tải ${filesOfType(view, type.code)}/${RegistrationDocumentPolicy.maxFilesPerType} tệp cho loại này.',
+            ].join(' · '),
+          ),
+        OutlinedButton(
+          onPressed: writable ? onUpload : null,
+          child: const Text('Chọn tệp để tải lên'),
+        ),
       ],
     );
   }

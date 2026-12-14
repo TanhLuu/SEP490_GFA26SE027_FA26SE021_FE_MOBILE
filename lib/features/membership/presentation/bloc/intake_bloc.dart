@@ -13,12 +13,16 @@ final class IntakeState {
     this.uncertain = false,
     this.failure,
     this.createdId,
+    this.createdExpiresAt,
   });
   final MembershipOptions? options;
   final String tenant;
   final bool busy, uncertain;
   final AppFailure? failure;
   final String? createdId;
+
+  /// Review deadline of the request just sent, shown in the confirmation.
+  final String? createdExpiresAt;
 }
 
 class IntakeBloc extends Bloc<IntakeEvent, IntakeState> {
@@ -68,6 +72,7 @@ class IntakeBloc extends Bloc<IntakeEvent, IntakeState> {
             options: old.options,
             tenant: old.tenant,
             createdId: view.application.applicationId,
+            createdExpiresAt: view.application.expiresAt,
           ),
         );
       }

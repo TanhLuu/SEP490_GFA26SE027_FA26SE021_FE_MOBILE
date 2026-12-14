@@ -1,5 +1,6 @@
 import 'community_models_helpers.dart';
 import 'voting_option.dart';
+import 'voting_phase.dart';
 
 /// The Company's own view of a session. The Backend resolves the representing Membership; the
 /// client never sends or sees a Membership ID.
@@ -12,10 +13,15 @@ final class VotingParticipation {
     required this.opensAt,
     required this.closesAt,
     required this.options,
+    this.closedAt,
     this.description,
     this.decisionRule,
     this.thresholdPercent,
     this.minimumTurnoutPercent,
+    this.cancellationReason,
+    this.closeReason,
+    this.resultVisibility,
+    this.publishedAt,
   });
 
   factory VotingParticipation.fromJson(Object? value) {
@@ -31,8 +37,13 @@ final class VotingParticipation {
       decisionRule: row['decisionRule'] as String?,
       thresholdPercent: (row['thresholdPercent'] as num?)?.toDouble(),
       minimumTurnoutPercent: (row['minimumTurnoutPercent'] as num?)?.toDouble(),
+      cancellationReason: communityOptional(row, 'cancellationReason'),
+      closeReason: communityOptional(row, 'closeReason'),
+      resultVisibility: communityOptional(row, 'resultVisibility'),
+      publishedAt: communityDate(row, 'publishedAt'),
       opensAt: communityRequiredDate(row, 'opensAt'),
       closesAt: communityRequiredDate(row, 'closesAt'),
+      closedAt: communityDate(row, 'closedAt'),
       options: [
         for (final option in options)
           VotingOption(
@@ -49,12 +60,24 @@ final class VotingParticipation {
   final bool hasVoted;
   final String? description, decisionRule;
   final double? thresholdPercent, minimumTurnoutPercent;
+
+  /// Why the association cancelled the session, or closed it before its closing time.
+  final String? cancellationReason, closeReason;
+  final String? resultVisibility;
+  final DateTime? publishedAt;
   final DateTime opensAt;
   final DateTime closesAt;
+  final DateTime? closedAt;
   final List<VotingOption> options;
 
-  bool acceptsVotesAt(DateTime now) =>
-      status == 'OPEN' && !now.isBefore(opensAt) && now.isBefore(closesAt);
+  VotingPhase phaseAt(DateTime now) => VotingPhase.at(status, opensAt, closesAt, now);
+
+  bool acceptsVotesAt(DateTime now) => phaseAt(now) == VotingPhase.open;
+
+  bool get canRequestResults =>
+      status == 'CLOSED' &&
+      (resultVisibility == null ||
+          (resultVisibility == 'PUBLISHED_AFTER_CLOSE' && publishedAt != null));
 
   VotingParticipation voted() => VotingParticipation(
     votingSessionId: votingSessionId,
@@ -65,8 +88,13 @@ final class VotingParticipation {
     decisionRule: decisionRule,
     thresholdPercent: thresholdPercent,
     minimumTurnoutPercent: minimumTurnoutPercent,
+    cancellationReason: cancellationReason,
+    closeReason: closeReason,
+    resultVisibility: resultVisibility,
+    publishedAt: publishedAt,
     opensAt: opensAt,
     closesAt: closesAt,
+    closedAt: closedAt,
     options: options,
   );
 }

@@ -96,12 +96,8 @@ void main() {
       'Phiên đăng nhập cần được xác thực lại.',
     ),
     (
-      const AppFailure(
-        FailureCategory.server,
-        code: 'AI_USAGE_POLICY_NOT_CONFIGURED',
-        statusCode: 503,
-      ),
-      'Giới hạn sử dụng AI chưa được cấu hình hợp lệ. Vui lòng liên hệ quản trị viên.',
+      const AppFailure(FailureCategory.server, code: 'AI_CONFIGURATION_INVALID', statusCode: 503),
+      'Cấu hình máy chủ AI chưa hợp lệ. Vui lòng liên hệ quản trị viên.',
     ),
     (
       const AppFailure(FailureCategory.server, code: 'PLATFORM_QUOTA_UNAVAILABLE', statusCode: 503),

@@ -30,12 +30,16 @@ class AssociationDirectoryBloc extends Bloc<AssociationDirectoryEvent, Associati
   }
   final MembershipRepository repository;
   final String? companyId;
+  int _revision = 0;
+
   Future<void> _onLoad(
     AssociationDirectoryLoadRequested event,
     Emitter<AssociationDirectoryState> emit,
   ) async {
     final AssociationDirectoryLoadRequested(:search, :more) = event;
-    if (state.loading || (more && !state.hasMore)) return;
+    if (more && (state.loading || !state.hasMore)) return;
+    // Invalidate any older result immediately, including a pending "load more".
+    final revision = ++_revision;
     final old = state;
     final term = search?.trim() ?? old.search;
     final page = more ? old.page + 1 : 1;
@@ -49,13 +53,16 @@ class AssociationDirectoryBloc extends Bloc<AssociationDirectoryEvent, Associati
         loading: true,
       ),
     );
+    if (event.debounce) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (isClosed || revision != _revision) return;
+    }
     try {
       final result = await repository.associationDirectory(companyId, term, page);
-      final annotated = result.items;
-      if (!isClosed) {
+      if (!isClosed && revision == _revision) {
         emit(
           AssociationDirectoryState(
-            items: [...items, ...annotated],
+            items: [...items, ...result.items],
             page: result.page,
             total: result.total,
             search: term,
@@ -64,7 +71,7 @@ class AssociationDirectoryBloc extends Bloc<AssociationDirectoryEvent, Associati
         );
       }
     } catch (error) {
-      if (!isClosed) {
+      if (!isClosed && revision == _revision) {
         emit(
           AssociationDirectoryState(
             items: items,

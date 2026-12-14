@@ -15,30 +15,35 @@ final class SurveyParticipation {
     this.status = 'OPEN',
     this.submittedAt,
     this.myAnswers = const {},
+    this.cancellationReason,
   });
 
   factory SurveyParticipation.fromJson(Object? value) {
     final row = communityMap(value);
     final questions = communityList(row['questions'])
       ..sort((a, b) => communityInt(a, 'sortOrder').compareTo(communityInt(b, 'sortOrder')));
+    final anonymous = communityBool(row, 'anonymousResponse');
     return SurveyParticipation(
       surveyId: communityString(row, 'surveyId'),
       title: communityString(row, 'title'),
       description: communityOptional(row, 'description'),
-      anonymousResponse: communityBool(row, 'anonymousResponse'),
+      anonymousResponse: anonymous,
       alreadySubmitted: row['alreadySubmitted'] == true,
       closesAt: communityDate(row, 'closesAt'),
       questions: questions.map(SurveyQuestion.fromJson).toList(),
       status: communityOptional(row, 'status') ?? 'OPEN',
-      submittedAt: communityDate(row, 'submittedAt'),
-      myAnswers: {
-        for (final answer in communityList(row['myAnswers'] ?? const []))
-          communityString(answer, 'questionId'): SurveyOwnAnswer(
-            text: communityOptional(answer, 'textValue'),
-            number: answer['numberValue'] is num ? answer['numberValue'] as num : null,
-            optionIds: [for (final id in answer['optionIds'] as List? ?? const []) '$id'],
-          ),
-      },
+      submittedAt: anonymous ? null : communityDate(row, 'submittedAt'),
+      cancellationReason: communityOptional(row, 'cancellationReason'),
+      myAnswers: anonymous
+          ? const {}
+          : {
+              for (final answer in communityList(row['myAnswers'] ?? const []))
+                communityString(answer, 'questionId'): SurveyOwnAnswer(
+                  text: communityOptional(answer, 'textValue'),
+                  number: answer['numberValue'] is num ? answer['numberValue'] as num : null,
+                  optionIds: [for (final id in answer['optionIds'] as List? ?? const []) '$id'],
+                ),
+            },
     );
   }
 
@@ -53,6 +58,9 @@ final class SurveyParticipation {
   /// Display status: OPEN, SCHEDULED, CLOSED or CANCELLED.
   final String status;
   bool get cancelled => status == 'CANCELLED';
+
+  /// Why the association cancelled the survey.
+  final String? cancellationReason;
 
   /// Closed, or not open yet: no questionnaire, no answers accepted (MSG46).
   bool get notAccepting => status == 'CLOSED' || status == 'SCHEDULED';

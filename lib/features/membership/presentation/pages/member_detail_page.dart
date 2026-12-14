@@ -48,7 +48,7 @@ Future<void> _leave(BuildContext context, MemberDetailBloc bloc) async {
     context,
     title: 'Rời hiệp hội?',
     message:
-        'Quyền hội viên sẽ kết thúc ngay. Muốn tham gia lại, bạn cần xin gia nhập và mua gói mới.',
+        'Bạn sẽ mất quyền lợi của gói đang dùng và cả kỳ đã trả trước. Hệ thống không tự hoàn phí. Muốn tham gia lại, bạn cần xin gia nhập và mua gói mới.',
     confirmLabel: 'Rời hiệp hội',
   )) {
     return;

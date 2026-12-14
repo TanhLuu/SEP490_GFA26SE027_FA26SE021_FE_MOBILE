@@ -21,6 +21,7 @@ import '../../domain/registration_document_policy.dart';
 
 import '../bloc/verification_bloc.dart';
 import '../company_fields.dart';
+import '../document_file_picker.dart';
 import '../pages/verification_page_helpers.dart';
 import 'verification_case_actions.dart';
 part 'case_document_row.dart';
@@ -92,18 +93,23 @@ class _CaseCardState extends State<VerificationCaseCard> {
     final type = documentType;
     if (type == null) return;
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: RegistrationDocumentPolicy.types.keys.toList(),
-      );
-      if (file == null || !mounted) return;
-      final invalid = RegistrationDocumentPolicy.validate(file.name, await file.length() ?? 0);
-      if (invalid.isNotEmpty) {
-        throw AppFailure(FailureCategory.validation, code: invalid, statusCode: 400);
+      final picked = await pickDocumentFiles(roomInRound(widget.view, type));
+      if (picked.files.isEmpty || !mounted) return;
+      var view = widget.view;
+      var uploaded = 0;
+      for (final (name, bytes) in picked.files) {
+        if (!await bloc.ask(VerificationUploadRequested(view, type, name, bytes))) return;
+        uploaded++;
+        // Each upload advances the case version; continue from the reloaded case.
+        final fresh = bloc.state.cases.where((x) => x.record.caseId == view.record.caseId);
+        if (!mounted || fresh.isEmpty) return;
+        view = fresh.first;
       }
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      await bloc.ask(VerificationUploadRequested(widget.view, type, file.name, bytes));
+      if (picked.skipped > 0 && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(skippedDocumentsMessage(uploaded, picked.skipped))));
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -130,9 +136,7 @@ class _CaseCardState extends State<VerificationCaseCard> {
     final awaiting = status == 'AWAITING_OWNER';
     final documents = view.documents;
     final uploadable = view.uploadableDocuments
-        .where(
-          (type) => !documents.any((doc) => doc.submitted != true && doc.documentType == type.code),
-        )
+        .where((type) => roomInRound(view, type.code) > 0)
         .toList();
     final requested = view.requestedDocuments;
     final history = view.history;
@@ -167,7 +171,7 @@ class _CaseCardState extends State<VerificationCaseCard> {
           ),
         if (awaiting)
           const Text(
-            'Mỗi loại giấy tờ chỉ được tải 1 file trong lần nộp hiện tại. Xóa file mới nếu muốn thay file; giấy tờ đã nộp được giữ trong lịch sử.',
+            'Mỗi loại giấy tờ tối đa ${RegistrationDocumentPolicy.maxFilesPerType} tệp trong hồ sơ (ví dụ 2 mặt CCCD, các trang giấy phép), cả hồ sơ tối đa 20 tệp. Có thể xóa hoặc thay cả tệp đã nộp; nền tảng vẫn xem được lần nộp trước.',
           ),
         if (awaiting && uploadable.isNotEmpty)
           _CaseUploadFields(
@@ -191,4 +195,17 @@ class _CaseCardState extends State<VerificationCaseCard> {
       ],
     );
   }
+}
+
+/// Files of [type] currently in the dossier.
+int filesOfType(VerificationCaseView view, String type) =>
+    view.documents.where((doc) => doc.documentType == type).length;
+
+/// Files of [type] that can still be added: 5 per type and 20 in the whole dossier, counting current files.
+int roomInRound(VerificationCaseView view, String type) {
+  final total = (RegistrationDocumentPolicy.maxFiles - view.documents.length).clamp(
+    0,
+    RegistrationDocumentPolicy.maxFiles,
+  );
+  return (RegistrationDocumentPolicy.maxFilesPerType - filesOfType(view, type)).clamp(0, total);
 }

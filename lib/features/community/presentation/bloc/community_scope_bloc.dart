@@ -27,6 +27,13 @@ final class CommunityScopeState {
     }
     return associations.isEmpty ? null : associations.first;
   }
+
+  CommunityAssociation? resolve(String? tenantId) {
+    if (tenantId == null) return current;
+    final requested = tenantId.toLowerCase();
+    if (requested.isEmpty) return null;
+    return associations.where((item) => item.tenantId.toLowerCase() == requested).firstOrNull;
+  }
 }
 
 /// Which association's community the BUSINESS_OWNER is browsing. The choice is only made among the

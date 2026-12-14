@@ -81,6 +81,11 @@ Future<void> showFacts(WidgetTester tester, EventDetail event) => tester.pumpWid
 );
 
 void main() {
+  test('A cancelling event does not accept registrations', () {
+    final event = EventDetail.fromJson({...detailJson(), 'status': 'CANCELLING'});
+    expect(event.registrationOpenAt(DateTime.now()), isFalse);
+  });
+
   test('remaining seats subtract confirmed registrations and pending payment holds only', () {
     final event = EventDetail.fromJson(detailJson());
     expect(event.registeredCount, 35);

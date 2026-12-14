@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 
@@ -6,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../domain/community_models.dart';
 import '../bloc/community_blocs.dart';
+import '../community_routes.dart';
 
 import 'community_widgets.dart';
 
@@ -53,7 +55,10 @@ class CommunitySurveyFormList extends StatelessWidget {
         const SizedBox(height: 22),
         CommunitySurveyStanding(survey: survey, submitted: state.submitted),
         // The company's own answers, read-only (surveys that are not anonymous).
-        if (state.submitted && !survey.cancelled && survey.myAnswers.isNotEmpty) ...[
+        if (state.submitted &&
+            !survey.cancelled &&
+            !survey.anonymousResponse &&
+            survey.myAnswers.isNotEmpty) ...[
           const SizedBox(height: 26),
           Text(
             'Câu trả lời của doanh nghiệp',
@@ -71,6 +76,13 @@ class CommunitySurveyFormList extends StatelessWidget {
               answer: survey.myAnswers[question.questionId],
               last: index == survey.questions.length - 1,
             ),
+        ],
+        if (survey.cancelled || (survey.notAccepting && !state.submitted)) ...[
+          const SizedBox(height: 22),
+          FilledButton(
+            onPressed: () => context.canPop() ? context.pop() : context.go(communitySurveysPath),
+            child: const Text('Quay lại danh sách'),
+          ),
         ],
       ],
     );

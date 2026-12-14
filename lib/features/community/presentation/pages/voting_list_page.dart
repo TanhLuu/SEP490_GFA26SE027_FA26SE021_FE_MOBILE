@@ -14,7 +14,8 @@ import '../widgets/community_widgets.dart';
 import '../../../../app/router/business_shell.dart';
 
 class VotingListPage extends StatefulWidget {
-  const VotingListPage({super.key});
+  const VotingListPage({super.key, this.clock});
+  final DateTime Function()? clock;
   @override
   State<VotingListPage> createState() => _VotingListPageState();
 }
@@ -22,11 +23,30 @@ class VotingListPage extends StatefulWidget {
 class _VotingListPageState extends State<VotingListPage> {
   String _view = 'pending';
 
+  String _summary(VotingSummary session) {
+    final phase = session.phaseAt((widget.clock ?? DateTime.now)());
+    if (phase == VotingPhase.cancelled) return 'Đã hủy';
+    final label = switch (phase) {
+      VotingPhase.open => 'Đang mở',
+      VotingPhase.scheduled => 'Chưa mở',
+      VotingPhase.ended => 'Đã kết thúc',
+      _ => 'Chưa khả dụng',
+    };
+    final standing = [
+      label,
+      if (session.hasVoted != null) session.hasVoted! ? 'Đã bỏ phiếu' : 'Chưa bỏ phiếu',
+    ].join(' · ');
+    return '$standing\n${votingClosingTime(session.closesAt, session.closedAt)}';
+  }
+
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Biểu quyết',
     child: (context, association) => ParticipationPages<VotingSummary>(
       view: _view,
+      clock: widget.clock,
+      expiresAt: (session) => session.status == 'OPEN' ? session.closesAt : null,
+      refreshOnExpiry: const {'pending', 'closed'},
       fetch: (view, page) => context.read<CommunityRepository>().votingSessions(
         association.tenantId,
         page,
@@ -43,8 +63,8 @@ class _VotingListPageState extends State<VotingListPage> {
                 label: 'Lọc biểu quyết',
                 value: _view,
                 options: const {
-                  'pending': 'Cần bỏ phiếu',
-                  'voted': 'Đã tham gia',
+                  'pending': 'Chờ bỏ phiếu',
+                  'voted': 'Đã bỏ phiếu',
                   'closed': 'Đã kết thúc',
                 },
                 onChanged: (value) => setState(() => _view = value),
@@ -65,13 +85,7 @@ class _VotingListPageState extends State<VotingListPage> {
                 session.title,
                 style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
-                '${session.status == 'OPEN'
-                    ? 'Đang mở'
-                    : session.status == 'CLOSED'
-                    ? 'Đã đóng'
-                    : 'Đã hủy'} · Đóng ${when(session.closesAt)}',
-              ),
+              subtitle: Text(_summary(session)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 await context.push(communityBallotPath(session.votingSessionId));

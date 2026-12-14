@@ -2,28 +2,38 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../app/theme/app_spacing.dart';
+import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_blocs.dart';
 
 import 'community_no_association.dart';
 import 'community_unavailable.dart';
+import 'empty_notice.dart';
+import 'failure_notice.dart';
 
-/// Builds [child] for the association currently selected in the Community scope, or the loading,
-/// failure and "no membership" states. Pages never take a tenant from user input or the URL.
 class CommunityScopeGate extends StatelessWidget {
-  const CommunityScopeGate({super.key, required this.title, required this.child});
+  const CommunityScopeGate({super.key, required this.title, required this.child, this.tenantId});
   final String title;
+  final String? tenantId;
   final Widget Function(BuildContext context, CommunityAssociation association) child;
 
   @override
   Widget build(BuildContext context) => BlocBuilder<CommunityScopeBloc, CommunityScopeState>(
     builder: (context, scope) {
-      final current = scope.current;
+      final current = scope.resolve(tenantId);
       if (current == null) {
+        if (tenantId != null) {
+          return _MissingNotificationScope(title: title, scope: scope);
+        }
         return CommunityNoAssociation(title: title, scope: scope);
       }
       if (!current.communityAvailable) {
-        return CommunityUnavailable(title: title, association: current);
+        return CommunityUnavailable(
+          title: title,
+          association: current,
+          fixedScope: tenantId != null,
+        );
       }
       // Keep the page mounted during refresh; a confirmed loss of access removes it above.
       // Block interaction until verification succeeds and cover cached content on failure.
@@ -47,4 +57,37 @@ class CommunityScopeGate extends StatelessWidget {
       );
     },
   );
+}
+
+class _MissingNotificationScope extends StatelessWidget {
+  const _MissingNotificationScope({required this.title, required this.scope});
+
+  final String title;
+  final CommunityScopeState scope;
+
+  @override
+  Widget build(BuildContext context) {
+    final failure = scope.failure;
+    void reload() => context.read<CommunityScopeBloc>().add(CommunityScopeLoadRequested());
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.screen),
+        children: [
+          if (scope.loading)
+            const LinearProgressIndicator()
+          else if (failure != null)
+            FailureNotice(failure: failure, message: communityMessage(failure), onRetry: reload)
+          else ...[
+            const EmptyNotice(
+              title: 'Không có quyền truy cập',
+              message:
+                  'Doanh nghiệp không còn quyền xem nội dung của hiệp hội trong thông báo này.',
+            ),
+            OutlinedButton(onPressed: reload, child: const Text('Tải lại')),
+          ],
+        ],
+      ),
+    );
+  }
 }

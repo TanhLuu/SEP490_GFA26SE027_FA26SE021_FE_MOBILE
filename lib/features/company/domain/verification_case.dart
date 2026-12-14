@@ -16,7 +16,12 @@ class VerificationCase {
     this.updatedAt,
     this.dueAt,
     this.version,
+    this.severity = '',
   });
+
+  /// NOTICE (reminder only) or SUSPEND (the company is suspended when overdue or rejected).
+  final String severity;
+  bool get enforced => severity == 'SUSPEND';
   final String caseId;
   final String kind;
   final String status;

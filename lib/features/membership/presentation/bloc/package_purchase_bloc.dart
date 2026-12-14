@@ -75,12 +75,10 @@ class PackagePurchaseBloc extends Bloc<PackagePurchaseEvent, PackagePurchaseStat
     final PackagePurchasePurchaseRequested(:versionId, :operation, :expectedSubscriptionId) = event;
     return event.settle(() async {
       if (state.busy) return null;
-      if (state.terms.any((item) {
-        final term = item.subscription;
-        final starts = DateTime.tryParse((term.startsAt ?? ''));
-        return term.status == 'PENDING' ||
-            term.status == 'PAID' && starts != null && starts.isAfter(DateTime.now());
-      })) {
+      final now = DateTime.now();
+      if (state.terms.any(
+        (item) => item.subscription.status == 'PENDING' || item.subscription.isScheduledAt(now),
+      )) {
         return null;
       }
       if (_request != null &&

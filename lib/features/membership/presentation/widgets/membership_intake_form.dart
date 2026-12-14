@@ -12,6 +12,7 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
+import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/inline_alert.dart';
 
 import 'membership_directory_row.dart';
@@ -37,9 +38,12 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
     super.dispose();
   }
 
-  void _find() => context.read<AssociationDirectoryBloc>().add(
-    AssociationDirectoryLoadRequested(search: _search.text),
-  );
+  void _find({bool debounce = false}) {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    context.read<AssociationDirectoryBloc>().add(
+      AssociationDirectoryLoadRequested(search: _search.text, debounce: debounce),
+    );
+  }
 
   Future<void> _select(AssociationSummary association) async {
     final intake = context.read<IntakeBloc>();
@@ -74,14 +78,30 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
     );
     if (!mounted) return;
     setState(() => _sheetOpen = false);
-    if (applicationId != null) context.go('/memberships/applications/$applicationId');
+    if (applicationId == null) return;
+    // The request is already with the association: stay on the directory and say until when it reviews.
+    final expiresAt = intake.state.createdExpiresAt;
+    _find();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          expiresAt == null || expiresAt.isEmpty
+              ? 'Đã gửi yêu cầu gia nhập. Hiệp hội sẽ xét duyệt trong 30 ngày.'
+              : 'Đã gửi yêu cầu gia nhập. Hiệp hội xét duyệt trước hết ngày ${displayDay(expiresAt)}.',
+        ),
+        action: SnackBarAction(
+          label: 'Xem yêu cầu',
+          onPressed: () => context.go('/memberships/applications/$applicationId'),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) => BlocBuilder<IntakeBloc, IntakeState>(
     builder: (context, state) {
       final directory = context.watch<AssociationDirectoryBloc>().state;
-      final locked = state.busy || state.uncertain || directory.loading || _sheetOpen;
+      final locked = state.busy || state.uncertain || _sheetOpen;
       return Scaffold(
         appBar: AppBar(),
         body: ListView(
@@ -107,7 +127,7 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
             _MembershipDirectoryResults(
               directory: directory,
               selected: state.tenant,
-              locked: locked,
+              locked: locked || directory.loading,
               onSelect: _select,
             ),
             if (state.uncertain) ...[
@@ -155,7 +175,7 @@ class _AssociationSearchField extends StatelessWidget {
 
   final TextEditingController search;
   final bool locked;
-  final void Function() find;
+  final void Function({bool debounce}) find;
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +186,7 @@ class _AssociationSearchField extends StatelessWidget {
       buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: 'Tên hiệp hội',
+        hintText: 'Tên hiệp hội, tên viết tắt hoặc tên miền phụ',
         prefixIcon: const Icon(Icons.search_rounded),
         suffixIcon: IconButton(
           tooltip: 'Tìm',
@@ -184,6 +204,7 @@ class _AssociationSearchField extends StatelessWidget {
           borderSide: BorderSide.none,
         ),
       ),
+      onChanged: (_) => find(debounce: true),
       onSubmitted: (_) => find(),
     );
   }

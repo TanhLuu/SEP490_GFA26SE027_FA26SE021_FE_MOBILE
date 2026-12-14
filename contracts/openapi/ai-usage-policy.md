@@ -1,7 +1,5 @@
-# Chính sách sử dụng AI
+# AI theo lượt và cấu hình máy chủ
 
-Hợp đồng hiện hành: [AI theo lượt và chính sách SA](../api/ai-usage-policy.md).
+Hợp đồng hiện hành: [quyền sử dụng và giới hạn](../api/ai-usage-policy.md).
 
-Chat hội viên dùng `AI_ACCESS`; AI giải thích cho AA dùng `ADVANCED_ANALYTICS`; matching dùng `B2B_NETWORKING`, không có hạn mức tổng lượt tháng nhưng có tần suất và concurrency. Chu kỳ nghiệp vụ theo Việt Nam UTC+7; API dùng thời điểm UTC.
-
-SA gọi GET/PUT `/platform-tenant/api/admin/platform/ai/usage-policy`. Các trường cấu hình, quy tắc phiên bản, cache và mã lỗi được duy trì ở hợp đồng trên để tránh bản sao cũ mô tả quota token đã bỏ.
+Mobile phục vụ BUSINESS_OWNER, đọc maxQuestionChars và các lượt còn lại qua membership-benefits. Câu hỏi mặc định tối đa 2000 ký tự. Chat dùng AI_ACCESS, B2B dùng B2B_NETWORKING, AI giải thích dùng ADVANCED_ANALYTICS. Không có API hoặc giao diện chính sách sử dụng AI cho SA. Provider/model do SA quản lý trên Web; mọi yêu cầu Mobile vẫn qua Gateway và được backend kiểm tra quyền.
