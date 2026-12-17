@@ -10,8 +10,8 @@ import '../../domain/networking_models.dart';
 
 import 'discovery_new_tag.dart';
 
-/// A suggested partner as a short row: rank, name, how well it matches and its related post;
-/// tap for the AI's assessment, ⋯ to hide it.
+/// A suggested partner as a short row: rank, company, ranking method and related post; tap for
+/// details, ⋯ to hide it.
 class DiscoveryPartnerRow extends StatelessWidget {
   const DiscoveryPartnerRow({
     super.key,
@@ -34,7 +34,7 @@ class DiscoveryPartnerRow extends StatelessWidget {
       semantic
           ? 'Liên quan ${item.score.clamp(0, 1).toStringAsFixed(2).replaceAll('.', ',')}/1'
           : item.isBasic
-          ? 'Gợi ý cơ bản · trùng từ khóa'
+          ? 'Từ khóa · cần xác nhận sản phẩm'
           : 'Trùng từ khóa',
       if (item.relatedPost case final post?) 'bài “${post.title}”',
     ].join(' · ');
@@ -43,7 +43,9 @@ class DiscoveryPartnerRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          border: last ? null : Border(bottom: BorderSide(color: AppColors.border)),
+          border: last
+              ? null
+              : Border(bottom: BorderSide(color: AppColors.border)),
         ),
         child: Row(
           children: [
@@ -60,7 +62,10 @@ class DiscoveryPartnerRow extends StatelessWidget {
                   Row(
                     children: [
                       Text('#${item.rank}', style: AppTypography.caption),
-                      if (item.isNew) ...[const SizedBox(width: 8), const DiscoveryNewTag()],
+                      if (item.isNew) ...[
+                        const SizedBox(width: 8),
+                        const DiscoveryNewTag(),
+                      ],
                     ],
                   ),
                   Text(
@@ -84,7 +89,12 @@ class DiscoveryPartnerRow extends StatelessWidget {
               enabled: !busy,
               onSelected: (_) => onDismiss(),
               itemBuilder: (_) => [
-                PopupMenuItem(value: 0, child: Text('Ẩn ${item.company.displayName} cho bài này ở mọi hiệp hội')),
+                PopupMenuItem(
+                  value: 0,
+                  child: Text(
+                    'Ẩn ${item.company.displayName} cho bài này ở mọi hiệp hội',
+                  ),
+                ),
               ],
             ),
           ],

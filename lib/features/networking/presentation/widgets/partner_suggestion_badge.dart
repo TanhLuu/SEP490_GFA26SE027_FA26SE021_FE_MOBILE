@@ -16,14 +16,22 @@ class PartnerSuggestionBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.link),
+        Icon(
+          item.isBasic ? Icons.manage_search_rounded : Icons.auto_awesome_rounded,
+          size: 15,
+          color: item.isBasic ? AppColors.warningText : AppColors.link,
+        ),
         const SizedBox(width: 6),
-        Text(
-          item.isNew ? 'GỢI Ý MỚI' : (item.isBasic ? 'GỢI Ý CƠ BẢN' : 'AI GỢI Ý'),
-          style: AppTypography.eyebrow.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: .5,
-            color: AppColors.link,
+        Expanded(
+          child: Text(
+            item.isBasic ? 'TỪ KHÓA · CHƯA KIỂM TRA SẢN PHẨM' : 'AI ĐÃ SÀNG LỌC SẢN PHẨM',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.eyebrow.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: .5,
+              color: item.isBasic ? AppColors.warningText : AppColors.link,
+            ),
           ),
         ),
         const SizedBox(width: 8),

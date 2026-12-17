@@ -107,8 +107,7 @@ class _RecommendationList extends StatelessWidget {
         const SizedBox(height: 8),
         NeedRecommendationsHeader(data: data, bloc: bloc, state: state),
         Text(
-          'Doanh nghiệp hội viên có hồ sơ phù hợp với bài đăng này; danh sách tự cập nhật khi '
-          'bài đăng hoặc hội viên thay đổi.',
+          'Gợi ý được tạo từ các bài BUY/SELL đối ứng trong hiệp hội và tự cập nhật khi bài đăng hoặc hội viên thay đổi.',
           style: AppTypography.bodyMedium.copyWith(fontSize: 14),
         ),
         const SizedBox(height: 12),
@@ -118,6 +117,12 @@ class _RecommendationList extends StatelessWidget {
         if (data != null && data.pending)
           const InlineAlert(
             message: 'Hệ thống đang chuẩn bị gợi ý đối tác cho bài đăng này và sẽ tự cập nhật.',
+          ),
+        if (data?.isBasicFallback == true)
+          const InlineAlert(
+            tone: AlertTone.warning,
+            message:
+                'AI đang tạm không dùng được. Danh sách hiện tại chỉ xếp theo từ khóa, chưa được AI xác minh sản phẩm; chưa có phương án ghép nguồn cung.',
           ),
         if (data?.lastErrorCode case final code?)
           InlineAlert(
@@ -136,11 +141,17 @@ class _RecommendationList extends StatelessWidget {
             data.lastErrorCode == null &&
             items.isEmpty)
           Text(
-            'Chưa tìm thấy bài đăng mua/bán đối ứng phù hợp trong hiệp hội. Bạn có thể bổ sung '
-            'thông tin sản phẩm hoặc quay lại khi có bài đăng mới.',
+            data.isBasicFallback
+                ? 'Lượt xếp hạng từ khóa hiện tại chưa có gợi ý. Hãy bổ sung tên sản phẩm, quy cách hoặc mô tả để thử lại.'
+                : 'Lượt tìm hiện tại chưa có gợi ý. Hãy bổ sung tên sản phẩm, quy cách hoặc quay lại khi có bài đăng mới.',
             style: AppTypography.bodyMedium,
           ),
-        if (data != null && !data.pending) SupplyPlanCard(plan: data.supplyPlan),
+        if (data != null && !data.pending)
+          SupplyPlanCard(
+            plan: data.isBasicFallback || items.any((item) => item.isBasic)
+                ? null
+                : data.supplyPlan,
+          ),
         for (final (index, item) in items.indexed)
           DiscoveryPartnerRow(
             item: item,
@@ -161,8 +172,7 @@ class _RecommendationList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Xếp hạng theo độ liên quan nội dung (nếu gói hỗ trợ) hoặc mức trùng khớp từ khóa '
-              'với hồ sơ doanh nghiệp. Đây là gợi ý tham khảo.',
+              'Điểm chỉ thể hiện thứ tự liên quan, không phải xác suất giao dịch. Giá, số lượng và thời gian được so riêng theo dữ liệu hai bên khai báo.',
               style: AppTypography.caption,
             ),
           ),

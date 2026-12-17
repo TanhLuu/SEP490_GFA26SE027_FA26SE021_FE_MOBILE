@@ -50,8 +50,8 @@ class PartnerScoreBreakdown extends StatelessWidget {
                 semantic
                     ? 'Độ liên quan nội dung'
                     : item.isBasic
-                    ? 'Gợi ý cơ bản (AI tạm ngưng)'
-                    : 'Điểm trùng khớp từ khóa',
+                    ? 'Mức trùng từ khóa'
+                    : 'Mức khớp từ khóa',
                 style: AppTypography.caption,
               ),
               const Spacer(),
@@ -77,18 +77,26 @@ class PartnerScoreBreakdown extends StatelessWidget {
             const SizedBox(height: 12),
             RelatedPostCard(item: item, tenantId: tenantId),
           ],
+          if (item.isBasic) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Gợi ý được xếp theo từ khóa, chưa được AI kiểm tra sản phẩm và chưa có nhận xét AI. Hãy xác nhận mặt hàng, quy cách và khả năng đáp ứng với đối tác.',
+              style: AppTypography.caption.copyWith(color: AppColors.warningText),
+            ),
+          ],
           TradeConditionList(conditions: item.conditions),
-          RecommendationExplanation(
-            key: ValueKey('${item.company.companyId}:$generatedAt'),
-            company: ownCompanyId(context),
-            need: needId,
-            tenant: tenantId,
-            partner: item.company.companyId,
-            snapshot: '$generatedAt:${item.score}:${item.relatedPost?.id}',
-            enabled: !refreshing,
-            fallback:
-                'Nội dung doanh nghiệp có liên quan đến nhu cầu của bài đăng. Cần trao đổi thêm về giá, số lượng và khả năng đáp ứng.',
-          ),
+          if (!item.isBasic)
+            RecommendationExplanation(
+              key: ValueKey('${item.company.companyId}:$generatedAt'),
+              company: ownCompanyId(context),
+              need: needId,
+              tenant: tenantId,
+              partner: item.company.companyId,
+              snapshot: '$generatedAt:${item.score}:${item.relatedPost?.id}',
+              enabled: !refreshing,
+              fallback:
+                  'AI đã sàng lọc cặp bài theo sản phẩm. Hãy xác nhận quy cách và khả năng đáp ứng trực tiếp với đối tác.',
+            ),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: () =>
