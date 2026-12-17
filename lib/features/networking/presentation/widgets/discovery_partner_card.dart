@@ -11,7 +11,7 @@ import '../../domain/networking_models.dart';
 
 import 'partner_suggestion_badge.dart';
 
-/// A partner the AI suggests, as a card in the sideways list: the suggestion mark (new or not),
+/// A suggested partner in the sideways list: the ranking source,
 /// the company, its industries, and the own post it was suggested for.
 class DiscoveryPartnerCard extends StatelessWidget {
   const DiscoveryPartnerCard({
@@ -31,10 +31,12 @@ class DiscoveryPartnerCard extends StatelessWidget {
     'TIME': 'thời gian',
   };
 
-  /// What the AI compared: the partner's matching post (or its profile) against the user's post.
+  /// Names the exact post selected, while keeping the strength of the claim clear.
   String get _reason => item.relatedPost != null
-      ? 'Bài “${item.relatedPost!.title}” của họ khớp với bài “${need.title}” của bạn.'
-      : 'Ngành nghề và mô tả của họ khớp với bài “${need.title}” của bạn.';
+      ? item.isBasic
+            ? 'Bài “${item.relatedPost!.title}” được xếp hạng theo từ khóa với bài “${need.title}”; cần xác nhận sản phẩm.'
+            : 'Bài “${item.relatedPost!.title}” đã qua sàng lọc AI về sản phẩm so với bài “${need.title}”.'
+      : 'Chưa có bài đối ứng hiện hành để giải thích gợi ý này.';
 
   /// The trade terms checked: met ones first, else unmet ones; missing data is not "unmet".
   /// Null when none were checked.
@@ -46,7 +48,9 @@ class DiscoveryPartnerCard extends StatelessWidget {
     ];
     final met = named('MET'), unmet = named('NOT_MET');
     final total = item.conditions.length;
-    if (met.isNotEmpty) return 'Đáp ứng ${met.length}/$total điều kiện: ${met.join(', ')}';
+    if (met.isNotEmpty) {
+      return 'Đáp ứng ${met.length}/$total điều kiện: ${met.join(', ')}';
+    }
     if (unmet.isNotEmpty) return 'Chưa đáp ứng: ${unmet.join(', ')}';
     final all = [for (final c in item.conditions) _terms[c.code] ?? c.code];
     return 'Chưa so được ${all.join(', ')}';
@@ -59,8 +63,8 @@ class DiscoveryPartnerCard extends StatelessWidget {
     final match = semantic
         ? 'Liên quan ${item.score.clamp(0, 1).toStringAsFixed(2).replaceAll('.', ',')}/1'
         : item.isBasic
-        ? 'Gợi ý cơ bản · trùng từ khóa'
-        : 'Trùng từ khóa';
+        ? 'Xếp hạng theo từ khóa'
+        : 'Khớp từ khóa';
     final terms = _termsLine;
     return SizedBox(
       width: 284,
@@ -108,7 +112,7 @@ class DiscoveryPartnerCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Xem đánh giá mức phù hợp',
+                        item.isBasic ? 'Xem chi tiết gợi ý' : 'Xem đánh giá mức phù hợp',
                         style: AppTypography.bodySemiBold.copyWith(
                           fontSize: 14,
                           color: AppColors.link,

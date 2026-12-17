@@ -74,4 +74,18 @@ void main() {
     });
     expect(data.supplyPlan, isNull);
   });
+
+  test('MOB-TRADE-006 [B] basic keyword lists retain their fallback label', () {
+    final data = StoredRecommendations.fromJson({
+      'status': 'READY',
+      'refreshing': false,
+      'rankingMethod': 'BASIC_KEYWORD',
+      'items': <Object>[],
+      'supplyPlan': null,
+    });
+
+    expect(data.isBasicFallback, isTrue);
+    expect(data.without('company-1').isBasicFallback, isTrue);
+    expect(data.supplyPlan, isNull);
+  });
 }

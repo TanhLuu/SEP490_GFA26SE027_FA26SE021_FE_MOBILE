@@ -13,6 +13,7 @@ final class StoredRecommendations {
     this.generatedAt,
     this.lastErrorCode,
     this.supplyPlan,
+    this.rankingMethod = 'DETERMINISTIC_LEXICAL',
   });
 
   factory StoredRecommendations.fromJson(Object? json) {
@@ -24,6 +25,9 @@ final class StoredRecommendations {
       lastErrorCode: networkingOptional(row, 'lastErrorCode'),
       items: recommendationsFromJson(row),
       supplyPlan: SupplyPlan.fromJson(row['supplyPlan']),
+      rankingMethod: row['rankingMethod'] is String
+          ? row['rankingMethod'] as String
+          : 'DETERMINISTIC_LEXICAL',
     );
   }
 
@@ -35,6 +39,9 @@ final class StoredRecommendations {
 
   /// Null while pending; recomputed by the Backend on the next read.
   final SupplyPlan? supplyPlan;
+  final String rankingMethod;
+
+  bool get isBasicFallback => rankingMethod == 'BASIC_KEYWORD';
 
   bool get waiting => pending || refreshing;
   StoredRecommendations without(String companyId) => StoredRecommendations(
@@ -42,6 +49,7 @@ final class StoredRecommendations {
     refreshing: true,
     generatedAt: generatedAt,
     lastErrorCode: lastErrorCode,
+    rankingMethod: rankingMethod,
     items: [
       for (final item in items)
         if (!networkingSame(item.company.companyId, companyId)) item,
