@@ -46,18 +46,24 @@ class EventVenueScanSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            LoadingButton(
-              label: 'Quét QR tại sự kiện',
-              loading: state.busy,
-              onPressed: () async {
-                final scanned = await QrScanner.scan(
-                  context,
-                  title: 'Quét QR điểm danh',
-                  hint: 'Hướng camera vào mã QR ban tổ chức đang chiếu tại sự kiện.',
-                );
-                await bloc.ask(VenueCheckInSubmitted(scanned));
-              },
-            ),
+            if (state.outcome != VenueCheckInOutcome.checkedIn &&
+                state.outcome != VenueCheckInOutcome.alreadyCheckedIn) ...[
+              const Text('Quét mã QR ban tổ chức chiếu để ghi nhận tham dự.'),
+              const SizedBox(height: AppSpacing.s2),
+              LoadingButton(
+                label: 'Quét QR tại sự kiện',
+                loading: state.busy,
+                onPressed: () async {
+                  final scanned = await QrScanner.scan(
+                    context,
+                    title: 'Quét QR điểm danh',
+                    hint: 'Hướng camera vào mã QR ban tổ chức đang chiếu tại sự kiện.',
+                  );
+                  if (!context.mounted || bloc.isClosed) return;
+                  await bloc.ask(VenueCheckInSubmitted(scanned));
+                },
+              ),
+            ],
             if (message != null)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.s2),

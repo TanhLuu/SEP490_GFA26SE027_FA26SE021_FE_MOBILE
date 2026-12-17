@@ -1,3 +1,4 @@
+import 'connection_invitation.dart';
 import '../bloc/connection_request_bloc.dart';
 import '../../../../core/bloc/command_bloc.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
@@ -75,14 +76,18 @@ class _DiscoveryCompanyCardState extends State<DiscoveryCompanyCard> {
   }
 
   Future<void> connect() async {
+    final target = widget.company.companyId;
+    final invite = await confirmConnection(context, target: target, tenantId: widget.tenantId);
+    if (invite == null || !mounted || widget.company.companyId != target) return;
     final ok = await _bloc.ask(
       ConnectionRequestSendRequested(
-        tenant: widget.tenantId,
-        target: widget.company.companyId,
+        tenant: invite.tenantId,
+        target: target,
+        reason: invite.reason,
         sourceType: 'DIRECT',
       ),
     );
-    if (ok && mounted) widget.onProfileClosed();
+    if (mounted && (ok || _bloc.state.failure != null)) widget.onProfileClosed();
   }
 
   @override
@@ -151,18 +156,12 @@ class _DiscoveryCompanyCardState extends State<DiscoveryCompanyCard> {
                                     dimension: 16,
                                     child: CircularProgressIndicator(strokeWidth: 2),
                                   )
-                                : Text(
-                                    known?.coolingDown == true
-                                        ? 'Chờ'
-                                        : known?.ended == true
-                                        ? 'Mời lại'
-                                        : 'Kết nối',
-                                  ),
+                                : const Text('Kết nối'),
                           ),
                       ],
                     ),
                     if (known?.coolingDown == true)
-                      Text('Có thể gửi lại lúc ${when(known!.retryAt)}'),
+                      Text('Có thể kết nối lúc ${when(known!.retryAt)}'),
                     if (error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

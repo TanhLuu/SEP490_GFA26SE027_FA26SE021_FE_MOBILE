@@ -13,8 +13,23 @@ import '../../domain/event_models.dart';
 
 import 'event_facts_and_program.dart';
 
+Future<void> openEventLink(BuildContext context, Uri uri) async {
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+  } on Exception {
+    // The OS can reject an external intent even when the URL is valid.
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Không thể mở đường dẫn.')));
+  }
+}
+
 class EventFacts extends StatelessWidget {
-  const EventFacts({super.key, required this.event});
+  const EventFacts({super.key, required this.event, this.registration, this.onJoinMeeting});
+  final RegistrationStatus? registration;
+  final VoidCallback? onJoinMeeting;
   final EventDetail event;
 
   @override
@@ -47,6 +62,9 @@ class EventFacts extends StatelessWidget {
         ),
       ),
     );
+    final now = DateTime.now();
+    final canJoin = event.meetingLinkAt(now, registration) != null;
+    final address = event.addressText;
     final facts = [
       fact(
         Icons.calendar_today_outlined,
@@ -55,24 +73,33 @@ class EventFacts extends StatelessWidget {
             ? null
             : 'Hạn đăng ký: ${when(event.registrationClosesAt)}',
       ),
-      if (event.venueName != null || event.addressText != null)
+      if (event.eventFormat == EventFormat.offline)
         fact(
           Icons.place_outlined,
-          event.venueName ?? event.addressText!,
-          event.venueName != null && event.addressText != null ? event.addressText! : null,
-        ),
-      if (event.onlineUrl != null)
-        fact(
-          Icons.videocam_outlined,
-          'Tham gia trực tuyến',
-          event.onlineUrl!,
-          onTap: () => launchUrl(Uri.parse(event.onlineUrl!), mode: LaunchMode.externalApplication),
+          [event.eventFormat.label, if (event.venueName != null) event.venueName!].join(' · '),
+          address,
+          onTap: address == null
+              ? null
+              : () => openEventLink(
+                  context,
+                  Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': address}),
+                ),
         )
-      else if (event.onlineUrlHidden)
+      else
         fact(
           Icons.videocam_outlined,
-          'Tham gia trực tuyến',
-          'Đường dẫn tham gia hiện khi đăng ký được xác nhận.',
+          canJoin ? 'Tham gia trực tuyến' : 'Trực tuyến',
+          !event.meetingAvailableAt(now) || canJoin
+              ? null
+              : switch (registration) {
+                  RegistrationStatus.pendingPayment => 'Hoàn tất thanh toán để nhận đường dẫn.',
+                  RegistrationStatus.waitlisted =>
+                    'Bạn đang trong danh sách chờ. Đường dẫn sẽ hiện khi đăng ký được xác nhận.',
+                  RegistrationStatus.confirmed =>
+                    'Chưa có đường dẫn. Hãy tải lại thông tin sự kiện.',
+                  _ => 'Đường dẫn tham gia hiện khi đăng ký được xác nhận.',
+                },
+          onTap: canJoin ? onJoinMeeting : null,
         ),
       fact(
         Icons.confirmation_number_outlined,

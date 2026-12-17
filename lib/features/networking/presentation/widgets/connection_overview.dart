@@ -1,3 +1,5 @@
+import 'invitation_confirmation.dart';
+import 'connection_invitation.dart';
 import 'package:bizconnect_mobile/features/networking/domain/connection_context.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/d_list.dart';
@@ -32,8 +34,11 @@ class ConnectionOverview extends StatefulWidget {
 class _OverviewState extends State<ConnectionOverview> {
   Future<void> _run(String command, {String? confirmTitle, String? confirmMessage}) async {
     final bloc = context.read<ConnectionDetailBloc>();
-    final tenantId = context.read<CommunityScopeBloc>().state.current?.tenantId;
-    if (confirmTitle != null) {
+
+    final version = widget.state.detail!.connection.version;
+    if (command == 'withdraw' || command == 'decline') {
+      if (!await confirmInvitationAction(context, command)) return;
+    } else if (confirmTitle != null) {
       final confirmed = await showConfirmSheet(
         context,
         title: confirmTitle,
@@ -42,7 +47,8 @@ class _OverviewState extends State<ConnectionOverview> {
       );
       if (!confirmed) return;
     }
-    await bloc.ask(ConnectionDetailTransitionRequested(command, tenantId: tenantId));
+    if (!mounted) return;
+    await bloc.ask(ConnectionDetailTransitionRequested(command, expectedVersion: version));
   }
 
   @override
@@ -95,7 +101,7 @@ class _OverviewState extends State<ConnectionOverview> {
           if (pending && !incoming)
             DActionRow(
               icon: Icons.undo_rounded,
-              label: 'Rút lời mời',
+              label: 'Thu hồi lời mời',
               onTap: state.busy ? null : () => _run('withdraw'),
             ),
           if (connection.status == 'BLOCKED' &&
@@ -106,7 +112,13 @@ class _OverviewState extends State<ConnectionOverview> {
               onTap: state.busy ? null : () => _run('unblock'),
             ),
           if (['CANCELLED', 'DECLINED', 'CLOSED'].contains(connection.status))
-            _RequestAgainAction(state: state, run: _run),
+            DActionRow(
+              icon: Icons.send_rounded,
+              label: connection.coolingDown ? 'Kết nối từ ${when(connection.retryAt)}' : 'Kết nối',
+              onTap: state.busy || connection.coolingDown
+                  ? null
+                  : () => invitePartner(context, connection, own),
+            ),
           if (connected) _EndConnectionAction(state: state, run: _run),
           if (pending || connected) _BlockAction(state: state, run: _run),
           const SizedBox(height: 12),
@@ -150,31 +162,6 @@ class _ConnectionSourceRow extends StatelessWidget {
   }
 }
 
-class _RequestAgainAction extends StatelessWidget {
-  const _RequestAgainAction({required this.state, required this.run});
-
-  final ConnectionDetailState state;
-  final Future<void> Function(String, {String? confirmMessage, String? confirmTitle}) run;
-
-  @override
-  Widget build(BuildContext context) {
-    return DActionRow(
-      icon: Icons.send_rounded,
-      label: state.detail!.connection.coolingDown
-          ? 'Có thể gửi lại lúc ${when(state.detail!.connection.retryAt)}'
-          : 'Gửi lại lời mời',
-      onTap: state.busy || state.detail!.connection.coolingDown
-          ? null
-          : () => run(
-              'request-again',
-              confirmTitle: 'Gửi lại lời mời?',
-              confirmMessage:
-                  'Cần còn quyền giao thương tại hiệp hội đang chọn và đáp ứng thời gian chờ chống làm phiền.',
-            ),
-    );
-  }
-}
-
 class _BlockAction extends StatelessWidget {
   const _BlockAction({required this.state, required this.run});
 
@@ -193,7 +180,7 @@ class _BlockAction extends StatelessWidget {
               'block',
               confirmTitle: 'Chặn doanh nghiệp này?',
               confirmMessage:
-                  'Hai bên không thể gửi tin nhắn. Cuộc trò chuyện vẫn được giữ. Khi bỏ chặn, kết nối sẽ kết thúc; muốn nhắn lại cần gửi và chấp nhận lời mời mới.${state.detail!.connection.cancellationWarning}',
+                  'Hai bên không thể gửi tin nhắn. Cuộc trò chuyện vẫn được giữ. Sau khi bỏ chặn, cả hai bên cần chờ 15 phút để gửi lời mời mới.${state.detail!.connection.cancellationWarning}',
             ),
     );
   }

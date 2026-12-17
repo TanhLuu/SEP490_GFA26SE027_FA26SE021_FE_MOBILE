@@ -7,9 +7,16 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 const defaultPostLifetimeDays = 30;
 
 class PostExpiryFields extends StatefulWidget {
-  const PostExpiryFields({super.key, this.initial, required this.published, required this.enabled});
+  const PostExpiryFields({
+    super.key,
+    this.initial,
+    required this.published,
+    required this.enabled,
+    this.onChanged,
+  });
   final DateTime? initial;
   final bool published, enabled;
+  final VoidCallback? onChanged;
   @override
   State<PostExpiryFields> createState() => PostExpiryFieldsState();
 }
@@ -51,6 +58,7 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
       _date = vietnamInstant(day.year, day.month, day.day, time.hour, time.minute);
       _error = null;
     });
+    widget.onChanged?.call();
   }
 
   @override

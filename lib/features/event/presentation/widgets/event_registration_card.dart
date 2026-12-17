@@ -132,24 +132,18 @@ String _closedReason(EventDetail event, DateTime now) => switch (event.phaseAt(n
 };
 
 class _AttendanceLine extends StatelessWidget {
-  const _AttendanceLine({required this.state, required this.event, required this.now});
+  const _AttendanceLine({required this.attendance});
 
-  final EventDetailState state;
-  final EventDetail event;
-  final DateTime now;
+  final AttendanceRecord attendance;
 
   @override
   Widget build(BuildContext context) {
-    final attendance = state.attendance;
+    final method = eventMethodLabels[attendance.method] ?? attendance.method;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s2),
-      child: Text(
-        attendance != null
-            ? 'Điểm danh: đã điểm danh lúc ${when(attendance.checkedInAt)} (${eventMethodLabels[attendance.method] ?? attendance.method}).'
-            // After the event there is nothing left to scan.
-            : now.isAfter(event.endsAt)
-            ? 'Điểm danh: không có ghi nhận điểm danh.'
-            : 'Điểm danh: chưa điểm danh. Tại sự kiện, quét mã QR ban tổ chức chiếu để ghi nhận tham dự.',
+      child: InlineAlert(
+        tone: AlertTone.success,
+        message: 'Đã điểm danh lúc ${when(attendance.checkedInAt)} ($method).',
       ),
     );
   }

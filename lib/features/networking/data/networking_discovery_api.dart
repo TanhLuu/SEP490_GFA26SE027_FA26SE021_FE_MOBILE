@@ -13,21 +13,24 @@ mixin NetworkingDiscoveryApi on NetworkingTransport {
 
   void clearProductCategoryCache() => _productCategoryTree = null;
 
-  Future<List<ProductCategoryNode>> productCategories() =>
-      _productCategoryTree ??= _loadProductCategories();
+  // Share concurrent requests only. The administrator can change the tree between visits.
+  Future<List<ProductCategoryNode>> productCategories() {
+    final pending = _productCategoryTree;
+    if (pending != null) return pending;
+    late final Future<List<ProductCategoryNode>> request;
+    request = _loadProductCategories().whenComplete(() {
+      if (identical(_productCategoryTree, request)) _productCategoryTree = null;
+    });
+    return _productCategoryTree = request;
+  }
 
   Future<List<ProductCategoryNode>> _loadProductCategories() async {
-    try {
-      final value = await api.get(
-        '$networkingRepositoryB2b/product-categories',
-        authenticated: true,
-      );
-      if (value is! List) throw const AppFailure(FailureCategory.unexpected);
-      return [for (final item in value) ProductCategoryNode.fromJson(jsonObject(item))];
-    } catch (_) {
-      _productCategoryTree = null;
-      rethrow;
-    }
+    final value = await api.get('$networkingRepositoryB2b/product-categories', authenticated: true);
+    if (value is! List) throw const AppFailure(FailureCategory.unexpected);
+    return value
+        .map((item) => ProductCategoryNode.fromJson(jsonObject(item)))
+        .where((root) => root.children.isNotEmpty)
+        .toList();
   }
 
   Future<CommunityPage<MeasurementUnit>> measurementUnits(

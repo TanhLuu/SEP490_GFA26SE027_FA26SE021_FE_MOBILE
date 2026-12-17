@@ -84,11 +84,23 @@ class ConnectionDetailBloc extends Bloc<ConnectionDetailEvent, ConnectionDetailS
     final ConnectionDetailTransitionRequested(:command, :tenantId) = event;
     final detail = state.detail;
     if (detail == null || state.busy) return;
+    if (event.expectedVersion != null && event.expectedVersion != detail.connection.version) {
+      await _onLoad(
+        ConnectionDetailLoadRequested(
+          keepActionFailure: const AppFailure(
+            FailureCategory.validation,
+            code: 'CONNECTION_VERSION_CONFLICT',
+          ),
+        ),
+        emit,
+      );
+      return;
+    }
     ++_loadVersion;
     _refreshing = false;
     emit(ConnectionDetailState(detail: detail, loading: false, busy: true));
     try {
-      if (command == 'request-again') {
+      if (command == 'request') {
         if (tenantId == null) {
           throw const AppFailure(
             FailureCategory.validation,
@@ -100,6 +112,7 @@ class ConnectionDetailBloc extends Bloc<ConnectionDetailEvent, ConnectionDetailS
           tenantId: tenantId,
           targetCompanyId: detail.connection.counterpartOf(companyId),
           sourceType: 'DIRECT',
+          reason: event.reason,
         );
       } else {
         await _repository.transition(companyId, detail.connection, command);

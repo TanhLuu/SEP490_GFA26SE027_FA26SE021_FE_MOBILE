@@ -1,7 +1,9 @@
 part of 'post_form.dart';
 
 extension _PostFormActions on _PostFormState {
-  Future<void> _save() async {
+  Future<void> _save({bool publish = false}) async {
+    final editor = context.read<PostEditorBloc>();
+    if (editor.state.busy) return;
     if (!_form.currentState!.validate()) return;
     if (_unavailable.isNotEmpty) {
       _update(() => _error = 'Gỡ các hiệp hội không khả dụng trước khi lưu.');
@@ -25,11 +27,7 @@ extension _PostFormActions on _PostFormState {
       'associationScopeTenantIds': _scopes.toList(),
       if (widget.post != null) 'expectedVersion': widget.post!.version,
     };
-    final editor = context.read<PostEditorBloc>();
-    final ok = await editor.ask(PostEditorSaveRequested(widget.post?.businessNeedId, input));
-    if (!ok || !mounted) return;
-    // A repost answers with its new draft, which the caller opens instead of the closed post.
-    context.pop(widget.copy == null ? true : editor.state.result?.businessNeedId);
+    await editor.ask(PostEditorSaveRequested(widget.post?.businessNeedId, input, publish: publish));
   }
 
   Future<void> _delete() async {
@@ -54,6 +52,10 @@ extension _PostFormActions on _PostFormState {
   }
 
   Future<void> _transition(String action, String label) async {
+    if (action == 'activate') {
+      await _save(publish: true);
+      return;
+    }
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -71,9 +73,6 @@ extension _PostFormActions on _PostFormState {
       ),
     );
     if (yes != true || !mounted) return;
-    final ok = await context.read<PostEditorBloc>().ask(
-      PostEditorTransitionRequested(widget.post!, action),
-    );
-    if (ok && mounted) await context.read<LoadBloc<BusinessNeed?>>().ask(LoadRequested());
+    await context.read<PostEditorBloc>().ask(PostEditorTransitionRequested(widget.post!, action));
   }
 }

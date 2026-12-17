@@ -12,7 +12,14 @@ final class ConnectionDetailLoadRequested extends ConnectionDetailEvent with Rep
 
 /// Sends the current version; a version conflict reloads the latest state and explains why.
 final class ConnectionDetailTransitionRequested extends ConnectionDetailEvent with Reply<void> {
-  ConnectionDetailTransitionRequested(this.command, {this.tenantId});
+  ConnectionDetailTransitionRequested(
+    this.command, {
+    this.tenantId,
+    this.reason,
+    this.expectedVersion,
+  });
   final String command;
   final String? tenantId;
+  final String? reason;
+  final int? expectedVersion;
 }

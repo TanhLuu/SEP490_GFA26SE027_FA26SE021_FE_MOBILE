@@ -4,10 +4,13 @@ sealed class PostEditorEvent {
   const PostEditorEvent();
 }
 
+final class PostEditorLoadRequested extends PostEditorEvent with Reply<void> {}
+
 final class PostEditorSaveRequested extends PostEditorEvent with Reply<bool> {
-  PostEditorSaveRequested(this.post, this.input);
+  PostEditorSaveRequested(this.post, this.input, {this.publish = false});
   final String? post;
   final Map<String, Object?> input;
+  final bool publish;
 }
 
 /// Deletes the draft [post]; the page leaves the editor when it succeeds.

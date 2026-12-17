@@ -24,10 +24,12 @@ final class IntroductionActionConnectRequested extends IntroductionActionEvent w
     this.tenant,
     this.target,
     this.introduction, {
+    this.reason,
     required this.onConnected,
   });
   final String tenant;
   final String target;
   final String introduction;
+  final String? reason;
   final Future<void> Function(Connection) onConnected;
 }

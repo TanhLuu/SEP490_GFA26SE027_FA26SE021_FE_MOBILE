@@ -23,7 +23,7 @@ class ConversationFooter extends StatelessWidget {
     required this.incoming,
     required this.detail,
     required this.canRequest,
-    required this.tenant,
+    required this.invite,
     required this.transition,
   });
 
@@ -33,7 +33,7 @@ class ConversationFooter extends StatelessWidget {
   final bool incoming;
   final ConnectionDetailState detail;
   final bool canRequest;
-  final String? tenant;
+  final Future<void> Function() invite;
   final Future<void> Function(String) transition;
 
   @override
@@ -65,15 +65,13 @@ class ConversationFooter extends StatelessWidget {
                 ),
               ),
             if (canRequest && connection.coolingDown)
-              Text('Có thể gửi lại lời mời lúc ${when(connection.retryAt)}')
-            else if (canRequest)
+              Text('Có thể kết nối lúc ${when(connection.retryAt)}'),
+            if (canRequest)
               LoadingButton(
-                label: 'Gửi lại lời mời',
+                label: 'Kết nối',
                 loading: detail.busy,
-                onPressed: tenant == null ? null : () => transition('request-again'),
+                onPressed: connection.coolingDown ? null : invite,
               ),
-            if (canRequest && tenant == null)
-              const Text('Chọn hiệp hội đang tham gia để gửi lời mời mới.'),
             if (pending && incoming) ...[
               LoadingButton(
                 label: 'Chấp nhận kết nối',
@@ -82,13 +80,13 @@ class ConversationFooter extends StatelessWidget {
               ),
               TextButton(
                 onPressed: detail.busy ? null : () => transition('decline'),
-                child: const Text('Bỏ qua'),
+                child: const Text('Từ chối'),
               ),
             ],
             if (pending && !incoming)
               TextButton(
                 onPressed: detail.busy ? null : () => transition('withdraw'),
-                child: const Text('Rút lời mời'),
+                child: const Text('Thu hồi lời mời'),
               ),
           ],
         ),
@@ -109,7 +107,7 @@ class _AvailabilityMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     blockedByMe
-        ? 'Bạn đã chặn doanh nghiệp này. Bỏ chặn sẽ kết thúc kết nối; tin nhắn cũ vẫn được giữ.'
+        ? 'Bạn đã chặn doanh nghiệp này. Tin nhắn cũ vẫn được giữ. Sau khi bỏ chặn, cả hai bên cần chờ 15 phút để gửi lời mời mới.'
         : status == 'CLOSED'
         ? 'Kết nối đã kết thúc. Gửi lời mời mới và chờ đối tác chấp nhận để nhắn tiếp.'
         : pending

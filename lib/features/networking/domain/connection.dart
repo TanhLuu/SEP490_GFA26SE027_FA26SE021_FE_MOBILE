@@ -18,6 +18,7 @@ final class Connection implements ConnectionVersion {
     this.companyAName,
     this.companyBName,
     this.partnerIndustries = const [],
+    this.sharedTenantIds,
     this.tenantIds = const [],
     this.requestMessage,
     this.lastMessageAt,
@@ -42,6 +43,7 @@ final class Connection implements ConnectionVersion {
       for (final i in networkingList(row['partnerIndustries'] ?? const []))
         networkingOptional(i, 'industryName') ?? '',
     ].where((s) => s.isNotEmpty).toList(),
+    sharedTenantIds: (row['sharedTenantIds'] as List?)?.cast<String>(),
     tenantIds: (row['tenantIds'] as List? ?? const []).cast<String>(),
     requestMessage: networkingOptional(row, 'requestMessage'),
     lastMessageAt: networkingDate(row, 'lastMessageAt'),
@@ -65,6 +67,7 @@ final class Connection implements ConnectionVersion {
   final String? companyBName;
   final List<String> partnerIndustries;
   final List<String> tenantIds;
+  final List<String>? sharedTenantIds;
   final String? requestMessage;
   final DateTime? lastMessageAt;
   bool get coolingDown => retryAt?.isAfter(DateTime.now()) == true;

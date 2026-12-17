@@ -24,10 +24,12 @@ class BusinessTradeFields extends StatefulWidget {
     this.packContentUnitName,
     required this.buying,
     required this.enabled,
+    this.onChanged,
   });
   final TradeDetails initial;
   final String? unitName, packContentUnitName;
   final bool buying, enabled;
+  final VoidCallback? onChanged;
   @override
   State<BusinessTradeFields> createState() => BusinessTradeFieldsState();
 }
@@ -103,7 +105,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
     return error == null ? data.toInput() : null;
   }
 
-  void _clearDate(bool from) => setState(() {
+  void _clearDate(bool from) => _change(() {
     if (from) {
       _from = null;
     } else {
@@ -111,11 +113,15 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
     }
   });
   void _update(VoidCallback action) => setState(action);
+  void _change(VoidCallback action) {
+    setState(action);
+    widget.onChanged?.call();
+  }
 
   String? get _unitRowHint =>
       _unitId == null ? 'Chọn đơn vị để so số lượng và giá với bài của đối tác.' : _unitHint;
 
-  void _clearUnit() => setState(() {
+  void _clearUnit() => _change(() {
     _unitId = null;
     _unitName = null;
     _unitIsStandard = null;
@@ -186,7 +192,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
               packUnitName: _packUnitName,
               packUnitId: _packUnitId,
               onPick: _packUnit,
-              onClear: () => setState(_clearPackaging),
+              onClear: () => _change(_clearPackaging),
             ),
           _TradeNotesFields(specification: _specification, location: _location, enabled: enabled),
           _TradeDeliveryDates(

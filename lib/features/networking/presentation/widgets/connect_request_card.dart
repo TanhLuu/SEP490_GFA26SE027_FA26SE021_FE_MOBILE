@@ -1,3 +1,4 @@
+import 'connection_invitation.dart';
 import 'dart:async';
 import 'package:bizconnect_mobile/features/community/community_api.dart' show when;
 import 'existing_connection_button.dart';
@@ -5,8 +6,6 @@ import '../../../../core/bloc/command_bloc.dart';
 import '../bloc/connection_request_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../../../app/theme/app_spacing.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
@@ -43,8 +42,6 @@ class ConnectRequestCard extends StatefulWidget {
 }
 
 class _ConnectRequestCardState extends State<ConnectRequestCard> {
-  final _reason = TextEditingController();
-
   Timer? _timer;
   void _schedule() {
     _timer?.cancel();
@@ -71,7 +68,7 @@ class _ConnectRequestCardState extends State<ConnectRequestCard> {
   @override
   void dispose() {
     _timer?.cancel();
-    _reason.dispose();
+
     super.dispose();
   }
 
@@ -85,7 +82,6 @@ class _ConnectRequestCardState extends State<ConnectRequestCard> {
             state.failure?.code == 'CONNECTION_VERSION_CONFLICT' ||
             state.failure?.code == 'CONNECTION_PAIR_ALREADY_PENDING' ||
             state.failure?.code == 'CONNECTION_RETRY_COOLDOWN') {
-          _reason.clear();
           widget.reload();
         }
       },
@@ -106,32 +102,33 @@ class _ConnectRequestCardState extends State<ConnectRequestCard> {
                     ? null
                     : (command) => bloc.ask(ConnectionRespondRequested(current, command)),
               )
-            else if (current?.coolingDown == true)
-              Text('Có thể gửi lại lời mời lúc ${when(current!.retryAt)}')
             else ...[
-              TextField(
-                controller: _reason,
-                maxLength: 4000,
-                maxLines: 3,
-                minLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Lời nhắn (không bắt buộc)',
-                  hintText: 'Giới thiệu ngắn về doanh nghiệp và điều bạn muốn trao đổi',
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s2),
+              if (current?.coolingDown == true)
+                Text('Có thể kết nối lúc ${when(current!.retryAt)}'),
               LoadingButton(
-                label: current == null ? 'Gửi lời mời kết nối' : 'Gửi lại lời mời',
+                label: 'Kết nối',
                 loading: state.busy,
-                onPressed: () => bloc.ask(
-                  ConnectionRequestSendRequested(
-                    tenant: widget.tenantId,
-                    target: widget.targetCompanyId,
-                    sourceType: widget.sourceType,
-                    sourceRefId: widget.sourceRefId,
-                    reason: _reason.text.trim().isEmpty ? null : _reason.text.trim(),
-                  ),
-                ),
+                onPressed: current?.coolingDown == true
+                    ? null
+                    : () async {
+                        final target = widget.targetCompanyId;
+                        final invite = await confirmConnection(
+                          context,
+                          target: target,
+                          tenantId: widget.tenantId,
+                          fixedSource: widget.sourceType != 'DIRECT',
+                        );
+                        if (!mounted || target != widget.targetCompanyId || invite == null) return;
+                        await bloc.ask(
+                          ConnectionRequestSendRequested(
+                            tenant: invite.tenantId,
+                            target: target,
+                            sourceType: widget.sourceType,
+                            sourceRefId: widget.sourceRefId,
+                            reason: invite.reason,
+                          ),
+                        );
+                      },
               ),
             ],
           ],

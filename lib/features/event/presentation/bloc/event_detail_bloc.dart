@@ -49,7 +49,7 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
   static const _maxFailures = 5;
 
   /// Re-reads while the server may still change the company's state: a payment or waitlist move, or
-  /// (during the event) a check-in the organizer records by hand.
+  /// (during the event) a manual check-in or its revocation.
   void _scheduleRefresh({bool afterFailure = false}) {
     _refresh?.cancel();
     final registration = state.registration;
@@ -61,16 +61,22 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
     final live =
         event != null &&
         registration?.status == RegistrationStatus.confirmed &&
-        state.attendance == null &&
+        (state.attendance == null || state.attendance?.method == 'MANUAL') &&
         !now.isBefore(event.startsAt) &&
         now.isBefore(event.endsAt);
-    if (!waiting && !live) return;
+    final meeting =
+        event != null &&
+        event.meetingAvailableAt(now) &&
+        registration?.status == RegistrationStatus.confirmed;
+    if (!waiting && !live && !meeting) return;
     if (afterFailure && _failures > _maxFailures) return;
     final awaitingInvoice =
         registration?.status == RegistrationStatus.pendingPayment &&
         registration?.billingInvoiceId == null;
     final base = Duration(seconds: awaitingInvoice ? 2 : (waiting ? 15 : 30));
-    _refresh = Timer(afterFailure ? base * (1 << _failures.clamp(0, 4)) : base, () {
+    final delay = afterFailure ? base * (1 << _failures.clamp(0, 4)) : base;
+    final untilEnd = meeting ? event.endsAt.difference(now) : null;
+    _refresh = Timer(untilEnd != null && untilEnd < delay ? untilEnd : delay, () {
       if (!isClosed && !state.busy && !state.loading) {
         add(EventDetailLoadRequested());
       } else if (!isClosed) {

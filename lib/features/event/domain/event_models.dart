@@ -93,6 +93,25 @@ enum Participation {
   };
 }
 
+enum EventFormat {
+  offline('Trực tiếp'),
+  online('Trực tuyến');
+
+  const EventFormat(this.label);
+  final String label;
+
+  static EventFormat fromJson(Map<String, dynamic> row) {
+    if (row['eventFormat'] == 'ONLINE') return online;
+    if (row['eventFormat'] == 'OFFLINE') return offline;
+    // Older servers send only the venue or the link visibility flag.
+    return row['onlineUrlHidden'] == true ||
+            _optional(row, 'onlineUrl') != null ||
+            _optional(row, 'venueName')?.trim().toLowerCase() == 'trực tuyến'
+        ? online
+        : offline;
+  }
+}
+
 final class EventSummary {
   const EventSummary({
     required this.eventId,
@@ -103,6 +122,7 @@ final class EventSummary {
     required this.paymentRequired,
     this.feeAmount,
     this.endsAt,
+    this.eventFormat = EventFormat.offline,
     this.venueName,
     this.addressText,
     this.registrationStatus,
@@ -123,6 +143,7 @@ final class EventSummary {
     paymentRequired: row['paymentRequired'] == true,
     feeAmount: (row['feeAmount'] as num?)?.toDouble(),
     endsAt: _date(row, 'endsAt'),
+    eventFormat: EventFormat.fromJson(row),
     venueName: _optional(row, 'venueName'),
     addressText: _optional(row, 'addressText'),
     registrationStatus: RegistrationStatus.tryParse(row['registrationStatus']),
@@ -142,6 +163,7 @@ final class EventSummary {
   final bool paymentRequired;
   final double? feeAmount;
   final DateTime? endsAt;
+  final EventFormat eventFormat;
   final String? venueName;
   final String? addressText;
 
@@ -156,7 +178,7 @@ final class EventSummary {
   final DateTime? registrationClosesAt;
   final DateTime? checkedInAt;
 
-  String? get place => venueName ?? addressText;
+  String? get place => eventFormat == EventFormat.online ? null : venueName ?? addressText;
 
   EventPhase phaseAt(DateTime now) => EventPhase.of(
     status: status,
@@ -194,6 +216,7 @@ final class EventDetail {
     required this.paymentRequired,
     this.feeAmount,
     this.description,
+    this.eventFormat = EventFormat.offline,
     this.venueName,
     this.addressText,
     this.onlineUrl,
@@ -231,6 +254,7 @@ final class EventDetail {
       paymentRequired: row['paymentRequired'] == true,
       feeAmount: (row['feeAmount'] as num?)?.toDouble(),
       description: _optional(row, 'description'),
+      eventFormat: EventFormat.fromJson(row),
       venueName: _optional(row, 'venueName'),
       addressText: _optional(row, 'addressText'),
       onlineUrl: _optional(row, 'onlineUrl'),
@@ -255,6 +279,7 @@ final class EventDetail {
   final bool paymentRequired;
   final double? feeAmount;
   final String? description;
+  final EventFormat eventFormat;
   final String? venueName;
   final String? addressText;
   final String? onlineUrl;
@@ -266,6 +291,24 @@ final class EventDetail {
 
   /// The event is joined online but its link is shown only to a confirmed registration.
   final bool onlineUrlHidden;
+
+  bool meetingAvailableAt(DateTime now) =>
+      eventFormat == EventFormat.online &&
+      const {'PUBLISHED', 'OPEN', 'CLOSED'}.contains(status) &&
+      now.isBefore(endsAt);
+
+  Uri? meetingLinkAt(DateTime now, RegistrationStatus? registration) {
+    if (registration != RegistrationStatus.confirmed ||
+        !meetingAvailableAt(now) ||
+        onlineUrlHidden) {
+      return null;
+    }
+    final uri = Uri.tryParse(onlineUrl ?? '');
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+      return null;
+    }
+    return uri;
+  }
 
   EventPhase phaseAt(DateTime now) => EventPhase.of(
     status: status,

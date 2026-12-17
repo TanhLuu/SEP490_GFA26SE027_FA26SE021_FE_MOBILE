@@ -95,7 +95,7 @@ void main() {
     }
   }
 
-  testWidgets('MOB-EVENT-006 [N] MSG51 stays after the screen records the attendance', (
+  testWidgets('MOB-EVENT-006 [N] accepted scan hides the scanner immediately and after refresh', (
     tester,
   ) async {
     final event = _event(startsAt: DateTime.now().subtract(const Duration(minutes: 5)));
@@ -103,20 +103,44 @@ void main() {
     await scan(tester);
     expect(find.text('Điểm danh thành công.'), findsOneWidget);
 
+    expect(find.text('Quét QR tại sự kiện'), findsNothing);
+
     // The scan reloads the event; the reloaded screen now carries the recorded attendance.
     await show(tester, event, attendance: AttendanceRecord(DateTime.now(), 'QR'));
-    expect(find.textContaining('đã điểm danh lúc'), findsOneWidget);
-    expect(find.text('Điểm danh thành công.'), findsOneWidget);
-    expect(find.text('Quét QR tại sự kiện'), findsOneWidget);
+    expect(find.textContaining('Đã điểm danh lúc'), findsOneWidget);
+    expect(find.textContaining('(quét QR)'), findsOneWidget);
+    expect(find.text('Quét QR tại sự kiện'), findsNothing);
   });
 
-  testWidgets('MOB-EVENT-007 [A] scanning again after check-in shows MSG52', (tester) async {
+  testWidgets('MOB-EVENT-007 [A] a stale registration shows MSG52 and hides the scanner', (
+    tester,
+  ) async {
     final event = _event(startsAt: DateTime.now().subtract(const Duration(minutes: 5)));
-    await show(tester, event, attendance: AttendanceRecord(DateTime.now(), 'QR'));
+    await show(tester, event);
     repository.duplicate = true;
     await scan(tester);
     expect(find.text('Doanh nghiệp đã được điểm danh trước đó.'), findsOneWidget);
     expect(find.text('Điểm danh thành công.'), findsNothing);
+    expect(find.text('Quét QR tại sự kiện'), findsNothing);
+  });
+
+  testWidgets('manual attendance replaces the scanner while the event is live', (tester) async {
+    final event = _event(startsAt: DateTime.now().subtract(const Duration(minutes: 5)));
+    await show(tester, event);
+    expect(find.text('Quét QR tại sự kiện'), findsOneWidget);
+    await show(tester, event, attendance: AttendanceRecord(DateTime.now(), 'MANUAL'));
+    expect(find.textContaining('(thủ công)'), findsOneWidget);
+    expect(find.byType(EventVenueScanSection), findsNothing);
+  });
+
+  testWidgets('an invalid code leaves the scanner available for retry', (tester) async {
+    await show(tester, _event(startsAt: DateTime.now().subtract(const Duration(minutes: 5))));
+    final venue = tester.element(find.byType(EventVenueScanSection)).read<VenueCheckInBloc>();
+    venue.add(VenueCheckInSubmitted('invalid'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Đây không phải mã QR'), findsOneWidget);
+    expect(find.text('Quét QR tại sự kiện'), findsOneWidget);
   });
 
   testWidgets('MOB-EVENT-008 [B] no scanner before the check-in window opens', (tester) async {

@@ -33,8 +33,8 @@ class CardResolveBloc extends Bloc<CardResolveEvent, CardResolveState> {
 
   Future<void> _onResolve(CardResolveResolveRequested event, Emitter<CardResolveState> emit) async {
     final CardResolveResolveRequested(:token) = event;
+    if (token.trim().isEmpty || state.busy) return;
     _token = token.trim();
-    if (_token.isEmpty || state.busy) return;
     emit(const CardResolveState(busy: true));
     try {
       final preview = await _repository.resolveCard(_token);
@@ -53,7 +53,7 @@ class CardResolveBloc extends Bloc<CardResolveEvent, CardResolveState> {
       final connection = await _repository.connectFromCard(
         _companyId,
         _token,
-        _tenantId,
+        event.tenantId ?? _tenantId,
         reason.trim().isEmpty ? null : reason.trim(),
       );
       if (!isClosed) emit(CardResolveState(preview: preview, connection: connection));

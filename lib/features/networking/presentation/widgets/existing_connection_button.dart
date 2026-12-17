@@ -1,3 +1,4 @@
+import 'invitation_confirmation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,7 +29,14 @@ class ExistingConnectionButton extends StatelessWidget {
     }
 
     Widget action(String command, String label) => OutlinedButton(
-      onPressed: respond == null ? null : () => respond!(command),
+      onPressed: respond == null
+          ? null
+          : () async {
+              if (command == 'withdraw' || command == 'decline') {
+                if (!await confirmInvitationAction(context, command) || !context.mounted) return;
+              }
+              respond!(command);
+            },
       child: Text(label),
     );
     return switch (connection.status) {

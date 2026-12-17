@@ -21,11 +21,11 @@ class _PostFormList extends StatelessWidget {
         const SizedBox(height: AppSpacing.s4),
         FilledButton(
           onPressed: () async {
-            final draft = await context.push<String>(
+            await context.push<void>(
               '$networkingMyPostsPath/new?copyFrom=${Uri.encodeComponent(post.businessNeedId)}',
             );
-            // Leave the closed post with the saved draft; openOwnPost opens the draft in its place.
-            if (draft != null && context.mounted) context.pop(draft);
+            // Finish the original editor route so its caller refreshes the post list.
+            if (context.mounted) context.pop();
           },
           child: const Text('Đăng lại'),
         ),

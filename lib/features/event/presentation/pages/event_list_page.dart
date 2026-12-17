@@ -79,6 +79,7 @@ class _EventRowFacts extends StatelessWidget {
         Text(
           [
             when(event.startsAt),
+            event.eventFormat.label,
             if (event.place != null) event.place!,
             if (event.paymentRequired) 'Có thu phí',
           ].join(' · '),

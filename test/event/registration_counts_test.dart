@@ -81,6 +81,57 @@ Future<void> showFacts(WidgetTester tester, EventDetail event) => tester.pumpWid
 );
 
 void main() {
+  test('online format is visible in list and detail before the link is revealed', () {
+    final row = {...detailJson(), 'eventFormat': 'ONLINE', 'onlineUrlHidden': true};
+    expect(EventSummary.fromJson(row).eventFormat, EventFormat.online);
+    expect(EventDetail.fromJson(row).eventFormat, EventFormat.online);
+  });
+
+  test('meeting links require confirmation, HTTPS and a current event', () {
+    final row = {
+      ...detailJson(),
+      'eventFormat': 'ONLINE',
+      'onlineUrl': 'https://meet.example.org/new',
+    };
+    final event = EventDetail.fromJson(row);
+    final now = DateTime.now();
+    expect(event.meetingLinkAt(now, RegistrationStatus.confirmed)?.path, '/new');
+    for (final status in [
+      null,
+      RegistrationStatus.pendingPayment,
+      RegistrationStatus.waitlisted,
+      RegistrationStatus.cancelled,
+    ]) {
+      expect(event.meetingLinkAt(now, status), isNull);
+    }
+    expect(event.meetingLinkAt(event.endsAt, RegistrationStatus.confirmed), isNull);
+    for (final changes in [
+      {'status': 'CANCELLED'},
+      {'status': 'CANCELLING'},
+      {'status': 'COMPLETED'},
+      {'onlineUrl': 'http://example.org'},
+      {'onlineUrlHidden': true},
+      {'eventFormat': 'OFFLINE'},
+    ]) {
+      expect(
+        EventDetail.fromJson({...row, ...changes}).meetingLinkAt(now, RegistrationStatus.confirmed),
+        isNull,
+      );
+    }
+  });
+
+  testWidgets('online event with hidden link explains confirmation before registration', (
+    tester,
+  ) async {
+    await showFacts(
+      tester,
+      EventDetail.fromJson({...detailJson(), 'eventFormat': 'ONLINE', 'onlineUrlHidden': true}),
+    );
+    expect(find.text('Trực tuyến'), findsOneWidget);
+    expect(find.textContaining('Đường dẫn tham gia hiện'), findsOneWidget);
+    expect(find.text('Tham gia trực tuyến'), findsNothing);
+  });
+
   test('A cancelling event does not accept registrations', () {
     final event = EventDetail.fromJson({...detailJson(), 'status': 'CANCELLING'});
     expect(event.registrationOpenAt(DateTime.now()), isFalse);

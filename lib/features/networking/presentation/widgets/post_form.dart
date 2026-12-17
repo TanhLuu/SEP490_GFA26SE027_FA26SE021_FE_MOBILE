@@ -1,5 +1,3 @@
-import '../../../../core/bloc/command_bloc.dart';
-import '../../../../core/bloc/load_bloc.dart';
 import '../bloc/post_editor_bloc.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -37,9 +35,16 @@ part 'post_feedback.dart';
 part 'post_category_fields.dart';
 
 class PostForm extends StatefulWidget {
-  const PostForm({super.key, required this.post, this.copy, required this.association});
+  const PostForm({
+    super.key,
+    required this.post,
+    this.copy,
+    required this.association,
+    this.savedRevision = 0,
+  });
   final BusinessNeed? post, copy;
   final CommunityAssociation association;
+  final int savedRevision;
   @override
   State<PostForm> createState() => _PostFormState();
 }
@@ -47,7 +52,7 @@ class PostForm extends StatefulWidget {
 class _PostFormState extends State<PostForm> {
   final _form = GlobalKey<FormState>();
   final _trade = GlobalKey<BusinessTradeFieldsState>();
-  final _expiry = GlobalKey<PostExpiryFieldsState>();
+  var _expiry = GlobalKey<PostExpiryFieldsState>();
   Timer? _expiryTimer;
   late final TextEditingController _title = TextEditingController(
     text: (widget.post ?? widget.copy)?.title,
@@ -65,12 +70,26 @@ class _PostFormState extends State<PostForm> {
       ? {widget.association.tenantId}
       : widget.post!.associationScopeTenantIds.toSet();
   String? _error;
+  bool _dirty = false;
   bool get _editable =>
       widget.post == null || ['DRAFT', 'ACTIVE', 'PAUSED'].contains(widget.post!.displayStatus);
   @override
   void initState() {
     super.initState();
     _scheduleExpiry();
+  }
+
+  @override
+  void didUpdateWidget(covariant PostForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.post != oldWidget.post) {
+      if (widget.savedRevision != oldWidget.savedRevision) _dirty = false;
+      if (!_dirty && widget.post?.expiresAt != oldWidget.post?.expiresAt) {
+        _expiry = GlobalKey<PostExpiryFieldsState>();
+      }
+      _expiryTimer?.cancel();
+      _scheduleExpiry();
+    }
   }
 
   void _scheduleExpiry() {
@@ -106,6 +125,7 @@ class _PostFormState extends State<PostForm> {
       .toList();
   Set<String> get _unavailable => _scopes.difference(_associations.map((a) => a.tenantId).toSet());
   void _toggleScope(String tenant, bool? selected) => setState(() {
+    _dirty = true;
     if (selected == true) {
       _scopes.add(tenant);
     } else {
@@ -113,17 +133,22 @@ class _PostFormState extends State<PostForm> {
     }
   });
   void _update(VoidCallback action) => setState(action);
+  void _markDirty() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<PostEditorBloc, CommandState<BusinessNeed>>(
+  Widget build(BuildContext context) => BlocBuilder<PostEditorBloc, PostEditorState>(
     builder: (context, command) {
       final post = widget.post;
-      final conflict = command.failure != null && isVersionConflict(command.failure!);
+      final conflict =
+          command.requiresReload || command.failure != null && isVersionConflict(command.failure!);
       if (post?.displayStatus == 'CLOSED') {
         return _PostFormList(post: post);
       }
       return Form(
         key: _form,
+        onChanged: _markDirty,
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(AppSpacing.screen),
@@ -136,7 +161,10 @@ class _PostFormState extends State<PostForm> {
               TextButton(
                 onPressed: command.busy
                     ? null
-                    : () => _update(() => _scopes.removeAll(_unavailable)),
+                    : () => _update(() {
+                        _scopes.removeAll(_unavailable);
+                        _dirty = true;
+                      }),
                 child: const Text('Gỡ hiệp hội không khả dụng'),
               ),
             ],
@@ -151,7 +179,12 @@ class _PostFormState extends State<PostForm> {
               options: const [('BUY', 'Muốn mua'), ('SELL', 'Muốn bán')],
               selected: _type,
               onChanged: (value) {
-                if (_editable && !command.busy && !conflict) setState(() => _type = value);
+                if (_editable && !command.busy && !conflict) {
+                  setState(() {
+                    _type = value;
+                    _dirty = true;
+                  });
+                }
               },
             ),
             _PostContentFields(
@@ -167,12 +200,16 @@ class _PostFormState extends State<PostForm> {
               packContentUnitName: (widget.post ?? widget.copy)?.packContentUnitName,
               buying: _type == 'BUY',
               enabled: _editable && !command.busy && !conflict,
+              onChanged: _markDirty,
             ),
             _PostCategoryFields(
               categoryId: _categoryId,
               enabled: _editable && !command.busy && !conflict,
               post: post,
-              onChanged: (id) => setState(() => _categoryId = id),
+              onChanged: (id) => setState(() {
+                _categoryId = id;
+                _dirty = true;
+              }),
             ),
             const DHeading('Thời gian hiển thị'),
             PostExpiryFields(
@@ -180,19 +217,32 @@ class _PostFormState extends State<PostForm> {
               initial: widget.post?.expiresAt,
               published: post != null && post.status != 'DRAFT',
               enabled: _editable && !command.busy && !conflict,
+              onChanged: _markDirty,
             ),
             const SizedBox(height: AppSpacing.s4),
             _PostFeedback(
               error: _error,
               command: command,
-              reload: () => context.read<LoadBloc<BusinessNeed?>>().add(LoadRequested()),
+              dirty: _dirty,
+              reload: () => context.read<PostEditorBloc>().add(PostEditorLoadRequested()),
             ),
             if (_editable)
               LoadingButton(
-                label: post == null ? 'Lưu bản nháp' : 'Lưu thay đổi',
+                label: post == null || post.status == 'DRAFT' ? 'Lưu bản nháp' : 'Lưu thay đổi',
                 loading: command.busy,
+                variant: post == null || post.status == 'DRAFT'
+                    ? LoadingButtonVariant.outline
+                    : LoadingButtonVariant.primary,
                 onPressed: conflict ? null : _save,
               ),
+            if (_editable && (post == null || post.status == 'DRAFT')) ...[
+              const SizedBox(height: AppSpacing.s3),
+              LoadingButton(
+                label: 'Đăng ngay',
+                loading: command.busy,
+                onPressed: conflict ? null : () => _save(publish: true),
+              ),
+            ],
             if (post != null)
               _PostStatusActions(
                 post: post,

@@ -38,6 +38,7 @@ class CatalogApi implements ApiClient {
     expect(authenticated, isTrue);
     if (fail) throw StateError('network');
     return [
+      {'productCategoryId': 'empty', 'code': 'EMPTY', 'name': 'Empty', 'children': []},
       {
         'productCategoryId': 'food',
         'code': 'FOOD',
@@ -112,7 +113,7 @@ void main() {
     },
   );
   test(
-    'MOB-CATEGORY-003 [N] concurrent tree reads share one request until cache cleared',
+    'MOB-CATEGORY-003 [N] concurrent reads share one request, hide empty groups and refresh on reopening',
     () async {
       final api = CatalogApi();
       final repository = ApiNetworkingRepository(api);
@@ -122,7 +123,6 @@ void main() {
       ]);
       expect(api.calls, 1);
       expect(result.first.single.children.single.id, 'coffee');
-      repository.clearProductCategoryCache();
       await repository.productCategories();
       expect(api.calls, 2);
     },

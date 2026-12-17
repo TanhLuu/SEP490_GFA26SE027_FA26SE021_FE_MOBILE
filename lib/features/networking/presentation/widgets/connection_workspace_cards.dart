@@ -36,6 +36,9 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
       );
     }
     Future<void> action(String command) async {
+      if (command == 'withdraw' || command == 'decline') {
+        if (!await confirmInvitationAction(context, command) || !mounted) return;
+      }
       final ok = await context.read<ConnectionWorkspaceBloc>().ask(
         ConnectionWorkspaceTransitionRequested(connection, command),
       );
@@ -46,7 +49,7 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
             command == 'accept'
                 ? 'Đã thêm đối tác vào danh bạ.'
                 : command == 'withdraw'
-                ? 'Đã rút lời mời.'
+                ? 'Đã thu hồi lời mời.'
                 : 'Đã cập nhật kết nối.',
           ),
           action: command == 'accept'
@@ -185,27 +188,27 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(58, 8, 0, 0),
                   child: Text(
-                    'Hiện chỉ xem thông tin. Cần tư cách hội viên đang hoạt động để tiếp tục giao thương.',
+                    'Cần tư cách hội viên đang hoạt động để tiếp tục giao thương.',
                     style: AppTypography.caption,
                   ),
                 ),
               if (busy)
                 const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
-              if (section == ConnectionSection.received && canInteract)
+              if (section == ConnectionSection.received)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(58, 12, 0, 0),
                   child: Row(
                     children: [
                       FilledButton(
                         style: small,
-                        onPressed: busy ? null : () => action('accept'),
+                        onPressed: busy || !canInteract ? null : () => action('accept'),
                         child: const Text('Chấp nhận'),
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton(
                         style: smallOutline,
                         onPressed: busy ? null : () => action('decline'),
-                        child: const Text('Bỏ qua'),
+                        child: const Text('Từ chối'),
                       ),
                     ],
                   ),
@@ -217,8 +220,8 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton(
                       style: smallOutline,
-                      onPressed: busy || !canInteract ? null : () => action('withdraw'),
-                      child: const Text('Rút lời mời'),
+                      onPressed: busy ? null : () => action('withdraw'),
+                      child: const Text('Thu hồi lời mời'),
                     ),
                   ),
                 ),

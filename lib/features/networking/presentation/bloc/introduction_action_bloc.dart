@@ -104,6 +104,7 @@ class IntroductionActionBloc extends Bloc<IntroductionActionEvent, IntroductionA
         targetCompanyId: target,
         sourceType: 'INTRODUCTION',
         sourceRefId: introduction,
+        reason: event.reason,
       );
       await onConnected(connection);
     });

@@ -108,7 +108,7 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              // Only an enforced request suspends the company (MSG88); a reminder only asks.
+              // Only an enforced request suspends the company (MSG87); a reminder only asks.
               switch ((request.overdue, caseOf(request).enforced)) {
                 (true, true) =>
                   'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Doanh nghiệp có thể bị tạm '

@@ -5,7 +5,7 @@ extension _BusinessTradeSelection on BusinessTradeFieldsState {
     final repository = context.read<NetworkingRepository>();
     final unit = await chooseMeasurementUnit(context, repository);
     if (unit != null && mounted) {
-      _update(() {
+      _change(() {
         _unitId = unit.id;
         _unitName = unit.name;
         _unitIsStandard = unit.isStandard;
@@ -29,7 +29,7 @@ extension _BusinessTradeSelection on BusinessTradeFieldsState {
       _update(() => _error = 'Đơn vị bên trong phải khác đơn vị của bài.');
       return;
     }
-    _update(() {
+    _change(() {
       _packUnitId = unit.id;
       _packUnitName = unit.name;
     });
@@ -53,7 +53,7 @@ extension _BusinessTradeSelection on BusinessTradeFieldsState {
     );
     if (time == null || !mounted) return;
     final picked = vietnamInstant(day.year, day.month, day.day, time.hour, time.minute);
-    _update(() {
+    _change(() {
       if (from) {
         _from = picked;
       } else {

@@ -6,12 +6,16 @@ import 'package:bizconnect_mobile/features/networking/domain/networking_reposito
 import 'package:bizconnect_mobile/features/networking/domain/trade_details.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/networking_identity.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/networking_paths.dart';
+import 'package:bizconnect_mobile/features/networking/presentation/bloc/post_editor_bloc.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/post_editor_page.dart';
 import 'package:bizconnect_mobile/features/networking/presentation/pages/post_pages_helpers.dart';
+import 'package:bizconnect_mobile/features/networking/presentation/widgets/post_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import 'post_editor_flow_helpers.dart' show tapEditorAction;
 
 class _Community implements CommunityRepository {
   @override
@@ -59,7 +63,11 @@ class _Posts implements NetworkingRepository {
   @override
   Future<BusinessNeed> savePost(String companyId, String? id, Map<String, Object?> input) async {
     saved.add((id, input));
-    final draft = post('draft-${saved.length + 1}', 'DRAFT');
+    final draft = post(
+      id ?? 'draft-${saved.length + 1}',
+      'DRAFT',
+      version: id == null ? 1 : posts[id]!.version + 1,
+    );
     return posts[draft.businessNeedId] = draft;
   }
 
@@ -86,13 +94,17 @@ void main() {
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     final repository = _Posts();
+    var returnedToList = false;
     final router = GoRouter(
       routes: [
         GoRoute(
           path: '/',
           builder: (context, _) => Scaffold(
             body: TextButton(
-              onPressed: () => openOwnPost(context, 'closed-1'),
+              onPressed: () async {
+                await openOwnPost(context, 'closed-1');
+                returnedToList = true;
+              },
               child: const Text('Bài của tôi'),
             ),
           ),
@@ -129,29 +141,30 @@ void main() {
     await tester.tap(find.text('Đăng lại'));
     await tester.pumpAndSettle();
     expect(find.text('Đăng bài B2B'), findsOneWidget);
-    final form = find.byWidgetPredicate(
-      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-    );
-    await tester.scrollUntilVisible(find.text('Lưu bản nháp'), 300, scrollable: form.first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lưu bản nháp'));
-    await tester.pumpAndSettle();
+    await tapEditorAction(tester, 'Lưu bản nháp');
 
-    // One draft, and the business lands on it (to publish it), not on the closed post again.
+    // The same editor now manages the new draft instead of returning to the closed source.
     expect(repository.saved, hasLength(1));
     expect(repository.saved.single.$1, isNull);
     expect(find.text('Đăng lại'), findsNothing);
     expect(find.text('Quản lý bài đăng'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate((w) => w is PostEditorPage && w.postId == 'draft-2'),
-      findsOneWidget,
-    );
+    final editor = tester.element(find.byType(PostForm)).read<PostEditorBloc>();
+    expect(editor.state.result?.businessNeedId, 'draft-2');
+    expect(editor.state.result?.status, 'DRAFT');
+
+    await tapEditorAction(tester, 'Lưu bản nháp');
+    expect(repository.saved, hasLength(2));
+    expect(repository.saved.last.$1, 'draft-2');
+    expect(repository.saved.last.$2['expectedVersion'], 1);
+    expect(editor.state.result?.version, 2);
+    expect(repository.posts['closed-1']?.status, 'CLOSED');
 
     // Back leaves the draft for the page that opened the closed post.
     router.pop();
     await tester.pumpAndSettle();
     expect(find.text('Bài của tôi'), findsOneWidget);
+    expect(returnedToList, isTrue);
     expect(find.text('Đăng lại'), findsNothing);
-    expect(repository.saved, hasLength(1));
+    expect(repository.saved, hasLength(2));
   });
 }

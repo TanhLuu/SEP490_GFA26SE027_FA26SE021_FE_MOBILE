@@ -1,3 +1,4 @@
+import 'connection_invitation.dart';
 import '../../../../core/bloc/paged_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -51,13 +52,24 @@ class _IntroductionTileState extends State<ActivityIntroductionTile> {
     ),
   );
 
-  Future<void> _connect() {
+  Future<void> _connect() async {
     final item = widget.introduction;
-    return _actions.ask(
+    final target = item.isRecipient(widget.companyId) ? item.fromCompanyId : item.toCompanyId;
+    final invite = await confirmConnection(
+      context,
+      target: target,
+      tenantId: widget.tenantId,
+      fixedSource: true,
+    );
+    if (invite == null || !mounted || item.introductionId != widget.introduction.introductionId) {
+      return;
+    }
+    await _actions.ask(
       IntroductionActionConnectRequested(
-        widget.tenantId,
-        item.isRecipient(widget.companyId) ? item.fromCompanyId : item.toCompanyId,
+        invite.tenantId,
+        target,
         item.introductionId,
+        reason: invite.reason,
         onConnected: (connection) async {
           if (mounted) await context.push(networkingConnectionPath(connection.connectionId));
         },
@@ -104,7 +116,7 @@ class _IntroductionTileState extends State<ActivityIntroductionTile> {
                 OutlinedButton(
                   style: introductionOutlineButtonStyle(),
                   onPressed: state.busy ? null : _connect,
-                  child: const Text('Gửi lời mời kết nối từ lời giới thiệu'),
+                  child: const Text('Kết nối'),
                 ),
             ],
           ),

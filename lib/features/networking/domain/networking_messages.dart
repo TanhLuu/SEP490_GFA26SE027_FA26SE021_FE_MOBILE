@@ -40,8 +40,9 @@ const _codeMessages = {
   'MESSAGE_ATTACHMENT_STORAGE_UNAVAILABLE': 'Chưa thể truy cập tệp. Vui lòng thử lại sau.',
   'ATTACHMENT_NOT_FOUND': 'Tệp không còn tồn tại hoặc bạn không có quyền xem.',
 
+  'ACTIVE_COMPANIES_REQUIRED': 'Cả hai doanh nghiệp phải đang hoạt động để kết nối.',
   'CONNECTION_RETRY_COOLDOWN':
-      'Chưa thể gửi lại lời mời trong thời gian chờ chống làm phiền. Vui lòng thử lại sau.',
+      'Chưa thể kết nối trong thời gian chờ 15 phút. Vui lòng thử lại sau.',
   'CONNECTION_BLOCKER_REQUIRED': 'Chỉ doanh nghiệp đã chặn mới được bỏ chặn.',
   'CONNECTION_REQUESTER_REQUIRED': 'Chỉ bên gửi được rút lời mời đang chờ.',
   'MEETING_TIME_UNCHANGED': 'Hãy chọn thời gian khác lịch hiện tại.',
@@ -70,12 +71,16 @@ const _codeMessages = {
       'Doanh nghiệp được chọn chưa đủ điều kiện kết nối trong hiệp hội này.',
   'CONNECTION_PAIR_ALREADY_PENDING': 'Đã có một yêu cầu kết nối đang chờ giữa hai doanh nghiệp.',
   'CONNECTION_VERSION_CONFLICT': 'Kết nối vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
+  'CONNECTION_SOURCE_UNAVAILABLE':
+      'Không xác định được nguồn lời mời. Hãy từ chối và tạo lời mời mới.',
+  'EVENT_CONNECTION_CONTEXT_VERIFICATION_DEFERRED':
+      'Tạm thời chưa thể xác minh sự kiện của lời mời này.',
   'CONNECTION_STATE_CONFLICT': 'Trạng thái kết nối không cho phép thao tác này.',
   'INVALID_CONNECTION_TRANSITION': 'Trạng thái kết nối không cho phép thao tác này.',
   'CONNECTION_RECIPIENT_REQUIRED':
       'Chỉ doanh nghiệp nhận lời mời mới có thể chấp nhận hoặc từ chối.',
   'CONNECTION_UNAVAILABLE': 'Hiện không thể tiếp tục trao đổi với doanh nghiệp này.',
-  'CONNECTION_REOPEN_POLICY_REQUIRED': 'Chưa thể gửi lại lời mời lúc này.',
+  'CONNECTION_REOPEN_POLICY_REQUIRED': 'Chưa thể kết nối lúc này.',
   'MESSAGING_RELATIONSHIP_NOT_ACTIVE': 'Hiện không thể gửi tin nhắn cho doanh nghiệp này.',
   'MEETING_CONNECTED_CONNECTION_REQUIRED': 'Chỉ đặt lịch hẹn khi hai doanh nghiệp đang kết nối.',
   'MEETING_COUNTERPART_REPRESENTATIVE_REQUIRED':

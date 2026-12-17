@@ -18,7 +18,7 @@ class _PostStatusActions extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const DHeading('Trạng thái bài đăng'),
-      if (['DRAFT', 'PAUSED'].contains(post.status))
+      if (post.status == 'PAUSED')
         DActionRow(
           icon: Icons.campaign_outlined,
           label: !hasScope

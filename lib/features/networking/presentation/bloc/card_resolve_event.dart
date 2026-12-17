@@ -10,6 +10,7 @@ final class CardResolveResolveRequested extends CardResolveEvent with Reply<void
 }
 
 final class CardResolveConnectRequested extends CardResolveEvent {
-  const CardResolveConnectRequested(this.reason);
+  const CardResolveConnectRequested(this.reason, {this.tenantId});
+  final String? tenantId;
   final String reason;
 }

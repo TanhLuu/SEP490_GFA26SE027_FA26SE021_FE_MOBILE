@@ -1,3 +1,4 @@
+import '../widgets/connection_invitation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -60,8 +61,6 @@ class _ResolveCardPanel extends StatefulWidget {
 }
 
 class _ResolveCardPanelState extends State<_ResolveCardPanel> {
-  final _reason = TextEditingController();
-
   @override
   void initState() {
     super.initState();
@@ -86,12 +85,6 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
       return;
     }
     await bloc.ask(CardResolveResolveRequested(scanned));
-  }
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
   }
 
   @override
@@ -140,15 +133,24 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
                 if (own)
                   Text('Đây là danh thiếp của doanh nghiệp bạn.', style: AppTypography.caption)
                 else ...[
-                  TextField(
-                    controller: _reason,
-                    maxLength: 4000,
-                    decoration: const InputDecoration(labelText: 'Lời nhắn (không bắt buộc)'),
-                  ),
                   LoadingButton(
-                    label: 'Gửi lời mời kết nối',
+                    label: 'Kết nối',
                     loading: state.busy,
-                    onPressed: () => bloc.add(CardResolveConnectRequested(_reason.text)),
+                    onPressed: () async {
+                      final tenant = context.read<CommunityScopeBloc>().state.current?.tenantId;
+                      if (tenant == null) return;
+                      final invite = await confirmConnection(
+                        context,
+                        target: preview.companyId,
+                        tenantId: tenant,
+                      );
+                      if (invite == null || !context.mounted || bloc.state.preview != preview) {
+                        return;
+                      }
+                      bloc.add(
+                        CardResolveConnectRequested(invite.reason ?? '', tenantId: invite.tenantId),
+                      );
+                    },
                   ),
                 ],
               ],

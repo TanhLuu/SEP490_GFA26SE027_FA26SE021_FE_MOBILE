@@ -1,10 +1,12 @@
+import 'invitation_confirmation.dart';
+import 'connection_invitation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
-import 'package:bizconnect_mobile/features/community/community_api.dart';
+
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_blocs.dart';
@@ -132,7 +134,6 @@ class _ConversationAvailability extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = context.watch<ConnectionDetailBloc>().state;
-    final tenant = context.watch<CommunityScopeBloc>().state.current?.tenantId;
 
     return ConversationFooter(
       blockedByMe:
@@ -143,10 +144,15 @@ class _ConversationAvailability extends StatelessWidget {
       incoming: connection.incomingFor(own),
       detail: detail,
       canRequest: ['CLOSED', 'CANCELLED', 'DECLINED'].contains(connection.status),
-      tenant: tenant,
-      transition: (command) => context.read<ConnectionDetailBloc>().ask(
-        ConnectionDetailTransitionRequested(command, tenantId: tenant),
-      ),
+      invite: () => invitePartner(context, connection, own),
+      transition: (command) async {
+        if (command == 'withdraw' || command == 'decline') {
+          if (!await confirmInvitationAction(context, command) || !context.mounted) return;
+        }
+        await context.read<ConnectionDetailBloc>().ask(
+          ConnectionDetailTransitionRequested(command, expectedVersion: connection.version),
+        );
+      },
     );
   }
 }

@@ -68,7 +68,25 @@ class EventDetailView extends StatelessWidget {
                                 'Hiệp hội đã hủy sự kiện này.${event.cancellationReason == null ? '' : ' Lý do: ${event.cancellationReason}'}',
                           ),
                         ),
-                      EventFacts(event: event),
+                      EventFacts(
+                        event: event,
+                        registration: registration?.status,
+                        onJoinMeeting: state.loading || state.busy
+                            ? null
+                            : () async {
+                                // Recheck eligibility and get the latest link, even if the page stayed open.
+                                await bloc.ask(EventDetailLoadRequested());
+                                if (!context.mounted || bloc.isClosed) return;
+                                final latest = bloc.state;
+                                if (latest.failure != null || latest.loading) return;
+                                final uri = latest.event?.meetingLinkAt(
+                                  DateTime.now(),
+                                  latest.registration?.status,
+                                );
+                                if (uri == null) return;
+                                await openEventLink(context, uri);
+                              },
+                      ),
                       if (event.status == 'CANCELLING')
                         const InlineAlert(
                           tone: AlertTone.warning,
