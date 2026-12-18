@@ -43,16 +43,24 @@ void main() {
     await mount(tester, [
       citation('A', [first]),
     ], text: first);
-    expect(find.text('Nguồn đoạn này (1)'), findsOneWidget);
-    expect(find.textContaining('Tài liệu tham khảo ('), findsNothing);
+    expect(find.text('Nguồn (1)'), findsOneWidget);
   });
 
   testWidgets('shared paragraph sources remain grouped without a duplicate footer', (tester) async {
     await mount(tester, [
-      citation('A', [first, second]),
+      citation('A', [first]),
+      const AssistantCitation(
+        title: 'Tài liệu A',
+        externalDocumentId: 'A',
+        excerpt: 'Trích đoạn thứ hai',
+        supports: [second],
+      ),
     ]);
-    expect(find.text('Nguồn đoạn này (1)'), findsNWidgets(2));
-    expect(find.textContaining('Tài liệu tham khảo ('), findsNothing);
+    expect(find.textContaining('Nguồn ('), findsOneWidget);
+    await tester.tap(find.text('Nguồn (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nội dung nguồn A'), findsOneWidget);
+    expect(find.text('Trích đoạn thứ hai'), findsOneWidget);
   });
 
   for (final supports in [
@@ -64,8 +72,8 @@ void main() {
         citation('A', [first]),
         citation('B', supports),
       ]);
-      expect(find.textContaining('Nguồn đoạn này ('), findsNothing);
-      await tester.tap(find.text('Tài liệu tham khảo (2)'));
+      expect(find.textContaining('Nguồn ('), findsOneWidget);
+      await tester.tap(find.text('Nguồn (2)'));
       await tester.pumpAndSettle();
       expect(find.text('Tài liệu A'), findsOneWidget);
       expect(find.text('Tài liệu B'), findsOneWidget);
@@ -78,8 +86,7 @@ void main() {
     await mount(tester, [
       citation('A', [first]),
     ], noEvidence: true);
-    expect(find.textContaining('Nguồn đoạn này ('), findsNothing);
-    expect(find.textContaining('Tài liệu tham khảo ('), findsNothing);
+    expect(find.textContaining('Nguồn ('), findsNothing);
     expect(find.byTooltip('Sao chép câu trả lời'), findsOneWidget);
   });
 }

@@ -132,6 +132,7 @@ final class TodaySources {
               TodayItem(
                 kind: TodayKind.event,
                 at: event.startsAt.toLocal(),
+                endsAt: event.endsAt?.toLocal(),
                 title: event.title,
                 detail: 'Sự kiện',
                 source: member.tenantName,
@@ -203,6 +204,7 @@ final class TodaySources {
                 TodayItem(
                   kind: TodayKind.meeting,
                   at: at.toLocal(),
+                  endsAt: meeting.endsAt?.toLocal(),
                   title: meeting.title,
                   detail: meeting.meetingType == 'ONLINE'
                       ? 'Lịch hẹn trực tuyến'

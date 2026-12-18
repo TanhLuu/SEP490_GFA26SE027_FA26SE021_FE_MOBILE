@@ -111,9 +111,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Chưa bao quát toàn bộ'), findsOneWidget);
     expect(find.text('Đang tổng hợp câu trả lời…'), findsNothing);
-    expect(find.text('Nguồn đoạn này (1)'), findsNWidgets(2));
-    expect(find.textContaining('Tài liệu tham khảo ('), findsNothing);
-    final button = find.text('Nguồn đoạn này (1)').first;
+    expect(find.text('Nguồn (1)'), findsNWidgets(2));
+    final button = find.text('Nguồn (1)').first;
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -143,9 +142,9 @@ void main() {
       ],
     });
     await tester.pumpAndSettle();
-    expect(find.textContaining('Nguồn đoạn này ('), findsNothing);
-    await tester.ensureVisible(find.text('Tài liệu tham khảo (2)'));
-    await tester.tap(find.text('Tài liệu tham khảo (2)'));
+    expect(find.textContaining('Nguồn ('), findsOneWidget);
+    await tester.ensureVisible(find.text('Nguồn (2)'));
+    await tester.tap(find.text('Nguồn (2)'));
     await tester.pumpAndSettle();
     expect(find.text('Báo cáo đề tài'), findsOneWidget);
     expect(find.text('Phiên bản 1'), findsOneWidget);
@@ -177,8 +176,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.text('Phần tài liệu tra được chưa có thông tin.'), findsOneWidget);
-    expect(find.textContaining('Tài liệu tham khảo ('), findsNothing);
-    expect(find.textContaining('Nguồn đoạn này ('), findsNothing);
+    expect(find.textContaining('Nguồn ('), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets('MOB-AI-022 receiving a response does not pull a reader away from older messages', (

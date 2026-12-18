@@ -16,6 +16,7 @@ class AssistantAnswerContent extends StatelessWidget {
     final hasParagraphSources =
         !message.noEvidence &&
         message.citations.isNotEmpty &&
+        (paragraphs.length == 1 || AssistantSourceGroup.from(message.citations).length > 1) &&
         message.citations.every((citation) => citation.supports.any(paragraphs.contains));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

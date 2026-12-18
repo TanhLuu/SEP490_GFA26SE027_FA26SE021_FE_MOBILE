@@ -309,6 +309,61 @@ void main() {
     ]);
   });
 
+  test('A line is live between its start and end, and over only after its end or deadline', () {
+    TodayItem event(DateTime? endsAt) => TodayItem(
+      kind: TodayKind.event,
+      title: 'Hội thảo',
+      detail: 'Sự kiện',
+      path: '/x',
+      at: _at(10),
+      endsAt: endsAt,
+    );
+
+    expect(event(_at(12)).timingAt(_at(9)), TodayTiming.upcoming);
+    expect(event(_at(12)).timingAt(_now), TodayTiming.live);
+    expect(event(_at(12)).timingAt(_at(12)), TodayTiming.ended);
+    // A deadline (no end) is over once its moment passes.
+    expect(event(null).timingAt(_now), TodayTiming.ended);
+    expect(_item(TodayKind.fee, 'Hội phí').timingAt(_now), TodayTiming.upcoming);
+  });
+
+  testWidgets('A running event is marked live and not dimmed; a finished one says it ended', (
+    tester,
+  ) async {
+    final plan = TodayPlan.of([
+      TodayItem(
+        kind: TodayKind.meeting,
+        title: 'Gặp sáng',
+        detail: 'Lịch hẹn',
+        path: '/x',
+        at: _at(8),
+        endsAt: _at(9),
+      ),
+      TodayItem(
+        kind: TodayKind.event,
+        title: 'Hội thảo đang chạy',
+        detail: 'Sự kiện',
+        path: '/x',
+        at: _at(10),
+        endsAt: _at(12),
+      ),
+    ], _now);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(children: [TodayWeek(plan: plan)]),
+        ),
+      ),
+    );
+
+    expect(find.text('Đang diễn ra'), findsOneWidget);
+    expect(find.text('→ 12:00'), findsOneWidget);
+    expect(find.text('đã kết thúc'), findsOneWidget);
+    expect(find.text('đã qua'), findsNothing);
+    final dimmed = tester.widgetList<Opacity>(find.byType(Opacity)).map((o) => o.opacity);
+    expect(dimmed, [.5, 1]);
+  });
+
   testWidgets('The hero shows the next action; the week shows the chosen day or what is next', (
     tester,
   ) async {

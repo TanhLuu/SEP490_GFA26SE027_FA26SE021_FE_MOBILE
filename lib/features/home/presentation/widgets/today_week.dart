@@ -59,7 +59,7 @@ class _TodayWeekState extends State<TodayWeek> {
             TodayTimelineRow(
               item: item,
               last: index == items.length - 1,
-              past: item.at!.isBefore(plan.now),
+              timing: item.timingAt(plan.now),
             ),
       ],
     );

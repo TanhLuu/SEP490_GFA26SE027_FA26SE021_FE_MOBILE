@@ -13,6 +13,10 @@ enum TodayKind {
   invitation,
 }
 
+/// Where a dated line stands against now: not started, running between its start and its end, or
+/// over. A line without an end (a vote or survey deadline) is over once its moment passes.
+enum TodayTiming { upcoming, live, ended }
+
 /// One thing of the day: a scheduled moment ([at]) or a task without a time.
 final class TodayItem {
   const TodayItem({
@@ -21,6 +25,7 @@ final class TodayItem {
     required this.detail,
     required this.path,
     this.at,
+    this.endsAt,
     this.flag,
     this.tenantId,
     this.source,
@@ -34,6 +39,16 @@ final class TodayItem {
   /// Where the line opens; community paths are read in the association [tenantId].
   final String path;
   final DateTime? at;
+
+  /// When an event or a meeting ends; null for a deadline.
+  final DateTime? endsAt;
+
+  TodayTiming timingAt(DateTime now) {
+    final at = this.at;
+    if (at == null || now.isBefore(at)) return TodayTiming.upcoming;
+    final endsAt = this.endsAt;
+    return endsAt != null && now.isBefore(endsAt) ? TodayTiming.live : TodayTiming.ended;
+  }
 
   /// A short highlighted state, e.g. "chờ xác nhận".
   final String? flag;

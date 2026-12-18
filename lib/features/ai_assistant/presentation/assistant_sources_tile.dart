@@ -25,11 +25,7 @@ class AssistantSourcesTile extends StatelessWidget {
         );
       },
       icon: const Icon(Icons.source_outlined),
-      label: Text(
-        paragraph == null
-            ? 'Tài liệu tham khảo (${groups.length})'
-            : 'Nguồn đoạn này (${groups.length})',
-      ),
+      label: Text('Nguồn (${groups.length})'),
     );
   }
 }
