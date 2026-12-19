@@ -47,6 +47,7 @@ class _VotingListPageState extends State<VotingListPage> {
       clock: widget.clock,
       expiresAt: (session) => session.status == 'OPEN' ? session.closesAt : null,
       refreshOnExpiry: const {'pending', 'closed'},
+      refreshEmptyViews: const {'pending'},
       fetch: (view, page) => context.read<CommunityRepository>().votingSessions(
         association.tenantId,
         page,

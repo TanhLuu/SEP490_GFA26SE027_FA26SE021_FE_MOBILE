@@ -28,7 +28,7 @@ class AssistantPage extends StatelessWidget {
           context.read<AssistantRepository>(),
           identity.companyId,
           association.tenantId,
-        )..add(AssistantLoadPolicyRequested()),
+        )..add(AssistantLoadAccessRequested()),
         child: AssistantChatView(associationName: association.name),
       );
     },

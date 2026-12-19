@@ -62,20 +62,6 @@ class ApiAssistantRepository implements AssistantRepository {
   }
 
   @override
-  Future<AssistantPolicy> policy(
-    String company,
-    String tenant, {
-    RequestCancellation? cancellation,
-  }) async => assistantPolicyFromJson(
-    jsonObject(
-      await api.get(
-        '/company-membership/api/companies/${Uri.encodeComponent(company)}/tenants/${Uri.encodeComponent(tenant)}/ai/policy',
-        authenticated: true,
-        cancellation: cancellation,
-      ),
-    ),
-  );
-  @override
   Future<AssistantAllowance> allowance(
     String company,
     String tenant, {

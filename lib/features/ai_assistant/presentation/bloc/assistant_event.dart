@@ -4,8 +4,8 @@ sealed class AssistantEvent {
   const AssistantEvent();
 }
 
-final class AssistantLoadPolicyRequested extends AssistantEvent with Reply<void> {
-  AssistantLoadPolicyRequested();
+final class AssistantLoadAccessRequested extends AssistantEvent with Reply<void> {
+  AssistantLoadAccessRequested();
 }
 
 final class AssistantSendRequested extends AssistantEvent {

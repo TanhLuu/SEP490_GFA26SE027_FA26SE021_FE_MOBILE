@@ -36,7 +36,7 @@ void main() {
     now = DateTime.utc(2026, 12, 9);
     repository = _LifecycleRepository();
     bloc = AssistantBloc(repository, 'company', 'tenant', now: () => now);
-    await bloc.ask(AssistantLoadPolicyRequested());
+    await bloc.ask(AssistantLoadAccessRequested());
   });
   tearDown(() => bloc.close());
 
@@ -78,7 +78,7 @@ void main() {
       expect(bloc.state.lastSubmittedText, isNull);
       expect(bloc.state.allowanceFailure?.category, FailureCategory.network);
       repository.offline = false;
-      await bloc.ask(AssistantLoadPolicyRequested());
+      await bloc.ask(AssistantLoadAccessRequested());
       await send();
       expect(repository.created, 2);
       expect(repository.conversations, ['conversation-1', 'conversation-2']);

@@ -25,10 +25,8 @@ class AssistantInformationSheet extends StatelessWidget {
               'Trợ lý đọc tài liệu được cấp quyền và giữ trích đoạn nguồn nguyên văn. Hãy đặt câu hỏi bằng tiếng Việt. Tên riêng và thuật ngữ tiếng Anh được giữ trong phần trả lời bằng tiếng Việt. Trợ lý cung cấp thông tin từ tài liệu của hiệp hội.',
             ),
             _AllowanceDetails(state: state),
-            if (state.disclaimer.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.s3),
-              Text(state.disclaimer, style: AppTypography.bodyMedium),
-            ],
+            const SizedBox(height: AppSpacing.s3),
+            Text(assistantDisclaimer, style: AppTypography.bodyMedium),
             const SizedBox(height: AppSpacing.s3),
             const Text(
               'Đổi hiệp hội sẽ bắt đầu cuộc trò chuyện mới. Hãy đối chiếu nguồn khi cần xác nhận.',
@@ -70,11 +68,10 @@ class _AllowanceDetails extends StatelessWidget {
       TextButton.icon(
         onPressed: state.checkingAccess
             ? null
-            : () => context.read<AssistantBloc>().add(AssistantLoadPolicyRequested()),
+            : () => context.read<AssistantBloc>().add(AssistantLoadAccessRequested()),
         icon: const Icon(Icons.refresh),
         label: Text(state.checkingAccess ? 'Đang kiểm tra quyền…' : 'Kiểm tra lại quyền'),
       ),
-      if (state.policyFailure != null) const Text('Chưa tải được thông báo của trợ lý.'),
       if (state.allowanceFailure case final error?) Text(assistantAccessFailureMessage(error)),
     ],
   );

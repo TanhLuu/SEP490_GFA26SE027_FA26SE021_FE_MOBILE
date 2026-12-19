@@ -1,10 +1,9 @@
 import 'assistant_citation.dart';
 import 'assistant_reading.dart';
 
-class AssistantPolicy {
-  const AssistantPolicy({this.disclaimer = ''});
-  final String disclaimer;
-}
+/// Shown in the assistant information sheet; answers carry the same note from the server.
+const assistantDisclaimer =
+    'Thông tin do trợ lý AI cung cấp chỉ để tham khảo, không phải tư vấn pháp lý. Vui lòng đối chiếu tài liệu chính thức và liên hệ hiệp hội khi cần xác nhận.';
 
 class AssistantAnswer {
   const AssistantAnswer({

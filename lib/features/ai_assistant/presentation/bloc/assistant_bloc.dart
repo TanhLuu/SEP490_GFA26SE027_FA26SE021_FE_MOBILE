@@ -17,7 +17,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
   AssistantBloc(this.repository, this.company, this.tenant, {DateTime Function()? now})
     : _now = now ?? DateTime.now,
       super(const AssistantState()) {
-    on<AssistantLoadPolicyRequested>((event, emit) => event.settle(() => _loadAccess(emit)));
+    on<AssistantLoadAccessRequested>((event, emit) => event.settle(() => _loadAccess(emit)));
     on<AssistantSendRequested>((event, emit) => _send(event.input, emit));
     on<AssistantRetryRequested>((event, emit) async {
       final text = state.retryText;
@@ -86,7 +86,6 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         state.checkingAccess ||
         text.isEmpty ||
         allowance == null ||
-        state.policyFailure != null ||
         state.allowanceFailure != null ||
         !state.documentSelectionUsable) {
       return;
@@ -188,7 +187,6 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
           completed: state.completed + 1,
           uncertain: false,
           readingProgress: null,
-          disclaimer: answer.disclaimer,
           messages: List.unmodifiable([
             ...state.messages,
             AssistantMessage(
@@ -225,7 +223,7 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
     } finally {
       if (identical(_operation, cancellation)) {
         _operation = null;
-        if (_alive) await _loadAccess(emit, withPolicy: false);
+        if (_alive) await _loadAccess(emit, withDocuments: false);
       }
     }
   }

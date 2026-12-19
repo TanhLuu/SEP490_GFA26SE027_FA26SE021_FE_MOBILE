@@ -21,12 +21,6 @@ class FakeAssistant implements AssistantRepository {
     RequestCancellation? cancellation,
   }) async => availableDocuments;
   @override
-  Future<AssistantPolicy> policy(
-    String company,
-    String tenant, {
-    RequestCancellation? cancellation,
-  }) async => assistantPolicyFromJson({'disclaimer': 'Chỉ để tham khảo'});
-  @override
   Future<AssistantAllowance> allowance(
     String company,
     String tenant, {
@@ -82,7 +76,7 @@ void main() {
   });
   tearDown(() => bloc.close());
   test('MOB-AI-001 [N] successful response retains disclaimer and source citations', () async {
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await pumpEventQueue();
     bloc.add(const AssistantSendRequested('Quyền lợi hội viên là gì?'));
     await pumpEventQueue();
@@ -92,7 +86,7 @@ void main() {
   });
   test('MOB-AI-002 [A] exhausted quota blocks an AI request locally', () async {
     repository.quota = const AssistantAllowance(100, 10, 0, true);
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await pumpEventQueue();
     bloc.add(const AssistantSendRequested('Hỏi quyền lợi'));
     await pumpEventQueue();
@@ -100,7 +94,7 @@ void main() {
     expect(bloc.state.failure!.code, 'MEMBERSHIP_BENEFIT_LIMIT_REACHED');
   });
   test('MOB-AI-003 [B] question beyond configured character limit is blocked', () async {
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await pumpEventQueue();
     bloc.add(AssistantSendRequested('a' * 101));
     await pumpEventQueue();
@@ -108,7 +102,7 @@ void main() {
     expect(bloc.state.failure!.code, 'AI_QUESTION_TOO_LONG');
   });
   test('MOB-AI-004 [A] uncertain network retry reuses client request ID', () async {
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await pumpEventQueue();
     repository.fail = true;
     bloc.add(const AssistantSendRequested('Hỏi quyền lợi'));
@@ -123,7 +117,7 @@ void main() {
   test(
     'MOB-AI-005 [N] resetting conversation deactivates it before clearing visible messages',
     () async {
-      bloc.add(AssistantLoadPolicyRequested());
+      bloc.add(AssistantLoadAccessRequested());
       await pumpEventQueue();
       bloc.add(const AssistantSendRequested('Hỏi quyền lợi'));
       await pumpEventQueue();

@@ -56,12 +56,6 @@ class ChatRepository implements AssistantRepository {
     RequestCancellation? cancellation,
   }) async => availableDocuments;
   @override
-  Future<AssistantPolicy> policy(
-    String company,
-    String tenant, {
-    RequestCancellation? cancellation,
-  }) async => assistantPolicyFromJson({'disclaimer': 'Đối chiếu tài liệu chính thức.'});
-  @override
   Future<AssistantAllowance> allowance(
     String company,
     String tenant, {
@@ -131,7 +125,7 @@ void main() {
   }) async {
     final bloc = AssistantBloc(repository, 'company', 'tenant');
     addTearDown(() => bloc.close().ignore());
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await tester.pump();
     await tester.pumpWidget(
       app(
@@ -146,18 +140,20 @@ void main() {
     return bloc;
   }
 
-  testWidgets('AI composer stays at bottom and quota/policy open only on demand', (tester) async {
+  testWidgets('AI composer stays at bottom and information and quota open only on demand', (
+    tester,
+  ) async {
     viewport(tester, const Size(411, 900));
     await chat(tester, ChatRepository());
     expect(find.text('Tôi có thể giúp gì?'), findsOneWidget);
-    expect(find.text('Đối chiếu tài liệu chính thức.'), findsNothing);
+    expect(find.text(assistantDisclaimer), findsNothing);
     expect(
       tester.getTopLeft(find.byKey(const ValueKey('assistant-composer'))).dy,
       greaterThan(650),
     );
     await tester.tap(find.text('AI có thể sai · Thông tin & hạn mức'));
     await tester.pumpAndSettle();
-    expect(find.text('Đối chiếu tài liệu chính thức.'), findsOneWidget);
+    expect(find.text(assistantDisclaimer), findsOneWidget);
     expect(find.text('Còn 100/100 lượt hỏi tháng này'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -201,7 +197,7 @@ void main() {
     expect(find.text('Quyền lợi đã được kích hoạt.'), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(find.text('Điều lệ hội viên'), findsNothing);
-    await tester.tap(find.text('Tài liệu tham khảo (1)'));
+    await tester.tap(find.text('Nguồn (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Điều lệ hội viên'), findsOneWidget);
     expect(find.text('Quyền lợi trong kỳ.'), findsOneWidget);
@@ -211,7 +207,7 @@ void main() {
     await tester.ensureVisible(find.text('AI có thể sai · Thông tin & hạn mức'));
     await tester.tap(find.text('AI có thể sai · Thông tin & hạn mức'));
     await tester.pumpAndSettle();
-    expect(find.text('Đối chiếu tài liệu chính thức.'), findsOneWidget);
+    expect(find.text(assistantDisclaimer), findsOneWidget);
     await tester.tap(find.text('Cuộc trò chuyện mới'));
     await tester.pumpAndSettle();
     expect(find.text('Tôi có thể giúp gì?'), findsOneWidget);
@@ -231,7 +227,7 @@ void main() {
     await authenticated;
     final assistant = AssistantBloc(ChatRepository(), 'company-a', 'tenant-a');
     addTearDown(() => assistant.close().ignore());
-    assistant.add(AssistantLoadPolicyRequested());
+    assistant.add(AssistantLoadAccessRequested());
     await tester.pump();
     final router = GoRouter(
       initialLocation: BusinessRoutePaths.assistant,
@@ -306,9 +302,9 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(find.text('Hỏi về hội viên'), findsOneWidget);
     repository.quota = const AssistantAllowance(2000, 100, 0, true);
-    // Refresh the existing policy/allowance without making another answer request.
+    // Refresh the allowance without making another answer request.
     final context = tester.element(find.byType(AssistantChatView));
-    context.read<AssistantBloc>().add(AssistantLoadPolicyRequested());
+    context.read<AssistantBloc>().add(AssistantLoadAccessRequested());
     await tester.pumpAndSettle();
     expect(
       tester.widget<TextButton>(find.widgetWithText(TextButton, 'Kiểm tra lại câu hỏi')).onPressed,

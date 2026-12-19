@@ -75,7 +75,7 @@ class AssistantDocumentControl extends StatelessWidget {
               IconButton(
                 tooltip: 'Tải lại tài liệu',
                 onPressed: canChange
-                    ? () => context.read<AssistantBloc>().add(AssistantLoadPolicyRequested())
+                    ? () => context.read<AssistantBloc>().add(AssistantLoadAccessRequested())
                     : null,
                 icon: const Icon(Icons.refresh),
               ),

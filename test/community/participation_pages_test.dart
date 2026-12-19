@@ -103,4 +103,69 @@ void main() {
       expect(calls.length, 6);
     },
   );
+
+  testWidgets('refreshes a visible empty view until a later item appears', (tester) async {
+    var calls = 0;
+    var items = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParticipationPages<int>(
+          view: 'pending',
+          refreshEmptyViews: const {'pending'},
+          fetch: (_, _) async {
+            calls++;
+            return CommunityPage([...items], items.length, 1, 20);
+          },
+          builder: (_, _) => BlocBuilder<PagedBloc<int>, PagedState<int>>(
+            builder: (_, state) => Text('rows:${state.items.join(',')}'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(calls, 1);
+    expect(find.text('rows:'), findsOneWidget);
+
+    items = [7];
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    await tester.pump();
+
+    expect(calls, 2);
+    expect(find.text('rows:7'), findsOneWidget);
+  });
+
+  testWidgets('continues empty retries at a capped interval while visible', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParticipationPages<int>(
+          view: 'pending',
+          refreshEmptyViews: const {'pending'},
+          fetch: (_, _) async {
+            calls++;
+            return const CommunityPage<int>([], 0, 1, 20);
+          },
+          builder: (_, _) => BlocBuilder<PagedBloc<int>, PagedState<int>>(
+            builder: (_, state) => Text('empty:${state.isEmpty}'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+    expect(calls, 4);
+
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+    await tester.pump();
+    expect(calls, 5);
+  });
 }

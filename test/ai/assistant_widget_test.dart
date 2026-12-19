@@ -28,7 +28,7 @@ void main() {
         ),
       ),
     );
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await tester.pumpAndSettle();
     return bloc;
   }

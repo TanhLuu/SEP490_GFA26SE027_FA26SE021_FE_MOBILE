@@ -23,7 +23,7 @@ void main() {
     repository = ChatRepository()..response = Completer<Json>();
     bloc = AssistantBloc(repository, 'company', 'tenant', now: () => now);
     addTearDown(() => bloc.close().ignore());
-    await bloc.ask(AssistantLoadPolicyRequested());
+    await bloc.ask(AssistantLoadAccessRequested());
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),

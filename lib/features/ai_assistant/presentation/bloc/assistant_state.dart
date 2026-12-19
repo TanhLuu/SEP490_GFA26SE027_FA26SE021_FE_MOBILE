@@ -13,8 +13,6 @@ class AssistantState {
     this.completed = 0,
     this.submissions = 0,
     this.resetCount = 0,
-    this.disclaimer = '',
-    this.policyFailure,
     this.allowanceFailure,
     this.checkingAccess = true,
     this.allowance,
@@ -40,8 +38,7 @@ class AssistantState {
           (selectedDocumentIds!.isNotEmpty &&
               selectedDocumentIds!.every((id) => documents.any((d) => d.id == id))));
   final AssistantReadingProgress? readingProgress;
-  final AppFailure? failure, policyFailure, allowanceFailure;
-  final String disclaimer;
+  final AppFailure? failure, allowanceFailure;
   final String? lastSubmittedText;
   final int completed, resetCount, submissions;
   final bool checkingAccess, uncertain;
@@ -58,7 +55,6 @@ class AssistantState {
       !busy &&
       !checkingAccess &&
       documentSelectionUsable &&
-      policyFailure == null &&
       allowanceFailure == null &&
       allowance != null &&
       allowance!.included &&
@@ -72,12 +68,10 @@ class AssistantState {
     List<AssistantMessage>? messages,
     AssistantPhase? phase,
     Object? failure = _keep,
-    Object? policyFailure = _keep,
     Object? allowanceFailure = _keep,
     int? completed,
     int? submissions,
     int? resetCount,
-    String? disclaimer,
     bool? checkingAccess,
     AssistantAllowance? allowance,
     Object? lastSubmittedText = _keep,
@@ -99,16 +93,12 @@ class AssistantState {
     messages: messages ?? this.messages,
     phase: phase ?? this.phase,
     failure: identical(failure, _keep) ? this.failure : failure as AppFailure?,
-    policyFailure: identical(policyFailure, _keep)
-        ? this.policyFailure
-        : policyFailure as AppFailure?,
     allowanceFailure: identical(allowanceFailure, _keep)
         ? this.allowanceFailure
         : allowanceFailure as AppFailure?,
     completed: completed ?? this.completed,
     submissions: submissions ?? this.submissions,
     resetCount: resetCount ?? this.resetCount,
-    disclaimer: disclaimer ?? this.disclaimer,
     checkingAccess: checkingAccess ?? this.checkingAccess,
     allowance: allowance ?? this.allowance,
     lastSubmittedText: identical(lastSubmittedText, _keep)

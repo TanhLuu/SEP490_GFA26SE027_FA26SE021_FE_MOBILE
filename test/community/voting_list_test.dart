@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _Sessions implements CommunityRepository {
   final requests = <String>[];
-  final deadline = DateTime.utc(2026, 12, 20, 10);
+  DateTime deadline = DateTime.utc(2026, 12, 20, 10);
+  DateTime? opensAt;
   DateTime now = DateTime.utc(2026, 12, 20, 9, 59, 55);
 
   @override
@@ -39,7 +40,10 @@ class _Sessions implements CommunityRepository {
   }) async {
     requests.add(view);
     final items = [
-      if (view == 'pending' && now.isBefore(deadline)) session('Hội phí'),
+      if (view == 'pending' &&
+          now.isBefore(deadline) &&
+          (opensAt == null || !now.isBefore(opensAt!)))
+        session('Hội phí'),
       if (view == 'voted') session('Kế hoạch', voted: true),
       if (view == 'closed') ...[
         if (!now.isBefore(deadline)) session('Hội phí'),
@@ -56,8 +60,9 @@ class _Sessions implements CommunityRepository {
 
 void main() {
   late _Sessions source;
-  Future<void> show(WidgetTester tester) async {
-    source = _Sessions();
+  Future<void> show(WidgetTester tester, {DateTime? opensAt}) async {
+    source = _Sessions()..opensAt = opensAt;
+    if (opensAt != null) source.deadline = opensAt.add(const Duration(minutes: 1));
     await tester.pumpWidget(
       RepositoryProvider<CommunityRepository>.value(
         value: source,
@@ -76,6 +81,20 @@ void main() {
     await tester.tap(find.text(to).last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('an empty pending list refreshes when a scheduled voting starts', (tester) async {
+    final opensAt = DateTime.utc(2026, 12, 20, 9, 59, 55).add(const Duration(seconds: 15));
+    await show(tester, opensAt: opensAt);
+    expect(find.text('Hội phí'), findsNothing);
+    expect(source.requests, ['pending']);
+
+    source.now = opensAt;
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hội phí'), findsOneWidget);
+    expect(source.requests, ['pending', 'pending']);
+  });
 
   testWidgets('the current voted view changes label even when the database still says OPEN', (
     tester,
@@ -157,7 +176,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hội phí'), findsNothing);
     expect(source.requests, ['pending', 'pending']);
-    await tester.pump(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 14));
     expect(source.requests, ['pending', 'pending']);
+    // The empty pending list is then polled for scheduled votings; the deadline itself is not reloaded again.
+    await tester.pump(const Duration(seconds: 1));
+    expect(source.requests, ['pending', 'pending', 'pending']);
   });
 }

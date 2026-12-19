@@ -36,8 +36,6 @@ AssistantAllowance assistantAllowanceFromJson(Json value) {
   return AssistantAllowance(maximum as int?, limit, remaining, limit > 0);
 }
 
-AssistantPolicy assistantPolicyFromJson(Json value) =>
-    AssistantPolicy(disclaimer: textOf(value, 'disclaimer'));
 AssistantAnswer assistantAnswerFromJson(Json value) => AssistantAnswer(
   status: textOf(value, 'status'),
   content: value['content'] is String ? value['content'] as String : null,

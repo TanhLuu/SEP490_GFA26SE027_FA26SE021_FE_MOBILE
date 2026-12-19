@@ -94,7 +94,7 @@ void main() {
   Future<AssistantBloc> loaded(AccessAssistant repository) async {
     final bloc = AssistantBloc(repository, 'company', 'tenant');
     addTearDown(bloc.close);
-    await bloc.ask(AssistantLoadPolicyRequested());
+    await bloc.ask(AssistantLoadAccessRequested());
     return bloc;
   }
 
@@ -128,7 +128,7 @@ void main() {
     final bloc = await loaded(repository);
     expect(bloc.state.canSend('Question'), isTrue);
     repository.accessError = const AppFailure(FailureCategory.network);
-    await bloc.ask(AssistantLoadPolicyRequested());
+    await bloc.ask(AssistantLoadAccessRequested());
     expect(bloc.state.allowance, isNotNull);
     expect(bloc.state.allowanceFailure?.category, FailureCategory.network);
     expect(bloc.state.canSend('Question'), isFalse);
@@ -137,7 +137,7 @@ void main() {
     expect(repository.created, 0);
     expect(repository.requests, isEmpty);
     repository.accessError = null;
-    await bloc.ask(AssistantLoadPolicyRequested());
+    await bloc.ask(AssistantLoadAccessRequested());
     expect(bloc.state.allowanceFailure, isNull);
     expect(bloc.state.canSend('Question'), isTrue);
   });
@@ -146,14 +146,14 @@ void main() {
     final repository = AccessAssistant();
     final bloc = await loaded(repository);
     repository.response = allowanceResponse(maximum: null, limit: 0, remaining: 0);
-    await bloc.ask(AssistantLoadPolicyRequested());
+    await bloc.ask(AssistantLoadAccessRequested());
     expect(bloc.state.allowance?.maximumChars, isNull);
     expect(bloc.state.allowance?.included, isFalse);
     bloc.add(const AssistantSendRequested('Question'));
     await pumpEventQueue();
     expect(repository.requests, isEmpty);
     repository.response = allowanceResponse();
-    await bloc.ask(AssistantLoadPolicyRequested());
+    await bloc.ask(AssistantLoadAccessRequested());
     expect(bloc.state.failure, isNull);
     expect(bloc.state.canSend('Question'), isTrue);
   });

@@ -15,6 +15,7 @@ class ParticipationPages<T> extends StatefulWidget {
     this.clock,
     this.expiresAt,
     this.refreshOnExpiry = const {},
+    this.refreshEmptyViews = const {},
   });
   final String view;
   final Future<PageSlice<T>> Function(String view, int page) fetch;
@@ -22,6 +23,7 @@ class ParticipationPages<T> extends StatefulWidget {
   final DateTime Function()? clock;
   final DateTime? Function(T item)? expiresAt;
   final Set<String> refreshOnExpiry;
+  final Set<String> refreshEmptyViews;
 
   @override
   State<ParticipationPages<T>> createState() => _ParticipationPagesState<T>();
@@ -33,8 +35,11 @@ class _ParticipationPagesState<T> extends State<ParticipationPages<T>> with Widg
   final _loaded = <String, DateTime>{};
   final _scroll = PageStorageBucket();
   Timer? _expiry;
+  Timer? _emptyRefresh;
+  int _emptyRefreshAttempts = 0;
   DateTime? _deadline;
   bool _visible = true;
+  bool _lifecycleActive = true;
   DateTime get _now => (widget.clock ?? DateTime.now)();
 
   @override
@@ -47,19 +52,25 @@ class _ParticipationPagesState<T> extends State<ParticipationPages<T>> with Widg
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.expiresAt == null) return;
+    final wasVisible = _visible;
     _visible = TickerMode.valuesOf(context).enabled;
-    if (_visible) {
-      _checkExpiry();
+    if (_visible && _lifecycleActive) {
+      if (widget.expiresAt != null) _checkExpiry();
+      if (!wasVisible) _refreshEmptyIfVisible();
     } else {
       _expiry?.cancel();
+      _emptyRefresh?.cancel();
     }
   }
 
   @override
   void didUpdateWidget(covariant ParticipationPages<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.view != widget.view) _activate();
+    if (oldWidget.view != widget.view) {
+      _cancelEmptyRefresh(resetAttempts: true);
+      _activate();
+      if (_visible && _lifecycleActive) _refreshEmptyIfVisible();
+    }
   }
 
   void _activate() {
@@ -84,13 +95,67 @@ class _ParticipationPagesState<T> extends State<ParticipationPages<T>> with Widg
         } else if (!state.loading && state.failure == null && state.page > 0) {
           _loaded[view] = _now;
         }
-        if (!state.loading) _scheduleExpiry();
+        if (!state.loading) {
+          _scheduleExpiry();
+          _scheduleEmptyRefresh(view);
+        }
       });
     }
     final loaded = _loaded[view];
     if (loaded == null || _now.difference(loaded) >= const Duration(seconds: 45)) {
       _pages[view]!.add(PageRefreshRequested());
     }
+    _scheduleEmptyRefresh(view);
+  }
+
+  void _scheduleEmptyRefresh(String view) {
+    if (view != widget.view ||
+        !widget.refreshEmptyViews.contains(view) ||
+        !_visible ||
+        !_lifecycleActive ||
+        !mounted) {
+      return;
+    }
+    final page = _pages[view];
+    if (page?.state.isEmpty != true) {
+      _cancelEmptyRefresh(resetAttempts: true);
+      return;
+    }
+    if (_emptyRefresh?.isActive == true) {
+      return;
+    }
+    final delay = _emptyRefreshAttempts == 0
+        ? const Duration(seconds: 15)
+        : const Duration(seconds: 30);
+    _emptyRefreshAttempts++;
+    _emptyRefresh = Timer(delay, () {
+      _emptyRefresh = null;
+      if (!mounted || !_visible || !_lifecycleActive || widget.view != view) return;
+      if (_pages[view]?.state.isEmpty == true) {
+        _pages[view]!.add(PageRefreshRequested());
+      } else {
+        _cancelEmptyRefresh(resetAttempts: true);
+      }
+    });
+  }
+
+  void _refreshEmptyIfVisible() {
+    if (!_visible ||
+        !_lifecycleActive ||
+        !mounted ||
+        !widget.refreshEmptyViews.contains(widget.view)) {
+      return;
+    }
+    final page = _pages[widget.view];
+    if (page?.state.isEmpty != true) return;
+    _cancelEmptyRefresh(resetAttempts: true);
+    page!.add(PageRefreshRequested());
+  }
+
+  void _cancelEmptyRefresh({required bool resetAttempts}) {
+    _emptyRefresh?.cancel();
+    _emptyRefresh = null;
+    if (resetAttempts) _emptyRefreshAttempts = 0;
   }
 
   void _scheduleExpiry() {
@@ -127,7 +192,14 @@ class _ParticipationPagesState<T> extends State<ParticipationPages<T>> with Widg
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _checkExpiry();
+    if (state == AppLifecycleState.resumed) {
+      _lifecycleActive = true;
+      _checkExpiry();
+      _refreshEmptyIfVisible();
+    } else {
+      _lifecycleActive = false;
+      _emptyRefresh?.cancel();
+    }
   }
 
   void _forget(String view) {
@@ -139,6 +211,7 @@ class _ParticipationPagesState<T> extends State<ParticipationPages<T>> with Widg
   void _invalidate() {
     if (!mounted) return;
     _expiry?.cancel();
+    _cancelEmptyRefresh(resetAttempts: true);
     _deadline = null;
     for (final key in _pages.keys.toList()) {
       _forget(key);
@@ -150,6 +223,7 @@ class _ParticipationPagesState<T> extends State<ParticipationPages<T>> with Widg
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _expiry?.cancel();
+    _emptyRefresh?.cancel();
     for (final key in _pages.keys.toList()) {
       _forget(key);
     }

@@ -19,7 +19,7 @@ void main() {
         ..answerFailure = AppFailure(FailureCategory.validation, statusCode: 422, code: code);
       final bloc = AssistantBloc(repository, 'company', 'tenant');
       addTearDown(bloc.close);
-      bloc.add(AssistantLoadPolicyRequested());
+      bloc.add(AssistantLoadAccessRequested());
       await pumpEventQueue();
       bloc.add(const AssistantSendRequested('Please summarize the document.'));
       await pumpEventQueue();

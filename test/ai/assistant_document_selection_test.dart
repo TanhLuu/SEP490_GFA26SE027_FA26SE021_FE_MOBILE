@@ -67,7 +67,7 @@ void main() {
   });
   tearDown(() => bloc.close());
   Future<void> load() async {
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await pumpEventQueue();
   }
 

@@ -15,7 +15,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final bloc = AssistantBloc(repository, 'company', 'tenant');
     addTearDown(() => bloc.close().ignore());
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),

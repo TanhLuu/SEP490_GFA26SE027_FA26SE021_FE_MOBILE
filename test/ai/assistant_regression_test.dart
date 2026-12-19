@@ -61,7 +61,7 @@ void main() {
   Future<AssistantBloc> loaded(ControlledAssistant repository) async {
     final bloc = AssistantBloc(repository, 'company', 'tenant');
     addTearDown(bloc.close);
-    bloc.add(AssistantLoadPolicyRequested());
+    bloc.add(AssistantLoadAccessRequested());
     await pumpEventQueue();
     return bloc;
   }
@@ -151,7 +151,7 @@ void main() {
       final bloc = await loaded(repository);
       bloc.add(const AssistantSendRequested('Câu hỏi'));
       await pumpEventQueue();
-      bloc.add(AssistantLoadPolicyRequested());
+      bloc.add(AssistantLoadAccessRequested());
       await pumpEventQueue();
       expect(bloc.state.pendingQuestion, 'Câu hỏi');
       expect(bloc.state.messages, hasLength(1));
@@ -171,7 +171,7 @@ void main() {
         ..pending = Completer<AssistantAnswer>()
         ..obeyCancellation = false;
       final bloc = AssistantBloc(repository, 'company', 'old-tenant');
-      bloc.add(AssistantLoadPolicyRequested());
+      bloc.add(AssistantLoadAccessRequested());
       await pumpEventQueue();
       bloc.add(const AssistantSendRequested('Câu hỏi'));
       await pumpEventQueue();

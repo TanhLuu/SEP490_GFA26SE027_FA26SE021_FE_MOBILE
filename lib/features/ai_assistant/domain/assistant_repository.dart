@@ -8,11 +8,6 @@ abstract interface class AssistantRepository {
     String tenant, {
     RequestCancellation? cancellation,
   });
-  Future<AssistantPolicy> policy(
-    String company,
-    String tenant, {
-    RequestCancellation? cancellation,
-  });
   Future<AssistantAllowance> allowance(
     String company,
     String tenant, {

@@ -1,27 +1,21 @@
 part of 'assistant_bloc.dart';
 
 extension _AssistantAccess on AssistantBloc {
-  Future<void> _loadAccess(Emitter<AssistantState> emit, {bool withPolicy = true}) async {
+  Future<void> _loadAccess(Emitter<AssistantState> emit, {bool withDocuments = true}) async {
     if (!_alive) return;
     _access?.cancel();
     final cancellation = RequestCancellation();
     _access = cancellation;
     final revision = ++_accessRevision;
     emit(state.copy(checkingAccess: true));
-    final policyJob = _capture(
-      withPolicy
-          ? repository.policy(company, tenant, cancellation: cancellation)
-          : Future.value(AssistantPolicy(disclaimer: state.disclaimer)),
-    );
     final allowanceJob = _capture(
       repository.allowance(company, tenant, cancellation: cancellation),
     );
     final documentsJob = _capture(
-      withPolicy
+      withDocuments
           ? repository.documents(company, tenant, cancellation: cancellation)
           : Future.value(state.documents),
     );
-    final (policy, policyFailure) = await policyJob;
     final (allowance, allowanceFailure) = await allowanceJob;
     final (documents, documentsFailure) = await documentsJob;
     if (!_alive || cancellation.isCancelled || revision != _accessRevision) return;
@@ -34,13 +28,11 @@ extension _AssistantAccess on AssistantBloc {
       state.copy(
         checkingAccess: false,
         documents: documents,
-        documentsReady: withPolicy
+        documentsReady: withDocuments
             ? documentsFailure == null && documents != null
             : state.documentsReady,
-        documentsFailure: withPolicy ? documentsFailure : state.documentsFailure,
+        documentsFailure: withDocuments ? documentsFailure : state.documentsFailure,
         allowance: allowance,
-        disclaimer: withPolicy ? policy?.disclaimer : null,
-        policyFailure: withPolicy ? policyFailure : state.policyFailure,
         allowanceFailure: allowanceFailure,
         failure: accessRestored && assistantAccessCodes.contains(state.failure?.code)
             ? null

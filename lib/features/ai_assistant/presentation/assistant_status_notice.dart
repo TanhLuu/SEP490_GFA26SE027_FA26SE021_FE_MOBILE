@@ -15,8 +15,6 @@ class AssistantAccessNotice extends StatelessWidget {
         ? 'Đang kiểm tra quyền dùng trợ lý…'
         : state.allowanceFailure != null
         ? assistantAccessFailureMessage(state.allowanceFailure!)
-        : state.policyFailure != null
-        ? 'Chưa tải được thông báo của trợ lý.'
         : allowance == null
         ? 'Chưa có thông tin quyền dùng AI.'
         : !allowance.included
@@ -32,7 +30,7 @@ class AssistantAccessNotice extends StatelessWidget {
           Text(text),
           if (!state.checkingAccess)
             TextButton(
-              onPressed: () => context.read<AssistantBloc>().add(AssistantLoadPolicyRequested()),
+              onPressed: () => context.read<AssistantBloc>().add(AssistantLoadAccessRequested()),
               child: const Text('Kiểm tra lại quyền'),
             ),
         ],

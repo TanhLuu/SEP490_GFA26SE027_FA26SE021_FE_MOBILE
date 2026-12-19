@@ -77,7 +77,6 @@ class _ConversationPane extends StatelessWidget {
       children: [
         if (state.messages.isEmpty &&
             state.failure == null &&
-            state.policyFailure == null &&
             state.allowanceFailure == null &&
             state.allowance?.included == true &&
             (state.allowance?.remaining ?? 0) > 0 &&
