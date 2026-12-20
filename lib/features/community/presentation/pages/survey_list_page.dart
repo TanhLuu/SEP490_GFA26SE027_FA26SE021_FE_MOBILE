@@ -33,6 +33,10 @@ class _SurveyListPageState extends State<SurveyListPage> {
         appBar: businessAppBar(context, AppBar(title: const Text('Khảo sát'))),
         body: PagedListView<SurveySummary>(
           copy: surveyCopy,
+          forbiddenView: (failure) => EmptyNotice(
+            title: 'Khảo sát chưa khả dụng',
+            message: communityMessage(failure, surveyCopy),
+          ),
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

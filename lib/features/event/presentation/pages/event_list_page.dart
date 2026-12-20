@@ -33,6 +33,10 @@ class _EventListPageState extends State<EventListPage> {
         appBar: businessAppBar(context, AppBar(title: const Text('Sự kiện'))),
         body: PagedListView<EventSummary>(
           copy: eventCopy,
+          forbiddenView: (failure) => EmptyNotice(
+            title: 'Sự kiện chưa khả dụng',
+            message: communityMessage(failure, eventCopy),
+          ),
           header: ParticipationViewFilter(
             label: 'Lọc sự kiện',
             value: _view,

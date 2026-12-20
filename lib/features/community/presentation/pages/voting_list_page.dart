@@ -72,13 +72,21 @@ class _VotingListPageState extends State<VotingListPage> {
               ),
             ],
           ),
-          emptyTitle: 'Chưa có phiên biểu quyết',
-          emptyMessage:
-              'Danh sách gồm phiên đang mở và lịch sử mà doanh nghiệp đủ điều kiện tham gia.',
-          forbiddenView: const EmptyNotice(
+          emptyTitle: switch (_view) {
+            'voted' => 'Doanh nghiệp chưa bỏ phiếu phiên nào',
+            'closed' => 'Chưa có phiên biểu quyết đã kết thúc',
+            _ => 'Không có phiên nào chờ bỏ phiếu',
+          },
+          emptyMessage: switch (_view) {
+            'voted' => 'Các phiên doanh nghiệp đã bỏ phiếu sẽ hiện ở đây.',
+            'closed' => 'Các phiên đã đóng, đã hủy hoặc đã hết giờ nhận phiếu sẽ hiện ở đây.',
+            _ =>
+              'Phiên chỉ hiện ở đây khi đã đến giờ bắt đầu và hiệp hội đã chốt danh sách cử tri '
+                  '(các doanh nghiệp có hội viên còn hiệu lực lúc đó). Kéo xuống để làm mới.',
+          },
+          forbiddenView: (failure) => EmptyNotice(
             title: 'Biểu quyết chưa khả dụng',
-            message:
-                'Hiệp hội chưa bật tính năng biểu quyết, hoặc doanh nghiệp chưa có tư cách hội viên phù hợp.',
+            message: communityMessage(failure, votingCopy),
           ),
           itemBuilder: (context, session) => Card(
             child: ListTile(

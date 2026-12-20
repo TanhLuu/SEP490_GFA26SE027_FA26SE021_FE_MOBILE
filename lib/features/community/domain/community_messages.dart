@@ -39,6 +39,8 @@ String communityMessage(AppFailure failure, [CommunityCopy copy = const Communit
   if (failure.code == 'EVENT_PAYMENT_HOLD_EXPIRED') {
     return 'Đã hết thời gian giữ chỗ. Tải lại trạng thái đăng ký.';
   }
+  final refusal = _communityRefusals[failure.code];
+  if (refusal != null) return refusal;
   if (failure.statusCode == 503) return copy.unavailable ?? unavailableMessage;
   return switch (failure.category) {
     FailureCategory.forbidden => copy.forbidden ?? 'Doanh nghiệp không có quyền với mục này.',
@@ -51,6 +53,25 @@ String communityMessage(AppFailure failure, [CommunityCopy copy = const Communit
     _ => failureMessage(failure),
   };
 }
+
+const _communityRefusals = {
+  'EVENT_ROLE_NOT_ALLOWED': 'Chỉ chủ doanh nghiệp mới có thể tham gia sự kiện.',
+  'EVENT_COMPANY_UNAVAILABLE': 'Doanh nghiệp chưa đủ điều kiện hoạt động để tham gia sự kiện.',
+  'EVENT_MEMBERS_ONLY': 'Sự kiện này chỉ dành cho hội viên đang hoạt động.',
+  'EVENT_REGISTRATION_OWNER_REQUIRED': 'Chỉ tài khoản đã đăng ký mới có thể điểm danh.',
+  'EVENT_INVALID_VENUE_CODE':
+      'Mã điểm danh không hợp lệ hoặc đã hết hạn. Hãy quét mã mới của sự kiện.',
+  'SURVEY_ROLE_NOT_ALLOWED': 'Chỉ chủ doanh nghiệp mới có thể tham gia khảo sát.',
+  'SURVEY_COMPANY_UNAVAILABLE': 'Doanh nghiệp chưa đủ điều kiện hoạt động để tham gia khảo sát.',
+  'SURVEY_MEMBERSHIP_REQUIRED': 'Bạn cần tư cách hội viên đang hoạt động để tham gia khảo sát.',
+  'SURVEY_NOT_IN_AUDIENCE': 'Doanh nghiệp của bạn không thuộc đối tượng của khảo sát này.',
+  'VOTING_DISABLED': 'Hiệp hội hiện chưa bật tính năng biểu quyết theo gói nền tảng.',
+  'VOTING_ROLE_NOT_ALLOWED': 'Chỉ chủ doanh nghiệp hội viên mới được bỏ phiếu.',
+  'VOTING_MEMBERSHIP_REQUIRED':
+      'Doanh nghiệp chưa có tư cách hội viên còn hiệu lực trong hiệp hội này.',
+  'VOTING_NOT_ELIGIBLE':
+      'Doanh nghiệp không có trong danh sách cử tri của phiên này. Danh sách được chốt lúc phiên bắt đầu, từ các hội viên còn hiệu lực khi đó.',
+};
 
 const readerCopy = CommunityCopy(
   forbidden: 'Doanh nghiệp chưa có quyền đọc tin tức của hiệp hội này.',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import '../../../core/error/app_failure.dart';
 import '../../../core/network/api_client.dart';
@@ -25,7 +26,14 @@ class ApiCommunityRepository implements CommunityRepository, ArticleCoverReposit
   final String? Function() _sessionKey;
   final _covers = ArticleCoverCache();
 
+  /// Reads that could not reach the server (no network, timeout, server error), per signed-in session.
+  final _pendingReads = <({String session, String tenant, String article})>{};
+  bool _sendingPendingReads = false;
+
   void clearCoverCache() => _covers.clear();
+
+  /// Forgets reads still waiting to be sent; the session they belonged to has ended.
+  void forgetPendingReads() => _pendingReads.clear();
 
   @override
   Future<Uint8List> cover(String company, String tenant, String article, String file) {
@@ -185,14 +193,52 @@ class ApiCommunityRepository implements CommunityRepository, ArticleCoverReposit
       '/content/feed/${Uri.encodeComponent(article)}/files/${Uri.encodeComponent(file)}',
     ),
   );
+
+  /// Records that this account opened the article. A read the server could not receive is kept and sent
+  /// again with the next one that gets through and whenever the app comes back to the foreground; the
+  /// Backend counts each account once, so sending it again is harmless. Reading is never interrupted.
   @override
   Future<void> readArticle(String tenant, String article) async {
-    await api.post(
-      communityPath(tenant, '/content/feed/${Uri.encodeComponent(article)}/read'),
-      authenticated: true,
-      replayOnUnauthorized: false,
-    );
+    final read = (session: _sessionKey() ?? '', tenant: tenant, article: article);
+    try {
+      await _sendRead(tenant, article);
+      _pendingReads.remove(read);
+    } on AppFailure catch (failure) {
+      if (_unreachable(failure)) _pendingReads.add(read);
+      rethrow;
+    }
+    unawaited(sendPendingReads());
   }
+
+  /// Sends the reads kept for the signed-in session, oldest first, stopping while the server is still
+  /// unreachable. A read the server refuses (article removed, access ended) is dropped.
+  Future<void> sendPendingReads() async {
+    if (_sendingPendingReads || _pendingReads.isEmpty) return;
+    _sendingPendingReads = true;
+    try {
+      final session = _sessionKey() ?? '';
+      for (final read in _pendingReads.where((x) => x.session == session).toList()) {
+        try {
+          await _sendRead(read.tenant, read.article);
+          _pendingReads.remove(read);
+        } on AppFailure catch (failure) {
+          if (_unreachable(failure)) return;
+          _pendingReads.remove(read);
+        }
+      }
+    } finally {
+      _sendingPendingReads = false;
+    }
+  }
+
+  static bool _unreachable(AppFailure failure) =>
+      failure.category == FailureCategory.network || failure.category == FailureCategory.server;
+
+  Future<void> _sendRead(String tenant, String article) => api.post(
+    communityPath(tenant, '/content/feed/${Uri.encodeComponent(article)}/read'),
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
 
   // ── Association notices (only notices sent to this owner account)
   @override

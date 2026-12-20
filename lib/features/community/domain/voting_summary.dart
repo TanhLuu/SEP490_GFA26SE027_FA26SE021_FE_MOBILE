@@ -10,6 +10,7 @@ final class VotingSummary {
     this.closedAt,
     this.opensAt,
     this.hasVoted,
+    this.phase,
   });
 
   factory VotingSummary.fromJson(Map<String, dynamic> row) => VotingSummary(
@@ -20,6 +21,7 @@ final class VotingSummary {
     closedAt: communityDate(row, 'closedAt'),
     opensAt: communityDate(row, 'opensAt'),
     hasVoted: row['hasVoted'] as bool?,
+    phase: communityOptional(row, 'phase'),
   );
 
   final String votingSessionId;
@@ -30,5 +32,8 @@ final class VotingSummary {
   final DateTime? opensAt;
   final bool? hasVoted;
 
-  VotingPhase phaseAt(DateTime now) => VotingPhase.at(status, opensAt, closesAt, now);
+  /// The Backend's phase at read time (SCHEDULED, PREPARING, VOTING, ...); null from an older Backend.
+  final String? phase;
+
+  VotingPhase phaseAt(DateTime now) => VotingPhase.of(phase, status, opensAt, closesAt, now);
 }

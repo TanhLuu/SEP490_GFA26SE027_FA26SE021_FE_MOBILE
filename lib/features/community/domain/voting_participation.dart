@@ -22,6 +22,7 @@ final class VotingParticipation {
     this.closeReason,
     this.resultVisibility,
     this.publishedAt,
+    this.phase,
   });
 
   factory VotingParticipation.fromJson(Object? value) {
@@ -44,6 +45,7 @@ final class VotingParticipation {
       opensAt: communityRequiredDate(row, 'opensAt'),
       closesAt: communityRequiredDate(row, 'closesAt'),
       closedAt: communityDate(row, 'closedAt'),
+      phase: communityOptional(row, 'phase'),
       options: [
         for (final option in options)
           VotingOption(
@@ -70,7 +72,10 @@ final class VotingParticipation {
   final DateTime? closedAt;
   final List<VotingOption> options;
 
-  VotingPhase phaseAt(DateTime now) => VotingPhase.at(status, opensAt, closesAt, now);
+  /// The Backend's phase at read time; null from an older Backend.
+  final String? phase;
+
+  VotingPhase phaseAt(DateTime now) => VotingPhase.of(phase, status, opensAt, closesAt, now);
 
   bool acceptsVotesAt(DateTime now) => phaseAt(now) == VotingPhase.open;
 

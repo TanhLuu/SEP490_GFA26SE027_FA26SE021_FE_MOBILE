@@ -29,8 +29,8 @@ class PagedListView<T> extends StatelessWidget {
   final Widget Function(BuildContext context, T item) itemBuilder;
   final Widget? header;
 
-  /// Replaces the list for a 403 (for example Voting disabled by the Platform).
-  final Widget? forbiddenView;
+  /// Replaces the list for a 403 (for example Voting disabled by the Platform); gets the refusal for its code.
+  final Widget Function(AppFailure failure)? forbiddenView;
 
   /// Feature-specific failure copy (for example B2B ProblemDetails codes); overrides [copy].
   final String Function(AppFailure failure)? describe;
@@ -46,7 +46,7 @@ class PagedListView<T> extends StatelessWidget {
       final leading = <Widget>[
         ?header,
         if (state.loading) const LinearProgressIndicator(),
-        if (forbidden) forbiddenView!,
+        if (forbidden) forbiddenView!(state.failure!),
         if (state.failure != null && !forbidden)
           FailureNotice(
             failure: state.failure!,

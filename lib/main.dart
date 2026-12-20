@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'features/company/data/business_registration_repository.dart';
 import 'features/company/data/verification_repository.dart';
 import 'features/support/data/support_repository.dart';
@@ -55,8 +57,11 @@ Future<void> main() async {
     path: HubPaths.notifications,
     tokens: tokens,
   );
+  // Article reads that failed offline go out again when the app returns to the foreground.
+  AppLifecycleListener(onResume: () => unawaited(community.sendPendingReads()));
   tokens.cleared.listen((_) {
     community.clearCoverCache();
+    community.forgetPendingReads();
     b2bHub.stop();
     notificationHub.stop();
   });
