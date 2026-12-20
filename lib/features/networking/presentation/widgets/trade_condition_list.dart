@@ -11,6 +11,8 @@ const _labels = {
   'QUANTITY': 'Số lượng',
   'MIN_ORDER': 'Đơn tối thiểu',
   'TIME': 'Thời gian',
+  'SPEC': 'Quy cách',
+  'LOCATION': 'Khu vực',
 };
 const _statuses = {
   'MET': ('Đáp ứng', StatusTone.success),
