@@ -14,14 +14,7 @@ class _NetworkingHomeBody extends StatelessWidget {
         final latest = context.watch<LoadBloc<CommunityPage<BusinessNeed>>>().state;
         final summaries = fits.data?.items ?? const <NeedRecommendationsSummary>[];
         // Every suggested partner with the own post it was suggested for, best first.
-        final partners =
-            [
-              for (final summary in summaries)
-                for (final item in summary.recommendations.items) (need: summary, item: item),
-            ]..sort((a, b) {
-              final byScore = b.item.score.compareTo(a.item.score);
-              return byScore != 0 ? byScore : a.item.rank.compareTo(b.item.rank);
-            });
+        final partners = _bestFirst(summaries);
         final preparing = summaries.any((s) => s.recommendations.waiting);
         final own = ownCompanyId(context);
         final needs = [
@@ -40,5 +33,38 @@ class _NetworkingHomeBody extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Suggestions of all own posts in one list. Each post keeps the server's order (relevance, then trade terms met),
+/// and the posts' lists are merged by the relevance of their next suggestion.
+List<({NeedRecommendationsSummary need, RecommendedCompany item})> _bestFirst(
+  List<NeedRecommendationsSummary> summaries,
+) {
+  final queues = [
+    for (final summary in summaries)
+      [
+        for (final item in [
+          ...summary.recommendations.items,
+        ]..sort((a, b) => a.rank.compareTo(b.rank)))
+          (need: summary, item: item),
+      ],
+  ];
+  final heads = List.filled(queues.length, 0);
+  final merged = <({NeedRecommendationsSummary need, RecommendedCompany item})>[];
+  while (true) {
+    var best = -1;
+    for (var i = 0; i < queues.length; i++) {
+      if (heads[i] >= queues[i].length) continue;
+      if (best < 0) {
+        best = i;
+        continue;
+      }
+      final candidate = queues[i][heads[i]].item, current = queues[best][heads[best]].item;
+      final byScore = candidate.score.compareTo(current.score);
+      if (byScore > 0 || byScore == 0 && candidate.rank < current.rank) best = i;
+    }
+    if (best < 0) return merged;
+    merged.add(queues[best][heads[best]++]);
   }
 }

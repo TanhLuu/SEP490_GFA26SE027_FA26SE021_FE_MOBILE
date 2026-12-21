@@ -1,4 +1,4 @@
-/// One trade term (PRICE, QUANTITY, MIN_ORDER, TIME) compared with the partner's related post,
+/// One trade term (PRICE, QUANTITY, MIN_ORDER, TIME, LOCATION, SPEC) compared with the partner's related post,
 /// judged for the post owner: MET, NOT_MET or UNKNOWN (missing or incomparable data), with a
 /// Vietnamese explanation.
 final class TradeCondition {

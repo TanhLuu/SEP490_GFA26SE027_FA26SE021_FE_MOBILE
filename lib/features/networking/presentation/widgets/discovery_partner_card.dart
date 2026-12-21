@@ -29,6 +29,8 @@ class DiscoveryPartnerCard extends StatelessWidget {
     'QUANTITY': 'số lượng',
     'MIN_ORDER': 'đơn tối thiểu',
     'TIME': 'thời gian',
+    'SPEC': 'quy cách',
+    'LOCATION': 'khu vực',
   };
 
   /// Names the exact post selected, while keeping the strength of the claim clear.
