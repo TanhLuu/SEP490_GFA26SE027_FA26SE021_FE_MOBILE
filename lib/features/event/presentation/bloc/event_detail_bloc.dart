@@ -55,6 +55,7 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
     final registration = state.registration;
     final event = state.event;
     final now = DateTime.now();
+    if (event?.readOnly ?? false) return;
     final waiting =
         registration?.status == RegistrationStatus.pendingPayment ||
         registration?.status == RegistrationStatus.waitlisted;
@@ -168,8 +169,8 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
     } catch (error) {
       final failure = communityFailure(error);
       if (isClosed) return;
-      // Conflicts mean server state moved (already registered, window closed): reload it.
-      if (failure.category == FailureCategory.conflict) {
+      // Conflicts mean server state moved (already registered, window closed, association suspended): reload it.
+      if (failure.category == FailureCategory.conflict || failure.code == 'TENANT_NOT_ACTIVE') {
         await _onLoad(EventDetailLoadRequested(actionFailure: failure), emit);
       } else {
         emit(

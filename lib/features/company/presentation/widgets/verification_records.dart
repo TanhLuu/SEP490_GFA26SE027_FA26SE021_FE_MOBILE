@@ -122,14 +122,14 @@ class _RequestRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               StatusBadge(
-                label: verificationStatusLabels[status] ?? status,
+                label: verificationStatusLabel(view),
                 tone: verificationStatusTones[status] ?? StatusTone.neutral,
               ),
             ],
           ),
           const SizedBox(height: 2),
           Text(
-            verificationDate(view.record.updatedAt),
+            verificationDeadline(view) ?? verificationDate(view.record.updatedAt),
             style: AppTypography.caption.copyWith(color: AppColors.textMuted),
           ),
           if (reason.isNotEmpty) ...[

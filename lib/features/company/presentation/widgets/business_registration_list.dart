@@ -62,6 +62,8 @@ class _RegistrationListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final current = state.current;
+    final ready = state.page > 0 && state.failure == null;
     return RefreshIndicator(
       onRefresh: () => bloc.ask(RegistrationListLoadRequested()),
       child: ListView(
@@ -83,17 +85,21 @@ class _RegistrationListBody extends StatelessWidget {
               child: const Text('Xác minh email'),
             ),
           ],
-          if (state.total == 1 &&
-              state.items.length == 1 &&
-              const ['SUBMITTED', 'APPROVED'].contains(state.items.first.status))
+          if (current != null && const ['SUBMITTED', 'APPROVED'].contains(current.status))
             RegistrationApprovalProgress(
-              status: state.items.first.status,
-              companyId: state.items.first.companyId,
+              key: ValueKey(current.registrationId),
+              status: current.status,
+              companyId: current.companyId,
               repository: context.read<CompanyRepository>(),
               busy: state.loading,
               reload: () => bloc.ask(RegistrationListLoadRequested()),
             ),
-          if (state.page > 0 && state.total == 0 && state.items.isEmpty && state.failure == null)
+          if (ready && current == null && state.items.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('Hồ sơ trước đã hủy và chỉ còn để xem lại. Bạn có thể tạo hồ sơ mới.'),
+            ),
+          if (ready && current == null)
             FilledButton(
               onPressed: verified && !state.loading
                   ? () async {
@@ -146,7 +152,12 @@ class _RegistrationRow extends StatelessWidget {
         if (item.decisionReason.isNotEmpty) 'Lý do: ${item.decisionReason}',
       ].where((part) => part.isNotEmpty).join(' · '),
       last: index == state.items.length - 1,
-      onTap: () => context.push('$businessRegistrationsPath/${item.registrationId}'),
+      onTap: () async {
+        final list = context.read<RegistrationListBloc>();
+        await context.push('$businessRegistrationsPath/${item.registrationId}');
+        // The registration may have been submitted or cancelled there.
+        if (context.mounted) await list.ask(RegistrationListLoadRequested());
+      },
     );
   }
 }

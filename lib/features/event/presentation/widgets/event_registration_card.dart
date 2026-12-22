@@ -22,6 +22,7 @@ import '../bloc/venue_check_in_bloc.dart';
 
 import '../pages/event_pages_helpers.dart';
 import 'event_fee_payment_section.dart';
+import 'event_read_only_registration.dart';
 import 'event_venue_scan_section.dart';
 part 'event_registration_status.dart';
 part 'event_registration_pending_fee.dart';
@@ -53,7 +54,15 @@ class EventRegistrationCard extends StatelessWidget {
       Text('Đăng ký của doanh nghiệp', style: AppTypography.titleMedium),
       const SizedBox(height: AppSpacing.s2),
     ];
-    if (registration == null || !registration.active) {
+    if (event.readOnly && registration != null) {
+      children.add(
+        EventReadOnlyRegistration(
+          event: event,
+          registration: registration,
+          attendance: state.attendance,
+        ),
+      );
+    } else if (registration == null || !registration.active) {
       final open = event.registrationOpenAt(now);
       children.add(
         Text(

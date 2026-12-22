@@ -83,7 +83,13 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
       return;
     }
     final request = views
-        .where((view) => caseKind(view) == 'REVERIFICATION' && caseStatus(view) == 'AWAITING_OWNER')
+        .where(
+          (view) =>
+              caseKind(view) == 'REVERIFICATION' &&
+              caseStatus(view) == 'AWAITING_OWNER' &&
+              // Optional documents past the deadline: the platform closes the request, nothing is left to do.
+              (caseOf(view).enforced || !view.overdue),
+        )
         .firstOrNull;
     if (request == null || !mounted || !identical(session, widget.session)) return;
     final codes = [for (final item in request.requestedDocuments) item.code]..sort();
@@ -108,17 +114,16 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              // Only an enforced request suspends the company (MSG87); a reminder only asks.
+              // Only a request for mandatory documents suspends the company (MSG87); an optional one only asks.
               switch ((request.overdue, caseOf(request).enforced)) {
                 (true, true) =>
-                  'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Doanh nghiệp có thể bị tạm '
-                      'ngưng hoạt động cho đến khi hồ sơ được nộp và duyệt.',
+                  'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Doanh nghiệp bị tạm đình chỉ cho đến '
+                      'khi hồ sơ được nộp và duyệt.',
                 (false, true) =>
-                  'Doanh nghiệp cần nộp giấy tờ xác minh trước $due. Quá hạn, doanh nghiệp sẽ bị tạm '
-                      'ngưng hoạt động trên nền tảng.',
-                (true, false) =>
-                  'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Hãy nộp sớm để hồ sơ được duyệt.',
-                (false, false) => 'Doanh nghiệp cần nộp giấy tờ xác minh trước $due.',
+                  'Doanh nghiệp cần nộp giấy tờ xác minh trước $due. Quá hạn hoặc bị từ chối, '
+                      'doanh nghiệp sẽ bị tạm đình chỉ.',
+                (_, false) =>
+                  'Doanh nghiệp được đề nghị bổ sung giấy tờ trước $due. Không nộp sẽ không bị tạm đình chỉ.',
               },
             ),
             if (names.isNotEmpty) ...[

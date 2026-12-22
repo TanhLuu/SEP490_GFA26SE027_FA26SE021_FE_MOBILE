@@ -59,6 +59,15 @@ class EventDetailView extends StatelessWidget {
                         onRetry: () => bloc.add(EventDetailLoadRequested()),
                       ),
                     if (event != null) ...[
+                      if (event.readOnly)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: InlineAlert(
+                            tone: AlertTone.warning,
+                            message:
+                                'Hiệp hội đang tạm đình chỉ hoặc đã đóng. Bạn chỉ xem được đăng ký của doanh nghiệp và tình trạng khoản phí.',
+                          ),
+                        ),
                       if (event.status == 'CANCELLED')
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),

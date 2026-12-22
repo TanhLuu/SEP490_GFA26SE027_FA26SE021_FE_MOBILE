@@ -44,6 +44,13 @@ class ApiBusinessRegistrationRepository implements BusinessRegistrationRepositor
     replayOnUnauthorized: false,
   );
   @override
+  Future<void> cancel(String id, int version) => api.post(
+    '${detailPath(id)}/cancel',
+    body: {'version': version},
+    authenticated: true,
+    replayOnUnauthorized: false,
+  );
+  @override
   Future<void> upload(
     String id,
     int version,

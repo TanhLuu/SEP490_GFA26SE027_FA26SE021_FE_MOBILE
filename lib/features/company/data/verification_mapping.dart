@@ -9,6 +9,7 @@ VerificationCase verificationCaseFromJson(Json row) => VerificationCase(
   kind: textOf(row, 'kind'),
   status: textOf(row, 'status'),
   severity: textOf(row, 'severity'),
+  suspendedByCase: row['suspendedByCase'] == true,
   reason: textOf(row, 'reason'),
   decisionReason: textOf(row, 'decisionReason'),
   proposedLegalName: textOf(row, 'proposedLegalName'),
@@ -21,6 +22,7 @@ VerificationCase verificationCaseFromJson(Json row) => VerificationCase(
   submittedAt: row['submittedAt']?.toString(),
   updatedAt: row['updatedAt']?.toString(),
   dueAt: row['dueAt']?.toString(),
+  decidedAt: row['decidedAt']?.toString(),
   version: row['version'] is int ? row['version'] as int : null,
 );
 VerificationCaseView verificationViewFromJson(Json row) => VerificationCaseView(

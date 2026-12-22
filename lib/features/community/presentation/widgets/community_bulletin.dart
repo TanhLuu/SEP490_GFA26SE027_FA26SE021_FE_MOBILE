@@ -153,7 +153,7 @@ class _BulletinLinks extends StatelessWidget {
         Expanded(
           child: OutlinedButton(
             onPressed: () => context.push(communityNoticesPath),
-            child: const Text('Thông báo'),
+            child: const Text('Tất cả thông báo'),
           ),
         ),
       ],

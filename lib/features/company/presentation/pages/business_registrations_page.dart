@@ -17,16 +17,15 @@ class BusinessRegistrationsPage extends StatelessWidget {
     create: (_) =>
         RegistrationListBloc(context.read<BusinessRegistrationRepository>())
           ..add(RegistrationListLoadRequested()),
-    // An approved company has exactly one registration: the list would be a page with one row, so
-    // it is replaced by that registration (Back returns to where the list was opened from).
+    // An approved company with no other registration has nothing to choose from, so the list is
+    // replaced by it (Back returns to where the list was opened from). With cancelled ones in the
+    // history the list stays, so they remain reachable.
     child: BlocListener<RegistrationListBloc, RegistrationListState>(
       listenWhen: (previous, next) => previous.loading && !next.loading,
       listener: (context, state) {
-        if (state.failure == null &&
-            state.total == 1 &&
-            state.items.length == 1 &&
-            state.items.first.status == 'APPROVED') {
-          context.replace('$businessRegistrationsPath/${state.items.first.registrationId}');
+        final current = state.current;
+        if (state.failure == null && state.total == 1 && current?.status == 'APPROVED') {
+          context.replace('$businessRegistrationsPath/${current!.registrationId}');
         }
       },
       child: const BusinessRegistrationList(),

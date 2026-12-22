@@ -12,7 +12,7 @@ List<RouteBase> notificationRoutes() => [
   GoRoute(path: notificationsPath, builder: (_, _) => const NotificationsPage()),
 ];
 
-/// Where a notification leads. Current topics: membership decisions / renewals and published events.
+/// Where a notification leads: the item it is about.
 String? notificationTarget(InAppNotification notification) {
   final id = notification.objectId;
   if (id == null) return null;
@@ -24,9 +24,12 @@ String? notificationTarget(InAppNotification notification) {
     'B2B_MEETING' => '/networking/meetings/${Uri.encodeComponent(id)}',
     'B2B_INTRODUCTION' => '/networking/introductions',
     'COMPANY' => companyPath,
+    'BUSINESS_REGISTRATION' => '$businessRegistrationsPath/${Uri.encodeComponent(id)}',
     'COMPANY_VERIFICATION' => companyVerificationPath,
     'SUPPORT_REQUEST' => supportRequestPath(id),
     'MEMBERSHIP' => '/memberships/detail/${Uri.encodeComponent(id)}',
+    // Every invitation to the company, whatever association is selected.
+    'MEMBERSHIP_INVITATION' => '/memberships/invitations',
     'MEMBERSHIP_APPLICATION' => '/memberships/applications/${Uri.encodeComponent(id)}',
     'ARTICLE' => scoped(communityArticlePath(id)),
     'NOTICE' => scoped(communityNoticePath(id)),

@@ -1,10 +1,15 @@
 import '../../../../core/utils/date_format.dart';
 import '../../domain/company_profile_change.dart';
+import '../../domain/verification_case_view.dart';
 import '../../../../core/error/app_failure.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
 import '../company_fields.dart';
+
+/// Shown when an open reverification is what suspended the company: the way out is this request, not support.
+const suspendedByRequestMessage =
+    'Doanh nghiệp đang bị đình chỉ vì yêu cầu này. Nộp đủ giấy tờ và được duyệt thì doanh nghiệp tự hoạt động lại.';
 
 const verificationKindLabels = {
   'CHANGE_REQUEST': 'Yêu cầu thay đổi thông tin',
@@ -90,6 +95,52 @@ String verificationHistoryDetail(CompanyProfileChange change) {
   return '${verificationHistoryValue(change, 'oldValue')} → ${verificationHistoryValue(change, 'newValue')}';
 }
 
+/// Badge of a request; one the platform closed at its deadline says so.
+String verificationStatusLabel(VerificationCaseView view) => view.closedByDeadline
+    ? 'Đã tự đóng'
+    : (verificationStatusLabels[view.record.status] ?? view.record.status);
+
+/// The one date that matters now for a request for documents, in words; null when there is none. A submitted request
+/// never shows its deadline: waiting for the review cannot make the documents late.
+String? verificationDeadline(VerificationCaseView view) {
+  final item = view.record;
+  String? day(String? value) {
+    final at = DateTime.tryParse(value ?? '');
+    return at == null ? null : verificationDay(at);
+  }
+
+  switch (item.status) {
+    case 'AWAITING_OWNER':
+      final due = DateTime.tryParse(item.dueAt ?? '');
+      if (due == null) return null;
+      if (view.overdue) {
+        return item.enforced ? 'Đã quá hạn – Tạm đình chỉ' : 'Đã tự đóng – Không bị đình chỉ';
+      }
+      return '${item.submittedAt == null ? 'Hạn nộp' : 'Hạn bổ sung'}: ${verificationDay(due)} ${formatClock(due)}';
+    case 'SUBMITTED':
+      final at = day(item.submittedAt);
+      return at == null ? null : 'Đã nộp: $at – Đang chờ xét duyệt';
+    case 'APPROVED':
+      final at = day(item.decidedAt);
+      return at == null ? null : 'Đã duyệt: $at';
+    case 'REJECTED':
+      final at = day(item.decidedAt);
+      return at == null ? null : 'Bị từ chối: $at';
+    case 'CANCELLED':
+      if (view.closedByDeadline) return 'Đã tự đóng – Không bị đình chỉ';
+      final at = day(item.decidedAt);
+      return at == null ? null : 'Đã đóng: $at';
+    default:
+      return null;
+  }
+}
+
+/// Title of a history line; one that keeps the status is the platform's own update, e.g. a new deadline.
+String verificationStepLabel(String fromStatus, String toStatus) =>
+    fromStatus == toStatus && toStatus.isNotEmpty
+    ? 'Hệ thống cập nhật yêu cầu'
+    : (verificationStatusLabels[toStatus] ?? '');
+
 /// Day heading of the change log, in Vietnam time.
 String verificationDay(DateTime instant) {
   final at = vietnamWallTime(instant);
@@ -121,7 +172,10 @@ const verificationFailures = {
   'CHANGE_REQUEST_EMPTY': 'Chưa có thông tin nào khác với hiện tại.',
   'LEGAL_CHANGE_DOCUMENT_REQUIRED':
       'Thay đổi tên pháp lý, mã số thuế hoặc ngày thành lập cần kèm giấy tờ chứng minh.',
-  'REQUESTED_DOCUMENTS_MISSING': 'Chưa nộp đủ các loại giấy tờ được yêu cầu.',
+  'REQUESTED_DOCUMENTS_MISSING':
+      'Hãy tải đủ giấy tờ bắt buộc. Với yêu cầu giấy tờ không bắt buộc, cần ít nhất 1 tệp.',
+  'VERIFICATION_REQUEST_EXPIRED':
+      'Yêu cầu bổ sung giấy tờ không bắt buộc đã quá hạn nên không nhận hồ sơ nữa. Doanh nghiệp không bị tạm đình chỉ.',
   'VERIFICATION_SUPPLEMENT_REQUIRED': 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
   'DOCUMENT_TYPE_FILE_LIMIT_REACHED':
       'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',

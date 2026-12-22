@@ -14,14 +14,24 @@ class _CaseDecision extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s3,
       children: [
-        if (kind == 'REVERIFICATION')
+        if (kind == 'REVERIFICATION') ...[
           InlineAlert(
-            tone: AlertTone.warning,
-            title: 'Nội dung từ quản trị nền tảng',
-            message:
-                '${item.decisionReason.isEmpty ? item.reason : item.decisionReason} Hạn nộp: ${verificationDate(item.dueAt)}.',
-          )
-        else ...[
+            tone: view.overdue && item.enforced ? AlertTone.danger : AlertTone.warning,
+            title: 'Yêu cầu từ quản trị nền tảng',
+            message: [
+              item.decisionReason.isEmpty ? item.reason : item.decisionReason,
+              ?verificationDeadline(view),
+              if (status == 'AWAITING_OWNER' && !view.overdue)
+                item.enforced
+                    ? 'Quá hạn hoặc bị từ chối, doanh nghiệp sẽ bị tạm đình chỉ.'
+                    : 'Không nộp hoặc bị từ chối sẽ không bị tạm đình chỉ. Có thể nộp những giấy tờ bạn có, ít nhất 1 tệp.',
+            ].join('\n'),
+          ),
+          if (view.platformUpdates.isNotEmpty)
+            InlineAlert(title: 'Cập nhật từ hệ thống', message: view.platformUpdates.join('\n')),
+          if (item.suspendedByCase && company.status == 'SUSPENDED')
+            const InlineAlert(tone: AlertTone.danger, message: suspendedByRequestMessage),
+        ] else ...[
           Text('Lý do: ${item.reason}'),
           if (item.decisionReason.isNotEmpty)
             InlineAlert(

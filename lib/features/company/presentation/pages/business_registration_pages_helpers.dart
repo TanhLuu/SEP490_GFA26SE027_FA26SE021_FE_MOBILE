@@ -29,11 +29,14 @@ String? registrationFailure(AppFailure failure) => switch (failure.code) {
     'Tài khoản đang có nhiều hồ sơ doanh nghiệp. Liên hệ quản trị viên để đối soát trước khi nộp hoặc duyệt.',
   'REGISTRATION_ALREADY_EXISTS' =>
     'Bạn đã có hồ sơ doanh nghiệp. Mở Hồ sơ của tôi để theo dõi hoặc bổ sung.',
-  'COMPANY_TAX_ID_IN_USE' => 'Mã số thuế đã được đăng ký trên hệ thống.',
+  'COMPANY_TAX_ID_IN_USE' =>
+    'Mã số thuế đã được đăng ký trên hệ thống. Kiểm tra lại số đã nhập; nếu đây là doanh nghiệp của bạn, hãy liên hệ quản trị nền tảng để được kiểm tra.',
   'COMPANY_TAX_ID_INVALID' =>
     'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
   'ACCOUNT_ALREADY_OWNS_COMPANY' =>
     'Tài khoản đang quản lý một doanh nghiệp. Mỗi tài khoản chỉ đăng ký một doanh nghiệp; hãy dùng tài khoản khác.',
+  'ACCOUNT_ADMINISTERS_ASSOCIATION' =>
+    'Tài khoản đang gắn với một hiệp hội nên không thể đăng ký doanh nghiệp. Hãy dùng tài khoản khác.',
   'REGISTRATION_SUPPLEMENT_REQUIRED' =>
     'Hãy sửa thông tin hoặc bổ sung giấy tờ sau lần xét duyệt trước khi nộp lại.',
   'REGISTRATION_NOT_EDITABLE' ||

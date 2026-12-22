@@ -146,10 +146,9 @@ class _CaseCardState extends State<VerificationCaseCard> {
     if (selected != documentType) documentType = selected;
     return RecordCard(
       title: verificationKindLabels[kind] ?? '',
-      status: verificationStatusLabels[status],
+      status: verificationStatusLabel(view),
       statusTone: verificationStatusTones[status],
       children: [
-        if (view.overdue == true) const StatusBadge(label: 'Quá hạn nộp', tone: StatusTone.danger),
         _CaseDecision(view: view, company: widget.company),
         if (requested.isNotEmpty) ...[
           const Text('Giấy tờ được yêu cầu:'),

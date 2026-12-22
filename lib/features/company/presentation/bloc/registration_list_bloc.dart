@@ -23,6 +23,10 @@ final class RegistrationListState {
   final int page, total;
   final bool loading;
   final AppFailure? failure;
+
+  /// The account's one open or approved registration; cancelled ones are only history. The newest
+  /// registration comes first, so the first page always holds it.
+  RegistrationRecord? get current => items.where((item) => !item.cancelled).firstOrNull;
 }
 
 class RegistrationListBloc extends Bloc<RegistrationListEvent, RegistrationListState> {

@@ -15,11 +15,17 @@ class VerificationCase {
     this.submittedAt,
     this.updatedAt,
     this.dueAt,
+    this.decidedAt,
     this.version,
     this.severity = '',
+    this.suspendedByCase = false,
   });
 
-  /// NOTICE (reminder only) or SUSPEND (the company is suspended when overdue or rejected).
+  /// The company is suspended because of this request: approving it restores the company.
+  final bool suspendedByCase;
+
+  /// Set by the service: SUSPEND for mandatory documents (the company is suspended when overdue or rejected), NOTICE
+  /// for optional ones (the request just closes).
   final String severity;
   bool get enforced => severity == 'SUSPEND';
   final String caseId;
@@ -34,7 +40,7 @@ class VerificationCase {
   final String proposedPhone;
   final String proposedAddress;
   final String proposedFoundedDate;
-  final String? submittedAt, dueAt, updatedAt;
+  final String? submittedAt, dueAt, decidedAt, updatedAt;
   final int? version;
   String proposal(String key) => switch (key) {
     'proposedLegalName' => proposedLegalName,

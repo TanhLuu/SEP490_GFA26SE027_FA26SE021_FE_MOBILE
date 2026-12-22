@@ -229,6 +229,7 @@ final class EventDetail {
     this.schedule = const [],
     this.cancellationReason,
     this.onlineUrlHidden = false,
+    this.readOnly = false,
   });
 
   factory EventDetail.fromJson(Object? value) {
@@ -267,6 +268,7 @@ final class EventDetail {
       schedule: schedule,
       cancellationReason: _optional(row, 'cancellationReason'),
       onlineUrlHidden: row['onlineUrlHidden'] == true,
+      readOnly: row['readOnly'] == true,
     );
   }
 
@@ -291,6 +293,9 @@ final class EventDetail {
 
   /// The event is joined online but its link is shown only to a confirmed registration.
   final bool onlineUrlHidden;
+
+  /// The association is suspended or closed: only the company's own registration remains to be read.
+  final bool readOnly;
 
   bool meetingAvailableAt(DateTime now) =>
       eventFormat == EventFormat.online &&
@@ -334,6 +339,7 @@ final class EventDetail {
 
   /// Mirrors Backend `EnsureRegistrationOpen`; the Backend still decides.
   bool registrationOpenAt(DateTime now) =>
+      !readOnly &&
       status == 'OPEN' &&
       now.isBefore(startsAt) &&
       (registrationOpensAt == null || !now.isBefore(registrationOpensAt!)) &&
@@ -363,6 +369,28 @@ enum RegistrationStatus {
   }
 }
 
+/// The fee collected for a registration and the association's statement that it paid it back.
+final class EventFeeRecord {
+  const EventFeeRecord(this.invoiceNumber, this.paidAmount, this.refund);
+
+  static EventFeeRecord? tryParse(Object? value) {
+    if (value is! Map) return null;
+    final row = _map(value);
+    final refund = row['refund'];
+    return EventFeeRecord(
+      _string(row, 'invoiceNumber'),
+      (row['paidAmount'] as num).toDouble(),
+      refund is Map
+          ? (refundedOn: '${refund['refundedOn']}', note: refund['note'] as String?)
+          : null,
+    );
+  }
+
+  final String invoiceNumber;
+  final double paidAmount;
+  final ({String refundedOn, String? note})? refund;
+}
+
 final class EventRegistration {
   const EventRegistration({
     required this.registrationId,
@@ -372,6 +400,7 @@ final class EventRegistration {
     this.cancelledAt,
     this.billingInvoiceId,
     this.holdExpiresAt,
+    this.payment,
   });
 
   factory EventRegistration.fromJson(Object? value) {
@@ -384,6 +413,7 @@ final class EventRegistration {
       version: _int(row, 'version'),
       billingInvoiceId: row['billingInvoiceId']?.toString(),
       holdExpiresAt: _date(row, 'holdExpiresAt'),
+      payment: EventFeeRecord.tryParse(row['payment']),
     );
   }
 
@@ -396,6 +426,9 @@ final class EventRegistration {
   /// Billing invoice of a paid-event registration (set once Billing issues it).
   final String? billingInvoiceId;
   final DateTime? holdExpiresAt;
+
+  /// Sent only while the association is suspended or closed.
+  final EventFeeRecord? payment;
 
   bool get active => status != RegistrationStatus.cancelled;
 

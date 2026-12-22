@@ -46,15 +46,19 @@ class _AssociationAvailabilityNoticeState extends State<AssociationAvailabilityN
     BuildContext context,
   ) => BlocBuilder<AssociationAvailabilityBloc, LoadState<AssociationAvailability>>(
     bloc: _bloc,
-    builder: (context, snapshot) => snapshot.data?.status == 'SUSPENDED'
-        ? Padding(
-            padding: widget.padding,
-            child: const InlineAlert(
-              tone: AlertTone.warning,
-              message:
-                  'Hiệp hội đang tạm đình chỉ. Bạn vẫn xem được thông tin và hóa đơn; hoạt động tại các hiệp hội khác không bị ảnh hưởng.',
-            ),
-          )
-        : const SizedBox.shrink(),
+    builder: (context, snapshot) {
+      final message = switch (snapshot.data?.status) {
+        'SUSPENDED' =>
+          'Hiệp hội đang tạm đình chỉ. Bạn vẫn xem được thông tin và hóa đơn; hoạt động tại các hiệp hội khác không bị ảnh hưởng.',
+        'CLOSED' =>
+          'Hiệp hội đã đóng trên BizConnect. Bạn vẫn xem được thông tin và hóa đơn; hoạt động tại các hiệp hội khác không bị ảnh hưởng.',
+        _ => null,
+      };
+      if (message == null) return const SizedBox.shrink();
+      return Padding(
+        padding: widget.padding,
+        child: InlineAlert(tone: AlertTone.warning, message: message),
+      );
+    },
   );
 }

@@ -64,6 +64,7 @@ class BusinessRegistrationBloc extends Bloc<BusinessRegistrationEvent, BusinessR
     on<BusinessRegistrationCreateRequested>(_onCreate);
     on<BusinessRegistrationSaveRequested>(_onSave);
     on<BusinessRegistrationSubmitted>(_onSubmit);
+    on<BusinessRegistrationCancelRequested>(_onCancel);
     on<BusinessRegistrationDeleteDocumentRequested>(_onDeleteDocument);
     on<BusinessRegistrationUploadRequested>(_onUpload);
   }
@@ -123,7 +124,7 @@ class BusinessRegistrationBloc extends Bloc<BusinessRegistrationEvent, BusinessR
     try {
       if (id == null) {
         final mine = await repository.minePage(1);
-        final exists = mine.total > 0 || mine.items.isNotEmpty;
+        final exists = mine.items.any((item) => !item.cancelled);
         if (!isClosed) {
           emit(
             _with(
@@ -175,15 +176,19 @@ class BusinessRegistrationBloc extends Bloc<BusinessRegistrationEvent, BusinessR
 
   Future<bool> _write(
     Emitter<BusinessRegistrationState> emit,
-    Future<void> Function() action,
-  ) async {
-    if (id == null || state.view == null || !state.writable || !state.editable) return false;
+    Future<void> Function() action, {
+    bool? allowed,
+    String success = 'Đã lưu thay đổi.',
+  }) async {
+    if (id == null || state.view == null || !state.writable || !(allowed ?? state.editable)) {
+      return false;
+    }
     emit(_with(busy: true));
     var saved = false;
     try {
       await action();
       saved = true;
-      await _read(emit, success: 'Đã lưu thay đổi.');
+      await _read(emit, success: success);
       return true;
     } catch (error) {
       final failure = asFailure(error);
@@ -194,13 +199,16 @@ class BusinessRegistrationBloc extends Bloc<BusinessRegistrationEvent, BusinessR
           /* Preserve the original failure; retry reads through add(BusinessRegistrationLoadRequested()). */
         }
       }
+      // A tax ID held by another company says nothing about this registration: what is on screen
+      // is still current, so it can be corrected right away.
+      final taxIdTaken = failure.code == 'COMPANY_TAX_ID_IN_USE';
       if (!isClosed) {
         emit(
           _with(
             reloadRequired:
                 saved ||
                 failure.statusCode == null ||
-                failure.statusCode == 409 ||
+                (failure.statusCode == 409 && !taxIdTaken) ||
                 failure.statusCode == 401 ||
                 failure.statusCode! >= 500,
             failure: failure,
@@ -231,6 +239,19 @@ class BusinessRegistrationBloc extends Bloc<BusinessRegistrationEvent, BusinessR
     final version = _requireRegistrationVersion(state.registration.version);
     final resubmit = state.registration.status != 'DRAFT';
     return _write(emit, () => repository.submit(id!, version, resubmit: resubmit));
+  });
+
+  Future<void> _onCancel(
+    BusinessRegistrationCancelRequested event,
+    Emitter<BusinessRegistrationState> emit,
+  ) => event.settle(() {
+    final version = _requireRegistrationVersion(state.registration.version);
+    return _write(
+      emit,
+      () => repository.cancel(id!, version),
+      allowed: state.registration.cancellable,
+      success: 'Đã hủy hồ sơ.',
+    );
   });
 
   Future<void> _onDeleteDocument(

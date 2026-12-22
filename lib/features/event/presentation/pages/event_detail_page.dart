@@ -19,8 +19,10 @@ class EventDetailPage extends StatelessWidget {
   Widget build(BuildContext context) => CommunityScopeGate(
     title: 'Sự kiện',
     tenantId: tenantId,
+    allowInactive: true,
     child: (context, association) => BlocProvider(
-      key: ValueKey(eventId),
+      // What may be shown and done changes with the association, so the page starts over with it.
+      key: ValueKey((eventId, association.communityAvailable)),
       create: (_) =>
           EventDetailBloc(context.read<EventRepository>(), association.tenantId, eventId)
             ..add(EventDetailLoadRequested()),

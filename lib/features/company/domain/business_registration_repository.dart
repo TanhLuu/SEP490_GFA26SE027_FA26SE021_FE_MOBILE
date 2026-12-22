@@ -11,6 +11,7 @@ abstract interface class BusinessRegistrationRepository {
   Future<RegistrationView> createView(Map<String, Object?> fields);
   Future<void> save(String id, Map<String, Object?> fields, int version, int companyVersion);
   Future<void> submit(String id, int version, {required bool resubmit});
+  Future<void> cancel(String id, int version);
   Future<void> upload(
     String id,
     int version,

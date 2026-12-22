@@ -70,7 +70,11 @@ class EventHero extends StatelessWidget {
                       Text(
                         [
                           'Tổ chức bởi $associationName',
-                          if (event != null) event.phaseAt(DateTime.now()).label,
+                          if (event != null)
+                            event.readOnly &&
+                                    !const {'COMPLETED', 'CANCELLED'}.contains(event.status)
+                                ? 'Hiệp hội ngừng hoạt động'
+                                : event.phaseAt(DateTime.now()).label,
                         ].join(' · '),
                         style: AppTypography.bodyMedium.copyWith(
                           fontSize: 14,

@@ -8,7 +8,13 @@ import '../pages/verification_page_helpers.dart';
 
 /// Header notice on the company page while a reverification or change request is open.
 class VerificationBanner extends StatelessWidget {
-  const VerificationBanner({super.key, required this.state, required this.onOpen});
+  const VerificationBanner({
+    super.key,
+    required this.state,
+    required this.onOpen,
+    this.suspended = false,
+  });
+  final bool suspended;
   final VerificationState state;
   final VoidCallback onOpen;
   @override
@@ -21,11 +27,20 @@ class VerificationBanner extends StatelessWidget {
       final item = caseOf(reverification);
       final waiting = caseStatus(reverification) == 'AWAITING_OWNER';
       return InlineAlert(
-        tone: reverification.overdue ? AlertTone.danger : AlertTone.warning,
+        tone: reverification.overdue && item.enforced ? AlertTone.danger : AlertTone.warning,
         title: 'Yêu cầu xác minh lại',
-        message: waiting
-            ? 'Quản trị nền tảng yêu cầu nộp lại giấy tờ trước ${verificationDate(item.dueAt)}.'
-            : 'Hồ sơ xác minh lại đã được nộp và đang chờ xem xét.',
+        message: [
+          if (waiting) 'Quản trị nền tảng yêu cầu bổ sung giấy tờ.',
+          if (verificationDeadline(reverification) case final deadline?) '$deadline.',
+          if (item.suspendedByCase)
+            waiting
+                ? suspendedByRequestMessage
+                : 'Doanh nghiệp tự hoạt động lại khi hồ sơ được duyệt.'
+          else if (waiting && !reverification.overdue && !suspended)
+            item.enforced
+                ? 'Quá hạn hoặc bị từ chối, doanh nghiệp sẽ bị tạm đình chỉ.'
+                : 'Không nộp sẽ không bị tạm đình chỉ.',
+        ].join(' '),
         action: action,
       );
     }

@@ -73,6 +73,7 @@ class CompanyView extends StatelessWidget {
                 BlocBuilder<VerificationBloc, VerificationState>(
                   builder: (context, verification) => VerificationBanner(
                     state: verification,
+                    suspended: state.suspended,
                     onOpen: () => companyOpenVerification(context),
                   ),
                 ),

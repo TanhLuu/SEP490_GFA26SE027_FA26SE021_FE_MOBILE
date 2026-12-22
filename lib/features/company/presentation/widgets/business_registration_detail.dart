@@ -105,6 +105,41 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
     }
   }
 
+  Future<void> cancelRegistration() async {
+    final bloc = context.read<BusinessRegistrationBloc>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: const Text('Hủy hồ sơ đăng ký'),
+        content: const Text(
+          'Hồ sơ đã hủy chỉ còn để xem lại, không mở lại được và không còn giữ mã số thuế. Bạn có thể tạo hồ sơ mới bằng tài khoản này.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Quay lại'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerAction),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hủy hồ sơ'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final cancelled = await bloc.ask(BusinessRegistrationCancelRequested());
+    if (!cancelled || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã hủy hồ sơ.')));
+    // Back to the list, where a new registration can be created.
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(businessRegistrationsPath);
+    }
+  }
+
   Future<bool> _saveFields(Map<String, dynamic> fields) async {
     final bloc = context.read<BusinessRegistrationBloc>();
     if (widget.isNew) {
@@ -156,6 +191,9 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
             if ((widget.isNew && !state.loading && !state.reloadRequired) ||
                 (editing && state.editable))
               BusinessRegistrationForm(
+                // Keyed, so the progress bar or an error appearing above it does not rebuild the form
+                // and lose the typed text. A newer version from the server starts it afresh.
+                key: ValueKey('registration-form-${state.company.version}'),
                 initial: state.company,
                 busy: !state.writable,
                 onSave: _saveFields,
@@ -165,6 +203,7 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
                 state: state,
                 editing: editing,
                 onToggle: () => setState(() => editing = !editing),
+                onCancel: cancelRegistration,
               ),
               _RegistrationDocumentsPanel(
                 state: state,
