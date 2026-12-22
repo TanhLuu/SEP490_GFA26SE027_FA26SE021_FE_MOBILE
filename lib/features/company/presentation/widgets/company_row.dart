@@ -20,7 +20,7 @@ class CompanyRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: AppTypography.bodyLarge.copyWith(fontSize: 17))),
+          Expanded(child: Text(title, style: AppTypography.bodyLarge)),
           Icon(Icons.chevron_right_rounded, color: AppColors.textPlaceholder),
         ],
       ),

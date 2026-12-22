@@ -3,8 +3,9 @@ import 'package:flutter/material.dart' show TextTheme;
 
 import 'app_colors.dart';
 
-/// Type scale (design D): one family, Be Vietnam Pro; hierarchy comes from size and weight, with
-/// large tight titles as on iOS. Styles are getters: their colors follow the palette.
+/// Type scale: one family, Be Vietnam Pro, in close steps (about 1.15 apart) so a phone screen
+/// holds one clear title, row titles and quiet meta lines. Styles are getters: their colors
+/// follow the palette.
 abstract final class AppTypography {
   static const landingBrandFamily = 'serif';
   static const family = 'Be Vietnam Pro';
@@ -16,10 +17,10 @@ abstract final class AppTypography {
   static TextStyle get brandTitle => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 32,
-    height: 38 / 32,
+    fontSize: 28,
+    height: 34 / 28,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.8,
+    letterSpacing: -0.6,
     color: AppColors.textPrimary,
   );
 
@@ -37,10 +38,10 @@ abstract final class AppTypography {
   static TextStyle get display => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 28,
-    height: 34 / 28,
+    fontSize: 24,
+    height: 30 / 24,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
     color: AppColors.textPrimary,
   );
 
@@ -48,27 +49,27 @@ abstract final class AppTypography {
   static TextStyle get titleLarge => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 26,
-    height: 32 / 26,
+    fontSize: 22,
+    height: 28 / 22,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
     color: AppColors.textPrimary,
   );
 
-  /// Section headings of design D pages, standing over their quiet group.
+  /// Section headings, standing over their white sheets.
   static TextStyle get sectionTitle => titleLarge.copyWith(
-    fontSize: 20,
-    height: 26 / 20,
+    fontSize: 18,
+    height: 24 / 18,
     fontWeight: FontWeight.w700,
-    letterSpacing: -.3,
+    letterSpacing: -.2,
   );
 
   /// Section headings.
   static TextStyle get titleMedium => TextStyle(
     fontFamily: displayFamily,
     fontFamilyFallback: const [family],
-    fontSize: 18,
-    height: 24 / 18,
+    fontSize: 17,
+    height: 23 / 17,
     fontWeight: FontWeight.w600,
     letterSpacing: -0.2,
     color: AppColors.textPrimary,
@@ -77,8 +78,8 @@ abstract final class AppTypography {
   /// Card titles, app bar titles of detail pages.
   static TextStyle get titleSmall => TextStyle(
     fontFamily: family,
-    fontSize: 16.5,
-    height: 23 / 16.5,
+    fontSize: 16,
+    height: 22 / 16,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
@@ -94,8 +95,8 @@ abstract final class AppTypography {
   /// Descriptions and secondary text.
   static TextStyle get bodyMedium => TextStyle(
     fontFamily: family,
-    fontSize: 14.5,
-    height: 21 / 14.5,
+    fontSize: 14,
+    height: 20 / 14,
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
   );

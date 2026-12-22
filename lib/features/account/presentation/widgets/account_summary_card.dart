@@ -45,15 +45,20 @@ class AccountSummaryCard extends StatelessWidget {
         children: [
           Text(
             'HỒ SƠ CỦA BẠN',
-            style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
+            style: AppTypography.eyebrow.copyWith(
+              color: AppColors.isDark ? AppColors.accentOnDark : AppColors.accentStrong,
+            ),
           ),
           const SizedBox(height: AppSpacing.s4),
           _AccountSummaryText(account: account),
           const SizedBox(height: AppSpacing.s5),
-          Divider(height: 1, color: AppColors.inverseBorder),
+          Divider(height: 1, color: AppColors.isDark ? AppColors.inverseBorder : AppColors.border),
           const SizedBox(height: AppSpacing.s3),
           DecoratedBox(
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: AppRadius.pill),
+            decoration: BoxDecoration(
+              color: AppColors.isDark ? AppColors.surface : AppColors.subtle,
+              borderRadius: AppRadius.pill,
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s3,
@@ -98,10 +103,15 @@ class _AccountSummaryText extends StatelessWidget {
             width: AppSpacing.s12 + AppSpacing.s4,
             height: AppSpacing.s12 + AppSpacing.s4,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.textInverse, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: AppColors.isDark ? AppColors.textInverse : AppColors.pick,
+              shape: BoxShape.circle,
+            ),
             child: Text(
               _initials(account.displayName),
-              style: AppTypography.titleLarge.copyWith(color: AppColors.inverseDeep),
+              style: AppTypography.titleLarge.copyWith(
+                color: AppColors.isDark ? AppColors.inverseDeep : AppColors.pickInk,
+              ),
             ),
           ),
         ),
@@ -112,14 +122,18 @@ class _AccountSummaryText extends StatelessWidget {
             children: [
               Text(
                 account.displayName,
-                style: AppTypography.titleMedium.copyWith(color: AppColors.textInverse),
+                style: AppTypography.titleMedium.copyWith(
+                  color: AppColors.isDark ? AppColors.textInverse : AppColors.textPrimary,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: AppSpacing.s1),
               Text(
                 account.email,
-                style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.isDark ? AppColors.textInverseMuted : AppColors.textSecondary,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

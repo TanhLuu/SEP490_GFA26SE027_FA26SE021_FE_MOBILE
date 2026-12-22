@@ -44,7 +44,11 @@ class PaymentsPage extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 4),
               child: DecoratedBox(
-                decoration: BoxDecoration(color: AppColors.subtle, borderRadius: AppRadius.lg),
+                decoration: BoxDecoration(
+                  color: AppColors.isDark ? AppColors.subtle : AppColors.card,
+                  borderRadius: AppRadius.lg,
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(3),
                   child: TabBar(
@@ -52,11 +56,10 @@ class PaymentsPage extends StatelessWidget {
                     dividerColor: Colors.transparent,
                     indicatorSize: TabBarIndicatorSize.tab,
                     indicator: BoxDecoration(
-                      color: AppColors.isDark ? AppColors.primaryContainer : AppColors.surface,
+                      color: AppColors.isDark ? AppColors.primaryContainer : AppColors.pick,
                       borderRadius: AppRadius.md,
-                      boxShadow: [AppColors.cardShadow],
                     ),
-                    labelColor: AppColors.textPrimary,
+                    labelColor: AppColors.isDark ? AppColors.textPrimary : AppColors.pickInk,
                     unselectedLabelColor: AppColors.textSecondary,
                     tabs: const [
                       Tab(height: 40, text: 'Lịch sử giao dịch'),

@@ -31,13 +31,17 @@ class MembershipSpaceLinks extends StatelessWidget {
                 excludeSemantics: true,
                 child: InkWell(
                   borderRadius: AppRadius.md,
-                  splashColor: AppColors.onBrandHairline,
+                  splashColor: AppColors.isDark ? AppColors.onBrandHairline : null,
                   onTap: () => openSpace(section.path),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Column(
                       children: [
-                        Icon(section.icon, size: 22, color: Colors.white),
+                        Icon(
+                          section.icon,
+                          size: 22,
+                          color: AppColors.isDark ? Colors.white : AppColors.primary,
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           section.label,
@@ -46,7 +50,7 @@ class MembershipSpaceLinks extends StatelessWidget {
                           style: AppTypography.caption.copyWith(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: AppColors.isDark ? Colors.white : AppColors.textStrong,
                           ),
                         ),
                       ],

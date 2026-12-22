@@ -28,6 +28,7 @@ import '../pages/company_page_helpers.dart';
 import 'company_row.dart';
 import 'company_group_label.dart';
 import 'company_sign_out.dart';
+import '../../../../core/widgets/d/d_row_surface.dart';
 
 class CompanyView extends StatelessWidget {
   const CompanyView({super.key});
@@ -77,23 +78,37 @@ class CompanyView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                CompanyRow(title: 'Hồ sơ doanh nghiệp', onTap: () => companyOpenProfile(context)),
-                CompanyRow(
-                  title: 'Hồ sơ đăng ký & giấy tờ',
-                  onTap: () => context.push(businessRegistrationsPath),
-                ),
-                CompanyRow(
-                  title: 'Xác minh & thay đổi thông tin',
-                  last: true,
-                  onTap: () => companyOpenVerification(context),
+                DSheetGroup(
+                  children: [
+                    CompanyRow(
+                      title: 'Hồ sơ doanh nghiệp',
+                      onTap: () => companyOpenProfile(context),
+                    ),
+                    CompanyRow(
+                      title: 'Hồ sơ đăng ký & giấy tờ',
+                      onTap: () => context.push(businessRegistrationsPath),
+                    ),
+                    CompanyRow(
+                      title: 'Xác minh & thay đổi thông tin',
+                      last: true,
+                      onTap: () => companyOpenVerification(context),
+                    ),
+                  ],
                 ),
                 const CompanyGroupLabel('Tài khoản'),
-                CompanyRow(title: 'Hóa đơn và thanh toán', onTap: () => context.push(paymentsPath)),
-                CompanyRow(
-                  title: 'Tài khoản và bảo mật',
-                  onTap: () => context.push(BusinessRoutePaths.account),
+                DSheetGroup(
+                  children: [
+                    CompanyRow(
+                      title: 'Hóa đơn và thanh toán',
+                      onTap: () => context.push(paymentsPath),
+                    ),
+                    CompanyRow(
+                      title: 'Tài khoản và bảo mật',
+                      onTap: () => context.push(BusinessRoutePaths.account),
+                    ),
+                    CompanyRow(title: 'Hỗ trợ', last: true, onTap: () => context.push(supportPath)),
+                  ],
                 ),
-                CompanyRow(title: 'Hỗ trợ', last: true, onTap: () => context.push(supportPath)),
                 const SizedBox(height: 26),
                 const CompanySignOut(),
               ],

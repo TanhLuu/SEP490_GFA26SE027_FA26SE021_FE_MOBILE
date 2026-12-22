@@ -38,7 +38,7 @@ class FilterBar extends StatelessWidget {
               label: tokens.isEmpty ? 'Bộ lọc' : 'Bộ lọc, ${tokens.length} đang bật',
               excludeSemantics: true,
               child: Material(
-                color: AppColors.textPrimary,
+                color: AppColors.primary,
                 borderRadius: AppRadius.lg,
                 child: InkWell(
                   borderRadius: AppRadius.lg,
@@ -50,11 +50,11 @@ class FilterBar extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.tune_rounded, size: 19, color: AppColors.scaffold),
+                          Icon(Icons.tune_rounded, size: 19, color: AppColors.onPrimary),
                           const SizedBox(width: 6),
                           Text(
                             'Lọc',
-                            style: AppTypography.bodySemiBold.copyWith(color: AppColors.scaffold),
+                            style: AppTypography.bodySemiBold.copyWith(color: AppColors.onPrimary),
                           ),
                           if (tokens.isNotEmpty) ...[
                             const SizedBox(width: 6),

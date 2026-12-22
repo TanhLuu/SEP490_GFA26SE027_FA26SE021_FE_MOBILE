@@ -38,7 +38,7 @@ class MembershipCardSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: inSpace ? () => openSpace(communityPath) : () => openMemberDetail(context, detail),
-      splashColor: AppColors.onBrandHairline,
+      splashColor: AppColors.isDark ? AppColors.onBrandHairline : null,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 14, 18),
         child: Column(
@@ -62,17 +62,22 @@ class MembershipCardSummary extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: [
-                AssociationMark(tenantId: tenantId, name: name, size: 42, onColor: true),
+                AssociationMark(
+                  tenantId: tenantId,
+                  name: name,
+                  size: 42,
+                  onColor: AppColors.isDark,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     name.isEmpty ? 'Hiệp hội' : name,
                     style: AppTypography.titleLarge.copyWith(
-                      fontSize: 22,
-                      height: 27 / 22,
+                      fontSize: 19,
+                      height: 25 / 19,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: -.4,
-                      color: Colors.white,
+                      letterSpacing: -.3,
+                      color: AppColors.isDark ? Colors.white : AppColors.textPrimary,
                     ),
                   ),
                 ),
@@ -83,7 +88,9 @@ class MembershipCardSummary extends StatelessWidget {
               term,
               style: AppTypography.bodyMedium.copyWith(
                 fontSize: 14,
-                color: soon ? AppColors.onBrandWarning : AppColors.onBrandMuted,
+                color: AppColors.isDark
+                    ? (soon ? AppColors.onBrandWarning : AppColors.onBrandMuted)
+                    : (soon ? AppColors.warningText : AppColors.textSecondary),
                 fontWeight: soon ? FontWeight.w600 : FontWeight.w400,
               ),
             ),

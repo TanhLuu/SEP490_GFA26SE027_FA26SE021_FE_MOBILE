@@ -14,9 +14,16 @@ class HeaderFrame extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: onDark ? AppColors.onBrandHairline : AppColors.subtle,
+      color: onDark ? AppColors.onBrandHairline : AppColors.card,
       borderRadius: AppRadius.pill,
     ),
+    // Drawn over the button so the hairline takes no room from it.
+    foregroundDecoration: onDark
+        ? null
+        : BoxDecoration(
+            borderRadius: AppRadius.pill,
+            border: Border.all(color: AppColors.cardBorder),
+          ),
     child: Theme(
       data: Theme.of(context).copyWith(
         iconButtonTheme: IconButtonThemeData(

@@ -81,7 +81,7 @@ class _DayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = selected
-        ? AppColors.onPrimary
+        ? (AppColors.isDark ? AppColors.onPrimary : AppColors.pickInk)
         : (today ? AppColors.primary : AppColors.textPrimary);
     return Semantics(
       button: true,
@@ -96,15 +96,20 @@ class _DayCell extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.card,
+            color: selected
+                ? (AppColors.isDark ? AppColors.primary : AppColors.pick)
+                : AppColors.card,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? Colors.transparent : AppColors.cardBorder),
           ),
           child: Column(
             children: [
               Text(
                 _short[day.weekday - 1],
                 style: AppTypography.caption.copyWith(
-                  color: selected ? AppColors.onBrandMuted : AppColors.textSecondary,
+                  color: selected && AppColors.isDark
+                      ? AppColors.onBrandMuted
+                      : (selected ? AppColors.pickInk : AppColors.textSecondary),
                 ),
               ),
               const SizedBox(height: 4),
@@ -119,7 +124,7 @@ class _DayCell extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: busy
-                      ? (selected ? AppColors.onBrand : AppColors.primary)
+                      ? (selected && AppColors.isDark ? AppColors.onBrand : AppColors.primary)
                       : Colors.transparent,
                 ),
               ),

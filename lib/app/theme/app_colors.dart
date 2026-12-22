@@ -1,4 +1,5 @@
 export 'app_palette.dart';
+import 'package:flutter/material.dart' show Colors;
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show Brightness;
 import 'app_palette.dart';
@@ -40,8 +41,15 @@ abstract final class AppColors {
   static Color get scaffold => _palette.scaffold;
   static Color get surface => _palette.surface;
 
-  /// Filled grouped block on the white page (design D): no hairline, the fill does the grouping.
-  static Color get card => isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF6F6F5);
+  /// Grouped block: a white sheet on the sage page (light), a raised fill on black (dark).
+  static Color get card => isDark ? const Color(0xFF1C1C1E) : _palette.surface;
+
+  /// Hairline around a white sheet, so it still reads where it sits on another white surface.
+  static Color get cardBorder => isDark ? Colors.transparent : _palette.border;
+
+  /// Selected item (tab, segment, chosen day): a light green fill with deep green text.
+  static Color get pick => _palette.primarySubtle;
+  static Color get pickInk => _palette.primaryDeep;
 
   /// Quiet tinted fill for icon tiles, segmented tracks and secondary surfaces.
   static Color get subtle => _palette.subtle;

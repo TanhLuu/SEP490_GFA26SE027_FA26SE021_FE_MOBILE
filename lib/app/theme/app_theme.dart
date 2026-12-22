@@ -7,8 +7,8 @@ import 'app_spacing.dart';
 import 'app_typography.dart';
 import 'fade_slide_page_transitions_builder.dart';
 
-/// Theme assembled from the BizConnect tokens (design D): ink actions on a light grouped ground,
-/// capsule buttons, flat cards separated by hairlines and a soft fade-and-slide page transition.
+/// Theme assembled from the BizConnect tokens: green actions, white sheets on a sage page,
+/// capsule buttons, flat cards outlined by hairlines and a soft fade-and-slide page transition.
 abstract final class AppTheme {
   /// Buttons take only the room they need; lists still stretch them to the screen width. A
   /// full-width minimum would demand infinite width inside a Row.
@@ -42,8 +42,11 @@ abstract final class AppTheme {
       outlineVariant: AppColors.border,
       error: AppColors.danger,
     );
-    // Fields are quiet filled blocks (design D); the focused one gets the green outline.
-    const inputBorder = OutlineInputBorder(borderRadius: AppRadius.lg, borderSide: BorderSide.none);
+    // Fields are white with a hairline on the sage page; the focused one gets the green outline.
+    final inputBorder = OutlineInputBorder(
+      borderRadius: AppRadius.lg,
+      borderSide: AppColors.isDark ? BorderSide.none : BorderSide(color: AppColors.border),
+    );
     final textTheme = AppTypography.materialTextTheme();
 
     return ThemeData(
@@ -143,7 +146,10 @@ abstract final class AppTheme {
         elevation: 0,
         shadowColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: AppSpacing.s3),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xl),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.xl,
+          side: BorderSide(color: AppColors.cardBorder),
+        ),
       ),
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
@@ -177,11 +183,11 @@ abstract final class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 6),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: AppColors.textPrimary,
+        labelColor: AppColors.pickInk,
         unselectedLabelColor: AppColors.textMuted,
         labelStyle: AppTypography.bodySemiBold,
         unselectedLabelStyle: AppTypography.bodySemiBold,
-        indicatorColor: AppColors.textPrimary,
+        indicatorColor: AppColors.primary,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: AppColors.border,
         tabAlignment: TabAlignment.start,
@@ -214,11 +220,14 @@ abstract final class AppTheme {
       ),
       bottomSheetTheme: BottomSheetThemeData(
         clipBehavior: Clip.antiAlias,
-        backgroundColor: AppColors.surface,
+        // Sheets carry the page's sage, so the white blocks inside them stand out as on a page.
+        backgroundColor: AppColors.isDark ? AppColors.surface : AppColors.scaffold,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: AppColors.borderStrong,
-        modalBarrierColor: Colors.black.withValues(alpha: .32),
+        modalBarrierColor: AppColors.isDark
+            ? Colors.black.withValues(alpha: .32)
+            : const Color(0xFF142820).withValues(alpha: .24),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -233,7 +242,7 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.inverse,
+        backgroundColor: AppColors.isDark ? AppColors.inverse : AppColors.textStrong,
         contentTextStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textInverse),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
       ),

@@ -6,8 +6,14 @@ import '../../domain/today_plan.dart';
 import 'today_line_style.dart';
 import 'today_source_tag.dart';
 
-/// The brand card at the top of "Hôm nay": the greeting, how many things wait, and the most
-/// urgent one with its button; swiping shows the next. With nothing waiting it says so.
+/// The card at the top of "Hôm nay": the greeting, how many things wait, and the most urgent one
+/// with its button; swiping shows the next. With nothing waiting it says so. Light green with dark
+/// text in light appearance, brand green with white text in dark appearance.
+
+bool get _light => !AppColors.isDark;
+Color get _ink => _light ? AppColors.textPrimary : AppColors.onBrand;
+Color get _muted => _light ? AppColors.textSecondary : AppColors.onBrandMuted;
+
 class TodayHero extends StatefulWidget {
   const TodayHero({super.key, required this.name, required this.actions});
   final String? name;
@@ -30,8 +36,9 @@ class _TodayHeroState extends State<TodayHero> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: AppColors.brandCardGradient,
+          colors: _light ? [AppColors.pick, AppColors.accentSurface] : AppColors.brandCardGradient,
         ),
+        border: _light ? Border.all(color: AppColors.primaryContainer) : null,
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
@@ -40,28 +47,33 @@ class _TodayHeroState extends State<TodayHero> {
           children: [
             Text(
               name == null || name.isEmpty ? 'Xin chào' : 'Xin chào, $name',
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.onBrandMuted),
+              style: AppTypography.bodyMedium.copyWith(color: _muted),
             ),
             const SizedBox(height: 4),
             Text(
               actions.isEmpty ? 'Bạn đã xong việc hôm nay' : '${actions.length} việc cần làm',
               style: AppTypography.titleLarge.copyWith(
-                color: AppColors.onBrand,
-                fontSize: 26,
+                color: _ink,
+                fontSize: 22,
+                height: 28 / 22,
                 fontWeight: FontWeight.w700,
-                letterSpacing: -.4,
+                letterSpacing: -.3,
               ),
             ),
             const SizedBox(height: 14),
             if (actions.isEmpty)
               Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: AppColors.onBrandSuccess, size: 20),
+                  Icon(
+                    Icons.check_circle_rounded,
+                    color: _light ? AppColors.success : AppColors.onBrandSuccess,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Không có khoản phí, lời mời hay hạn chót nào đang chờ.',
-                      style: AppTypography.bodyMedium.copyWith(color: AppColors.onBrandMuted),
+                      style: AppTypography.bodyMedium.copyWith(color: _muted),
                     ),
                   ),
                 ],
@@ -96,22 +108,19 @@ class _Action extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       if (item.source != null) ...[
-        TodaySourceTag.of(item, onBrand: true),
+        TodaySourceTag.of(item, onBrand: !_light),
         const SizedBox(height: 8),
       ],
       Text(
         item.title,
-        style: AppTypography.bodyLarge.copyWith(
-          color: AppColors.onBrand,
-          fontWeight: FontWeight.w600,
-        ),
+        style: AppTypography.bodyLarge.copyWith(color: _ink, fontWeight: FontWeight.w600),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
       const SizedBox(height: 2),
       Text(
         item.detail,
-        style: AppTypography.caption.copyWith(color: AppColors.onBrandMuted),
+        style: AppTypography.caption.copyWith(color: _muted),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -119,10 +128,12 @@ class _Action extends StatelessWidget {
       SizedBox(
         width: double.infinity,
         child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.onBrand,
-            foregroundColor: AppColors.brandCardGradient.last,
-          ),
+          style: _light
+              ? null
+              : FilledButton.styleFrom(
+                  backgroundColor: AppColors.onBrand,
+                  foregroundColor: AppColors.brandCardGradient.last,
+                ),
           onPressed: () => openTodayItem(context, item),
           child: Text(todayAction(item.kind)),
         ),
@@ -146,7 +157,9 @@ class _Dots extends StatelessWidget {
           width: i == page ? 18 : 6,
           height: 6,
           decoration: BoxDecoration(
-            color: i == page ? AppColors.onBrand : AppColors.onBrandFill,
+            color: i == page
+                ? (_light ? AppColors.primary : AppColors.onBrand)
+                : (_light ? AppColors.primaryContainer : AppColors.onBrandFill),
             borderRadius: BorderRadius.circular(3),
           ),
         ),

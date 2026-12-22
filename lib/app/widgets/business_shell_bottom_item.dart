@@ -5,7 +5,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'business_shell_helpers.dart';
 
-/// One tab of the bottom bar: ink when active, muted otherwise; the icon cross-fades, no bounce.
+/// One tab of the bottom bar: deep green on a light green pill when active, muted otherwise; the
+/// icon cross-fades, no bounce.
 class BusinessShellBottomItem extends StatelessWidget {
   const BusinessShellBottomItem({
     super.key,
@@ -19,7 +20,7 @@ class BusinessShellBottomItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.textMuted;
+    final color = active ? AppColors.pickInk : AppColors.textMuted;
     final still = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       selected: active,
@@ -36,13 +37,22 @@ class BusinessShellBottomItem extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AnimatedSwitcher(
+                AnimatedContainer(
                   duration: Duration(milliseconds: still ? 0 : 180),
-                  child: Icon(
-                    active ? tab.activeIcon : tab.icon,
-                    key: ValueKey(active),
-                    size: 25,
-                    color: color,
+                  width: 56,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.pick : Colors.transparent,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: Duration(milliseconds: still ? 0 : 180),
+                    child: Icon(
+                      active ? tab.activeIcon : tab.icon,
+                      key: ValueKey(active),
+                      size: 23,
+                      color: color,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 3),

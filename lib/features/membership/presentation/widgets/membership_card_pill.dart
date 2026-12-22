@@ -11,7 +11,7 @@ class MembershipCardPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.onBrandFill,
+    color: AppColors.isDark ? AppColors.onBrandFill : AppColors.pick,
     shape: const StadiumBorder(),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -20,7 +20,10 @@ class MembershipCardPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         child: Text(
           label,
-          style: AppTypography.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+          style: AppTypography.caption.copyWith(
+            color: AppColors.isDark ? Colors.white : AppColors.pickInk,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     ),
