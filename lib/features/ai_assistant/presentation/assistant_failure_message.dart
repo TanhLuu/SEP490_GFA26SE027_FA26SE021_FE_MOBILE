@@ -7,7 +7,15 @@ const assistantAccessCodes = {
   'ACTIVE_MEMBERSHIP_REQUIRED',
   'ACTIVE_COMPANY_REQUIRED',
 };
+// Loading a member's remaining questions does not verify the association's AI access.
+const _associationAccessCodes = {
+  'AI_ENTITLEMENT_DENIED',
+  'AI_ENTITLEMENT_REQUIRED',
+  'AI_ENTITLEMENT_EXPIRED',
+  'PLATFORM_OPERATIONAL_ACCESS_DENIED',
+};
 const assistantTerminalCodes = {
+  ..._associationAccessCodes,
   ...assistantAccessCodes,
   'AI_ASSISTANT_INVALID_RESPONSE',
   'ASSISTANT_INVALID_RESPONSE',
@@ -23,6 +31,10 @@ const assistantTerminalCodes = {
 };
 
 String assistantFailureMessage(AppFailure error, int? maximum) => switch (error.code) {
+  'AI_ENTITLEMENT_DENIED' || 'AI_ENTITLEMENT_REQUIRED' || 'AI_ENTITLEMENT_EXPIRED' =>
+    'Chưa xác nhận được quyền dùng AI của hiệp hội. Hãy thử lại sau hoặc liên hệ quản trị viên hiệp hội.',
+  'PLATFORM_OPERATIONAL_ACCESS_DENIED' =>
+    'Hiệp hội hiện chưa đủ điều kiện hoạt động để dùng trợ lý AI.',
   'AI_ASSISTANT_VIETNAMESE_REQUIRED' =>
     'Vui lòng đặt câu hỏi bằng tiếng Việt; tiếng Anh chỉ dùng cho tên riêng và thuật ngữ.',
   'AI_ASSISTANT_SENSITIVE_REQUEST' =>
@@ -54,7 +66,7 @@ String assistantFailureMessage(AppFailure error, int? maximum) => switch (error.
       'Kết nối bị gián đoạn, chưa xác định kết quả. Thử lại để kiểm tra câu hỏi này.',
     FailureCategory.unauthorized => 'Phiên đăng nhập cần được xác thực lại.',
     FailureCategory.forbidden =>
-      'Bạn chưa có quyền dùng trợ lý tại hiệp hội này. Hãy kiểm tra lại quyền.',
+      'Yêu cầu bị từ chối. Hãy kiểm tra tài khoản và hiệp hội đang chọn.',
     _ => 'Chưa thể nhận câu trả lời. Nội dung câu hỏi được giữ lại để thử lại.',
   },
 };
@@ -71,7 +83,9 @@ bool assistantCanRetry(AppFailure? error) =>
     error.category != FailureCategory.forbidden;
 
 String assistantAccessFailureMessage(AppFailure error) {
-  if (assistantAccessCodes.contains(error.code)) return assistantFailureMessage(error, null);
+  if (assistantAccessCodes.contains(error.code) || _associationAccessCodes.contains(error.code)) {
+    return assistantFailureMessage(error, null);
+  }
   return switch (error.code) {
     'AI_ALLOWANCE_INVALID_RESPONSE' =>
       'Thông tin hạn mức AI chưa hợp lệ. Vui lòng thử lại hoặc liên hệ quản trị viên.',
@@ -82,8 +96,6 @@ String assistantAccessFailureMessage(AppFailure error) {
     'AI_SYNC_NOT_CONFIGURED' =>
       'Kết nối đến hệ thống AI chưa được cấu hình. Vui lòng liên hệ quản trị viên.',
     'PLATFORM_QUOTA_UNAVAILABLE' => 'Chưa tải được hạn mức gói của hiệp hội. Vui lòng thử lại sau.',
-    'PLATFORM_OPERATIONAL_ACCESS_DENIED' =>
-      'Hiệp hội hiện chưa đủ điều kiện hoạt động để dùng trợ lý AI.',
     _ => switch (error.category) {
       FailureCategory.unauthorized => 'Phiên đăng nhập cần được xác thực lại.',
       FailureCategory.forbidden => 'Bạn chưa có quyền dùng trợ lý tại hiệp hội này.',
