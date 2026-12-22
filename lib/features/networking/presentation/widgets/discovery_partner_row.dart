@@ -43,9 +43,7 @@ class DiscoveryPartnerRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          border: last
-              ? null
-              : Border(bottom: BorderSide(color: AppColors.border)),
+          border: last ? null : Border(bottom: BorderSide(color: AppColors.border)),
         ),
         child: Row(
           children: [
@@ -62,10 +60,7 @@ class DiscoveryPartnerRow extends StatelessWidget {
                   Row(
                     children: [
                       Text('#${item.rank}', style: AppTypography.caption),
-                      if (item.isNew) ...[
-                        const SizedBox(width: 8),
-                        const DiscoveryNewTag(),
-                      ],
+                      if (item.isNew) ...[const SizedBox(width: 8), const DiscoveryNewTag()],
                     ],
                   ),
                   Text(
@@ -91,9 +86,7 @@ class DiscoveryPartnerRow extends StatelessWidget {
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 0,
-                  child: Text(
-                    'Ẩn ${item.company.displayName} cho bài này ở mọi hiệp hội',
-                  ),
+                  child: Text('Ẩn ${item.company.displayName} cho bài này ở mọi hiệp hội'),
                 ),
               ],
             ),

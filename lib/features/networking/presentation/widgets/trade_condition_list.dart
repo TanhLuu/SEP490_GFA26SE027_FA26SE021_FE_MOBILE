@@ -35,9 +35,7 @@ class TradeConditionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final known = conditions
-        .where(
-          (x) => _labels.containsKey(x.code) && _statuses.containsKey(x.status),
-        )
+        .where((x) => _labels.containsKey(x.code) && _statuses.containsKey(x.status))
         .toList();
     if (known.isEmpty) return const SizedBox.shrink();
     // Design D: one quiet group; each term on a line with its state in colour at the end.
@@ -53,8 +51,7 @@ class TradeConditionList extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (index, condition) in known.indexed) ...[
-                if (index > 0)
-                  Divider(height: 1, indent: 12, color: AppColors.border),
+                if (index > 0) Divider(height: 1, indent: 12, color: AppColors.border),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                   child: Column(
@@ -65,9 +62,7 @@ class TradeConditionList extends StatelessWidget {
                           Expanded(
                             child: Text(
                               _labels[condition.code]!,
-                              style: AppTypography.bodySemiBold.copyWith(
-                                fontSize: 14,
-                              ),
+                              style: AppTypography.bodySemiBold.copyWith(fontSize: 14),
                             ),
                           ),
                           Icon(
@@ -92,10 +87,7 @@ class TradeConditionList extends StatelessWidget {
                       if (condition.detail.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            condition.detail,
-                            style: AppTypography.caption,
-                          ),
+                          child: Text(condition.detail, style: AppTypography.caption),
                         ),
                     ],
                   ),

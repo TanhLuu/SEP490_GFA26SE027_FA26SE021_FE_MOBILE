@@ -61,7 +61,11 @@ class _RecommendedPostsPageState extends State<RecommendedPostsPage> {
             ],
           ),
           emptyMessage: 'Bạn vẫn có thể tìm bài trong mục Bài đăng B2B.',
-          itemBuilder: (context, post) => RecommendedPostTile(reload:()=>context.read<PagedBloc<RecommendedPost>>().add(PageRefreshRequested()),post: post,tenantId:association.tenantId),
+          itemBuilder: (context, post) => RecommendedPostTile(
+            reload: () => context.read<PagedBloc<RecommendedPost>>().add(PageRefreshRequested()),
+            post: post,
+            tenantId: association.tenantId,
+          ),
         ),
       ),
     ),
