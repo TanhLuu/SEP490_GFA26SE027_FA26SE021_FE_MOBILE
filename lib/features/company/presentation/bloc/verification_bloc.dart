@@ -3,6 +3,7 @@ import '../../../../core/bloc/bloc_reply.dart';
 export '../../../../core/bloc/bloc_reply.dart';
 import '../../domain/verification_case.dart';
 import '../../domain/verification_case_view.dart';
+import '../../domain/company_documents.dart';
 import '../../domain/company_profile_change.dart';
 import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,6 +19,8 @@ final class VerificationState {
   const VerificationState({
     this.cases = const [],
     this.changes = const [],
+    this.documents,
+    this.documentsFailed = false,
     this.loaded = false,
     this.loading = false,
     this.busy = false,
@@ -25,6 +28,10 @@ final class VerificationState {
   });
   final List<VerificationCaseView> cases;
   final List<CompanyProfileChange> changes;
+
+  /// Null while it is loading or when it could not be read ([documentsFailed]).
+  final CompanyDocuments? documents;
+  final bool documentsFailed;
   final bool loaded;
   final bool loading;
   final bool busy;
@@ -36,6 +43,10 @@ final class VerificationState {
   List<VerificationCaseView> get closed =>
       cases.where((view) => !openVerificationStatuses.contains(caseStatus(view))).toList();
   bool get hasOpenChangeRequest => open.any((view) => caseKind(view) == 'CHANGE_REQUEST');
+
+  /// The owner's own optional documents, still being prepared.
+  VerificationCaseView? get selfDraft =>
+      open.where((view) => view.selfSubmitted && caseStatus(view) == 'AWAITING_OWNER').firstOrNull;
   VerificationCaseView? get openReverification =>
       open.where((view) => caseKind(view) == 'REVERIFICATION').firstOrNull;
 
@@ -50,6 +61,8 @@ final class VerificationState {
   }) => VerificationState(
     cases: cases ?? this.cases,
     changes: changes ?? this.changes,
+    documents: documents,
+    documentsFailed: documentsFailed,
     loaded: loaded ?? this.loaded,
     loading: loading ?? this.loading,
     busy: busy ?? this.busy,
@@ -71,6 +84,10 @@ class VerificationBloc extends Bloc<VerificationEvent, VerificationState> {
     on<VerificationCancelRequested>(_onCancel);
     on<VerificationUploadRequested>(_onUpload);
     on<VerificationDeleteDocumentRequested>(_onDeleteDocument);
+    on<VerificationSelfSubmissionStarted>(_onStart);
+    on<VerificationApprovedFileRequested>(
+      (event, emit) => event.settle(() => repository.approvedFile(companyId, event.file)),
+    );
   }
   final VerificationRepository repository;
   final String companyId;
@@ -83,14 +100,30 @@ class VerificationBloc extends Bloc<VerificationEvent, VerificationState> {
     if (state.loading || state.busy) return;
     emit(state.copyWith(loading: true));
     try {
-      final cases = await repository.caseViews(companyId);
-      final changes = await repository.changes(companyId);
+      final next = await _read();
       if (!isClosed) {
-        emit(VerificationState(cases: cases, changes: changes, loaded: true));
+        emit(next);
       }
     } catch (error) {
       if (!isClosed) emit(state.copyWith(loading: false, failure: _failure(error)));
     }
+  }
+
+  /// The document list is read on its own: when it fails, the open cases stay usable and the page offers a retry.
+  Future<VerificationState> _read() async {
+    final cases = await repository.caseViews(companyId);
+    final changes = await repository.changes(companyId);
+    CompanyDocuments? documents;
+    try {
+      documents = await repository.documents(companyId);
+    } catch (_) {}
+    return VerificationState(
+      cases: cases,
+      changes: changes,
+      documents: documents,
+      documentsFailed: documents == null,
+      loaded: true,
+    );
   }
 
   /// Runs one write and reloads the cases; true when the Company accepted it.
@@ -99,9 +132,8 @@ class VerificationBloc extends Bloc<VerificationEvent, VerificationState> {
     emit(state.copyWith(busy: true, clearFailure: true));
     try {
       await action();
-      final cases = await repository.caseViews(companyId);
-      final changes = await repository.changes(companyId);
-      if (!isClosed) emit(VerificationState(cases: cases, changes: changes, loaded: true));
+      final next = await _read();
+      if (!isClosed) emit(next);
       return true;
     } catch (error) {
       if (!isClosed) emit(state.copyWith(busy: false, failure: _failure(error)));
@@ -167,19 +199,33 @@ class VerificationBloc extends Bloc<VerificationEvent, VerificationState> {
 
   Future<void> _onUpload(VerificationUploadRequested event, Emitter<VerificationState> emit) {
     final VerificationUploadRequested(:view, :documentType, :fileName, :bytes) = event;
-    return event.settle(
-      () => _write(
-        emit,
-        () => repository.upload(
+    return event.settle(() async {
+      var saved = false;
+      await _write(emit, () async {
+        await repository.upload(
           companyId,
           view.record.caseId,
           _verificationVersion(view.record.version),
           documentType,
           fileName,
           bytes,
-        ),
-      ),
-    );
+        );
+        saved = true;
+      });
+      return saved;
+    });
+  }
+
+  Future<void> _onStart(VerificationSelfSubmissionStarted event, Emitter<VerificationState> emit) {
+    final VerificationSelfSubmissionStarted(:documentType, :fileName, :bytes) = event;
+    return event.settle(() async {
+      String? caseId;
+      // The file is saved even when reading the page again fails, so the answer never depends on that.
+      await _write(emit, () async {
+        caseId = await repository.startSelfSubmission(companyId, documentType, fileName, bytes);
+      });
+      return caseId;
+    });
   }
 
   Future<void> _onDeleteDocument(

@@ -23,6 +23,16 @@ class VerificationBanner extends StatelessWidget {
     final change = state.open.where((view) => caseKind(view) == 'CHANGE_REQUEST').firstOrNull;
     if (reverification == null && change == null) return const SizedBox.shrink();
     final action = TextButton(onPressed: onOpen, child: const Text('Mở hồ sơ xác minh'));
+    if (reverification != null && reverification.selfSubmitted) {
+      return InlineAlert(
+        title: verificationTitle(reverification),
+        message: [
+          verificationStatusLabel(reverification),
+          ?verificationDeadline(reverification),
+        ].join('. '),
+        action: action,
+      );
+    }
     if (reverification != null) {
       final item = caseOf(reverification);
       final waiting = caseStatus(reverification) == 'AWAITING_OWNER';

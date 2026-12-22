@@ -1,6 +1,7 @@
 import '../domain/verification_repository.dart';
 export '../domain/verification_repository.dart';
 import '../domain/verification_case_view.dart';
+import '../domain/company_documents.dart';
 import '../domain/company_profile_change.dart';
 import 'verification_mapping.dart';
 import 'dart:typed_data';
@@ -70,12 +71,19 @@ class ApiVerificationRepository implements VerificationRepository {
     String fileName,
     Uint8List bytes,
   ) async {
+    await api.upload(
+      '${_case(companyId, caseId)}/documents/upload',
+      _form(documentType, fileName, bytes, version: version),
+    );
+  }
+
+  FormData _form(String documentType, String fileName, Uint8List bytes, {int? version}) {
     final invalid = RegistrationDocumentPolicy.validate(fileName, bytes.length);
     if (invalid.isNotEmpty) {
       throw AppFailure(FailureCategory.validation, code: invalid, statusCode: 400);
     }
-    final form = FormData.fromMap({
-      'version': version.toString(),
+    return FormData.fromMap({
+      if (version != null) 'version': version.toString(),
       'documentType': documentType,
       'file': MultipartFile.fromBytes(
         bytes,
@@ -85,8 +93,36 @@ class ApiVerificationRepository implements VerificationRepository {
         ),
       ),
     });
-    await api.upload('${_case(companyId, caseId)}/documents/upload', form);
   }
+
+  @override
+  Future<CompanyDocuments> documents(String companyId) async => companyDocumentsFromJson(
+    jsonObject(await api.get('${_company(companyId)}/documents', authenticated: true)),
+  );
+
+  @override
+  Future<String> startSelfSubmission(
+    String companyId,
+    String documentType,
+    String fileName,
+    Uint8List bytes,
+  ) async => textOf(
+    jsonObject(
+      await api.upload(
+        '${_company(companyId)}/documents/upload',
+        _form(documentType, fileName, bytes),
+      ),
+    ),
+    'caseId',
+  );
+
+  @override
+  Future<Uint8List> approvedFile(String companyId, CompanyDocumentFile file) =>
+      file.caseId.isNotEmpty
+      ? document(companyId, file.caseId, file.documentId)
+      : api.download(
+          '$companyApi/business-registrations/${Uri.encodeComponent(file.registrationId)}/documents/${Uri.encodeComponent(file.documentId)}/download',
+        );
 
   @override
   Future<void> deleteDocument(String companyId, String caseId, String documentId, int version) =>

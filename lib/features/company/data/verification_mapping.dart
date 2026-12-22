@@ -1,5 +1,6 @@
 import '../../../core/network/json_readers.dart';
 import 'registration_mapping.dart';
+import '../domain/company_documents.dart';
 import '../domain/verification_case.dart';
 import '../domain/verification_case_view.dart';
 import '../domain/company_profile_change.dart';
@@ -36,6 +37,32 @@ VerificationCaseView verificationViewFromJson(Json row) => VerificationCaseView(
   ).map(documentRequirementFromJson).toList(),
   history: jsonRows(row['history'] ?? []).map(registrationHistoryFromJson).toList(),
   overdue: row['overdue'] == true,
+  selfSubmitted: row['selfSubmitted'] == true,
+);
+CompanyDocuments companyDocumentsFromJson(Json row) => CompanyDocuments(
+  blockedReason: textOf(row, 'blockedReason'),
+  items: [
+    for (final item in jsonRows(row['documents'] ?? []))
+      CompanyDocumentItem(
+        code: textOf(item, 'code'),
+        name: textOf(item, 'name'),
+        description: textOf(item, 'description'),
+        required: item['required'] == true,
+        approvedAt: item['approvedAt']?.toString(),
+        approvedFiles: [
+          for (final file in jsonRows(item['approvedFiles'] ?? []))
+            CompanyDocumentFile(
+              registrationId: textOf(file, 'registrationId'),
+              caseId: textOf(file, 'caseId'),
+              documentId: textOf(file, 'documentId'),
+              fileName: textOf(file, 'fileName'),
+              contentType: textOf(file, 'contentType'),
+            ),
+        ],
+        progress: textOf(item, 'progress'),
+        canAdd: item['canAdd'] == true,
+      ),
+  ],
 );
 CompanyProfileChange profileChangeFromJson(Json row) => CompanyProfileChange(
   field: textOf(row, 'field'),

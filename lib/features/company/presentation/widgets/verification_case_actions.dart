@@ -33,6 +33,7 @@ class VerificationCaseActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cancel = view.selfSubmitted ? 'Hủy bổ sung' : 'Hủy yêu cầu';
     return Wrap(
       spacing: AppSpacing.s2,
       children: [
@@ -50,22 +51,24 @@ class VerificationCaseActions extends StatelessWidget {
             onPressed: state.writable ? onEdit : null,
             child: const Text('Sửa yêu cầu'),
           ),
-        if (kind == 'CHANGE_REQUEST' &&
+        if ((kind == 'CHANGE_REQUEST' || view.selfSubmitted) &&
             (status == 'AWAITING_OWNER' || status == 'SUBMITTED' || status == 'UNDER_REVIEW'))
           TextButton(
             onPressed: state.writable
                 ? () async {
                     if (await showConfirmSheet(
                       context,
-                      title: 'Hủy yêu cầu',
-                      message: 'Hủy yêu cầu thay đổi thông tin này?',
-                      confirmLabel: 'Hủy yêu cầu',
+                      title: cancel,
+                      message: view.selfSubmitted
+                          ? 'Hồ sơ đang mở được đóng. Giấy tờ đã duyệt trước đó vẫn có hiệu lực; bạn có thể bổ sung lại bất cứ lúc nào.'
+                          : 'Hủy yêu cầu thay đổi thông tin này?',
+                      confirmLabel: cancel,
                     )) {
                       await bloc.ask(VerificationCancelRequested(view));
                     }
                   }
                 : null,
-            child: const Text('Hủy yêu cầu'),
+            child: Text(cancel),
           ),
       ],
     );

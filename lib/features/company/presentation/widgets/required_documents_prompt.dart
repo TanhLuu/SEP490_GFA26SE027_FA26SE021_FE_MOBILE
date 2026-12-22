@@ -87,6 +87,8 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
           (view) =>
               caseKind(view) == 'REVERIFICATION' &&
               caseStatus(view) == 'AWAITING_OWNER' &&
+              // The owner's own optional documents are not a request to answer.
+              !view.selfSubmitted &&
               // Optional documents past the deadline: the platform closes the request, nothing is left to do.
               (caseOf(view).enforced || !view.overdue),
         )

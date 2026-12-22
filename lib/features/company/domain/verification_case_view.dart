@@ -11,12 +11,16 @@ class VerificationCaseView {
     this.requestedDocuments = const [],
     this.history = const [],
     this.overdue = false,
+    this.selfSubmitted = false,
   });
   final VerificationCase record;
   final List<CompanyDocument> documents;
   final List<DocumentRequirement> uploadableDocuments, requestedDocuments;
   final List<RegistrationHistoryEntry> history;
   final bool overdue;
+
+  /// The owner opened it to add optional documents: it never suspends, and the owner can cancel it until it is decided.
+  final bool selfSubmitted;
 
   /// The platform closed an unanswered request for optional documents at its deadline.
   bool get closedByDeadline {

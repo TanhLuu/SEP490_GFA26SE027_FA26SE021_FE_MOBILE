@@ -16,6 +16,32 @@ const verificationKindLabels = {
   'REVERIFICATION': 'Yêu cầu xác minh lại',
 };
 
+/// Optional documents the owner added on their own share the reverification flow but are not a platform request.
+String verificationTitle(VerificationCaseView view) =>
+    view.selfSubmitted ? 'Tự bổ sung giấy tờ' : (verificationKindLabels[view.record.kind] ?? '');
+
+/// What the open case does with a document type.
+const documentProgressLabels = {
+  'REQUESTED': 'Nền tảng đang yêu cầu',
+  'DRAFT': 'Đang soạn, chưa gửi',
+  'NEEDS_MORE': 'Cần bổ sung',
+  'IN_REVIEW': 'Chờ duyệt',
+};
+
+/// Why the owner cannot add optional documents on their own now.
+const selfSubmissionBlocks = {
+  'COMPANY_NOT_VERIFIED': 'Doanh nghiệp cần được xác minh trước khi tự bổ sung giấy tờ.',
+  'COMPANY_NOT_ACTIVE': 'Doanh nghiệp không đang hoạt động nên chưa thể tự bổ sung giấy tờ.',
+  'MANDATORY_DOCUMENTS_MISSING':
+      'Doanh nghiệp đang thiếu giấy tờ bắt buộc. Hãy nộp giấy tờ bắt buộc trước, sau đó mới tự bổ sung giấy tờ không bắt buộc.',
+  'VERIFICATION_CASE_ALREADY_OPEN':
+      'Đang có một hồ sơ chưa xử lý xong. Khi hồ sơ đó có kết quả, bạn có thể bổ sung tiếp.',
+  'VERIFICATION_REQUEST_EXPIRED':
+      'Hồ sơ tự bổ sung đã quá 14 ngày và đang được đóng. Hãy tải lại sau ít phút để bắt đầu lại.',
+  'SELF_SUBMISSION_OWNER_UNKNOWN':
+      'Chỉ tài khoản đã đăng ký doanh nghiệp mới tự bổ sung được giấy tờ.',
+};
+
 const verificationStatusLabels = {
   'AWAITING_OWNER': 'Chờ doanh nghiệp bổ sung',
   'SUBMITTED': 'Đã nộp, chờ duyệt',
@@ -175,7 +201,15 @@ const verificationFailures = {
   'REQUESTED_DOCUMENTS_MISSING':
       'Hãy tải đủ giấy tờ bắt buộc. Với yêu cầu giấy tờ không bắt buộc, cần ít nhất 1 tệp.',
   'VERIFICATION_REQUEST_EXPIRED':
-      'Yêu cầu bổ sung giấy tờ không bắt buộc đã quá hạn nên không nhận hồ sơ nữa. Doanh nghiệp không bị tạm đình chỉ.',
+      'Hồ sơ giấy tờ không bắt buộc đã quá hạn nên không nhận nữa. Doanh nghiệp không bị tạm đình chỉ.',
+  'MANDATORY_DOCUMENTS_MISSING':
+      'Doanh nghiệp đang thiếu giấy tờ bắt buộc. Hãy nộp giấy tờ bắt buộc trước.',
+  'COMPANY_NOT_VERIFIED': 'Doanh nghiệp cần được xác minh trước khi tự bổ sung giấy tờ.',
+  'SELF_SUBMISSION_OWNER_UNKNOWN':
+      'Chỉ tài khoản đã đăng ký doanh nghiệp mới tự bổ sung được giấy tờ.',
+  'DOCUMENT_TYPE_MANDATORY':
+      'Giấy tờ này vừa chuyển thành bắt buộc; nền tảng sẽ gửi yêu cầu nộp. Hãy tải lại.',
+  'VERIFICATION_DOCUMENT_TYPES_LIMIT': 'Mỗi hồ sơ tối đa 10 loại giấy tờ. Hãy nộp hồ sơ này trước.',
   'VERIFICATION_SUPPLEMENT_REQUIRED': 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
   'DOCUMENT_TYPE_FILE_LIMIT_REACHED':
       'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',
@@ -185,7 +219,7 @@ const verificationFailures = {
   'COMPANY_TAX_ID_IN_USE': 'Mã số thuế đã được đăng ký trên hệ thống.',
   'COMPANY_TAX_ID_INVALID':
       'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
-  'COMPANY_NOT_ACTIVE': 'Doanh nghiệp đang bị đình chỉ nên chưa thể gửi yêu cầu thay đổi.',
+  'COMPANY_NOT_ACTIVE': 'Doanh nghiệp đang bị đình chỉ nên chưa thực hiện được thao tác này.',
   'CONCURRENCY_CONFLICT': 'Hồ sơ vừa được cập nhật. Hãy tải lại rồi thử lại.',
   'REGISTRATION_DOCUMENT_TYPE_INVALID': 'Chỉ nhận tệp PDF, PNG hoặc JPG.',
   'REGISTRATION_DOCUMENT_SIZE_INVALID': 'Tệp phải lớn hơn 0 và không quá 10 MB.',

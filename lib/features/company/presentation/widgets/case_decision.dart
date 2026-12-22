@@ -14,7 +14,19 @@ class _CaseDecision extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s3,
       children: [
-        if (kind == 'REVERIFICATION') ...[
+        if (view.selfSubmitted)
+          InlineAlert(
+            title: item.decisionReason.isEmpty
+                ? 'Giấy tờ doanh nghiệp tự bổ sung'
+                : 'Phản hồi của quản trị nền tảng',
+            message: [
+              if (item.decisionReason.isNotEmpty) item.decisionReason,
+              ?verificationDeadline(view),
+              if (status == 'AWAITING_OWNER' && !view.overdue)
+                'Quá hạn thì hồ sơ tự đóng. Doanh nghiệp không bị tạm đình chỉ.',
+            ].join('\n'),
+          )
+        else if (kind == 'REVERIFICATION') ...[
           InlineAlert(
             tone: view.overdue && item.enforced ? AlertTone.danger : AlertTone.warning,
             title: 'Yêu cầu từ quản trị nền tảng',

@@ -18,6 +18,7 @@ import '../bloc/company_bloc.dart';
 import '../bloc/verification_bloc.dart';
 import '../company_fields.dart';
 import '../pages/verification_page_helpers.dart';
+import 'company_documents_section.dart';
 import 'verification_case_card.dart';
 import 'verification_records.dart';
 
@@ -140,6 +141,7 @@ class _VerificationBody extends StatelessWidget {
               company: company,
               onEdit: () => request(context, company, editing: view),
             ),
+          const CompanyDocumentsSection(),
           const DHeading('Lịch sử', top: 20),
           VerificationRecords(closed: state.closed, changes: state.changes),
         ],
