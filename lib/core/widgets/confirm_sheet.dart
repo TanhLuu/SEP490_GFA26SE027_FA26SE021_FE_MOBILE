@@ -5,12 +5,14 @@ import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 
 /// Bottom-sheet confirmation for destructive actions (UI-UX-GUIDELINES §7). Resolves to true only
-/// when the user taps the confirm button.
+/// when the user taps the confirm button. With [danger] false the button is an ordinary one, for a
+/// step that cannot be taken back but loses nothing (sending a dossier).
 Future<bool> showConfirmSheet(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
+  bool danger = true,
 }) async {
   final confirmed = await showModalBottomSheet<bool>(
     useSafeArea: true,
@@ -36,10 +38,12 @@ Future<bool> showConfirmSheet(
             Text(message, style: AppTypography.bodyMedium),
             const SizedBox(height: AppSpacing.s6),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.dangerAction,
-                foregroundColor: AppColors.onPrimary,
-              ),
+              style: danger
+                  ? FilledButton.styleFrom(
+                      backgroundColor: AppColors.dangerAction,
+                      foregroundColor: AppColors.onPrimary,
+                    )
+                  : null,
               onPressed: () => Navigator.of(sheetContext).pop(true),
               child: Text(confirmLabel),
             ),

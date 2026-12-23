@@ -43,68 +43,77 @@ class EventDetailView extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            EventHero(event: event, associationName: associationName, tenantId: tenantId),
+            EventTopBar(tenantId: tenantId),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () => bloc.ask(EventDetailLoadRequested()),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                  padding: EdgeInsets.zero,
                   children: [
-                    if (state.loading || state.busy) const LinearProgressIndicator(),
-                    if (state.failure != null)
-                      FailureNotice(
-                        failure: state.failure!,
-                        message: communityMessage(state.failure!, eventCopy),
-                        onRetry: () => bloc.add(EventDetailLoadRequested()),
+                    EventHero(event: event, associationName: associationName, tenantId: tenantId),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (state.loading || state.busy) const LinearProgressIndicator(),
+                          if (state.failure != null)
+                            FailureNotice(
+                              failure: state.failure!,
+                              message: communityMessage(state.failure!, eventCopy),
+                              onRetry: () => bloc.add(EventDetailLoadRequested()),
+                            ),
+                          if (event != null) ...[
+                            if (event.readOnly)
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 12),
+                                child: InlineAlert(
+                                  tone: AlertTone.warning,
+                                  message:
+                                      'Hiệp hội đang tạm đình chỉ hoặc đã đóng. Bạn chỉ xem được đăng ký của doanh nghiệp và tình trạng khoản phí.',
+                                ),
+                              ),
+                            if (event.status == 'CANCELLED')
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: InlineAlert(
+                                  tone: AlertTone.danger,
+                                  message:
+                                      'Hiệp hội đã hủy sự kiện này.${event.cancellationReason == null ? '' : ' Lý do: ${event.cancellationReason}'}',
+                                ),
+                              ),
+                            EventFacts(
+                              event: event,
+                              registration: registration?.status,
+                              onJoinMeeting: state.loading || state.busy
+                                  ? null
+                                  : () async {
+                                      // Recheck eligibility and get the latest link, even if the page stayed open.
+                                      await bloc.ask(EventDetailLoadRequested());
+                                      if (!context.mounted || bloc.isClosed) return;
+                                      final latest = bloc.state;
+                                      if (latest.failure != null || latest.loading) return;
+                                      final uri = latest.event?.meetingLinkAt(
+                                        DateTime.now(),
+                                        latest.registration?.status,
+                                      );
+                                      if (uri == null) return;
+                                      await openEventLink(context, uri);
+                                    },
+                            ),
+                            if (event.status == 'CANCELLING')
+                              const InlineAlert(
+                                tone: AlertTone.warning,
+                                message:
+                                    'Hiệp hội đang hủy sự kiện và đối chiếu các khoản đã thanh toán. Vui lòng không chuyển thêm tiền.',
+                              )
+                            else
+                              EventRegistrationCard(state: state, event: event),
+                          ],
+                        ],
                       ),
-                    if (event != null) ...[
-                      if (event.readOnly)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: InlineAlert(
-                            tone: AlertTone.warning,
-                            message:
-                                'Hiệp hội đang tạm đình chỉ hoặc đã đóng. Bạn chỉ xem được đăng ký của doanh nghiệp và tình trạng khoản phí.',
-                          ),
-                        ),
-                      if (event.status == 'CANCELLED')
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: InlineAlert(
-                            tone: AlertTone.danger,
-                            message:
-                                'Hiệp hội đã hủy sự kiện này.${event.cancellationReason == null ? '' : ' Lý do: ${event.cancellationReason}'}',
-                          ),
-                        ),
-                      EventFacts(
-                        event: event,
-                        registration: registration?.status,
-                        onJoinMeeting: state.loading || state.busy
-                            ? null
-                            : () async {
-                                // Recheck eligibility and get the latest link, even if the page stayed open.
-                                await bloc.ask(EventDetailLoadRequested());
-                                if (!context.mounted || bloc.isClosed) return;
-                                final latest = bloc.state;
-                                if (latest.failure != null || latest.loading) return;
-                                final uri = latest.event?.meetingLinkAt(
-                                  DateTime.now(),
-                                  latest.registration?.status,
-                                );
-                                if (uri == null) return;
-                                await openEventLink(context, uri);
-                              },
-                      ),
-                      if (event.status == 'CANCELLING')
-                        const InlineAlert(
-                          tone: AlertTone.warning,
-                          message:
-                              'Hiệp hội đang hủy sự kiện và đối chiếu các khoản đã thanh toán. Vui lòng không chuyển thêm tiền.',
-                        )
-                      else
-                        EventRegistrationCard(state: state, event: event),
-                    ],
+                    ),
                   ],
                 ),
               ),

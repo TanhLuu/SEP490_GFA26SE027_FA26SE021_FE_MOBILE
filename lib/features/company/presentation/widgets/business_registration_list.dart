@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/utils/date_format.dart' show displayValue;
+import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/d_list.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
@@ -41,7 +42,16 @@ class BusinessRegistrationList extends StatelessWidget {
               ),
               IconButton(
                 tooltip: 'Đăng xuất',
-                onPressed: () => context.read<AuthBloc>().add(const AuthLogoutRequested()),
+                onPressed: () async {
+                  final auth = context.read<AuthBloc>();
+                  final confirmed = await showConfirmSheet(
+                    context,
+                    title: 'Đăng xuất?',
+                    message: 'Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng BizConnect.',
+                    confirmLabel: 'Đăng xuất',
+                  );
+                  if (confirmed) auth.add(const AuthLogoutRequested());
+                },
                 icon: const Icon(Icons.logout),
               ),
             ],
@@ -71,7 +81,7 @@ class _RegistrationListBody extends StatelessWidget {
         children: [
           if (!state.items.any((item) => item.status == 'APPROVED'))
             Text(
-              'Nộp hồ sơ để Super Admin xét duyệt. Sau khi được duyệt, doanh nghiệp có thể xin gia nhập nhiều hiệp hội.',
+              'Nộp hồ sơ để BizConnect xét duyệt. Sau khi được duyệt, doanh nghiệp có thể xin gia nhập nhiều hiệp hội.',
               style: AppTypography.bodyMedium.copyWith(fontSize: 14),
             ),
           const SizedBox(height: 8),
@@ -103,7 +113,10 @@ class _RegistrationListBody extends StatelessWidget {
             FilledButton(
               onPressed: verified && !state.loading
                   ? () async {
-                      await context.push('$businessRegistrationsPath/new');
+                      final created = await context.push<String>('$businessRegistrationsPath/new');
+                      if (created != null && context.mounted) {
+                        await context.push('$businessRegistrationsPath/$created');
+                      }
                       if (context.mounted) await bloc.ask(RegistrationListLoadRequested());
                     }
                   : null,

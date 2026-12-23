@@ -225,11 +225,10 @@ class _NotificationTile extends StatelessWidget {
         ],
       ),
       isThreeLine: true,
-      onTap: () async {
-        final ok = await context.read<NotificationInboxBloc>().ask(
-          NotificationInboxMarkReadRequested(n),
-        );
-        if (ok && target != null && context.mounted) context.push(target);
+      onTap: () {
+        // Opening never waits for the read mark: a failed one leaves the item unread, nothing more.
+        context.read<NotificationInboxBloc>().add(NotificationInboxMarkReadRequested(n));
+        if (target != null) context.push(target);
       },
     );
   }

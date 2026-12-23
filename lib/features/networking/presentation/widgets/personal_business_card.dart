@@ -100,7 +100,6 @@ class _PersonalCardSheet extends StatelessWidget {
                       context.read<PersonalCardBloc>().add(const PersonalCardLoadRequested()),
                 ),
               if (card != null) ...[
-                BusinessCardDetails(details: card.details),
                 if (card.qrData.isNotEmpty)
                   Center(
                     child: Semantics(
@@ -133,6 +132,8 @@ class _PersonalCardSheet extends StatelessWidget {
                 const Text(
                   'QR cố định của doanh nghiệp. Đối tác quét để xem hồ sơ công khai mới nhất và gửi lời mời kết nối.',
                 ),
+                const SizedBox(height: AppSpacing.s4),
+                BusinessCardDetails(details: card.details),
               ],
             ],
           );

@@ -52,7 +52,7 @@ class MembershipPackagePanelPendingTerm extends StatelessWidget {
           Text(offer.name, style: AppTypography.titleSmall),
           const SizedBox(height: 2),
           Text(
-            '${formatMoney(price - discount, currency: 'đ')} · Hạn ${membershipPackagePanelDay(term.dueAt)}',
+            '${formatMoney(price - discount, currency: 'đ')} · Hạn thanh toán ${membershipPackagePanelDeadline(term.dueAt)}',
             style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
           ),
           const SizedBox(height: AppSpacing.s3),

@@ -21,6 +21,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   }) : super(const ConversationState()) {
     on<ConversationLoadRequested>(_onLoad);
     on<ConversationOpenRequested>(_onOpen);
+    on<ConversationStartCheckRequested>(_onStartCheck);
     on<ConversationRefreshMessagesRequested>(_onRefreshMessages);
     on<ConversationLoadOlderRequested>(
       (event, emit) => event.settle(() => _onLoadOlder(event, emit)),
@@ -37,6 +38,10 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   int _historyVersion = 0;
   int _nextPage = 2;
   bool _refreshing = false;
+
+  /// A refresh was asked for while the messages were being read; that answer may miss the newest one.
+  bool _refreshAgain = false;
+  bool _checkingStart = false;
   Timer? _timer;
   RealtimeSubscription? _realtime;
   StreamSubscription<bool>? _connection;
@@ -48,6 +53,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       if (isClosed) return;
       if (conversation == null) {
         emit(const ConversationState(loading: false));
+        // The partner may start it while this screen is open.
+        _poll(true);
         return;
       }
       emit(state.copy(conversation: conversation));
@@ -65,10 +72,38 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       final conversation = await _repository.openConversation(_companyId, _connectionId);
       if (isClosed) return;
       emit(ConversationState(conversation: conversation, loading: false));
+      // The partner may have opened it first and already written.
+      await _onRefreshMessages(const ConversationRefreshMessagesRequested(), emit);
       _startPolling();
     } catch (error) {
       if (!isClosed) emit(state.copy(sending: false, actionFailure: communityFailure(error)));
     }
+  }
+
+  Future<void> _onStartCheck(
+    ConversationStartCheckRequested event,
+    Emitter<ConversationState> emit,
+  ) async {
+    if (state.conversation != null || state.sending || _checkingStart) return;
+    _checkingStart = true;
+    try {
+      final conversation = await _repository.conversation(_companyId, _connectionId);
+      if (isClosed || conversation == null || state.conversation != null || state.sending) return;
+      emit(state.copy(conversation: conversation));
+      await _onRefreshMessages(const ConversationRefreshMessagesRequested(), emit);
+      _startPolling();
+    } catch (_) {
+      // Checked again at the next tick.
+    } finally {
+      _checkingStart = false;
+    }
+  }
+
+  /// Reads once more when something arrived during the read that has just ended.
+  void _catchUp() {
+    if (!_refreshAgain || isClosed) return;
+    _refreshAgain = false;
+    add(const ConversationRefreshMessagesRequested());
   }
 
   Future<void> _onRefreshMessages(
@@ -76,7 +111,11 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     Emitter<ConversationState> emit,
   ) async {
     final conversation = state.conversation;
-    if (conversation == null || _refreshing || state.loadingOlder) return;
+    if (conversation == null) return;
+    if (_refreshing || state.loadingOlder) {
+      _refreshAgain = true;
+      return;
+    }
     _refreshing = true;
     final version = _historyVersion;
     try {
@@ -100,6 +139,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       if (!isClosed) emit(state.copy(loading: false, failure: communityFailure(error)));
     } finally {
       _refreshing = false;
+      _catchUp();
     }
   }
 
@@ -151,6 +191,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       if (!isClosed && version == _historyVersion) {
         emit(state.copy(loadingOlder: false, actionFailure: communityFailure(error)));
       }
+    } finally {
+      _catchUp();
     }
   }
 
@@ -241,6 +283,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
           }
           _realtime = subscription;
           _poll(false);
+          // A message sent before the subscription was ready raised no event here.
+          add(const ConversationRefreshMessagesRequested());
           _connection = _repository.realtimeConnection?.listen((connected) {
             if (isClosed) return;
             _poll(!connected);
@@ -253,7 +297,14 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   void _poll(bool enabled) {
     _timer?.cancel();
     _timer = enabled
-        ? Timer.periodic(pollInterval, (_) => add(const ConversationRefreshMessagesRequested()))
+        ? Timer.periodic(
+            pollInterval,
+            (_) => add(
+              state.conversation == null
+                  ? const ConversationStartCheckRequested()
+                  : const ConversationRefreshMessagesRequested(),
+            ),
+          )
         : null;
   }
 

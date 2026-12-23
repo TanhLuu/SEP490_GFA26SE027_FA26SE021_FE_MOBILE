@@ -21,7 +21,7 @@ import '../pages/company_name.dart';
 
 import 'connection_meeting_tab.dart';
 import 'connection_overview.dart';
-import 'connection_conversation_tab.dart';
+import 'connection_conversation_view.dart';
 
 class ConnectionWorkspace extends StatefulWidget {
   const ConnectionWorkspace({
@@ -50,13 +50,19 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
 
   void _showDetails({bool meeting = false}) {
     final bloc = context.read<ConnectionDetailBloc>();
+    final conversation = context.read<ConversationBloc>();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
-      builder: (sheetContext) => BlocProvider.value(
-        value: bloc,
+      // Dragging a sheet down skips the question about a form filled in halfway.
+      enableDrag: !meeting,
+      showDragHandle: !meeting,
+      builder: (sheetContext) => MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: bloc),
+          BlocProvider.value(value: conversation),
+        ],
         child: ScrollableModalContent(
           heightFactor: .85,
           header: [
@@ -70,7 +76,7 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
                 ),
                 IconButton(
                   tooltip: 'Đóng',
-                  onPressed: () => Navigator.pop(sheetContext),
+                  onPressed: () => Navigator.maybePop(sheetContext),
                   icon: const Icon(Icons.close),
                 ),
               ],
@@ -151,7 +157,7 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
           ),
         ],
       ),
-      body: ConnectionConversationTab(connection: connection, postTitle: widget.postTitle),
+      body: ConnectionConversationView(connection: connection, postTitle: widget.postTitle),
     );
   }
 }

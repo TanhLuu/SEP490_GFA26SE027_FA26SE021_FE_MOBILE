@@ -55,6 +55,8 @@ String communityMessage(AppFailure failure, [CommunityCopy copy = const Communit
 }
 
 const _communityRefusals = {
+  'TENANT_PAYMENT_CONFIGURATION_NOT_AVAILABLE':
+      'Hiệp hội chưa bật tài khoản nhận tiền nên chưa đăng ký được sự kiện có phí. Vui lòng liên hệ hiệp hội.',
   'EVENT_ROLE_NOT_ALLOWED': 'Chỉ chủ doanh nghiệp mới có thể tham gia sự kiện.',
   'EVENT_COMPANY_UNAVAILABLE': 'Doanh nghiệp chưa đủ điều kiện hoạt động để tham gia sự kiện.',
   'EVENT_MEMBERS_ONLY': 'Sự kiện này chỉ dành cho hội viên đang hoạt động.',

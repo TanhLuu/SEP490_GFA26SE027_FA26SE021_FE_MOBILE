@@ -5,11 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_repository.dart';
 
-import '../../domain/networking_models.dart';
-
 import '../networking_identity.dart';
 
 import '../../../company/company_api.dart';
+import '../widgets/connection_invitation.dart';
 import '../widgets/discovery_company_profile_list.dart';
 
 class CompanyProfilePage extends StatelessWidget {
@@ -25,22 +24,28 @@ class CompanyProfilePage extends StatelessWidget {
       key: ValueKey(association.tenantId),
       create: (_) {
         PublicCompanyCache.forget(companyId); // read the published profile afresh on each visit
-        return LoadBloc<CompanyProfile>(
-          () => context.read<NetworkingRepository>().company(association.tenantId, companyId),
+        return LoadBloc<PartnerProfile>(
+          // Opened from a partner or a conversation, no association is given: use the one that
+          // shows this company.
+          () => tenantId == null
+              ? findPartner(context, companyId: companyId, tenantId: association.tenantId)
+              : context
+                    .read<NetworkingRepository>()
+                    .company(association.tenantId, companyId)
+                    .then((company) => (company: company, tenantId: association.tenantId)),
         )..add(LoadRequested());
       },
-      child: BlocBuilder<LoadBloc<CompanyProfile>, LoadState<CompanyProfile>>(
+      child: BlocBuilder<LoadBloc<PartnerProfile>, LoadState<PartnerProfile>>(
         builder: (context, state) {
-          final company = state.data;
           final own = ownCompanyId(context).toLowerCase() == companyId.toLowerCase();
           return Scaffold(
             appBar: AppBar(),
             body: DiscoveryCompanyProfileList(
-              company: company,
+              company: state.data?.company,
               companyId: companyId,
               own: own,
               state: state,
-              association: association,
+              tenantId: state.data?.tenantId ?? association.tenantId,
             ),
           );
         },

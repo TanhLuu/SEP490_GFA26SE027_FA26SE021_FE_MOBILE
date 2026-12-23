@@ -13,7 +13,7 @@ class DiscoveryMarketSearch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Tìm bài đăng, sản phẩm hoặc ngành',
+    label: 'Tìm sản phẩm, bài mua bán',
     excludeSemantics: true,
     child: Material(
       color: AppColors.subtle,
@@ -29,7 +29,7 @@ class DiscoveryMarketSearch extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Sản phẩm, ngành hoặc bài đăng',
+                  'Tìm sản phẩm, bài mua bán',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodyLarge.copyWith(color: AppColors.textPlaceholder),

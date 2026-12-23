@@ -99,7 +99,7 @@ void main() {
     expect(parsed.productCategory?.label, 'Nông sản › Cà phê');
   });
   test(
-    'MOB-CATEGORY-002 [N] catalog excludes BUY, paused and expired posts; legacy group last',
+    'MOB-CATEGORY-002 [N] catalog shows BUY and SELL, excludes paused and expired posts; legacy group last',
     () {
       final groups = groupActiveProducts([
         post('old', category: null),
@@ -109,7 +109,7 @@ void main() {
         post('expired', expiresAt: DateTime.utc(2020)),
       ]);
       expect(groups.map((x) => x.name), ['Nông sản › Cà phê', 'Chưa phân loại']);
-      expect(groups.expand((x) => x.posts).map((x) => x.businessNeedId), ['sell', 'old']);
+      expect(groups.expand((x) => x.posts).map((x) => x.businessNeedId), ['sell', 'buy', 'old']);
     },
   );
   test(

@@ -11,11 +11,25 @@ class SegmentedChoice<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onChanged,
+    this.oneLine = false,
   });
 
   final List<(T, String)> options;
   final T selected;
   final ValueChanged<T> onChanged;
+
+  /// Where the height is fixed: a label too wide for its segment shrinks instead of wrapping.
+  final bool oneLine;
+
+  static Widget _label(String text, bool selected) => Text(
+    text,
+    textAlign: TextAlign.center,
+    style: AppTypography.bodySemiBold.copyWith(
+      fontSize: 13.5,
+      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Container(
@@ -44,15 +58,9 @@ class SegmentedChoice<T> extends StatelessWidget {
                     borderRadius: AppRadius.md,
                     boxShadow: value == selected ? [AppColors.cardShadow] : null,
                   ),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.bodySemiBold.copyWith(
-                      fontSize: 13.5,
-                      fontWeight: value == selected ? FontWeight.w700 : FontWeight.w500,
-                      color: value == selected ? AppColors.textPrimary : AppColors.textSecondary,
-                    ),
-                  ),
+                  child: oneLine
+                      ? FittedBox(fit: BoxFit.scaleDown, child: _label(label, value == selected))
+                      : _label(label, value == selected),
                 ),
               ),
             ),

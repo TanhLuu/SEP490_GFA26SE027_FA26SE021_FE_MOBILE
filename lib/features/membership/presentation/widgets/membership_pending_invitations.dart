@@ -2,7 +2,6 @@ import 'association_tint.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_spacing.dart';
@@ -15,6 +14,7 @@ import '../bloc/membership_blocs.dart';
 import '../membership_routes.dart';
 
 import '../pages/membership_page_helpers.dart';
+import 'open_member_detail.dart';
 
 /// Invitations still waiting for an answer, as rows under the cards (design D).
 class MembershipPendingInvitations extends StatelessWidget {
@@ -73,7 +73,7 @@ class MembershipPendingInvitations extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           textStyle: AppTypography.bodySemiBold.copyWith(fontSize: 14),
                         ),
-                        onPressed: () => context.push(invitationsPath),
+                        onPressed: () => openMemberDetail(context, invitationsPath),
                         child: const Text('Xem'),
                       ),
                     ],

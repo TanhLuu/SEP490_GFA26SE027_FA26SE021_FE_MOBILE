@@ -2,6 +2,7 @@ const networkingPath = '/networking';
 const networkingCompaniesPath = '/networking/companies';
 const networkingNeedsPath = '/networking/needs';
 const networkingRecommendationsPath = '/networking/recommendations';
+const networkingAssistantPath = '/networking/ai-assistant';
 const networkingRecommendedPostsPath = '/networking/recommended-posts';
 const networkingMyPostsPath = '/networking/my-posts';
 const networkingConnectionsPath = '/networking/connections';

@@ -34,8 +34,8 @@ Future<void> membershipPackagePanelPurchaseAndCheckout(
         expectedAmount: expectedAmount,
       ),
     );
+    if (!bloc.isClosed) await bloc.ask(PackagePurchaseLoadRequested());
   }
-  if (!bloc.isClosed) await bloc.ask(PackagePurchaseLoadRequested());
   if (context.mounted && !bloc.isClosed) bloc.onChanged?.call();
 }
 
@@ -52,6 +52,10 @@ String membershipPackagePanelAllowanceValue(Object? value, String key) => value 
 
 String membershipPackagePanelDay(Object? value) =>
     formatDateTime(DateTime.tryParse(value is String ? value : ''))?.split(' ').first ?? '—';
+
+/// Payment is due within the hour, so the time matters as much as the day.
+String membershipPackagePanelDeadline(Object? value) =>
+    formatDateTime(DateTime.tryParse(value is String ? value : '')) ?? '—';
 
 /// Everything about one term, in a bottom sheet: benefits, price, discount, dates and action.
 Future<void> membershipPackagePanelShowTerm(

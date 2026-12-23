@@ -26,7 +26,7 @@ Color discoveryKindColor(String needType) => switch (needType) {
   _ => AppColors.link,
 };
 
-/// The AI's assessment of one suggested partner for one own post: score, related post, trade
+/// The AI's assessment of one suggested partner for one own post: related post, trade
 /// terms and the AI's note, with the company and the post's other suggestions one tap away.
 void discoveryShowPartnerAssessment(
   BuildContext context, {
@@ -51,7 +51,7 @@ void discoveryShowPartnerAssessment(
         children: [
           Row(
             children: [
-              Expanded(child: Text('Đánh giá mức phù hợp', style: AppTypography.titleMedium)),
+              Expanded(child: Text('Chi tiết gợi ý', style: AppTypography.titleMedium)),
               IconButton(
                 tooltip: 'Đóng',
                 onPressed: () => Navigator.pop(sheetContext),
@@ -79,7 +79,7 @@ void discoveryShowPartnerAssessment(
                 Navigator.pop(sheetContext);
                 context.push(networkingNeedPath(needId, tenantId: tenantId));
               },
-              child: const Text('Xem tất cả đối tác gợi ý cho bài này'),
+              child: const Text('Xem tất cả gợi ý cho bài này'),
             ),
         ],
       ),

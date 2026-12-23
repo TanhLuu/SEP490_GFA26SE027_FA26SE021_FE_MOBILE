@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../bloc/membership_blocs.dart';
 
 import '../../../../app/router/business_shell.dart';
 import 'membership_join_pill.dart';
 import 'membership_list_body.dart';
+import 'open_member_detail.dart';
 
 class MembershipList extends StatelessWidget {
   const MembershipList({super.key, required this.invitations, required this.applications});
@@ -19,7 +19,7 @@ class MembershipList extends StatelessWidget {
         previous.acceptedApplicationId != next.acceptedApplicationId &&
         next.acceptedApplicationId != null,
     listener: (context, state) =>
-        context.push('/memberships/applications/${state.acceptedApplicationId}'),
+        openMemberDetail(context, '/memberships/applications/${state.acceptedApplicationId}'),
     builder: (context, state) {
       final bloc = context.read<MembershipListBloc>();
       return Scaffold(

@@ -119,7 +119,7 @@ class MembershipListBloc extends Bloc<MembershipListEvent, MembershipListState> 
           ),
         );
         // Acceptance submits the approved dossier; membership still needs association approval and payment.
-        if (!accept) await _onLoad(MembershipListLoadRequested(), emit);
+        if (applicationId == null) await _onLoad(MembershipListLoadRequested(), emit);
       }
     } catch (error) {
       if (!isClosed) {

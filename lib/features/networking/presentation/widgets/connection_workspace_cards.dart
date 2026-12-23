@@ -107,7 +107,15 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
                           ),
                         if (tenantNames.isNotEmpty)
                           Text(tenantNames.join(' · '), style: AppTypography.caption),
-                        if (section == ConnectionSection.contacts &&
+                        if (section == ConnectionSection.contacts && connection.unreadCount > 0)
+                          Text(
+                            '${connection.unreadCount} tin nhắn mới · ${when(connection.lastMessageAt)}',
+                            style: AppTypography.caption.copyWith(
+                              color: AppColors.link,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )
+                        else if (section == ConnectionSection.contacts &&
                             connection.lastMessageAt != null)
                           Text(
                             'Tin nhắn gần nhất ${when(connection.lastMessageAt)}',
@@ -130,6 +138,14 @@ extension _ConnectionWorkspaceCards on _ConnectionWorkspaceState {
                               ],
                             ),
                             style: AppTypography.caption,
+                          ),
+                        if (section != ConnectionSection.contacts &&
+                            connection.sourcePostTitle != null)
+                          Text(
+                            'Từ bài: ${connection.sourcePostTitle}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodyMedium.copyWith(fontSize: 14),
                           ),
                       ],
                     ),

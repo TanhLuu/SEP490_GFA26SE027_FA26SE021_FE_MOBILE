@@ -22,6 +22,13 @@ String? formatDateTime(DateTime? value) {
   return '${two(local.day)}/${two(local.month)}/${local.year} ${two(local.hour)}:${two(local.minute)}';
 }
 
+/// A period in Vietnam time, naming the day once when it starts and ends on it.
+String formatPeriod(DateTime? start, DateTime? end) {
+  if (start == null || end == null) return formatDateTime(start ?? end) ?? '—';
+  if (!sameVietnamDay(start, end)) return '${formatDateTime(start)} – ${formatDateTime(end)}';
+  return '${formatDateTime(start)!.replaceFirst(' ', ', ')} – ${formatClock(end)}';
+}
+
 final _isoDateTime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}');
 final _isoDate = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 
@@ -79,11 +86,6 @@ String formatTimeFirst(DateTime? instant, {String missing = '—'}) {
   if (instant == null) return missing;
   final at = vietnamWallTime(instant);
   return '${formatClock(instant)} ${_two(at.day)}/${_two(at.month)}/${at.year}';
-}
-
-String formatVietnamIso(DateTime? instant) {
-  if (instant == null) return 'Chưa có dữ liệu';
-  return vietnamWallTime(instant).toIso8601String().substring(0, 19).replaceFirst('T', ' ');
 }
 
 String formatVietnamDay(DateTime? instant) {

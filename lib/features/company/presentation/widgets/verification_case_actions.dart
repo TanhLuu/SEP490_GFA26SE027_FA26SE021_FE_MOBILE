@@ -31,20 +31,40 @@ class VerificationCaseActions extends StatelessWidget {
   final VoidCallback onEdit;
   final String status;
 
+  Future<void> _submit(BuildContext context, String label) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showConfirmSheet(
+      context,
+      title: '$label?',
+      message: 'BizConnect sẽ xem xét. Trong lúc chờ kết quả, bạn không sửa được nội dung đã gửi.',
+      confirmLabel: label,
+      danger: false,
+    );
+    if (!confirmed) return;
+    // Read again: the card may have changed while the question was open.
+    final fresh = bloc.state.open
+        .where((entry) => entry.record.caseId == view.record.caseId)
+        .firstOrNull;
+    if (fresh != null && await bloc.ask(VerificationSubmitted(fresh))) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Đã gửi. BizConnect sẽ thông báo khi có kết quả.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final submit = kind == 'CHANGE_REQUEST'
+        ? (item.submittedAt == null ? 'Gửi duyệt' : 'Gửi duyệt lại')
+        : (item.submittedAt == null ? 'Nộp hồ sơ' : 'Nộp lại hồ sơ');
     final cancel = view.selfSubmitted ? 'Hủy bổ sung' : 'Hủy yêu cầu';
     return Wrap(
       spacing: AppSpacing.s2,
       children: [
         if (awaiting)
           FilledButton(
-            onPressed: state.writable ? () => bloc.ask(VerificationSubmitted(view)) : null,
-            child: Text(
-              kind == 'CHANGE_REQUEST'
-                  ? (item.submittedAt == null ? 'Gửi duyệt' : 'Gửi duyệt lại')
-                  : (item.submittedAt == null ? 'Nộp hồ sơ' : 'Nộp lại hồ sơ'),
-            ),
+            onPressed: state.writable ? () => _submit(context, submit) : null,
+            child: Text(submit),
           ),
         if (awaiting && kind == 'CHANGE_REQUEST')
           OutlinedButton(

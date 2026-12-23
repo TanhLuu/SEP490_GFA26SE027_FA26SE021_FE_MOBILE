@@ -30,6 +30,7 @@ final class TodayItem {
     this.tenantId,
     this.source,
     this.sourceTenantId,
+    this.waits = true,
   });
 
   final TodayKind kind;
@@ -60,6 +61,9 @@ final class TodayItem {
   /// The association whose colour tints the tag when it differs from [tenantId] (a post shown in
   /// several associations is opened without switching association).
   final String? sourceTenantId;
+
+  /// False when nothing is asked of the owner: a confirmed meeting, a vote that is not open yet.
+  final bool waits;
 
   String? get tintTenantId => sourceTenantId ?? tenantId;
 
@@ -115,14 +119,24 @@ final class TodayPlan {
     return dated.where((item) => !item.at!.isBefore(end)).firstOrNull;
   }
 
-  /// What needs the owner: the tasks, then today's vote and survey deadlines still open.
+  /// Votes and surveys closing within this many days are among the [actions].
+  static const deadlineDays = 7;
+
+  /// What needs the owner: the tasks, then the meetings to answer and the votes and surveys that
+  /// close within [deadlineDays].
   List<TodayItem> get actions => [
     ...tasks.where((t) => t.urgent),
-    for (final item in on(today))
-      if ((item.kind == TodayKind.vote || item.kind == TodayKind.survey) && item.at!.isAfter(now))
-        item,
+    for (final item in dated)
+      if (item.waits && item.at!.isAfter(now) && _asks(item)) item,
     ...tasks.where((t) => !t.urgent),
   ];
+
+  bool _asks(TodayItem item) => switch (item.kind) {
+    TodayKind.meeting => true,
+    TodayKind.vote ||
+    TodayKind.survey => item.at!.difference(now) < const Duration(days: deadlineDays),
+    _ => false,
+  };
 
   int get todayCount => on(today).length;
 }

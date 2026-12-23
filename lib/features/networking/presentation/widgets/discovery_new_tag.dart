@@ -10,7 +10,6 @@ class DiscoveryNewTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(right: 8),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(color: AppColors.successSurface, borderRadius: AppRadius.pill),
     child: Text(

@@ -91,7 +91,7 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
         ),
         action: SnackBarAction(
           label: 'Xem yêu cầu',
-          onPressed: () => context.go('/memberships/applications/$applicationId'),
+          onPressed: () => context.push('/memberships/applications/$applicationId'),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-import '../../../../core/bloc/load_bloc.dart';
+import '../../../../core/widgets/app_ui.dart' show SegmentedChoice;
 import '../../../../core/widgets/d_list.dart';
 import '../../../community/domain/community_models.dart';
 
@@ -20,34 +20,19 @@ import '../networking_paths.dart';
 import '../networking_identity.dart';
 import '../../../../app/router/business_shell.dart';
 
+import '../bloc/market_counts_bloc.dart';
+import '../widgets/discovery_market_search.dart';
 import '../widgets/networking_tool_grid.dart';
 import 'discovery_pages_helpers.dart';
-import '../widgets/discovery_partner_card.dart';
-import '../widgets/discovery_latest_row.dart';
+import '../widgets/discovery_new_recommendations_badge.dart';
+import '../widgets/market_post_card.dart';
 part 'networking_home_body.dart';
-part 'networking_home_feed.dart';
 part 'networking_home_sections.dart';
-part 'partner_carousel.dart';
 
-/// `/networking` (design D "Thị trường"): a way into the posts, the partners the AI suggests for
-/// the Company's own posts, the newest posts, then every B2B tool of the selected association.
+/// `/networking` (design D "Thị trường"): search, the B2B tools, then one list that
+/// switches between suggestions and the newest buying or selling posts of the association.
 class NetworkingHomePage extends StatelessWidget {
   const NetworkingHomePage({super.key});
-
-  // Every B2B tool, in a grid under the search line (short labels; the page names them fully).
-  static const _tools = [
-    (
-      path: networkingRecommendationsPath,
-      title: 'Đối tác gợi ý',
-      icon: Icons.auto_awesome_outlined,
-    ),
-    (path: networkingConnectionsPath, title: 'Kết nối', icon: Icons.handshake_outlined),
-    (path: networkingMeetingsPath, title: 'Lịch hẹn', icon: Icons.event_available_outlined),
-    (path: '/networking/ai-assistant', title: 'Trợ lý AI', icon: Icons.chat_bubble_outline),
-    (path: networkingMyPostsPath, title: 'Bài của tôi', icon: Icons.inventory_2_outlined),
-    (path: networkingRecommendedPostsPath, title: 'Bài phù hợp', icon: Icons.fact_check_outlined),
-    (path: networkingIntroductionsPath, title: 'Giới thiệu', icon: Icons.connect_without_contact),
-  ];
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
@@ -63,11 +48,7 @@ class NetworkingHomePage extends StatelessWidget {
               () => repository.recommendationOverview(ownCompanyId(context), tenantId, 1),
             )..add(LoadRequested()),
           ),
-          BlocProvider(
-            create: (_) =>
-                LoadBloc<CommunityPage<BusinessNeed>>(() => repository.needs(tenantId, 1, ''))
-                  ..add(LoadRequested()),
-          ),
+          BlocProvider(create: (_) => MarketCountsBloc(repository, ownCompanyId(context))),
         ],
         child: Scaffold(
           appBar: businessAppBar(
@@ -79,7 +60,7 @@ class NetworkingHomePage extends StatelessWidget {
               ],
             ),
           ),
-          body: _NetworkingHomeBody(tools: _tools, tenantId: tenantId),
+          body: _NetworkingHomeBody(tenantId: tenantId),
         ),
       );
     },

@@ -5,6 +5,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 
 import '../../../../app/router/business_shell.dart' show businessAppBar;
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/error/app_failure.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../../community/domain/community_repository.dart';
 import '../bloc/all_notices_bloc.dart';
@@ -25,6 +26,9 @@ class AllNoticesPage extends StatefulWidget {
 class _AllNoticesPageState extends State<AllNoticesPage> {
   List<({String tenantId, String name})>? _associations;
 
+  /// Why the associations could not be read; without them there is no notice to ask for.
+  AppFailure? _failure;
+
   @override
   void initState() {
     super.initState();
@@ -34,20 +38,23 @@ class _AllNoticesPageState extends State<AllNoticesPage> {
   /// The active associations; the list is loaded by the first screen that needs it.
   Future<void> _loadAssociations() async {
     final scope = context.read<CommunityScopeBloc>();
-    if (scope.state.associations.isEmpty) {
-      try {
-        await scope.ask(CommunityScopeLoadRequested());
-      } catch (_) {
-        // Shown as an empty list; pulling down retries.
-      }
-    }
+    if (scope.state.associations.isEmpty) await scope.ask(CommunityScopeLoadRequested());
     if (!mounted) return;
-    setState(
-      () => _associations = [
-        for (final a in scope.state.associations)
-          if (a.membershipStatus == 'ACTIVE') (tenantId: a.tenantId, name: a.name),
-      ],
-    );
+    final associations = scope.state.associations;
+    setState(() {
+      _failure = associations.isEmpty ? scope.state.failure : null;
+      _associations = _failure != null
+          ? null
+          : [
+              for (final a in associations)
+                if (a.membershipStatus == 'ACTIVE') (tenantId: a.tenantId, name: a.name),
+            ];
+    });
+  }
+
+  void _retry() {
+    setState(() => _failure = null);
+    _loadAssociations();
   }
 
   @override
@@ -55,7 +62,18 @@ class _AllNoticesPageState extends State<AllNoticesPage> {
     final associations = _associations;
     return Scaffold(
       appBar: businessAppBar(context, AppBar(title: const Text('Thông báo từ hiệp hội'))),
-      body: associations == null
+      body: _failure != null
+          ? ListView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, AppSpacing.s8),
+              children: [
+                RecordError(
+                  failure: _failure!,
+                  reload: _retry,
+                  message: 'Không tải được thông báo. Vui lòng thử lại.',
+                ),
+              ],
+            )
+          : associations == null
           ? const Center(child: CircularProgressIndicator())
           : BlocProvider(
               create: (_) =>

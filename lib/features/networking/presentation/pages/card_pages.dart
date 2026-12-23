@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/error/failure_messages.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import '../../../../core/widgets/qr_scanner.dart';
@@ -27,12 +28,17 @@ class BusinessCardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final own = ownCompanyId(context);
-    final current = context.watch<CommunityScopeBloc>().state.current;
+    final scope = context.watch<CommunityScopeBloc>().state;
+    final current = scope.current;
     return Scaffold(
       appBar: businessAppBar(context, AppBar(title: const Text('Danh thiếp'))),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: [
+          if (current == null) ...[
+            _NoAssociation(scope: scope),
+            const SizedBox(height: AppSpacing.s4),
+          ],
           PersonalBusinessCard(companyId: own),
           if (current != null)
             BlocProvider(
@@ -40,13 +46,36 @@ class BusinessCardsPage extends StatelessWidget {
               create: (_) =>
                   CardResolveBloc(context.read<NetworkingRepository>(), own, current.tenantId),
               child: _ResolveCardPanel(scanOnOpen: scan),
-            )
-          else
-            TextButton(
-              onPressed: () => context.go(intakePath),
-              child: const Text('Tham gia hiệp hội để kết nối B2B'),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Why another company's card cannot be scanned here: the associations are still being read, could
+/// not be read, or there is none yet.
+class _NoAssociation extends StatelessWidget {
+  const _NoAssociation({required this.scope});
+  final CommunityScopeState scope;
+
+  @override
+  Widget build(BuildContext context) {
+    if (scope.loading) return const LinearProgressIndicator();
+    final failure = scope.failure;
+    return InlineAlert(
+      tone: failure == null ? AlertTone.info : AlertTone.danger,
+      message: failure == null
+          ? 'Cần tham gia một hiệp hội để quét danh thiếp và kết nối với doanh nghiệp khác.'
+          : failureMessage(failure),
+      action: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton(
+          onPressed: failure == null
+              ? () => context.push(intakePath)
+              : () => context.read<CommunityScopeBloc>().add(CommunityScopeLoadRequested()),
+          child: Text(failure == null ? 'Tìm hiệp hội' : 'Thử lại'),
+        ),
       ),
     );
   }

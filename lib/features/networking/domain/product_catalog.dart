@@ -7,10 +7,11 @@ final class ProductCatalogGroup {
   String get name => category?.label ?? 'Chưa phân loại';
 }
 
+/// The posts shown on a company's profile, wanted and offered, by category.
 List<ProductCatalogGroup> groupActiveProducts(Iterable<BusinessNeed> posts) {
   final grouped = <String?, List<BusinessNeed>>{};
   for (final post in posts) {
-    if (post.needType == 'SELL' && post.displayStatus == 'ACTIVE') {
+    if (post.displayStatus == 'ACTIVE') {
       (grouped[post.productCategory?.id] ??= []).add(post);
     }
   }

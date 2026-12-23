@@ -56,7 +56,7 @@ class MembershipMemberRow extends StatelessWidget {
           )
         else ...[
           const Text(
-            'Chấp nhận lời mời để gửi yêu cầu gia nhập bằng hồ sơ doanh nghiệp đã được Super Admin duyệt.',
+            'Chấp nhận lời mời để gửi yêu cầu gia nhập bằng hồ sơ doanh nghiệp đã được BizConnect duyệt.',
           ),
           FilledButton(
             onPressed: !writable
@@ -66,7 +66,7 @@ class MembershipMemberRow extends StatelessWidget {
                       context,
                       title: 'Chấp nhận lời mời?',
                       message:
-                          'Gửi hồ sơ doanh nghiệp đã được Super Admin duyệt tới hiệp hội. Sau khi được chấp nhận, bạn chọn gói và thanh toán.',
+                          'Gửi hồ sơ doanh nghiệp đã được BizConnect duyệt tới hiệp hội. Sau khi được chấp nhận, bạn chọn gói và thanh toán.',
                       confirmLabel: 'Chấp nhận và gửi yêu cầu',
                     )) {
                       await bloc.ask(MembershipListRespondRequested(id, true));

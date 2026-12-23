@@ -40,8 +40,10 @@ class _DevicesView extends StatelessWidget {
     final bloc = context.read<RevocableListBloc<AccountDevice>>();
     final confirmed = await showConfirmSheet(
       context,
-      title: 'Thu hồi thiết bị?',
-      message: 'Thiết bị sẽ bị đăng xuất và cần đăng nhập lại bằng mật khẩu để tiếp tục sử dụng.',
+      title: device.isCurrent ? 'Thu hồi chính máy này?' : 'Thu hồi thiết bị?',
+      message: device.isCurrent
+          ? 'Đây là máy bạn đang dùng. Bạn sẽ bị đăng xuất ngay và cần đăng nhập lại.'
+          : 'Thiết bị sẽ bị đăng xuất và cần đăng nhập lại bằng mật khẩu để tiếp tục sử dụng.',
       confirmLabel: 'Thu hồi thiết bị',
     );
     if (confirmed) await bloc.ask(RevocableListRevokeRequested(device.id));

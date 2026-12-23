@@ -1,70 +1,74 @@
 part of 'networking_home_page.dart';
 
-class _NetworkingHomeBody extends StatelessWidget {
-  const _NetworkingHomeBody({required this.tools, required this.tenantId});
-
-  final List<({IconData icon, String path, String title})> tools;
+class _NetworkingHomeBody extends StatefulWidget {
+  const _NetworkingHomeBody({required this.tenantId});
   final String tenantId;
 
   @override
-  Widget build(BuildContext context) {
-    return Builder(
-      builder: (context) {
-        final fits = context.watch<LoadBloc<CommunityPage<NeedRecommendationsSummary>>>().state;
-        final latest = context.watch<LoadBloc<CommunityPage<BusinessNeed>>>().state;
-        final summaries = fits.data?.items ?? const <NeedRecommendationsSummary>[];
-        // Every suggested partner with the own post it was suggested for, best first.
-        final partners = _bestFirst(summaries);
-        final preparing = summaries.any((s) => s.recommendations.waiting);
-        final own = ownCompanyId(context);
-        final needs = [
-          for (final need in latest.data?.items ?? const <BusinessNeed>[])
-            if (need.companyId != own) need,
-        ];
-        return _NetworkingHomeFeed(
-          tools: tools,
-          tenantId: tenantId,
-          fits: fits,
-          partners: partners,
-          summaries: summaries,
-          preparing: preparing,
-          latest: latest,
-          needs: needs,
-        );
-      },
-    );
-  }
+  State<_NetworkingHomeBody> createState() => _NetworkingHomeBodyState();
 }
 
-/// Suggestions of all own posts in one list. Each post keeps the server's order (relevance, then trade terms met),
-/// and the posts' lists are merged by the relevance of their next suggestion.
-List<({NeedRecommendationsSummary need, RecommendedCompany item})> _bestFirst(
-  List<NeedRecommendationsSummary> summaries,
-) {
-  final queues = [
-    for (final summary in summaries)
-      [
-        for (final item in [
-          ...summary.recommendations.items,
-        ]..sort((a, b) => a.rank.compareTo(b.rank)))
-          (need: summary, item: item),
-      ],
-  ];
-  final heads = List.filled(queues.length, 0);
-  final merged = <({NeedRecommendationsSummary need, RecommendedCompany item})>[];
-  while (true) {
-    var best = -1;
-    for (var i = 0; i < queues.length; i++) {
-      if (heads[i] >= queues[i].length) continue;
-      if (best < 0) {
-        best = i;
-        continue;
-      }
-      final candidate = queues[i][heads[i]].item, current = queues[best][heads[best]].item;
-      final byScore = candidate.score.compareTo(current.score);
-      if (byScore > 0 || byScore == 0 && candidate.rank < current.rank) best = i;
-    }
-    if (best < 0) return merged;
-    merged.add(queues[best][heads[best]++]);
+class _NetworkingHomeBodyState extends State<_NetworkingHomeBody> {
+  /// '' shows the suggestions; 'BUY' or 'SELL' the newest posts of that kind.
+  String _choice = '';
+
+  /// The newest posts of [_choice]; next to '' they fill the page while there is no suggestion.
+  late LoadBloc<CommunityPage<BusinessNeed>> _posts = _open();
+
+  LoadBloc<CommunityPage<BusinessNeed>> _open() {
+    final repository = context.read<NetworkingRepository>(), needType = _choice;
+    return LoadBloc(
+      () => repository.needs(widget.tenantId, 1, '', needType: needType.isEmpty ? null : needType),
+    )..add(LoadRequested());
   }
+
+  void _choose(String choice) {
+    _posts.close();
+    setState(() {
+      _choice = choice;
+      _posts = _open();
+    });
+  }
+
+  @override
+  void dispose() {
+    _posts.close();
+    super.dispose();
+  }
+
+  Future<void> _refresh() => Future.wait([
+    context.read<LoadBloc<CommunityPage<NeedRecommendationsSummary>>>().ask(LoadRequested()),
+    _posts.ask(LoadRequested()),
+    context.read<MarketCountsBloc>().ask(LoadRequested()),
+  ]);
+
+  Future<void> _go(String path) async {
+    await context.push(path);
+    if (mounted) unawaited(_refresh());
+  }
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: _refresh,
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+      children: [
+        DiscoveryMarketSearch(onTap: () => _go('$networkingNeedsPath?search=1')),
+        const SizedBox(height: 14),
+        NetworkingToolGrid(open: _go),
+        const SizedBox(height: 14),
+        SegmentedChoice<String>(
+          options: const [('', 'Gợi ý cho bạn'), ('BUY', 'Cần mua'), ('SELL', 'Đang bán')],
+          selected: _choice,
+          onChanged: _choose,
+        ),
+        const SizedBox(height: 6),
+        if (_choice.isEmpty)
+          _HomeSuggestions(tenantId: widget.tenantId, posts: _posts, open: _go)
+        else
+          _HomePosts(tenantId: widget.tenantId, posts: _posts, needType: _choice, open: _go),
+      ],
+    ),
+  );
 }

@@ -4,7 +4,22 @@ extension _PostFormActions on _PostFormState {
   Future<void> _save({bool publish = false}) async {
     final editor = context.read<PostEditorBloc>();
     if (editor.state.busy) return;
-    if (!_form.currentState!.validate()) return;
+    // The fields mark themselves, but one scrolled away is not on screen (or not even built), so
+    // what is missing is also said next to the button.
+    final marked = _form.currentState!.validate();
+    final missing = [
+      if (_title.text.trim().isEmpty) 'tiêu đề',
+      if (_description.text.trim().isEmpty) 'mô tả',
+      if (_categoryId == null) 'danh mục sản phẩm',
+    ];
+    if (missing.isNotEmpty || !marked) {
+      _update(
+        () => _error = missing.isEmpty
+            ? 'Kiểm tra lại các ô được đánh dấu đỏ.'
+            : 'Chưa nhập ${missing.join(', ')}.',
+      );
+      return;
+    }
     if (_unavailable.isNotEmpty) {
       _update(() => _error = 'Gỡ các hiệp hội không khả dụng trước khi lưu.');
       return;
@@ -15,7 +30,10 @@ extension _PostFormActions on _PostFormState {
     }
     final trade = _trade.currentState?.readInput();
     final expiry = _expiry.currentState?.readInput();
-    if (trade == null || expiry == null) return;
+    if (trade == null || expiry == null) {
+      _update(() => _error = _trade.currentState?.error ?? _expiry.currentState?.error);
+      return;
+    }
     _update(() => _error = null);
     final input = <String, Object?>{
       'trade': trade,
@@ -28,6 +46,18 @@ extension _PostFormActions on _PostFormState {
       if (widget.post != null) 'expectedVersion': widget.post!.version,
     };
     await editor.ask(PostEditorSaveRequested(widget.post?.businessNeedId, input, publish: publish));
+  }
+
+  /// Opens the post as it is shown, with the partners found for it below.
+  void _suggestions(BusinessNeed post) {
+    final scopes = post.associationScopeTenantIds;
+    final current = widget.association.tenantId;
+    context.push<void>(
+      networkingNeedPath(
+        post.businessNeedId,
+        tenantId: scopes.isEmpty || scopes.contains(current) ? current : scopes.first,
+      ),
+    );
   }
 
   Future<void> _delete() async {

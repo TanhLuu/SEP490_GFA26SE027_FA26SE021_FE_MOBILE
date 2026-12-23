@@ -7,6 +7,10 @@ const membershipsPath = '/memberships';
 const invitationsPath = '/memberships/invitations';
 const intakePath = '/memberships/apply';
 const applicationsPath = '/memberships/applications';
+
+/// A membership opened on its "Gói hội viên" section.
+String membershipPackagesPath(String id) => '/memberships/detail/$id?section=packages';
+
 List<RouteBase> membershipRoutes() => [
   GoRoute(path: membershipsPath, builder: (_, _) => const MembershipPage()),
   GoRoute(path: invitationsPath, builder: (_, _) => const MembershipPage(invitations: true)),
@@ -18,6 +22,9 @@ List<RouteBase> membershipRoutes() => [
   ),
   GoRoute(
     path: '/memberships/detail/:id',
-    builder: (_, s) => MemberDetailPage(id: s.pathParameters['id']!),
+    builder: (_, s) => MemberDetailPage(
+      id: s.pathParameters['id']!,
+      packages: s.uri.queryParameters['section'] == 'packages',
+    ),
   ),
 ];

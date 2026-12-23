@@ -10,11 +10,14 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/error/failure_messages.dart';
 import '../../../../core/utils/date_format.dart' show displayValue;
+import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
+import '../../../../core/widgets/unsaved_changes.dart';
 
 import '../../domain/registration_document_policy.dart';
 import '../../domain/company_repository.dart';
@@ -39,8 +42,51 @@ class BusinessRegistrationDetail extends StatefulWidget {
 }
 
 class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
+  final _scroll = ScrollController();
   bool editing = false;
   String? documentType;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// The error and the new status are at the top, while the buttons are further down the page.
+  void _showTop(BuildContext context, BusinessRegistrationState state) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) {
+          _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        }
+      });
+
+  Future<void> _toggleEditing() async {
+    if (editing && !await UnsavedChanges.mayLeave()) return;
+    if (mounted) setState(() => editing = !editing);
+  }
+
+  void _openList() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(businessRegistrationsPath);
+    }
+  }
+
+  Future<void> submit() async {
+    final bloc = context.read<BusinessRegistrationBloc>();
+    final again = bloc.state.registration.status != 'DRAFT';
+    final confirmed = await showConfirmSheet(
+      context,
+      title: again ? 'Nộp lại hồ sơ?' : 'Nộp hồ sơ?',
+      message:
+          'BizConnect sẽ xem xét hồ sơ. Trong lúc chờ kết quả, bạn không sửa được thông tin và giấy tờ.',
+      confirmLabel: again ? 'Nộp lại hồ sơ' : 'Nộp hồ sơ',
+      danger: false,
+    );
+    if (confirmed && mounted) await bloc.ask(BusinessRegistrationSubmitted());
+  }
+
   Future<void> upload() async {
     final bloc = context.read<BusinessRegistrationBloc>();
     final type = documentType;
@@ -133,18 +179,17 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
     if (!cancelled || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã hủy hồ sơ.')));
     // Back to the list, where a new registration can be created.
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(businessRegistrationsPath);
-    }
+    _openList();
   }
 
   Future<bool> _saveFields(Map<String, dynamic> fields) async {
     final bloc = context.read<BusinessRegistrationBloc>();
     if (widget.isNew) {
       final id = await bloc.ask(BusinessRegistrationCreateRequested(fields));
-      if (id != null && mounted) context.go('$businessRegistrationsPath/$id');
+      if (id != null && mounted) {
+        // The list that opened this form opens the new dossier, so Back from it returns to the list.
+        context.canPop() ? context.pop(id) : context.go('$businessRegistrationsPath/$id');
+      }
       return id != null;
     }
     final saved = await bloc.ask(BusinessRegistrationSaveRequested(fields));
@@ -155,12 +200,18 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
   @override
   Widget build(
     BuildContext context,
-  ) => BlocBuilder<BusinessRegistrationBloc, BusinessRegistrationState>(
+  ) => BlocConsumer<BusinessRegistrationBloc, BusinessRegistrationState>(
+    listenWhen: (previous, next) =>
+        (next.failure != null && !identical(previous.failure, next.failure)) ||
+        (previous.view != null && previous.registration.status != next.registration.status),
+    listener: _showTop,
     builder: (context, state) {
       final bloc = context.read<BusinessRegistrationBloc>();
+      final exists = state.failure?.code == 'REGISTRATION_ALREADY_EXISTS';
       return Scaffold(
         appBar: dLargeTitleBar(widget.isNew ? 'Tạo hồ sơ doanh nghiệp' : 'Chi tiết hồ sơ'),
         body: ListView(
+          controller: _scroll,
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             if (state.view != null)
@@ -172,37 +223,38 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
               ),
             const SizedBox(height: 8),
             if (state.loading || state.busy) const LinearProgressIndicator(),
-            if (state.failure != null)
+            if (state.failure case final failure? when widget.isNew) ...[
+              // What was typed stays: "Lưu hồ sơ" first checks that no dossier was created meanwhile.
+              InlineAlert(
+                tone: AlertTone.danger,
+                message: registrationFailure(failure) ?? failureMessage(failure),
+              ),
+              if (exists)
+                OutlinedButton(onPressed: _openList, child: const Text('Mở hồ sơ của tôi')),
+              const SizedBox(height: AppSpacing.s3),
+            ] else if (state.failure case final failure?)
               RecordError(
-                failure: state.failure!,
-                message: registrationFailure(state.failure!),
-                reload: widget.isNew
-                    ? () => context.go(businessRegistrationsPath)
-                    : () => bloc.add(BusinessRegistrationLoadRequested()),
+                title: state.view == null ? 'Không tải được dữ liệu' : 'Chưa thực hiện được',
+                failure: failure,
+                message: registrationFailure(failure),
+                reload: () => bloc.add(BusinessRegistrationLoadRequested()),
               ),
             if (state.success.isNotEmpty)
               InlineAlert(message: state.success, tone: AlertTone.success),
-            if (widget.isNew &&
-                state.reloadRequired &&
-                state.failure?.code != 'REGISTRATION_ALREADY_EXISTS')
-              const Text(
-                'Chưa xác nhận được trạng thái hồ sơ. Kiểm tra Hồ sơ của tôi trước khi tạo thêm.',
-              ),
-            if ((widget.isNew && !state.loading && !state.reloadRequired) ||
-                (editing && state.editable))
+            if ((widget.isNew && !state.loading && !exists) || (editing && state.editable))
               BusinessRegistrationForm(
                 // Keyed, so the progress bar or an error appearing above it does not rebuild the form
                 // and lose the typed text. A newer version from the server starts it afresh.
                 key: ValueKey('registration-form-${state.company.version}'),
                 initial: state.company,
-                busy: !state.writable,
+                busy: widget.isNew ? state.busy : !state.writable,
                 onSave: _saveFields,
               ),
             if (state.view != null) ...[
               _RegistrationProfilePanel(
                 state: state,
                 editing: editing,
-                onToggle: () => setState(() => editing = !editing),
+                onToggle: _toggleEditing,
                 onCancel: cancelRegistration,
               ),
               _RegistrationDocumentsPanel(
@@ -212,6 +264,7 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
                 onTypeChanged: (value) => setState(() => documentType = value),
                 onDownload: download,
                 onDelete: deleteDocument,
+                onSubmit: submit,
                 onUpload: () {
                   documentType = state.availableDocumentTypes.any((x) => x.code == documentType)
                       ? documentType

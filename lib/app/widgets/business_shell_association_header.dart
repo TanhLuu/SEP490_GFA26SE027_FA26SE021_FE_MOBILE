@@ -1,23 +1,20 @@
-import '../../features/membership/presentation/bloc/membership_navigation_bloc.dart';
 import '../../core/widgets/app_ui.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/auth/access_context.dart';
 import '../../features/community/presentation/community_routes.dart';
 
 import '../../features/community/presentation/bloc/community_blocs.dart';
 import '../../features/community/presentation/widgets/business_association_bar.dart';
 
 import '../../features/community/domain/community_models.dart' show CommunityAssociation;
-import '../../features/membership/domain/membership_repository.dart';
 import '../../features/membership/presentation/membership_routes.dart';
 import '../../features/membership/presentation/pages/association_info_page.dart';
 import '../../features/membership/presentation/widgets/association_tint.dart';
+import '../../features/membership/presentation/widgets/open_member_detail.dart';
 
-import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../theme/app_colors.dart';
 
 import '../theme/app_typography.dart';
@@ -44,21 +41,6 @@ class BusinessShellAssociationHeader extends StatelessWidget {
   static TextStyle get statusStyle =>
       AppTypography.bodyMedium.copyWith(fontSize: 15, color: AppColors.onBrandMuted);
 
-  /// The membership of this association, for its packages and fees; the list when not found.
-  Future<void> _openFees(BuildContext context) async {
-    final access = context.read<AuthBloc>().state.access;
-    final companyId = access is ResolvedAccess ? access.scopeId ?? '' : '';
-    final lookup = MembershipNavigationBloc(context.read<MembershipRepository>(), companyId);
-    final membershipId = await lookup.ask(MembershipNavigationFindRequested(association.tenantId));
-    await lookup.close();
-    if (!context.mounted) return;
-    if (membershipId == null) {
-      context.go(membershipsPath);
-    } else {
-      context.push('/memberships/detail/$membershipId');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final several = context.select((CommunityScopeBloc bloc) => bloc.state.associations.length > 1);
@@ -77,7 +59,7 @@ class BusinessShellAssociationHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _AssociationHeaderToolbar(association: association, openFees: _openFees),
+                    _AssociationHeaderToolbar(association: association),
                     const SizedBox(height: 16),
                     AssociationHeaderName(
                       several: several,
@@ -111,6 +93,7 @@ class BusinessShellAssociationHeader extends StatelessWidget {
                 options: [for (final item in businessNavigation[3].items) (item.path, item.label)],
                 selected: selected,
                 onChanged: context.go,
+                oneLine: true,
               ),
             ),
           ),
@@ -121,10 +104,9 @@ class BusinessShellAssociationHeader extends StatelessWidget {
 }
 
 class _AssociationHeaderToolbar extends StatelessWidget {
-  const _AssociationHeaderToolbar({required this.association, required this.openFees});
+  const _AssociationHeaderToolbar({required this.association});
 
   final CommunityAssociation association;
-  final Future<void> Function(BuildContext) openFees;
 
   @override
   Widget build(BuildContext context) {
@@ -144,28 +126,45 @@ class _AssociationHeaderToolbar extends StatelessWidget {
             size: 36,
             onColor: true,
           ),
-          const Spacer(),
-          IconButton(
-            tooltip: 'Thông tin hiệp hội',
-            onPressed: () => showAssociationInfo(
-              context,
-              tenantId: association.tenantId,
-              name: association.name,
-            ),
-            icon: const Icon(Icons.info_outline_rounded, color: Colors.white),
-          ),
           const SizedBox(width: 4),
-          Material(
-            color: AppColors.onBrandFill,
-            shape: const StadiumBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => openFees(context),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: Text(
-                  'Gói & hội phí',
-                  style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: Colors.white),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              // Shrinks a little on a narrow phone with large text instead of being cut off.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Thông tin hiệp hội',
+                      onPressed: () => showAssociationInfo(
+                        context,
+                        tenantId: association.tenantId,
+                        name: association.name,
+                      ),
+                      icon: const Icon(Icons.info_outline_rounded, color: Colors.white),
+                    ),
+                    const SizedBox(width: 4),
+                    Material(
+                      color: AppColors.onBrandFill,
+                      shape: const StadiumBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => openMembershipOf(context, association.tenantId),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          child: Text(
+                            'Gói & hội phí',
+                            style: AppTypography.bodySemiBold.copyWith(
+                              fontSize: 13,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

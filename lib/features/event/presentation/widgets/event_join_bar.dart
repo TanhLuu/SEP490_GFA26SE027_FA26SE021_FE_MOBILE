@@ -27,33 +27,34 @@ class EventJoinBar extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        child: Row(
+        // The price keeps its own line: beside the button it broke mid-number on narrow phones.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    !event.paymentRequired
-                        ? 'Miễn phí'
-                        : event.feeAmount == null
-                        ? 'Có thu phí'
-                        : formatMoney(event.feeAmount!),
-                    style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    event.paymentRequired
-                        ? 'mỗi doanh nghiệp'
-                        : event.visibility == 'PUBLIC'
-                        ? 'sự kiện công khai'
-                        : 'dành cho hội viên',
-                    style: AppTypography.caption,
-                  ),
-                ],
-              ),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  !event.paymentRequired
+                      ? 'Miễn phí'
+                      : event.feeAmount == null
+                      ? 'Có thu phí'
+                      : formatMoney(event.feeAmount!),
+                  style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  event.paymentRequired
+                      ? 'mỗi doanh nghiệp'
+                      : event.visibility == 'PUBLIC'
+                      ? 'sự kiện công khai'
+                      : 'dành cho hội viên',
+                  style: AppTypography.caption,
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
+            const SizedBox(height: 10),
             // A full event takes registrations on its waitlist: the button says so before it is pressed.
             LoadingButton(
               label: event.phaseAt(DateTime.now()) == EventPhase.full

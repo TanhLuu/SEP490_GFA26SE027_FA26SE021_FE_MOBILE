@@ -123,8 +123,7 @@ class BusinessRegistrationBloc extends Bloc<BusinessRegistrationEvent, BusinessR
     emit(_with(loading: true));
     try {
       if (id == null) {
-        final mine = await repository.minePage(1);
-        final exists = mine.items.any((item) => !item.cancelled);
+        final exists = await _hasRegistration();
         if (!isClosed) {
           emit(
             _with(
@@ -147,15 +146,29 @@ class BusinessRegistrationBloc extends Bloc<BusinessRegistrationEvent, BusinessR
     }
   }
 
+  Future<bool> _hasRegistration() async =>
+      (await repository.minePage(1)).items.any((item) => !item.cancelled);
+
   Future<void> _onCreate(
     BusinessRegistrationCreateRequested event,
     Emitter<BusinessRegistrationState> emit,
   ) {
     final BusinessRegistrationCreateRequested(:fields) = event;
     return event.settle(() async {
-      if (id != null || !state.writable) return null;
-      emit(_with(busy: true));
+      // After an answer that never came, sending again first checks what the server holds.
+      final recheck = state.reloadRequired;
+      if (id != null || state.loading || state.busy || (recheck && state.failure == null)) {
+        return null;
+      }
+      emit(_with(busy: true, reloadRequired: recheck));
       try {
+        if (recheck && await _hasRegistration()) {
+          throw const AppFailure(
+            FailureCategory.conflict,
+            statusCode: 409,
+            code: 'REGISTRATION_ALREADY_EXISTS',
+          );
+        }
         final result = await repository.createView(fields);
         final created = result.registration.registrationId;
         if (created.isEmpty) throw const AppFailure(FailureCategory.unexpected);
@@ -238,7 +251,11 @@ class BusinessRegistrationBloc extends Bloc<BusinessRegistrationEvent, BusinessR
     if (!state.documentsComplete) return Future.value(false);
     final version = _requireRegistrationVersion(state.registration.version);
     final resubmit = state.registration.status != 'DRAFT';
-    return _write(emit, () => repository.submit(id!, version, resubmit: resubmit));
+    return _write(
+      emit,
+      () => repository.submit(id!, version, resubmit: resubmit),
+      success: 'Đã nộp hồ sơ.',
+    );
   });
 
   Future<void> _onCancel(

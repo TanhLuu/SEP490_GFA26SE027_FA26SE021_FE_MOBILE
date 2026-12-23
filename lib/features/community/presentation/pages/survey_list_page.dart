@@ -59,7 +59,7 @@ class _SurveyListPageState extends State<SurveyListPage> {
                 style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
-                '${survey.status == 'CANCELLED' ? 'Đã hủy · ' : ''}${survey.alreadySubmitted ? 'Đã tham gia · ' : ''}${survey.anonymousResponse ? 'Ẩn danh · ' : ''}Hạn trả lời: ${when(survey.closesAt)}',
+                '${survey.status == 'CANCELLED' ? 'Đã hủy · ' : ''}${survey.alreadySubmitted ? 'Đã tham gia · ' : ''}${survey.anonymousResponse ? 'Ẩn danh · ' : ''}${survey.closesAt == null ? 'Không có hạn trả lời' : 'Hạn trả lời: ${when(survey.closesAt)}'}',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {

@@ -6,7 +6,7 @@ mixin NetworkingDiscoveryApi on NetworkingTransport {
         '${networkingRepositoryTenant(tenantId)}/needs',
         page,
         BusinessNeed.fromJson,
-        query: {'companyId': companyId, 'needType': 'SELL'},
+        query: {'companyId': companyId},
       );
 
   Future<List<ProductCategoryNode>>? _productCategoryTree;

@@ -23,9 +23,10 @@ class CompanySignOut extends StatelessWidget {
         final allDevices = await showModalBottomSheet<bool>(
           context: context,
           useSafeArea: true,
+          isScrollControlled: true,
           showDragHandle: true,
           builder: (sheet) => SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

@@ -112,11 +112,7 @@ class ChatReceivedFile extends StatefulWidget {
 }
 
 class _ChatReceivedFileState extends State<ChatReceivedFile> {
-  late final ChatFileBloc _bloc = ChatFileBloc(
-    context.read<NetworkingRepository>(),
-    ownCompanyId(context),
-    widget.file.id,
-  );
+  late final ChatFileBloc _bloc;
   bool _busy = false;
   bool _notified = false;
   String? _error;
@@ -124,6 +120,12 @@ class _ChatReceivedFileState extends State<ChatReceivedFile> {
   @override
   void initState() {
     super.initState();
+    // Created here, not on first use: a file never opened would look its context up while leaving.
+    _bloc = ChatFileBloc(
+      context.read<NetworkingRepository>(),
+      ownCompanyId(context),
+      widget.file.id,
+    );
     if (widget.file.image) _bloc.add(const ChatFileLoadRequested());
   }
 

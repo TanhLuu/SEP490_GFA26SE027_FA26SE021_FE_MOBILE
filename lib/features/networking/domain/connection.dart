@@ -22,6 +22,8 @@ final class Connection implements ConnectionVersion {
     this.tenantIds = const [],
     this.requestMessage,
     this.lastMessageAt,
+    this.unreadCount = 0,
+    this.sourcePostTitle,
   });
 
   factory Connection.fromJson(Map<String, dynamic> row) => Connection(
@@ -47,6 +49,8 @@ final class Connection implements ConnectionVersion {
     tenantIds: (row['tenantIds'] as List? ?? const []).cast<String>(),
     requestMessage: networkingOptional(row, 'requestMessage'),
     lastMessageAt: networkingDate(row, 'lastMessageAt'),
+    unreadCount: (row['unreadCount'] as num?)?.toInt() ?? 0,
+    sourcePostTitle: networkingOptional(row, 'sourcePostTitle'),
   );
 
   @override
@@ -70,6 +74,12 @@ final class Connection implements ConnectionVersion {
   final List<String>? sharedTenantIds;
   final String? requestMessage;
   final DateTime? lastMessageAt;
+
+  /// Messages of the partner this account has not read yet.
+  final int unreadCount;
+
+  /// The post a waiting invitation came from, when it can still be seen.
+  final String? sourcePostTitle;
   bool get coolingDown => retryAt?.isAfter(DateTime.now()) == true;
   String get cancellationWarning =>
       upcomingMeetingCount > 0 ? ' $upcomingMeetingCount lịch hẹn chưa bắt đầu sẽ bị hủy.' : '';

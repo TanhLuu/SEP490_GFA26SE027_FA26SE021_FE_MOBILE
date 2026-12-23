@@ -22,6 +22,9 @@ class _MembershipPackages extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<PackagePurchaseBloc>();
+    // Renewal is offered only where the server accepts it: an active or expired membership with a package.
+    final canRenew =
+        member.packageId != null && const ['ACTIVE', 'EXPIRED'].contains(member.status);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -29,31 +32,32 @@ class _MembershipPackages extends StatelessWidget {
           MembershipPackagePanelPendingTerm(item: item, busy: state.busy, id: bloc.id),
         for (final item in scheduledTerms) _ScheduledTermPanel(item: item),
         if (canBuy && pendingTerms.isEmpty && scheduledTerms.isEmpty) ...[
-          // Renewal is offered only where the server accepts it: an active or expired membership with a package.
-          if (member.packageId != null && const ['ACTIVE', 'EXPIRED'].contains(member.status))
-            RenewPackageButton(busy: state.busy, onRenew: onRenew),
-          SectionTitle(paidTermOpen ? 'Khám phá gói khác' : 'Chọn gói hội viên'),
+          if (canRenew) RenewPackageButton(busy: state.busy, onRenew: onRenew),
+          SectionTitle(paidTermOpen || canRenew ? 'Khám phá gói khác' : 'Chọn gói hội viên'),
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.s3),
             child: Text(
-              'Yêu cầu mới có hạn thanh toán 2 giờ. Gia hạn nối tiếp kỳ đang dùng; đổi gói áp dụng ngay sau xác nhận thanh toán.',
+              'Yêu cầu mới có hạn thanh toán 1 giờ. Gia hạn nối tiếp kỳ đang dùng; đổi gói áp dụng ngay sau xác nhận thanh toán.',
               style: AppTypography.caption,
             ),
           ),
-          if (!state.busy && state.offers.isEmpty)
+          if (!state.busy && state.failure == null && state.offers.isEmpty)
             const EmptyBlock(
               icon: Icons.inventory_2_outlined,
               title: 'Hiệp hội chưa mở bán gói hội viên.',
             ),
           for (final offer in state.offers.where(
+            // The member's own package is bought again with the renew button; while a term runs, a newer
+            // version of it can also be switched to right away.
             (offer) =>
-                !paidTermOpen ||
                 offer.packageId != member.packageId ||
-                state.terms.any(
-                  (r) =>
-                      r.subscription.billingInvoiceId == member.billingInvoiceId &&
-                      r.subscription.packageVersionId != offer.currentVersionId,
-                ),
+                (paidTermOpen
+                    ? state.terms.any(
+                        (r) =>
+                            r.subscription.billingInvoiceId == member.billingInvoiceId &&
+                            r.subscription.packageVersionId != offer.currentVersionId,
+                      )
+                    : !canRenew),
           ))
             _PackageOfferEntry(
               offer: offer,
@@ -63,7 +67,10 @@ class _MembershipPackages extends StatelessWidget {
               onBuy: () => onBuy(offer),
               state: state,
             ),
-        ] else if (!state.busy && state.offers.isEmpty && pendingTerms.isEmpty)
+        ] else if (!state.busy &&
+            state.failure == null &&
+            state.offers.isEmpty &&
+            pendingTerms.isEmpty)
           Text('Hiệp hội chưa mở bán gói hội viên.', style: AppTypography.caption),
       ],
     );

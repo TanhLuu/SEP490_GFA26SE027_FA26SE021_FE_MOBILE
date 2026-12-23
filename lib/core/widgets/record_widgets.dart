@@ -15,7 +15,14 @@ import 'inline_alert.dart';
 export 'app_ui.dart';
 
 class RecordError extends StatelessWidget {
-  const RecordError({super.key, required this.failure, required this.reload, this.message});
+  const RecordError({
+    super.key,
+    required this.failure,
+    required this.reload,
+    this.message,
+    this.title = 'Không tải được dữ liệu',
+  });
+  final String title;
   final AppFailure failure;
   final VoidCallback reload;
   final String? message;
@@ -24,7 +31,7 @@ class RecordError extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: AppSpacing.s3),
     child: InlineAlert(
       tone: AlertTone.danger,
-      title: 'Không tải được dữ liệu',
+      title: title,
       message: message ?? failureMessage(failure),
       action: Align(
         alignment: Alignment.centerLeft,

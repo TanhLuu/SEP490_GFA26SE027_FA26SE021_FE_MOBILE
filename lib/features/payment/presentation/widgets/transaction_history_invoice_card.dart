@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/payment_repository.dart';
+import '../bloc/invoice_history_bloc.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
@@ -24,42 +26,47 @@ class _InvoiceCardState extends State<TransactionHistoryInvoiceCard> {
   /// The checkout summary and payment attempts open in a sheet over the list, not under the row.
   void _open(BuildContext context, String title, String amount) {
     final invoice = widget.invoice;
+    // The sheet opens above this page, so it is given the list to refresh after a payment.
+    final history = context.read<InvoiceHistoryBloc>();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (sheet) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .7,
-        minChildSize: .4,
-        maxChildSize: .95,
-        builder: (context, scroll) => ListView(
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-          children: [
-            Text(title, style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            Text(
-              amount,
-              style: AppTypography.brandTitle.copyWith(
-                fontSize: 30,
-                fontFeatures: const [FontFeature.tabularFigures()],
+      builder: (sheet) => BlocProvider.value(
+        value: history,
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: .7,
+          minChildSize: .4,
+          maxChildSize: .95,
+          builder: (context, scroll) => ListView(
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+            children: [
+              Text(title, style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(
+                amount,
+                style: AppTypography.brandTitle.copyWith(
+                  fontSize: 30,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              (invoice.invoiceNumber ?? '').isEmpty ? 'Hóa đơn' : invoice.invoiceNumber ?? '',
-              style: AppTypography.caption,
-            ),
-            const SizedBox(height: 16),
-            TransactionHistoryInvoiceDetails(
-              key: ValueKey('${invoice.invoiceId}:${invoice.status}'),
-              invoiceId: invoice.invoiceId,
-              companyId: widget.companyId,
-            ),
-            if (invoice.refundedOn != null) ExternalRefundNotice(invoice: invoice),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                (invoice.invoiceNumber ?? '').isEmpty ? 'Hóa đơn' : invoice.invoiceNumber ?? '',
+                style: AppTypography.caption,
+              ),
+              const SizedBox(height: 16),
+              TransactionHistoryInvoiceDetails(
+                key: ValueKey('${invoice.invoiceId}:${invoice.status}'),
+                invoiceId: invoice.invoiceId,
+                companyId: widget.companyId,
+              ),
+              if (invoice.refundedOn != null) ExternalRefundNotice(invoice: invoice),
+            ],
+          ),
         ),
       ),
     );

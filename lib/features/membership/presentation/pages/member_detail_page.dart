@@ -22,14 +22,17 @@ import '../bloc/membership_blocs.dart';
 import 'membership_page.dart';
 
 class MemberDetailPage extends StatelessWidget {
-  const MemberDetailPage({super.key, required this.id});
+  const MemberDetailPage({super.key, required this.id, this.packages = false});
   final String id;
+
+  /// Opens on "Gói hội viên" rather than on the benefits.
+  final bool packages;
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) =>
         MemberDetailBloc(context.read<MembershipRepository>(), ownerCompanyId(context), id)
           ..add(MemberDetailLoadRequested()),
-    child: const _DetailView(),
+    child: _DetailView(packages: packages),
   );
 }
 
@@ -147,7 +150,9 @@ class _MembershipActions extends StatelessWidget {
 }
 
 class _DetailView extends StatelessWidget {
-  const _DetailView();
+  const _DetailView({required this.packages});
+  final bool packages;
+
   @override
   Widget build(BuildContext context) => BlocBuilder<MemberDetailBloc, MemberDetailState>(
     builder: (context, state) {
@@ -186,6 +191,7 @@ class _DetailView extends StatelessWidget {
                 key: ObjectKey(state.member),
                 companyId: bloc.companyId,
                 member: state.member!,
+                showPackages: packages,
                 onChanged: () => bloc.add(MemberDetailLoadRequested()),
                 historyFooter: MembershipHistory(
                   companyId: bloc.companyId,

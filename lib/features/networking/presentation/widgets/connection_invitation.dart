@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/error/app_failure.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
@@ -7,6 +8,7 @@ import '../../domain/networking_models.dart';
 import '../../domain/networking_repository.dart';
 import '../bloc/connection_detail_bloc.dart';
 
+typedef PartnerProfile = ({CompanyProfile company, String tenantId});
 typedef Invitation = ({String tenantId, String? reason});
 
 String? invitationWarning(CompanyConnection? current) {
@@ -23,6 +25,34 @@ String? invitationWarning(CompanyConnection? current) {
   };
 }
 
+/// The partner's profile and the association it was read in. Two companies may share only one of the
+/// associations the user belongs to, not always the one in view, so the others are tried after it.
+Future<PartnerProfile> findPartner(
+  BuildContext context, {
+  required String companyId,
+  required String tenantId,
+}) async {
+  final repository = context.read<NetworkingRepository>();
+  final tenants = {
+    tenantId,
+    for (final a in context.read<CommunityScopeBloc>().state.associations)
+      if (a.communityAvailable && a.membershipStatus == 'ACTIVE') a.tenantId,
+  };
+  Object? first;
+  StackTrace? trace;
+  for (final tenant in tenants) {
+    try {
+      return (company: await repository.company(tenant, companyId), tenantId: tenant);
+    } catch (error, stack) {
+      final category = communityFailure(error).category;
+      if (category != FailureCategory.notFound && category != FailureCategory.forbidden) rethrow;
+      first ??= error;
+      trace ??= stack;
+    }
+  }
+  Error.throwWithStackTrace(first!, trace!);
+}
+
 Future<Invitation?> confirmConnection(
   BuildContext context, {
   required String target,
@@ -30,18 +60,26 @@ Future<Invitation?> confirmConnection(
   bool fixedSource = false,
 }) {
   final associations = context.read<CommunityScopeBloc>().state.associations;
-  final profile = context.read<NetworkingRepository>().company(tenantId, target);
+  final profile = fixedSource
+      ? context
+            .read<NetworkingRepository>()
+            .company(tenantId, target)
+            .then((company) => (company: company, tenantId: tenantId))
+      : findPartner(context, companyId: target, tenantId: tenantId);
+  // The dialog shows a refusal, even one that arrives before it is built.
+  profile.ignore();
   return showDialog<Invitation>(
     context: context,
-    builder: (context) => FutureBuilder<CompanyProfile>(
+    builder: (context) => FutureBuilder<PartnerProfile>(
       future: profile,
       builder: (context, snapshot) {
-        final company = snapshot.data;
+        final company = snapshot.data?.company;
+        final found = snapshot.data?.tenantId ?? tenantId;
         if (company == null && !snapshot.hasError) {
           return const Center(child: CircularProgressIndicator());
         }
-        // A post or introduction must keep the association that owns its source.
-        final shared = fixedSource ? [tenantId] : company?.sharedTenantIds ?? [tenantId];
+        // A post must keep the association that owns its source.
+        final shared = fixedSource ? [tenantId] : company?.sharedTenantIds ?? [found];
         final choices = {
           for (final a in associations)
             if (a.communityAvailable &&
@@ -61,7 +99,7 @@ Future<Invitation?> confirmConnection(
             ],
           );
         }
-        return InvitationDialog(name: company!.displayName, choices: choices, preferred: tenantId);
+        return InvitationDialog(name: company!.displayName, choices: choices, preferred: found);
       },
     ),
   );

@@ -13,12 +13,23 @@ class _RegistrationProfilePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<BusinessRegistrationBloc>();
+    // Approved while this page is open, it opens the app for the new owner; it shows nothing when the
+    // access was already there.
+    final progress = RegistrationApprovalProgress(
+      key: const ValueKey('approval-progress'),
+      status: state.registration.status,
+      companyId: state.company.companyId,
+      repository: context.read<CompanyRepository>(),
+      busy: state.loading || state.busy,
+      reload: () => bloc.ask(BusinessRegistrationLoadRequested()),
+    );
     final approved = state.registration.status == 'APPROVED';
     if (approved) {
       final company = state.company;
       return RecordCard(
         title: 'Thông tin đã duyệt',
         children: [
+          progress,
           _CompactFact('Tên pháp lý', company.legalName),
           _CompactFact('Mã số thuế', company.taxId),
           if (company.foundedDate.isNotEmpty)
@@ -51,14 +62,7 @@ class _RegistrationProfilePanel extends StatelessWidget {
           const Text(
             'Sửa thông tin hoặc bổ sung giấy tờ rồi nộp lại chính hồ sơ này. Không cần tạo doanh nghiệp mới.',
           ),
-        if (const ['SUBMITTED', 'APPROVED'].contains(state.registration.status))
-          RegistrationApprovalProgress(
-            status: state.registration.status,
-            companyId: state.company.companyId,
-            repository: context.read<CompanyRepository>(),
-            busy: state.loading || state.busy,
-            reload: () => bloc.ask(BusinessRegistrationLoadRequested()),
-          ),
+        if (state.registration.status == 'SUBMITTED') progress,
         if (state.editable)
           OutlinedButton(
             onPressed: state.writable ? onToggle : null,

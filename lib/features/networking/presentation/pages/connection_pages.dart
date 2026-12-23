@@ -5,7 +5,6 @@ export 'connection_pages_helpers.dart';
 export '../widgets/connection_overview.dart';
 export '../widgets/connection_partner_header.dart';
 export '../widgets/connection_facts.dart';
-export '../widgets/connection_conversation_tab.dart';
 export '../widgets/connection_conversation_view.dart';
 export '../widgets/conversation_footer.dart';
 export '../widgets/connection_bubble.dart';

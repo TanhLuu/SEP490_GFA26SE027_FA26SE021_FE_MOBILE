@@ -6,16 +6,26 @@ import '../../../../app/theme/app_spacing.dart';
 
 /// Search box shared by the directory and need lists (keyword sent to the Backend as-is).
 class DiscoverySearchHeader extends StatefulWidget {
-  const DiscoverySearchHeader({super.key, required this.onSearch, required this.label});
+  const DiscoverySearchHeader({
+    super.key,
+    required this.onSearch,
+    required this.label,
+    this.text = '',
+    this.autofocus = false,
+  });
   final ValueChanged<String> onSearch;
   final String label;
+
+  /// The keyword already searched: the list is rebuilt for every search and must keep it.
+  final String text;
+  final bool autofocus;
 
   @override
   State<DiscoverySearchHeader> createState() => _SearchHeaderState();
 }
 
 class _SearchHeaderState extends State<DiscoverySearchHeader> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.text);
 
   @override
   void dispose() {
@@ -28,6 +38,7 @@ class _SearchHeaderState extends State<DiscoverySearchHeader> {
     padding: const EdgeInsets.only(bottom: AppSpacing.s3),
     child: TextField(
       controller: _controller,
+      autofocus: widget.autofocus,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         labelText: widget.label,

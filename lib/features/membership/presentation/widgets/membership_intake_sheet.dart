@@ -102,7 +102,7 @@ class _IntakeSheetBody extends StatelessWidget {
       Text('Gói hội viên', style: AppTypography.titleMedium),
       const SizedBox(height: AppSpacing.s2),
       Text(
-        'Hiệp hội xem hồ sơ đã được Super Admin duyệt để chấp nhận gia nhập. '
+        'Hiệp hội xem hồ sơ đã được BizConnect duyệt để chấp nhận gia nhập. '
         'Sau khi được chấp nhận, bạn chọn một gói và thanh toán.',
         style: AppTypography.bodyMedium,
       ),
@@ -136,7 +136,7 @@ Future<void> _send(BuildContext context) async {
     context,
     title: 'Gửi yêu cầu gia nhập?',
     message:
-        'Hồ sơ doanh nghiệp đã được Super Admin duyệt sẽ được gửi tới hiệp hội. Hiệp hội xét duyệt trong 30 ngày; bạn có thể rút yêu cầu khi chưa được xét.',
+        'Hồ sơ doanh nghiệp đã được BizConnect duyệt sẽ được gửi tới hiệp hội. Hiệp hội xét duyệt trong 30 ngày; bạn có thể rút yêu cầu khi chưa được xét.',
     confirmLabel: 'Gửi yêu cầu',
   )) {
     intake.add(const IntakeCreateRequested());

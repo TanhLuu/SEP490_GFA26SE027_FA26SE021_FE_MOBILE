@@ -97,7 +97,12 @@ class TwoFactorBloc extends Bloc<TwoFactorEvent, TwoFactorState> {
     }
   }
 
-  Future<void> _act(Emitter<TwoFactorState> emit, Future<TwoFactorState> Function() action) async {
+  /// [verifying]: the action is the verification itself, so a wrong code keeps asking for one.
+  Future<void> _act(
+    Emitter<TwoFactorState> emit,
+    Future<TwoFactorState> Function() action, {
+    bool verifying = false,
+  }) async {
     if (state.busy) return;
     emit(state.copyWith(busy: true, clearFailure: true));
     try {
@@ -110,7 +115,7 @@ class TwoFactorBloc extends Bloc<TwoFactorEvent, TwoFactorState> {
           state.copyWith(
             busy: false,
             failure: failure,
-            needsReverify: failure.code == 'MFA_REAUTHENTICATION_REQUIRED',
+            needsReverify: verifying || failure.code == 'MFA_REAUTHENTICATION_REQUIRED',
           ),
         );
       }
@@ -182,7 +187,7 @@ class TwoFactorBloc extends Bloc<TwoFactorEvent, TwoFactorState> {
     return _act(emit, () async {
       await _repository.reverifyMfa(code: code);
       return state.copyWith(needsReverify: false);
-    });
+    }, verifying: true);
   }
 
   void _onDismissCodes(TwoFactorDismissCodesRequested event, Emitter<TwoFactorState> emit) =>

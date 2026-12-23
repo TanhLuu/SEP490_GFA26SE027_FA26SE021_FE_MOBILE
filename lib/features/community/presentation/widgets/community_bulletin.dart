@@ -100,7 +100,11 @@ class _BulletinFeed extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () => context.push(communityNoticesPath),
+              onPressed: () async {
+                final notices = context.read<LoadBloc<CommunityPage<MemberNotice>>>();
+                await context.push(communityNoticesPath);
+                notices.add(LoadRequested());
+              },
               child: Text('Tất cả ${notices.data!.totalCount} thông báo'),
             ),
           ),
@@ -127,35 +131,13 @@ class _BulletinFeed extends StatelessWidget {
             title: 'Chưa có tin mới',
             message: 'Tin tức và thông báo của hiệp hội sẽ xuất hiện tại đây.',
           ),
-        if (articles.isNotEmpty || noticeItems.isNotEmpty) ...[
+        if (articles.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.s3),
-          const _BulletinLinks(),
-        ],
-      ],
-    );
-  }
-}
-
-class _BulletinLinks extends StatelessWidget {
-  const _BulletinLinks();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton(
+          OutlinedButton(
             onPressed: () => context.push(communityNewsPath),
             child: const Text('Tất cả tin tức'),
           ),
-        ),
-        const SizedBox(width: AppSpacing.s3),
-        Expanded(
-          child: OutlinedButton(
-            onPressed: () => context.push(communityNoticesPath),
-            child: const Text('Tất cả thông báo'),
-          ),
-        ),
+        ],
       ],
     );
   }

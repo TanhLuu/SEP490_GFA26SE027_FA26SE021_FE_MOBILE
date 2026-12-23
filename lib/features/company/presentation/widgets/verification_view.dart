@@ -8,11 +8,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 
+import '../../../../core/error/app_failure.dart';
 import '../../../../core/network/json_readers.dart';
 
 import '../../../../core/widgets/d_list.dart';
 
 import '../../../../core/widgets/record_form.dart';
+import '../../../../core/widgets/record_widgets.dart';
 
 import '../bloc/company_bloc.dart';
 import '../bloc/verification_bloc.dart';
@@ -41,41 +43,69 @@ class VerificationView extends StatelessWidget {
                   : editing.record.proposal(verificationProposalKeys[key]!),
             'reason': editing.record.reason,
           };
-    final values = await showRecordForm(
+    await showRecordForm(
       context,
       title: editing == null ? 'Yêu cầu thay đổi thông tin' : 'Sửa yêu cầu thay đổi',
       fields: changeRequestFields,
       initial: initial,
       note:
           'Chỉ sửa những thông tin cần thay đổi. Thông tin hiện tại được giữ nguyên cho đến khi quản trị nền tảng duyệt.',
+      onSubmit: (values) => _send(bloc, current, values, editing?.record.caseId),
     );
-    if (values == null || !context.mounted) return;
+  }
+
+  /// Null when the request was saved, otherwise what to tell the user; the form stays open then.
+  Future<String?> _send(
+    VerificationBloc bloc,
+    Map<String, String> current,
+    Json values,
+    String? caseId,
+  ) async {
     final changed = <String, Object?>{
       for (final key in verifiedFieldLabels.keys)
         if (textOf(values, key).trim() != (current[key] ?? '').trim())
           key: textOf(values, key).trim(),
     };
-    if (changed.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Chưa có thông tin nào khác với hiện tại.')));
-      return;
-    }
+    if (changed.isEmpty) return 'Chưa có thông tin nào khác với hiện tại.';
+    // The last answer was an error, perhaps after the request had been saved: look before sending again.
+    if (bloc.state.failure != null) await bloc.ask(VerificationLoadRequested());
     final payload = {'reason': textOf(values, 'reason').trim(), ...changed};
-    if (editing == null) {
-      await bloc.ask(VerificationCreateChangeRequestRequested(payload));
+    final bool saved;
+    if (caseId == null) {
+      if (bloc.state.hasOpenChangeRequest) {
+        return 'Đã có một yêu cầu thay đổi đang mở. Đóng biểu mẫu này để xem yêu cầu đó.';
+      }
+      saved = await bloc.ask(VerificationCreateChangeRequestRequested(payload));
     } else {
-      await bloc.ask(VerificationUpdateChangeRequestRequested(editing, payload));
+      final fresh = bloc.state.open.where((view) => view.record.caseId == caseId).firstOrNull;
+      if (fresh == null) return 'Yêu cầu này đã đóng. Đóng biểu mẫu để xem trạng thái mới nhất.';
+      saved = await bloc.ask(VerificationUpdateChangeRequestRequested(fresh, payload));
     }
+    if (saved) return null;
+    final failure = bloc.state.failure;
+    return failure == null ? 'Chưa gửi được. Vui lòng thử lại.' : verificationFailure(failure);
   }
+
+  static Future<void> _reload(BuildContext context) => Future.wait([
+    context.read<CompanyBloc>().ask(CompanyLoadRequested()),
+    context.read<VerificationBloc>().ask(VerificationLoadRequested()),
+  ]);
 
   @override
   Widget build(BuildContext context) {
     final company = context.select<CompanyBloc, CompanyRecord>(
       (bloc) => bloc.state.profile?.company ?? const CompanyRecord(),
     );
+    final companyFailure = context.select<CompanyBloc, AppFailure?>(
+      (bloc) => bloc.state.profile == null ? bloc.state.failure : null,
+    );
     return BlocConsumer<VerificationBloc, VerificationState>(
-      listenWhen: (previous, next) => next.failure != null && previous.failure != next.failure,
+      // A failed first load is shown on the page, and the open form shows its own errors.
+      listenWhen: (previous, next) =>
+          next.loaded &&
+          next.failure != null &&
+          previous.failure != next.failure &&
+          ModalRoute.of(context)?.isCurrent != false,
       listener: (context, state) => ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(verificationFailure(state.failure!)))),
@@ -88,7 +118,7 @@ class VerificationView extends StatelessWidget {
             actions: [
               IconButton(
                 tooltip: 'Tải lại',
-                onPressed: state.busy ? null : () => bloc.add(VerificationLoadRequested()),
+                onPressed: state.busy ? null : () => _reload(context),
                 icon: const Icon(Icons.refresh),
               ),
             ],
@@ -98,7 +128,9 @@ class VerificationView extends StatelessWidget {
             active: active,
             company: company,
             state: state,
+            failure: state.loaded ? companyFailure : state.failure ?? companyFailure,
             request: _request,
+            reload: () => _reload(context),
           ),
         );
       },
@@ -112,23 +144,30 @@ class _VerificationBody extends StatelessWidget {
     required this.active,
     required this.company,
     required this.state,
+    required this.failure,
     required this.request,
+    required this.reload,
   });
 
   final VerificationBloc bloc;
   final bool active;
   final CompanyRecord company;
   final VerificationState state;
+
+  /// What kept the page from being read at all.
+  final AppFailure? failure;
+  final Future<void> Function() reload;
   final Future<void> Function(BuildContext, CompanyRecord, {VerificationCaseView? editing}) request;
 
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
-      onRefresh: () => bloc.ask(VerificationLoadRequested()),
+      onRefresh: reload,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
           if (state.loading || state.busy) const LinearProgressIndicator(),
+          if (failure != null) RecordError(failure: failure!, reload: reload),
           _VerifiedInfoCard(
             enabled: state.writable && !state.hasOpenChangeRequest && active,
             suspended: company.hasValues && !active,
@@ -141,9 +180,11 @@ class _VerificationBody extends StatelessWidget {
               company: company,
               onEdit: () => request(context, company, editing: view),
             ),
-          const CompanyDocumentsSection(),
-          const DHeading('Lịch sử', top: 20),
-          VerificationRecords(closed: state.closed, changes: state.changes),
+          if (state.loaded) ...[
+            const CompanyDocumentsSection(),
+            const DHeading('Lịch sử', top: 20),
+            VerificationRecords(closed: state.closed, changes: state.changes),
+          ],
         ],
       ),
     );

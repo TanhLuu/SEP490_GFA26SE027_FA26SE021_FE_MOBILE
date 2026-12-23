@@ -99,18 +99,20 @@ class NotificationInboxBloc extends Bloc<NotificationInboxEvent, NotificationInb
   @override
   void requestRefresh() => add(NotificationInboxRefreshRequested());
 
-  /// Re-reads the first page (new notifications appear on top).
+  /// Re-reads the first page (new notifications appear on top); older ones already opened with
+  /// "Xem thêm" stay, so the list does not jump back to its start.
   Future<void> _refresh(Emitter<NotificationInboxState> emit) async {
     if (state.busy) return;
     final revision = ++_revision;
     try {
       final first = await repository.list(1);
       if (isClosed || revision != _revision) return;
+      final older = _olderThan(first);
       emit(
         state.copy(
-          items: first.items,
-          page: 1,
-          hasMore: first.hasMore,
+          items: [...first.items, ...older],
+          page: older.isEmpty ? 1 : state.page,
+          hasMore: older.isEmpty ? first.hasMore : state.hasMore,
           unreadCount: first.unreadCount,
           loading: false,
           asOf: first.asOf,
@@ -121,6 +123,19 @@ class NotificationInboxBloc extends Bloc<NotificationInboxEvent, NotificationInb
         emit(state.copy(loading: false, failure: asFailure(error)));
       }
     }
+  }
+
+  /// The loaded notifications after the ones on [first]. None when the two no longer meet (a whole
+  /// page arrived or was deleted meanwhile): the list then starts again.
+  List<InAppNotification> _olderThan(InAppNotificationPage first) {
+    if (state.page <= 1 || !first.hasMore) return const [];
+    final ids = {for (final n in first.items) n.id};
+    final last = state.items.lastIndexWhere((n) => ids.contains(n.id));
+    if (last < 0) return const [];
+    final older = state.items.skip(last + 1);
+    return first.unreadCount == 0
+        ? [for (final n in older) n.unread ? n.read(_clock()) : n]
+        : older.toList();
   }
 
   Future<void> _onLoadMore(

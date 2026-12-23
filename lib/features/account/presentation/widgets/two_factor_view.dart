@@ -71,13 +71,20 @@ class _TwoFactorViewState extends State<TwoFactorView> {
   }
 
   Future<void> _disable(TwoFactorBloc bloc) async {
+    // The password comes first: asking to confirm and then refusing would be a dead end.
+    if (AuthValidators.loginPassword(_password.text) case final error?) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
     final confirmed = await showConfirmSheet(
       context,
       title: 'Tắt xác thực hai lớp?',
       message: 'Tài khoản sẽ kém an toàn hơn. Mọi phiên đăng nhập sẽ kết thúc.',
       confirmLabel: 'Tắt xác thực hai lớp',
     );
-    if (confirmed) _withPassword((value) => bloc.add(TwoFactorDisableRequested(value)));
+    if (confirmed && mounted) {
+      _withPassword((value) => bloc.add(TwoFactorDisableRequested(value)));
+    }
   }
 
   @override
@@ -214,11 +221,15 @@ class _TwoFactorViewState extends State<TwoFactorView> {
   ];
 
   List<Widget> _reverifyStep(TwoFactorState state, TwoFactorBloc bloc) => [
-    InlineAlert(
+    const InlineAlert(
       tone: AlertTone.warning,
       message:
-          '${accountFailureMessage(state.failure!)} Sau khi xác minh, hãy thực hiện lại thao tác.',
+          'Vui lòng xác minh lại bằng mã từ ứng dụng xác thực. Sau khi xác minh, hãy thực hiện lại thao tác.',
     ),
+    if (state.failure case final failure? when failure.code != 'MFA_REAUTHENTICATION_REQUIRED') ...[
+      const SizedBox(height: AppSpacing.s3),
+      InlineAlert(tone: AlertTone.danger, message: accountFailureMessage(failure)),
+    ],
     const SizedBox(height: AppSpacing.s4),
     _codeField(state.busy),
     const SizedBox(height: AppSpacing.s3),

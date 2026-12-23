@@ -54,6 +54,7 @@ class CompanyView extends StatelessWidget {
               if (state.loading || state.busy) const LinearProgressIndicator(),
               if (state.failure != null)
                 RecordError(
+                  title: state.profile == null ? 'Không tải được dữ liệu' : 'Chưa thực hiện được',
                   failure: state.failure!,
                   reload: () => bloc.add(CompanyLoadRequested()),
                 ),
@@ -79,6 +80,9 @@ class CompanyView extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 CompanyRow(title: 'Hồ sơ doanh nghiệp', onTap: () => companyOpenProfile(context)),
+              ],
+              // The rest does not need the profile, so a failed load never locks the owner in.
+              if (state.profile != null || state.failure != null) ...[
                 CompanyRow(
                   title: 'Hồ sơ đăng ký & giấy tờ',
                   onTap: () => context.push(businessRegistrationsPath),
@@ -98,11 +102,6 @@ class CompanyView extends StatelessWidget {
                 const SizedBox(height: 26),
                 const CompanySignOut(),
               ],
-              if (state.profile == null)
-                TextButton(
-                  onPressed: () => context.push(businessRegistrationsPath),
-                  child: const Text('Hồ sơ đăng ký & giấy tờ'),
-                ),
             ],
           ),
         ),

@@ -3,15 +3,25 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/today_plan.dart';
+import '../bloc/home_today_sources.dart' show todayDate, todayTime;
 import 'today_line_style.dart';
 import 'today_source_tag.dart';
 
 /// The brand card at the top of "Hôm nay": the greeting, how many things wait, and the most
-/// urgent one with its button; swiping shows the next. With nothing waiting it says so.
+/// urgent one with its button; swiping shows the next. With nothing waiting it says so, unless
+/// part of the day could not be read ([incomplete]).
 class TodayHero extends StatefulWidget {
-  const TodayHero({super.key, required this.name, required this.actions});
+  const TodayHero({
+    super.key,
+    required this.name,
+    required this.actions,
+    this.incomplete = false,
+    this.onReload,
+  });
   final String? name;
   final List<TodayItem> actions;
+  final bool incomplete;
+  final VoidCallback? onReload;
 
   @override
   State<TodayHero> createState() => _TodayHeroState();
@@ -24,6 +34,9 @@ class _TodayHeroState extends State<TodayHero> {
   Widget build(BuildContext context) {
     final actions = widget.actions;
     final name = widget.name;
+    final unknown = actions.isEmpty && widget.incomplete;
+    // The title, detail and button of an action grow with the reader's text size.
+    final actionHeight = 146 + (MediaQuery.textScalerOf(context).scale(100) - 100).clamp(0, 200);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
@@ -44,7 +57,11 @@ class _TodayHeroState extends State<TodayHero> {
             ),
             const SizedBox(height: 4),
             Text(
-              actions.isEmpty ? 'Bạn đã xong việc hôm nay' : '${actions.length} việc cần làm',
+              unknown
+                  ? 'Chưa tải được hết việc hôm nay'
+                  : actions.isEmpty
+                  ? 'Bạn đã xong việc hôm nay'
+                  : '${actions.length} việc cần làm',
               style: AppTypography.titleLarge.copyWith(
                 color: AppColors.onBrand,
                 fontSize: 26,
@@ -53,14 +70,21 @@ class _TodayHeroState extends State<TodayHero> {
               ),
             ),
             const SizedBox(height: 14),
-            if (actions.isEmpty)
+            if (unknown) ...[
+              Text(
+                'Có thể còn việc đang chờ bạn.',
+                style: AppTypography.bodyMedium.copyWith(color: AppColors.onBrandMuted),
+              ),
+              const SizedBox(height: 14),
+              _HeroButton(label: 'Tải lại', onPressed: widget.onReload),
+            ] else if (actions.isEmpty)
               Row(
                 children: [
                   const Icon(Icons.check_circle_rounded, color: AppColors.onBrandSuccess, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Không có khoản phí, lời mời hay hạn chót nào đang chờ.',
+                      'Không có khoản phí, lời mời hay hạn chót nào trong ${TodayPlan.deadlineDays} ngày tới.',
                       style: AppTypography.bodyMedium.copyWith(color: AppColors.onBrandMuted),
                     ),
                   ),
@@ -68,7 +92,7 @@ class _TodayHeroState extends State<TodayHero> {
               )
             else ...[
               SizedBox(
-                height: 146,
+                height: actionHeight.toDouble(),
                 child: PageView.builder(
                   itemCount: actions.length,
                   onPageChanged: (page) => setState(() => _page = page),
@@ -77,7 +101,14 @@ class _TodayHeroState extends State<TodayHero> {
               ),
               if (actions.length > 1) ...[
                 const SizedBox(height: 10),
-                _Dots(count: actions.length, page: _page),
+                _Dots(count: actions.length, page: _page.clamp(0, actions.length - 1)),
+              ],
+              if (widget.incomplete) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Một số mục chưa tải được, có thể còn việc khác. Kéo xuống để tải lại.',
+                  style: AppTypography.caption.copyWith(color: AppColors.onBrandMuted),
+                ),
               ],
             ],
           ],
@@ -110,24 +141,36 @@ class _Action extends StatelessWidget {
       ),
       const SizedBox(height: 2),
       Text(
-        item.detail,
+        item.at == null
+            ? item.detail
+            : '${todayTime(item.at!)} ngày ${todayDate(item.at!)} · ${item.detail}',
         style: AppTypography.caption.copyWith(color: AppColors.onBrandMuted),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
       const Spacer(),
-      SizedBox(
-        width: double.infinity,
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.onBrand,
-            foregroundColor: AppColors.brandCardGradient.last,
-          ),
-          onPressed: () => openTodayItem(context, item),
-          child: Text(todayAction(item.kind)),
-        ),
-      ),
+      _HeroButton(label: todayAction(item.kind), onPressed: () => openTodayItem(context, item)),
     ],
+  );
+}
+
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.onBrand,
+        foregroundColor: AppColors.brandCardGradient.last,
+      ),
+      onPressed: onPressed,
+      // Stays on one line with large text: the card's height is fixed.
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+    ),
   );
 }
 
@@ -165,6 +208,6 @@ String todayAction(TodayKind kind) => switch (kind) {
   TodayKind.invitation => 'Xem lời mời',
   TodayKind.vote => 'Bỏ phiếu ngay',
   TodayKind.survey => 'Trả lời khảo sát',
-  TodayKind.meeting => 'Xem lịch hẹn',
+  TodayKind.meeting => 'Trả lời lịch hẹn',
   TodayKind.event => 'Xem sự kiện',
 };

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/widgets/unsaved_changes.dart';
 import '../../domain/support_repository.dart';
 import '../bloc/support_detail_bloc.dart';
 import '../widgets/support_composer.dart';
@@ -29,8 +32,26 @@ class _SupportDetailView extends StatefulWidget {
 
 class _SupportDetailViewState extends State<_SupportDetailView> {
   final _body = TextEditingController();
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // The answer appears while the page is open, without pulling down.
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final bloc = context.read<SupportDetailBloc>();
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (bloc.state.request?.open == true &&
+          ModalRoute.of(context)?.isCurrent != false &&
+          (lifecycle == null || lifecycle == AppLifecycleState.resumed)) {
+        bloc.add(SupportDetailLoadRequested(quiet: true));
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _timer?.cancel();
     _body.dispose();
     super.dispose();
   }
@@ -42,18 +63,26 @@ class _SupportDetailViewState extends State<_SupportDetailView> {
     builder: (context, state) {
       final bloc = context.read<SupportDetailBloc>();
       final composing = state.canReply;
-      return Scaffold(
-        appBar: AppBar(),
-        body: Column(
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => bloc.ask(SupportDetailLoadRequested()),
-                child: SupportThread(state: state, requestId: widget.requestId),
+      return ListenableBuilder(
+        listenable: _body,
+        builder: (context, page) => UnsavedChanges(
+          dirty:
+              composing && !state.busy && (_body.text.trim().isNotEmpty || state.images.isNotEmpty),
+          child: page!,
+        ),
+        child: Scaffold(
+          appBar: AppBar(),
+          body: Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => bloc.ask(SupportDetailLoadRequested()),
+                  child: SupportThread(state: state, requestId: widget.requestId),
+                ),
               ),
-            ),
-            if (composing) SupportComposer(body: _body),
-          ],
+              if (composing) SupportComposer(body: _body),
+            ],
+          ),
         ),
       );
     },

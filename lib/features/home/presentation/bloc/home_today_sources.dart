@@ -3,7 +3,9 @@ import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import 'package:bizconnect_mobile/features/networking/networking_api.dart';
 import 'package:bizconnect_mobile/features/payment/payment_api.dart';
 
+import '../../../../core/error/app_failure.dart';
 import '../../../community/domain/community_repository.dart';
+import '../../../community/domain/community_models.dart' show VotingPhase;
 import '../../../event/domain/event_repository.dart';
 import '../../../membership/domain/membership_repository.dart';
 import '../../../networking/domain/networking_repository.dart';
@@ -31,16 +33,19 @@ final class MembershipSnapshot {
   Iterable<MembershipRecord> get active => memberships.where((m) => m.status == 'ACTIVE');
 }
 
-/// Turns each source into timeline lines. Every network source swallows its own failure so a
-/// service that is down only removes its lines.
+/// Turns each source into timeline lines. A service that is down only removes its lines;
+/// [incomplete] then tells the page not to claim that nothing is waiting.
 final class TodaySources {
-  const TodaySources({required this.now, required this.companyId, this.names = const {}});
+  TodaySources({required this.now, required this.companyId, this.names = const {}});
 
   final DateTime now;
   final String companyId;
 
   /// Association names by tenant id, for the tags of posts shown in several associations.
   final Map<String, String> names;
+
+  /// Some lines, or some notices, could not be read.
+  bool incomplete = false, noticesIncomplete = false;
 
   static const market = 'Thị trường';
 
@@ -64,7 +69,7 @@ final class TodaySources {
                 kind: TodayKind.plan,
                 title: 'Chọn gói hội viên',
                 detail: 'Đã được chấp nhận, chọn gói và thanh toán',
-                path: '/memberships/detail/${member.membershipId}',
+                path: membershipPackagesPath(member.membershipId),
                 tenantId: member.tenantId,
                 source: member.tenantName,
               )
@@ -73,7 +78,16 @@ final class TodaySources {
           kind: TodayKind.term,
           title: 'Gia hạn hội viên',
           detail: 'Hết hạn ngày ${todayDate(ends)}',
-          path: '/memberships/detail/${member.membershipId}',
+          path: membershipPackagesPath(member.membershipId),
+          tenantId: member.tenantId,
+          source: member.tenantName,
+        )
+      else if (member.status == 'EXPIRED')
+        TodayItem(
+          kind: TodayKind.term,
+          title: 'Gia hạn hội viên',
+          detail: 'Gói đã hết hạn, gia hạn để tiếp tục',
+          path: membershipPackagesPath(member.membershipId),
           tenantId: member.tenantId,
           source: member.tenantName,
         ),
@@ -111,7 +125,8 @@ final class TodaySources {
             at: notice.deliveredAt.toLocal(),
           ),
       ];
-    } catch (_) {
+    } catch (error) {
+      if (_isFailure(error)) noticesIncomplete = true;
       return const [];
     }
   }
@@ -154,7 +169,8 @@ final class TodaySources {
               title: 'Hạn bỏ phiếu: ${vote.title}',
               detail: 'Biểu quyết',
               source: member.tenantName,
-              flag: 'chưa bỏ phiếu',
+              flag: vote.phaseAt(now) == VotingPhase.scheduled ? 'chưa mở' : 'chưa bỏ phiếu',
+              waits: vote.phaseAt(now) == VotingPhase.open,
               path: communityBallotPath(vote.votingSessionId),
               tenantId: tenant,
             ),
@@ -171,7 +187,8 @@ final class TodaySources {
                 title: 'Hạn khảo sát: ${survey.title}',
                 detail: 'Khảo sát',
                 source: member.tenantName,
-                flag: 'chưa trả lời',
+                flag: survey.status == 'SCHEDULED' ? 'chưa mở' : 'chưa trả lời',
+                waits: survey.status != 'SCHEDULED',
                 path: communitySurveyPath(survey.surveyId),
                 tenantId: tenant,
               ),
@@ -195,11 +212,18 @@ final class TodaySources {
     } catch (_) {
       // The meetings are then tagged with the trade network only.
     }
+    // Meetings come oldest first, so without a start the page of 20 would fill up with past ones.
+    final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
     final found = await Future.wait([
       for (final status in const ['CONFIRMED', 'PROPOSED'])
         _safe(
           () async => [
-            for (final meeting in (await repository.meetings(companyId, 1, status: status)).items)
+            for (final meeting in (await repository.meetings(
+              companyId,
+              1,
+              status: status,
+              from: monday,
+            )).items)
               if (meeting.startsAt case final at?)
                 TodayItem(
                   kind: TodayKind.meeting,
@@ -209,7 +233,12 @@ final class TodaySources {
                   detail: meeting.meetingType == 'ONLINE'
                       ? 'Lịch hẹn trực tuyến'
                       : (meeting.locationText ?? 'Lịch hẹn giao thương'),
-                  flag: status == 'PROPOSED' ? 'chờ xác nhận' : null,
+                  flag: status == 'CONFIRMED'
+                      ? null
+                      : meeting.needsResponse
+                      ? 'chờ bạn trả lời'
+                      : 'chờ đối tác xác nhận',
+                  waits: meeting.needsResponse,
                   source: _scopeSource(connectionTenants[meeting.connectionId] ?? const []),
                   sourceTenantId: connectionTenants[meeting.connectionId]?.firstOrNull,
                   path: networkingMeetingPath(meeting.meetingId),
@@ -271,17 +300,28 @@ final class TodaySources {
         : 'Hết hạn sau $days ngày, gia hạn để còn hiển thị';
   }
 
-  static Future<List<TodayItem>> _safe(
+  Future<List<TodayItem>> _safe(
     Future<List<TodayItem>> Function() load, {
     bool skip = false,
   }) async {
     if (skip) return const [];
     try {
       return await load();
-    } catch (_) {
+    } catch (error) {
+      if (_isFailure(error)) incomplete = true;
       return const [];
     }
   }
+
+  /// A source the company may not read (its package has no such benefit) has nothing to show;
+  /// any other error means lines may be missing.
+  static bool _isFailure(Object error) =>
+      error is! AppFailure ||
+      !const {
+        FailureCategory.forbidden,
+        FailureCategory.unauthorized,
+        FailureCategory.notFound,
+      }.contains(error.category);
 }
 
 String todayTime(DateTime at) =>

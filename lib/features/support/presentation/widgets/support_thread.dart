@@ -38,10 +38,20 @@ class _ThreadHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (state.busy || state.loading) const LinearProgressIndicator(),
-        if (state.error != null && !state.canReply)
+        if (state.busy || state.loading || (request == null && state.error == null))
+          const LinearProgressIndicator(),
+        if (state.error != null && !state.canReply) ...[
           InlineAlert(tone: AlertTone.danger, message: state.error!),
-        if (request == null && state.error == null) const LinearProgressIndicator(),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: state.busy || state.loading
+                  ? null
+                  : () => bloc.add(SupportDetailLoadRequested()),
+              child: const Text('Thử lại'),
+            ),
+          ),
+        ],
         if (request != null) ...[
           SupportRequestSummary(request: request),
           const DHeading('Trao đổi'),

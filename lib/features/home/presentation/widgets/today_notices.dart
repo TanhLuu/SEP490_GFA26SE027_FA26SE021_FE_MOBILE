@@ -16,11 +16,11 @@ import 'today_source_tag.dart';
 /// (important first), each tagged with its association, or one quiet line when all are read; the
 /// full list is on its own page.
 class TodayNotices extends StatelessWidget {
-  const TodayNotices({super.key, required this.notices, required this.onOpened});
+  const TodayNotices({super.key, required this.notices, this.incomplete = false});
   final List<TodayNotice> notices;
 
-  /// Called when the owner comes back from a notice (it is now read).
-  final VoidCallback onOpened;
+  /// Some association's notices could not be read.
+  final bool incomplete;
 
   /// Unread notices shown on "Hôm nay".
   static const shown = 3;
@@ -30,7 +30,13 @@ class TodayNotices extends StatelessWidget {
     final unread = notices.where((n) => n.unread).take(shown).toList();
     return BusinessHomeGroup(
       children: [
-        if (unread.isEmpty)
+        if (unread.isEmpty && incomplete)
+          ListTile(
+            leading: Icon(Icons.cloud_off_outlined, color: AppColors.textSecondary),
+            title: Text('Chưa tải được hết thông báo', style: AppTypography.bodyLarge),
+            subtitle: Text('Kéo xuống để tải lại', style: AppTypography.caption),
+          )
+        else if (unread.isEmpty)
           ListTile(
             leading: Icon(Icons.mark_email_read_outlined, color: AppColors.success),
             title: Text(
@@ -47,14 +53,8 @@ class TodayNotices extends StatelessWidget {
           for (final notice in unread)
             TodayNoticeRow(
               notice: notice,
-              onTap: () async {
-                await openInAssociation(
-                  context,
-                  notice.tenantId,
-                  communityNoticePath(notice.noticeId),
-                );
-                onOpened();
-              },
+              onTap: () =>
+                  openInAssociation(context, notice.tenantId, communityNoticePath(notice.noticeId)),
             ),
       ],
     );

@@ -1,5 +1,4 @@
 import '../../../../core/bloc/load_bloc.dart';
-import '../../../community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
 
 import 'company_business_posts.dart';
@@ -16,6 +15,7 @@ import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 
 import 'connect_request_card.dart';
+import 'connection_invitation.dart';
 import 'discovery_public_company_facts.dart';
 
 class DiscoveryCompanyProfileList extends StatelessWidget {
@@ -25,14 +25,16 @@ class DiscoveryCompanyProfileList extends StatelessWidget {
     required this.companyId,
     required this.own,
     required this.state,
-    required this.association,
+    required this.tenantId,
   });
 
   final CompanyProfile? company;
   final String companyId;
   final bool own;
-  final LoadState<CompanyProfile> state;
-  final CommunityAssociation association;
+  final LoadState<PartnerProfile> state;
+
+  /// The association the profile was read in: posts and the invitation use the same one.
+  final String tenantId;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +52,7 @@ class DiscoveryCompanyProfileList extends StatelessWidget {
                 notFound: 'Hồ sơ không hiển thị với doanh nghiệp trong hiệp hội này.',
               ),
             ),
-            onRetry: () => context.read<LoadBloc<CompanyProfile>>().add(LoadRequested()),
+            onRetry: () => context.read<LoadBloc<PartnerProfile>>().add(LoadRequested()),
           ),
         if (company != null) ...[
           // Design D: who it is, the way to connect or talk, then what it does.
@@ -84,16 +86,16 @@ class DiscoveryCompanyProfileList extends StatelessWidget {
           if (!own && !state.loading && state.failure == null)
             ConnectRequestCard(
               connection: company.connection,
-              reload: () => context.read<LoadBloc<CompanyProfile>>().add(LoadRequested()),
-              tenantId: association.tenantId,
+              reload: () => context.read<LoadBloc<PartnerProfile>>().add(LoadRequested()),
+              tenantId: tenantId,
               targetCompanyId: company.companyId,
               sourceType: 'DIRECT',
             ),
           DiscoveryPublicCompanyFacts(company: company),
           CompanyBusinessPosts(
-            key: ValueKey('posts:${association.tenantId}:$companyId'),
+            key: ValueKey('posts:$tenantId:$companyId'),
             companyId: companyId,
-            tenantId: association.tenantId,
+            tenantId: tenantId,
           ),
         ],
       ],

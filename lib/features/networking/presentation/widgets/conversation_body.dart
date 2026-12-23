@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/inline_alert.dart';
 
 import '../../domain/networking_messages.dart';
@@ -56,8 +55,6 @@ class ConversationBody extends StatelessWidget {
     final live = connection.status == 'CONNECTED';
     return Column(
       children: [
-        if (state.conversation != null && state.messages.isNotEmpty)
-          _ClearConversationHistory(sending: state.sending),
         Expanded(
           child: ConversationMessages(
             state: state,
@@ -99,32 +96,6 @@ class ConversationBody extends StatelessWidget {
       ],
     );
   }
-}
-
-class _ClearConversationHistory extends StatelessWidget {
-  const _ClearConversationHistory({required this.sending});
-  final bool sending;
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerRight,
-    child: TextButton(
-      onPressed: sending
-          ? null
-          : () async {
-              final confirmed = await showConfirmSheet(
-                context,
-                title: 'Xóa lịch sử trò chuyện ở phía bạn?',
-                message:
-                    'Toàn bộ lịch sử hiện có sẽ không còn hiển thị với tài khoản của bạn. Đối tác vẫn giữ lịch sử. Bạn vẫn kết nối và nhận tin nhắn mới.',
-                confirmLabel: 'Xóa lịch sử',
-              );
-              if (confirmed && context.mounted) {
-                await context.read<ConversationBloc>().ask(ConversationClearHistoryRequested());
-              }
-            },
-      child: const Text('Xóa lịch sử trò chuyện'),
-    ),
-  );
 }
 
 class _ConversationAvailability extends StatelessWidget {

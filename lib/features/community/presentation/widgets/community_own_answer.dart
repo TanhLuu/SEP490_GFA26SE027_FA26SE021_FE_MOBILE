@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/vietnam_number.dart';
 
 import '../../domain/community_models.dart';
 
@@ -32,8 +33,8 @@ class CommunityOwnAnswer extends StatelessWidget {
         : answer?.number == null
         ? null
         : question.type == SurveyQuestionType.rating
-        ? '${answer!.number} / 5'
-        : '${answer!.number}';
+        ? '${formatVietnamNumber(answer!.number!)} / 5'
+        : formatVietnamNumber(answer!.number!);
     return DecoratedBox(
       decoration: BoxDecoration(
         border: last ? null : Border(bottom: BorderSide(color: AppColors.border)),

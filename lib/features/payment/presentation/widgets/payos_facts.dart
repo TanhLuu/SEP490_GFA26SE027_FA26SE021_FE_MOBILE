@@ -7,7 +7,9 @@ import '../../../../core/widgets/record_widgets.dart';
 class PayOsFacts extends StatelessWidget {
   const PayOsFacts({super.key, required this.status});
   final PaymentStatus status;
-  String _time(Object? value) => formatVietnamIso(DateTime.tryParse(value?.toString() ?? ''));
+  String _time(Object? value) =>
+      formatDateTime(DateTime.tryParse(value?.toString() ?? '')) ?? 'Chưa có dữ liệu';
+  String _money(num? value) => value == null ? 'Chưa có dữ liệu' : formatMoney(value);
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +20,10 @@ class PayOsFacts extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final facts = <String, String>{
-      if (intent.providerAmountPaid != null) 'PayOS đã nhận': '${intent.providerAmountPaid} đ',
+      if (intent.providerAmountPaid != null) 'PayOS đã nhận': _money(intent.providerAmountPaid),
+      if (intent.status == 'SUCCEEDED' && (intent.providerAmountPaid ?? 0) > (intent.amount ?? 0))
+        'Nhận thừa':
+            '${_money(intent.providerAmountPaid! - (intent.amount ?? 0))}, bên nhận tiền tự chuyển trả',
       if (invoice.invoiceNumber != null) 'Mã hóa đơn': invoice.invoiceNumber.toString(),
       if (intent.providerReference != null) 'Mã đơn PayOS': intent.providerReference.toString(),
       if (details.paymentLinkId != null) 'Mã link PayOS': details.paymentLinkId.toString(),
@@ -33,7 +38,7 @@ class PayOsFacts extends StatelessWidget {
       ...facts,
       for (final transfer in details.transactions)
         'Mã ngân hàng ${transfer.reference}':
-            '${transfer.amount} đ · ${_time(transfer.occurredAt)}',
+            '${_money(transfer.amount)} · ${_time(transfer.occurredAt)}',
     };
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
