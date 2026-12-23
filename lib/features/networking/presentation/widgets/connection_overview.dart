@@ -51,6 +51,21 @@ class _OverviewState extends State<ConnectionOverview> {
     await bloc.ask(ConnectionDetailTransitionRequested(command, expectedVersion: version));
   }
 
+  Future<void> _clearHistory() async {
+    final conversation = context.read<ConversationBloc>();
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'Xóa lịch sử trò chuyện ở phía bạn?',
+      message:
+          'Toàn bộ lịch sử hiện có sẽ không còn hiển thị với tài khoản của bạn. Đối tác vẫn giữ lịch sử. Bạn vẫn kết nối và nhận tin nhắn mới.',
+      confirmLabel: 'Xóa lịch sử',
+    );
+    if (!confirmed || !mounted) return;
+    // Back to the conversation, where the result (or why it failed) is shown.
+    Navigator.of(context).pop();
+    await conversation.ask(ConversationClearHistoryRequested());
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
@@ -60,6 +75,39 @@ class _OverviewState extends State<ConnectionOverview> {
     final pending = connection.status == 'PENDING';
     final connected = connection.status == 'CONNECTED';
     final name = connection.counterpartName(own) ?? 'Đối tác';
+    final chat = context.watch<ConversationBloc>().state;
+    final actions = <Widget>[
+      if (pending && !incoming)
+        DActionRow(
+          icon: Icons.undo_rounded,
+          label: 'Thu hồi lời mời',
+          onTap: state.busy ? null : () => _run('withdraw'),
+        ),
+      if (connection.status == 'BLOCKED' &&
+          connection.blockedByCompanyId?.toLowerCase() == own.toLowerCase())
+        DActionRow(
+          icon: Icons.lock_open_rounded,
+          label: 'Bỏ chặn',
+          onTap: state.busy ? null : () => _run('unblock'),
+        ),
+      if (['CANCELLED', 'DECLINED', 'CLOSED'].contains(connection.status))
+        DActionRow(
+          icon: Icons.send_rounded,
+          label: connection.coolingDown ? 'Kết nối từ ${when(connection.retryAt)}' : 'Kết nối',
+          onTap: state.busy || connection.coolingDown
+              ? null
+              : () => invitePartner(context, connection, own),
+        ),
+      if (chat.conversation != null && chat.messages.isNotEmpty)
+        DActionRow(
+          icon: Icons.delete_sweep_outlined,
+          label: 'Xóa lịch sử trò chuyện',
+          danger: true,
+          onTap: chat.sending ? null : _clearHistory,
+        ),
+      if (connected) _EndConnectionAction(state: state, run: _run),
+      if (pending || connected) _BlockAction(state: state, run: _run),
+    ];
     // Design D: who it is and where the connection stands, the facts on one fill, how it began,
     // the answer it waits for, then every other action as a quiet row.
     return RefreshIndicator(
@@ -97,30 +145,7 @@ class _OverviewState extends State<ConnectionOverview> {
             const SizedBox(height: 20),
             _InvitationAnswerButtons(state: state, run: _run),
           ],
-          const DHeading('Thao tác'),
-          if (pending && !incoming)
-            DActionRow(
-              icon: Icons.undo_rounded,
-              label: 'Thu hồi lời mời',
-              onTap: state.busy ? null : () => _run('withdraw'),
-            ),
-          if (connection.status == 'BLOCKED' &&
-              connection.blockedByCompanyId?.toLowerCase() == own.toLowerCase())
-            DActionRow(
-              icon: Icons.lock_open_rounded,
-              label: 'Bỏ chặn',
-              onTap: state.busy ? null : () => _run('unblock'),
-            ),
-          if (['CANCELLED', 'DECLINED', 'CLOSED'].contains(connection.status))
-            DActionRow(
-              icon: Icons.send_rounded,
-              label: connection.coolingDown ? 'Kết nối từ ${when(connection.retryAt)}' : 'Kết nối',
-              onTap: state.busy || connection.coolingDown
-                  ? null
-                  : () => invitePartner(context, connection, own),
-            ),
-          if (connected) _EndConnectionAction(state: state, run: _run),
-          if (pending || connected) _BlockAction(state: state, run: _run),
+          if (actions.isNotEmpty) ...[const DHeading('Thao tác'), ...actions],
           const SizedBox(height: 12),
           Text(
             'Nội dung tin nhắn chỉ dành cho người đại diện của hai doanh nghiệp.',

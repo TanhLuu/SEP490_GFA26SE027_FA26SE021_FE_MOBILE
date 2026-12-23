@@ -75,6 +75,9 @@ void main() {
   Future<void> submit(WidgetTester tester) async {
     await tester.tap(find.text('Gửi câu trả lời'));
     await tester.pumpAndSettle();
+    // Sending is final, so it is confirmed on a sheet whose button has the same label.
+    await tester.tap(find.text('Gửi câu trả lời').last);
+    await tester.pumpAndSettle();
   }
 
   for (final (status, failure, title) in [

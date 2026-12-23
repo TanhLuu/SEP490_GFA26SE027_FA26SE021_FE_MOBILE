@@ -29,6 +29,49 @@ final class SurveyFormState {
 
   bool get canEdit => !loading && !submitting && !submitted && survey?.status == 'OPEN';
 
+  /// Answers typed here and not sent yet; leaving would lose them.
+  bool get unsent => canEdit && answers.values.any((draft) => !draft.isEmpty);
+
+  /// The answers ready to send, and what is wrong with the others by question.
+  ({List<SurveyAnswer> answers, Map<String, String> errors}) check() {
+    final errors = <String, String>{};
+    final ready = <SurveyAnswer>[];
+    for (final question in survey?.questions ?? const <SurveyQuestion>[]) {
+      final draft = answers[question.questionId] ?? const AnswerDraft();
+      if (!_answered(question, draft)) {
+        if (question.isRequired) errors[question.questionId] = 'Câu hỏi này bắt buộc.';
+        continue;
+      }
+      switch (question.type) {
+        case SurveyQuestionType.text:
+          if (draft.text.length > 10000) {
+            errors[question.questionId] = 'Câu trả lời tối đa 10.000 ký tự.';
+          } else {
+            ready.add(SurveyAnswer.text(question.questionId, draft.text.trim()));
+          }
+        case SurveyQuestionType.number || SurveyQuestionType.rating:
+          final raw = draft.number.trim();
+          final value = surveyNumber(raw);
+          if (question.type == SurveyQuestionType.rating && !RegExp(r'^[1-5]$').hasMatch(raw)) {
+            errors[question.questionId] = 'Chọn điểm từ 1 đến 5.';
+          } else if (value == null) {
+            errors[question.questionId] = 'Nhập một số (tối đa 4 chữ số thập phân).';
+          } else {
+            ready.add(SurveyAnswer.number(question.questionId, value));
+          }
+        case SurveyQuestionType.singleChoice || SurveyQuestionType.multipleChoice:
+          ready.add(SurveyAnswer.options(question.questionId, draft.optionIds));
+      }
+    }
+    return (answers: ready, errors: errors);
+  }
+
+  static bool _answered(SurveyQuestion question, AnswerDraft draft) => switch (question.type) {
+    SurveyQuestionType.text => draft.text.trim().isNotEmpty,
+    SurveyQuestionType.number || SurveyQuestionType.rating => draft.number.trim().isNotEmpty,
+    _ => draft.optionIds.isNotEmpty,
+  };
+
   SurveyFormState copy({
     Map<String, AnswerDraft>? answers,
     Map<String, String>? errors,
@@ -162,45 +205,10 @@ class SurveyFormBloc extends Bloc<SurveyFormEvent, SurveyFormState> {
     );
   }
 
-  static bool _answered(SurveyQuestion question, AnswerDraft draft) => switch (question.type) {
-    SurveyQuestionType.text => draft.text.trim().isNotEmpty,
-    SurveyQuestionType.number || SurveyQuestionType.rating => draft.number.trim().isNotEmpty,
-    _ => draft.optionIds.isNotEmpty,
-  };
-
   Future<void> _onSubmit(SurveyFormSubmitted event, Emitter<SurveyFormState> emit) async {
     final survey = state.survey;
     if (survey == null || !state.canEdit) return;
-    final errors = <String, String>{};
-    final answers = <SurveyAnswer>[];
-    for (final question in survey.questions) {
-      final draft = state.answers[question.questionId] ?? const AnswerDraft();
-      if (!_answered(question, draft)) {
-        if (question.isRequired) errors[question.questionId] = 'Câu hỏi này bắt buộc.';
-        continue;
-      }
-      switch (question.type) {
-        case SurveyQuestionType.text:
-          if (draft.text.length > 10000) {
-            errors[question.questionId] = 'Câu trả lời tối đa 10.000 ký tự.';
-          } else {
-            answers.add(SurveyAnswer.text(question.questionId, draft.text.trim()));
-          }
-        case SurveyQuestionType.number || SurveyQuestionType.rating:
-          final raw = draft.number.trim();
-          if (question.type == SurveyQuestionType.rating && !RegExp(r'^[1-5]$').hasMatch(raw)) {
-            errors[question.questionId] = 'Chọn điểm từ 1 đến 5.';
-          } else if (!communityDecimal.hasMatch(raw)) {
-            errors[question.questionId] = 'Nhập một số (tối đa 4 chữ số thập phân).';
-          } else {
-            answers.add(
-              SurveyAnswer.number(question.questionId, num.parse(raw.replaceAll(',', '.'))),
-            );
-          }
-        case SurveyQuestionType.singleChoice || SurveyQuestionType.multipleChoice:
-          answers.add(SurveyAnswer.options(question.questionId, draft.optionIds));
-      }
-    }
+    final (:answers, :errors) = state.check();
     if (errors.isNotEmpty) {
       emit(state.copy(errors: errors));
       return;

@@ -18,6 +18,10 @@ import '../../../../app/router/business_shell.dart';
 import 'news_browser_date_chip.dart';
 import 'news_browser_article_card.dart';
 
+/// A picked calendar day as `dd/MM/yyyy`.
+String _day(DateTime day) =>
+    '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}/${day.year}';
+
 class NewsBrowser extends StatefulWidget {
   const NewsBrowser({super.key, required this.tenantId});
   final String tenantId;
@@ -106,7 +110,7 @@ class _NewsBrowserState extends State<NewsBrowser> {
               children: [
                 Expanded(
                   child: NewsBrowserDateChip(
-                    label: from == null ? 'Từ ngày' : 'Từ ${when(from)}',
+                    label: from == null ? 'Từ ngày' : 'Từ ${_day(from!)}',
                     active: from != null,
                     onTap: () async {
                       await date(true);
@@ -117,7 +121,7 @@ class _NewsBrowserState extends State<NewsBrowser> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: NewsBrowserDateChip(
-                    label: to == null ? 'Đến ngày' : 'Đến ${when(to)}',
+                    label: to == null ? 'Đến ngày' : 'Đến ${_day(to!)}',
                     active: to != null,
                     onTap: () async {
                       await date(false);
@@ -159,7 +163,7 @@ class _NewsBrowserState extends State<NewsBrowser> {
             tokens: [
               if (from != null && applied['publishedFrom'] != null)
                 (
-                  label: 'Từ ${when(from)}',
+                  label: 'Từ ${_day(from!)}',
                   onRemove: () {
                     from = null;
                     apply();
@@ -167,7 +171,7 @@ class _NewsBrowserState extends State<NewsBrowser> {
                 ),
               if (to != null && applied['publishedTo'] != null)
                 (
-                  label: 'Đến ${when(to)}',
+                  label: 'Đến ${_day(to!)}',
                   onRemove: () {
                     to = null;
                     apply();

@@ -13,8 +13,17 @@ import 'empty_notice.dart';
 import 'failure_notice.dart';
 
 class CommunityScopeGate extends StatelessWidget {
-  const CommunityScopeGate({super.key, required this.title, required this.child, this.tenantId});
+  const CommunityScopeGate({
+    super.key,
+    required this.title,
+    required this.child,
+    this.tenantId,
+    this.allowInactive = false,
+  });
   final String title;
+
+  /// The page also opens for a suspended or closed association and limits itself to what remains readable.
+  final bool allowInactive;
   final String? tenantId;
   final Widget Function(BuildContext context, CommunityAssociation association) child;
 
@@ -28,7 +37,7 @@ class CommunityScopeGate extends StatelessWidget {
         }
         return CommunityNoAssociation(title: title, scope: scope);
       }
-      if (!current.communityAvailable) {
+      if (!current.communityAvailable && !(allowInactive && current.inactive)) {
         return CommunityUnavailable(
           title: title,
           association: current,

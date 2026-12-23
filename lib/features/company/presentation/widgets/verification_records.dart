@@ -8,7 +8,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../../core/widgets/status_tone.dart';
 import '../../domain/company_profile_change.dart';
 import '../../domain/verification_case_view.dart';
-import '../bloc/verification_bloc.dart' show caseKind, caseStatus;
+import '../bloc/verification_bloc.dart' show caseStatus;
 import '../pages/verification_page_helpers.dart';
 
 /// Closed requests and the profile change log behind one segmented control, so the page stays short:
@@ -114,22 +114,17 @@ class _RequestRow extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  verificationKindLabels[caseKind(view)] ?? '',
-                  style: AppTypography.bodySemiBold,
-                ),
-              ),
+              Expanded(child: Text(verificationTitle(view), style: AppTypography.bodySemiBold)),
               const SizedBox(width: 8),
               StatusBadge(
-                label: verificationStatusLabels[status] ?? status,
+                label: verificationStatusLabel(view),
                 tone: verificationStatusTones[status] ?? StatusTone.neutral,
               ),
             ],
           ),
           const SizedBox(height: 2),
           Text(
-            verificationDate(view.record.updatedAt),
+            verificationDeadline(view) ?? verificationDate(view.record.updatedAt),
             style: AppTypography.caption.copyWith(color: AppColors.textMuted),
           ),
           if (reason.isNotEmpty) ...[

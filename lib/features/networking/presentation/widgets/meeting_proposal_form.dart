@@ -15,6 +15,7 @@ import '../../../../app/theme/app_typography.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
+import '../../../../core/widgets/unsaved_changes.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
@@ -36,16 +37,33 @@ class MeetingProposalForm extends StatefulWidget {
 
 class _MeetingProposalFormState extends State<MeetingProposalForm> {
   final _title = TextEditingController();
-  final _place = TextEditingController();
+  final _link = TextEditingController();
+  final _address = TextEditingController();
+
+  /// Each kind keeps its own text: a meeting link never becomes an address.
+  TextEditingController get _place => _type == 'ONLINE' ? _link : _address;
+  bool get _dirty =>
+      _start != null || [_title, _link, _address].any((field) => field.text.trim().isNotEmpty);
   String _type = 'ONLINE';
   DateTime? _start;
   Duration _length = const Duration(hours: 1);
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    for (final field in [_title, _link, _address]) {
+      field.addListener(_typed);
+    }
+  }
+
+  void _typed() => setState(() {});
+
+  @override
   void dispose() {
     _title.dispose();
-    _place.dispose();
+    _link.dispose();
+    _address.dispose();
     super.dispose();
   }
 
@@ -138,73 +156,77 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
           : choices.containsKey(widget.preferred)
           ? widget.preferred!
           : choices.keys.first;
-      return ListView(
-        padding: const EdgeInsets.all(AppSpacing.screen),
-        children: [
-          const _MeetingParticipationNotice(),
-          const SizedBox(height: 12),
-          if (choices.length > 1)
+      return UnsavedChanges(
+        dirty: _dirty && !state.submitting && state.createdMeetingId == null,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.screen),
+          children: [
+            const _MeetingParticipationNotice(),
+            const SizedBox(height: 12),
+            if (choices.length > 1)
+              ParticipationViewFilter(
+                label: 'Hiệp hội sử dụng lượt hẹn',
+                value: tenant,
+                options: choices,
+                onChanged: (v) => setState(() => _selected = v),
+              )
+            else
+              Text('Hiệp hội: ${choices[tenant]}'),
+            FutureBuilder<num?>(
+              key: ValueKey(tenant),
+              future: _remaining.putIfAbsent(tenant, () => _quota(tenant)),
+              builder: (_, snapshot) => Text(
+                snapshot.data != null
+                    ? 'Còn ${snapshot.data} lượt đặt lịch trong tháng'
+                    : snapshot.hasError
+                    ? 'Chưa tải được hạn mức đặt lịch.'
+                    : '',
+                style: AppTypography.caption,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            TextField(
+              controller: _title,
+              maxLength: 250,
+              decoration: const InputDecoration(labelText: 'Tiêu đề *'),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            SegmentedChoice<String>(
+              options: const [('ONLINE', 'Trực tuyến'), ('OFFLINE', 'Gặp trực tiếp')],
+              selected: _type,
+              onChanged: (value) => setState(() => _type = value),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            TextField(
+              key: ValueKey(_type),
+              controller: _place,
+              maxLength: _type == 'ONLINE' ? 1000 : 2000,
+              decoration: InputDecoration(
+                labelText: _type == 'ONLINE' ? 'Đường dẫn họp' : 'Địa điểm',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            _MeetingTimeFacts(start: _start, pickStart: _pickStart),
+            const SizedBox(height: AppSpacing.s4),
+            Text('Thời lượng', style: AppTypography.caption),
+            const SizedBox(height: 6),
             ParticipationViewFilter(
-              label: 'Hiệp hội sử dụng lượt hẹn',
-              value: tenant,
-              options: choices,
-              onChanged: (v) => setState(() => _selected = v),
-            )
-          else
-            Text('Hiệp hội: ${choices[tenant]}'),
-          FutureBuilder<num?>(
-            key: ValueKey(tenant),
-            future: _remaining.putIfAbsent(tenant, () => _quota(tenant)),
-            builder: (_, snapshot) => Text(
-              snapshot.data != null
-                  ? 'Còn ${snapshot.data} lượt đặt lịch trong tháng'
-                  : snapshot.hasError
-                  ? 'Chưa tải được hạn mức đặt lịch.'
-                  : '',
-              style: AppTypography.caption,
+              label: 'Thời lượng',
+              value: '${_length.inMinutes}',
+              options: const {'30': '30 phút', '60': '1 giờ', '120': '2 giờ'},
+              onChanged: (value) => setState(() => _length = Duration(minutes: int.parse(value))),
             ),
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          TextField(
-            controller: _title,
-            maxLength: 250,
-            decoration: const InputDecoration(labelText: 'Tiêu đề *'),
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          SegmentedChoice<String>(
-            options: const [('ONLINE', 'Trực tuyến'), ('OFFLINE', 'Gặp trực tiếp')],
-            selected: _type,
-            onChanged: (value) => setState(() => _type = value),
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          TextField(
-            controller: _place,
-            maxLength: _type == 'ONLINE' ? 1000 : 2000,
-            decoration: InputDecoration(
-              labelText: _type == 'ONLINE' ? 'Đường dẫn họp' : 'Địa điểm',
+            if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),
+            if (state.failure != null)
+              InlineAlert(tone: AlertTone.danger, message: networkingMessage(state.failure!)),
+            const SizedBox(height: AppSpacing.s2),
+            LoadingButton(
+              label: 'Gửi đề xuất lịch hẹn',
+              loading: state.submitting || _checking,
+              onPressed: () => _submit(tenant),
             ),
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          _MeetingTimeFacts(start: _start, pickStart: _pickStart),
-          const SizedBox(height: AppSpacing.s4),
-          Text('Thời lượng', style: AppTypography.caption),
-          const SizedBox(height: 6),
-          ParticipationViewFilter(
-            label: 'Thời lượng',
-            value: '${_length.inMinutes}',
-            options: const {'30': '30 phút', '60': '1 giờ', '120': '2 giờ'},
-            onChanged: (value) => setState(() => _length = Duration(minutes: int.parse(value))),
-          ),
-          if (_error != null) InlineAlert(tone: AlertTone.danger, message: _error!),
-          if (state.failure != null)
-            InlineAlert(tone: AlertTone.danger, message: networkingMessage(state.failure!)),
-          const SizedBox(height: AppSpacing.s2),
-          LoadingButton(
-            label: 'Gửi đề xuất lịch hẹn',
-            loading: state.submitting || _checking,
-            onPressed: () => _submit(tenant),
-          ),
-        ],
+          ],
+        ),
       );
     },
   );

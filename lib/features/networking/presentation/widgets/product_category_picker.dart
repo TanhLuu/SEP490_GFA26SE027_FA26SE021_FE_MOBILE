@@ -12,12 +12,16 @@ class ProductCategoryPicker extends StatefulWidget {
     super.key,
     this.value,
     required this.onChanged,
+    this.onSelected,
     this.isRequired = false,
     this.allowGroup = false,
     this.enabled = true,
   });
   final String? value;
   final ValueChanged<String?> onChanged;
+
+  /// The chosen group or category itself, for a caller that shows its name.
+  final ValueChanged<ProductCategoryNode?>? onSelected;
   final bool isRequired, allowGroup, enabled;
   @override
   State<ProductCategoryPicker> createState() => _ProductCategoryPickerState();
@@ -75,7 +79,11 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
                     ? null
                     : (id) {
                         setState(() => _parentId = id?.isEmpty == true ? null : id);
-                        widget.onChanged(widget.allowGroup && id?.isNotEmpty == true ? id : null);
+                        final group = widget.allowGroup
+                            ? roots.where((root) => root.id == id).firstOrNull
+                            : null;
+                        widget.onChanged(group?.id);
+                        widget.onSelected?.call(group);
                       },
               ),
               if (selected != null) ...[
@@ -85,7 +93,12 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
                   leafId: leafId,
                   allowGroup: widget.allowGroup,
                   enabled: widget.enabled,
-                  onChanged: widget.onChanged,
+                  onChanged: (id) {
+                    widget.onChanged(id);
+                    widget.onSelected?.call(
+                      [selected, ...selected.children].where((node) => node.id == id).firstOrNull,
+                    );
+                  },
                 ),
               ],
               if (field.hasError)

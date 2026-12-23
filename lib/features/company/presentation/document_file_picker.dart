@@ -33,6 +33,10 @@ Future<PickedDocuments> pickDocumentFiles(int room) async {
   return PickedDocuments(files, picked.length - kept.length);
 }
 
+/// Some of the chosen files were not sent. [replaced]: the case was closed or replaced on another device.
+String partialUploadMessage(int uploaded, int total, {bool replaced = false}) =>
+    'Đã tải $uploaded/$total tệp.${replaced ? ' Hồ sơ vừa được đóng hoặc thay đổi ở nơi khác. Hãy kiểm tra lại trước khi tải tiếp.' : ''}';
+
 String skippedDocumentsMessage(int uploaded, int skipped) =>
     'Hồ sơ nhận tối đa ${RegistrationDocumentPolicy.maxFiles} tệp, mỗi loại tối đa ${RegistrationDocumentPolicy.maxFilesPerType} tệp. '
     'Đã tải $uploaded tệp, bỏ qua $skipped tệp còn lại.';

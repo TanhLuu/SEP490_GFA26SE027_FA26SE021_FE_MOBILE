@@ -15,12 +15,12 @@ import '../bloc/networking_blocs.dart';
 import '../networking_identity.dart';
 
 import 'need_recommendations_header.dart';
-import 'discovery_partner_row.dart';
+import 'market_post_card.dart';
 import '../pages/discovery_pages_helpers.dart';
 
 /// Stored AI partner suggestions for an own need in the selected association (design D): a
-/// heading with refresh, the state of the list, then each partner as a card — who it is, how well
-/// it matches, the related post and trade terms, the AI's reasons and the way to the company. The
+/// heading with refresh, the state of the list, then each partner as the shared post card; tap one for the
+/// terms compared, the AI's reasons and the way to connect. The
 /// Backend keeps only eligible member companies and refreshes the list; results are advisory.
 class NeedRecommendationsCard extends StatelessWidget {
   const NeedRecommendationsCard({
@@ -107,7 +107,7 @@ class _RecommendationList extends StatelessWidget {
         const SizedBox(height: 8),
         NeedRecommendationsHeader(data: data, bloc: bloc, state: state),
         Text(
-          'Gợi ý được tạo từ các bài BUY/SELL đối ứng trong hiệp hội và tự cập nhật khi bài đăng hoặc hội viên thay đổi.',
+          'Lấy từ bài mua, bài bán của hội viên trong hiệp hội và tự cập nhật khi có thay đổi.',
           style: AppTypography.bodyMedium.copyWith(fontSize: 14),
         ),
         const SizedBox(height: 12),
@@ -152,12 +152,22 @@ class _RecommendationList extends StatelessWidget {
                 ? null
                 : data.supplyPlan,
           ),
-        for (final (index, item) in items.indexed)
-          DiscoveryPartnerRow(
-            item: item,
-            last: index == items.length - 1,
-            busy: state.busy,
-            onDismiss: () => bloc.add(NeedRecommendationsDismissRequested(item)),
+        for (final item in items)
+          MarketPostCard.suggestion(
+            item,
+            trailing: PopupMenuButton<int>(
+              tooltip: 'Thao tác',
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.more_horiz_rounded),
+              enabled: !state.busy,
+              onSelected: (_) => bloc.add(NeedRecommendationsDismissRequested(item)),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 0,
+                  child: Text('Ẩn ${item.company.displayName} cho bài này ở mọi hiệp hội'),
+                ),
+              ],
+            ),
             onTap: () => discoveryShowPartnerAssessment(
               context,
               needId: needId,
@@ -172,7 +182,7 @@ class _RecommendationList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Điểm chỉ thể hiện thứ tự liên quan, không phải xác suất giao dịch. Giá, số lượng và thời gian được so riêng theo dữ liệu hai bên khai báo.',
+              'AI chỉ gợi ý, không bảo đảm giao dịch. Giá, số lượng và thời gian được so theo thông tin hai bên khai báo.',
               style: AppTypography.caption,
             ),
           ),

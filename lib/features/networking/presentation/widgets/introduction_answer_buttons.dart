@@ -21,14 +21,15 @@ class IntroductionAnswerButtons extends StatelessWidget {
   final Future<void> Function(bool accept) onRespond;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
     children: [
       FilledButton(
         style: introductionFilledButtonStyle(),
         onPressed: busy ? null : () => onRespond(true),
         child: const Text('Nhận lời giới thiệu'),
       ),
-      const SizedBox(width: 8),
       OutlinedButton(
         style: introductionOutlineButtonStyle(),
         onPressed: busy ? null : () => onRespond(false),

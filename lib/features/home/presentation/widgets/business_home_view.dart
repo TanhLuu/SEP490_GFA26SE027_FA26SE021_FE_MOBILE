@@ -52,12 +52,17 @@ class BusinessHomeView extends StatelessWidget {
                 if (state.loaded && state.memberships.isEmpty) const _NoMembershipPanel(),
                 if (state.loading && !state.loadedOnce)
                   const _HeroPlaceholder()
-                else
+                else if (state.loadedOnce)
                   FadeSlideIn(
                     delay: const Duration(milliseconds: 60),
-                    child: TodayHero(name: name, actions: state.plan.actions),
+                    child: TodayHero(
+                      name: name,
+                      actions: state.plan.actions,
+                      incomplete: state.incomplete || state.failure != null,
+                      onReload: () => bloc.add(HomeTodayLoadRequested(force: true)),
+                    ),
                   ),
-                if (state.loaded && state.memberships.any((m) => m.status == 'ACTIVE')) ...[
+                if (state.loadedOnce && state.memberships.any((m) => m.status == 'ACTIVE')) ...[
                   const SizedBox(height: 26),
                   SectionTitle(
                     _unread(state) == 0
@@ -72,16 +77,19 @@ class BusinessHomeView extends StatelessWidget {
                     delay: const Duration(milliseconds: 100),
                     child: TodayNotices(
                       notices: state.notices,
-                      onOpened: () => bloc.add(HomeTodayLoadRequested(force: true)),
+                      incomplete: state.noticesIncomplete || state.failure != null,
                     ),
                   ),
                 ],
-                const SizedBox(height: 26),
-                const SectionTitle('Tuần này'),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 140),
-                  child: TodayWeek(key: ValueKey(state.plan), plan: state.plan),
-                ),
+                if (state.loadedOnce) ...[
+                  const SizedBox(height: 26),
+                  const SectionTitle('Tuần này'),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 140),
+                    // Reloading keeps the day the owner picked; a new day starts over.
+                    child: TodayWeek(key: ValueKey(state.plan.today), plan: state.plan),
+                  ),
+                ],
               ],
             ),
           ),

@@ -2,7 +2,20 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../domain/networking_models.dart';
+import '../../domain/trade_details.dart';
+import '../../../../core/utils/vietnam_number.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
+
+/// "50.000 đ / kg" or "50.000.000 đ (tổng dự kiến)"; null when no price was given.
+String? tradePrice(TradeDetails trade, String? unitName) => trade.price == null
+    ? null
+    : '${formatVietnamNumber(trade.price!)} đ${trade.priceBasis == 'PER_UNIT' ? ' / ${unitName ?? 'đơn vị'}' : ' (tổng dự kiến)'}';
+
+/// Price and quantity on one line, for a post's card.
+String tradeTerms(TradeDetails trade, String? unitName) => [
+  tradePrice(trade, unitName) ?? 'Chưa ghi giá',
+  if (trade.quantity != null) '${formatVietnamNumber(trade.quantity!)} ${unitName ?? ''}'.trim(),
+].join(' · ');
 
 class BusinessTradeDetails extends StatelessWidget {
   const BusinessTradeDetails({super.key, required this.need});
@@ -10,15 +23,8 @@ class BusinessTradeDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = need.trade;
-    String number(num? value) {
-      final parts = value.toString().split('.');
-      final whole = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => '.');
-      return '$whole${parts.length > 1 && parts[1] != '0' ? ',${parts[1]}' : ''}';
-    }
-
-    final money = t.price == null
-        ? 'Liên hệ trao đổi giá'
-        : '${number(t.price)} đ${t.priceBasis == 'PER_UNIT' ? ' / ${need.unitName ?? 'đơn vị'}' : ' (tổng dự kiến)'}';
+    String number(num? value) => formatVietnamNumber(value!);
+    final money = tradePrice(t, need.unitName) ?? 'Liên hệ trao đổi giá';
     final rows = <DFact>[
       (
         icon: Icons.payments_outlined,

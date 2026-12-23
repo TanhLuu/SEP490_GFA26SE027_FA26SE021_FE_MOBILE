@@ -6,7 +6,7 @@ import '../../domain/introduction.dart';
 import '../pages/activity_pages_helpers.dart';
 import 'activity_party.dart';
 
-/// "A → B" with the introduction's status on the right.
+/// "A → B" under the introduction's status.
 class IntroductionParties extends StatelessWidget {
   const IntroductionParties({
     super.key,
@@ -22,36 +22,36 @@ class IntroductionParties extends StatelessWidget {
   Widget build(BuildContext context) {
     final own = companyId.toLowerCase();
     final status = introduction.status;
-    return Row(
+    final waitingForMe = status == 'SENT' && introduction.isRecipient(companyId);
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
       children: [
-        Expanded(
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
-            children: [
-              ActivityParty(
-                id: introduction.fromCompanyId,
-                own: own,
-                tenantId: tenantId,
-                name: introduction.fromCompanyName,
-              ),
-              const Icon(Icons.arrow_forward_rounded, size: 16),
-              ActivityParty(
-                id: introduction.toCompanyId,
-                own: own,
-                tenantId: tenantId,
-                name: introduction.toCompanyName,
-              ),
-            ],
-          ),
-        ),
         Text(
-          activityIntroductionStatus[status]?.$1 ?? status,
+          waitingForMe ? 'Chờ bạn trả lời' : activityIntroductionStatus[status]?.$1 ?? status,
           style: AppTypography.bodySemiBold.copyWith(
             fontSize: 14,
             color: dStatusColor(status == 'SENT' ? 'PENDING' : status),
           ),
+        ),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          children: [
+            ActivityParty(
+              id: introduction.fromCompanyId,
+              own: own,
+              tenantId: tenantId,
+              name: introduction.fromCompanyName,
+            ),
+            const Icon(Icons.arrow_forward_rounded, size: 16),
+            ActivityParty(
+              id: introduction.toCompanyId,
+              own: own,
+              tenantId: tenantId,
+              name: introduction.toCompanyName,
+            ),
+          ],
         ),
       ],
     );

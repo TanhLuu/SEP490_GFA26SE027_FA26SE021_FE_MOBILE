@@ -1,7 +1,6 @@
 export 'd/d_heading.dart';
 export 'd/d_quiet_box.dart';
 export 'd/d_list_helpers.dart';
-export 'd/d_large_title.dart';
 export 'd/d_detail_header.dart';
 export 'd/d_list_row.dart';
 export 'd/d_fact_group.dart';

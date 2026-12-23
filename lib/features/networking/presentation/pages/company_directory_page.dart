@@ -57,6 +57,7 @@ class _CompanyDirectoryPageState extends State<CompanyDirectoryPage> {
               ),
               DiscoverySearchHeader(
                 label: 'Tên hoặc mô tả doanh nghiệp',
+                text: _keyword,
                 onSearch: (value) => setState(() => _keyword = value.trim()),
               ),
               Align(
@@ -83,7 +84,9 @@ class _CompanyDirectoryPageState extends State<CompanyDirectoryPage> {
             ],
           ),
           emptyTitle: 'Không có doanh nghiệp phù hợp',
-          emptyMessage: 'Các doanh nghiệp khác đang hoạt động trong hiệp hội này.',
+          emptyMessage: _keyword.isEmpty && _industryId == null
+              ? 'Hiệp hội chưa có doanh nghiệp hội viên khác.'
+              : 'Thử từ khóa khác hoặc bỏ lọc ngành nghề.',
           itemBuilder: (context, company) => DiscoveryCompanyCard(
             key: ValueKey((company.companyId, company.connection?.status)),
             company: company,

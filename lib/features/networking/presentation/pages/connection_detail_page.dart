@@ -62,11 +62,18 @@ class ConnectionDetailPage extends StatelessWidget {
               ),
             );
           }
-          return ConnectionWorkspace(
+          return BlocProvider(
             key: ValueKey(connectionId),
-            detail: detail,
-            openMeeting: openMeeting,
-            postTitle: postTitle,
+            create: (context) => ConversationBloc(
+              context.read<NetworkingRepository>(),
+              ownCompanyId(context),
+              connectionId,
+            )..add(const ConversationLoadRequested()),
+            child: ConnectionWorkspace(
+              detail: detail,
+              openMeeting: openMeeting,
+              postTitle: postTitle,
+            ),
           );
         },
       ),

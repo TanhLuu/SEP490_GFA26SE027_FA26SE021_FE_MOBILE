@@ -11,9 +11,11 @@ class _CaseHistory extends StatelessWidget {
       spacing: AppSpacing.s3,
       children: [
         const Text('Diễn biến:'),
+        if ((view.record.dueAt ?? '').isNotEmpty)
+          Text('Hạn nộp của yêu cầu: ${verificationDate(view.record.dueAt)}'),
         for (final entry in history)
           Text(
-            '• ${verificationStatusLabels[entry.toStatus] ?? ''} · ${verificationDate(entry.changedAt)}${entry.reason.isEmpty ? '' : '\n  ${entry.reason}'}',
+            '• ${verificationStepLabel(entry.fromStatus, entry.toStatus)} · ${verificationDate(entry.changedAt)}${entry.reason.isEmpty ? '' : '\n  ${entry.reason}'}',
           ),
       ],
     );

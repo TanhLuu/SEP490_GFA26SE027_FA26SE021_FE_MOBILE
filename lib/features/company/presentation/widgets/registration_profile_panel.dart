@@ -5,19 +5,31 @@ class _RegistrationProfilePanel extends StatelessWidget {
     required this.state,
     required this.editing,
     required this.onToggle,
+    required this.onCancel,
   });
   final BusinessRegistrationState state;
   final bool editing;
-  final VoidCallback onToggle;
+  final VoidCallback onToggle, onCancel;
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<BusinessRegistrationBloc>();
+    // Approved while this page is open, it opens the app for the new owner; it shows nothing when the
+    // access was already there.
+    final progress = RegistrationApprovalProgress(
+      key: const ValueKey('approval-progress'),
+      status: state.registration.status,
+      companyId: state.company.companyId,
+      repository: context.read<CompanyRepository>(),
+      busy: state.loading || state.busy,
+      reload: () => bloc.ask(BusinessRegistrationLoadRequested()),
+    );
     final approved = state.registration.status == 'APPROVED';
     if (approved) {
       final company = state.company;
       return RecordCard(
         title: 'Thông tin đã duyệt',
         children: [
+          progress,
           _CompactFact('Tên pháp lý', company.legalName),
           _CompactFact('Mã số thuế', company.taxId),
           if (company.foundedDate.isNotEmpty)
@@ -41,24 +53,32 @@ class _RegistrationProfilePanel extends StatelessWidget {
         ),
         RecordFacts(
           row: state.registration.displayValues(),
-          fields: const {'decisionReason': 'Lý do xét duyệt', 'submittedAt': 'Ngày nộp'},
+          fields: {
+            'decisionReason': state.registration.cancelled ? 'Lý do hủy' : 'Lý do xét duyệt',
+            'submittedAt': 'Ngày nộp',
+          },
         ),
         if (state.registration.status == 'NEED_MORE_INFO')
           const Text(
             'Sửa thông tin hoặc bổ sung giấy tờ rồi nộp lại chính hồ sơ này. Không cần tạo doanh nghiệp mới.',
           ),
-        if (const ['SUBMITTED', 'APPROVED'].contains(state.registration.status))
-          RegistrationApprovalProgress(
-            status: state.registration.status,
-            companyId: state.company.companyId,
-            repository: context.read<CompanyRepository>(),
-            busy: state.loading || state.busy,
-            reload: () => bloc.ask(BusinessRegistrationLoadRequested()),
-          ),
+        if (state.registration.status == 'SUBMITTED') progress,
         if (state.editable)
           OutlinedButton(
             onPressed: state.writable ? onToggle : null,
             child: Text(editing ? 'Đóng chỉnh sửa' : 'Sửa hồ sơ / bổ sung'),
+          ),
+        if (state.registration.cancelled)
+          Text(
+            state.registration.decisionReason.isEmpty
+                ? 'Bạn đã hủy hồ sơ này. Hồ sơ chỉ còn để xem lại.'
+                : 'Quản trị nền tảng đã hủy hồ sơ này. Hồ sơ chỉ còn để xem lại; bạn có thể tạo hồ sơ mới.',
+          ),
+        if (state.registration.cancellable)
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.dangerAction),
+            onPressed: state.writable ? onCancel : null,
+            child: const Text('Hủy hồ sơ'),
           ),
       ],
     );

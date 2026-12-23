@@ -29,6 +29,10 @@ final class BusinessRegistrationSubmitted extends BusinessRegistrationEvent with
   BusinessRegistrationSubmitted();
 }
 
+final class BusinessRegistrationCancelRequested extends BusinessRegistrationEvent with Reply<bool> {
+  BusinessRegistrationCancelRequested();
+}
+
 final class BusinessRegistrationDeleteDocumentRequested extends BusinessRegistrationEvent
     with Reply<bool> {
   BusinessRegistrationDeleteDocumentRequested(this.documentId);

@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/networking_models.dart';
 
 import 'chat_attachments.dart';
+import 'chat_message_text.dart';
 import '../pages/connection_pages_helpers.dart';
 
 class ConnectionBubble extends StatelessWidget {
@@ -34,7 +35,7 @@ class ConnectionBubble extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Flexible(
-                  child: Text(
+                  child: ChatMessageText(
                     message.content,
                     style: AppTypography.bodyLarge.copyWith(color: foreground),
                   ),
@@ -53,7 +54,10 @@ class ConnectionBubble extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 if (message.content.isNotEmpty)
-                  Text(message.content, style: AppTypography.bodyLarge.copyWith(color: foreground)),
+                  ChatMessageText(
+                    message.content,
+                    style: AppTypography.bodyLarge.copyWith(color: foreground),
+                  ),
                 for (final file in message.attachments)
                   ChatReceivedFile(
                     key: ValueKey(file.id),

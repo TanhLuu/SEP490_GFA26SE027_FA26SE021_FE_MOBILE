@@ -8,6 +8,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/network/json_readers.dart';
 
 import '../../../../core/widgets/record_form.dart';
+import '../../../../core/widgets/unsaved_changes.dart';
 
 import '../pages/business_registration_pages_helpers.dart';
 
@@ -26,12 +27,28 @@ class BusinessRegistrationForm extends StatefulWidget {
   State<BusinessRegistrationForm> createState() => _BusinessRegistrationFormState();
 }
 
-class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
+class _BusinessRegistrationFormState extends State<BusinessRegistrationForm>
+    with AutomaticKeepAliveClientMixin {
+  bool _dirty = false;
+
+  /// Scrolling to the documents must not drop what was typed.
+  @override
+  bool get wantKeepAlive => _dirty;
   final form = GlobalKey<FormState>();
   late final controllers = {
     for (final field in registrationFields)
-      field.key: TextEditingController(text: widget.initial.text(field.key)),
+      field.key: TextEditingController(text: widget.initial.text(field.key))..addListener(_compare),
   };
+
+  void _compare() {
+    final dirty = registrationFields.any(
+      (field) => controllers[field.key]!.text.trim() != widget.initial.text(field.key).trim(),
+    );
+    if (dirty == _dirty) return;
+    setState(() => _dirty = dirty);
+    updateKeepAlive();
+  }
+
   @override
   void dispose() {
     for (final controller in controllers.values) {
@@ -41,7 +58,12 @@ class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Form(
+  Widget build(BuildContext context) {
+    super.build(context);
+    return UnsavedChanges(dirty: _dirty, child: _form());
+  }
+
+  Widget _form() => Form(
     key: form,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,6 +88,7 @@ class _BusinessRegistrationFormState extends State<BusinessRegistrationForm> {
                     controller: controllers[field.key],
                     enabled: !widget.busy,
                     decoration: InputDecoration(labelText: field.label),
+                    inputFormatters: field.inputFormatters,
                     maxLength: field.maxLength,
                     keyboardType: field.key == 'taxId' || field.key == 'phone'
                         ? TextInputType.number

@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/json_readers.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
+import '../../../../core/widgets/unsaved_changes.dart';
 
 /// The profile fields an owner may publish, as on BizConnect Web (`public-profile-settings`).
 const _fields = [
@@ -60,9 +61,10 @@ class PublicProfileSettings extends StatefulWidget {
   State<PublicProfileSettings> createState() => _PublicProfileSettingsState();
 }
 
-class _PublicProfileSettingsState extends State<PublicProfileSettings> {
-  late Map<String, bool> _initial;
-  late Map<String, bool> _values;
+class _PublicProfileSettingsState extends State<PublicProfileSettings>
+    with AutomaticKeepAliveClientMixin {
+  late Map<String, bool> _initial = _read(widget.company);
+  late Map<String, bool> _values = Map.of(_initial);
   bool _saving = false;
   bool _saved = false;
 
@@ -73,21 +75,25 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
   };
 
   @override
-  void initState() {
-    super.initState();
-    _initial = _read(widget.company);
-    _values = Map.of(_initial);
-  }
-
-  @override
   void didUpdateWidget(covariant PublicProfileSettings old) {
     super.didUpdateWidget(old);
-    // A reloaded profile (new version) becomes the saved baseline.
+    // A reloaded profile (new version) becomes the saved baseline; choices not saved yet are kept.
     if (old.company.version != widget.company.version) {
-      _initial = _read(widget.company);
-      _values = Map.of(_initial);
+      final saved = _read(widget.company);
+      _values = {
+        for (final MapEntry(:key, :value) in saved.entries)
+          key: _values[key] != _initial[key] && _publishable(key) ? _values[key]! : value,
+      };
+      _initial = saved;
     }
   }
+
+  bool _publishable(String input) =>
+      _fields.where((f) => f.input == input).every((f) => widget.company.text(f.field).isNotEmpty);
+
+  /// Scrolling away must not drop choices that are not saved yet.
+  @override
+  bool get wantKeepAlive => _changed || _saving;
 
   bool get _changed => _values.entries.any((e) => _initial[e.key] != e.value);
 
@@ -103,6 +109,7 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
         _saving = false;
         _saved = ok;
       });
+      updateKeepAlive();
     }
   }
 
@@ -118,6 +125,7 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
         ? (value) => setState(() {
             _values[input] = value;
             _saved = false;
+            updateKeepAlive();
           })
         : null,
     title: Text(label, style: AppTypography.bodySemiBold),
@@ -126,6 +134,11 @@ class _PublicProfileSettingsState extends State<PublicProfileSettings> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    return UnsavedChanges(dirty: _changed && !_saving, child: _panel());
+  }
+
+  Widget _panel() {
     if (!widget.collapsible) {
       return RecordCard(title: 'Thông tin công khai', children: _content());
     }

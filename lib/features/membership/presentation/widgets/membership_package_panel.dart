@@ -39,6 +39,7 @@ class MembershipPackagePanel extends StatelessWidget {
     required this.member,
     this.historyFooter,
     this.onChanged,
+    this.showPackages = false,
   });
   final String companyId;
   final MembershipRecord member;
@@ -46,6 +47,9 @@ class MembershipPackagePanel extends StatelessWidget {
   /// Extra last row of the history card (the association membership history).
   final Widget? historyFooter;
   final VoidCallback? onChanged;
+
+  /// Opens on the packages whatever the membership's status.
+  final bool showPackages;
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
@@ -67,9 +71,17 @@ class MembershipPackagePanel extends StatelessWidget {
         )..add(const MembershipAllowancesLoadRequested()),
       ),
     ],
-    child: _MembershipPackageSections(member: member, historyFooter: historyFooter),
+    child: _MembershipPackageSections(
+      member: member,
+      historyFooter: historyFooter,
+      showPackages: showPackages,
+    ),
   );
 }
+
+/// The server prices the member's own package as a renewal once a term of it was paid.
+bool _isRenewalPrice(MembershipRecord member, PackageOffer offer) =>
+    member.endsAt != null && member.packageId == offer.packageId;
 
 class _PackageOfferEntry extends StatelessWidget {
   const _PackageOfferEntry({
@@ -93,10 +105,10 @@ class _PackageOfferEntry extends StatelessWidget {
     return PackageOfferCard(
       offer: offer,
       fields: benefits.fields,
-      current: member.packageId == offer.packageId,
-      renewal: false,
+      current: paidTermOpen && member.packageId == offer.packageId,
+      renewal: _isRenewalPrice(member, offer),
       paidTermOpen: paidTermOpen,
-      enabled: !state.busy && state.failure == null,
+      enabled: !state.busy,
       onBuy: onBuy,
     );
   }

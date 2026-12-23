@@ -51,7 +51,16 @@ class SupportInbox extends StatelessWidget {
               ),
             ),
           ],
-          if (state.error != null) InlineAlert(tone: AlertTone.danger, message: state.error!),
+          if (state.error != null) ...[
+            InlineAlert(tone: AlertTone.danger, message: state.error!),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: state.loading ? null : () => bloc.add(SupportListLoadRequested()),
+                child: const Text('Thử lại'),
+              ),
+            ),
+          ],
           if (state.loading) const LinearProgressIndicator(),
           if (state.items != null && items.isEmpty) const _EmptySupportInbox(),
           for (final (index, item) in items.indexed)

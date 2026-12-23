@@ -1,14 +1,45 @@
 import '../../../../core/utils/date_format.dart';
 import '../../domain/company_profile_change.dart';
+import '../../domain/verification_case_view.dart';
 import '../../../../core/error/app_failure.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
 import '../company_fields.dart';
 
+/// Shown when an open reverification is what suspended the company: the way out is this request, not support.
+const suspendedByRequestMessage =
+    'Doanh nghiệp đang bị đình chỉ vì yêu cầu này. Nộp đủ giấy tờ và được duyệt thì doanh nghiệp tự hoạt động lại.';
+
 const verificationKindLabels = {
   'CHANGE_REQUEST': 'Yêu cầu thay đổi thông tin',
   'REVERIFICATION': 'Yêu cầu xác minh lại',
+};
+
+/// Optional documents the owner added on their own share the reverification flow but are not a platform request.
+String verificationTitle(VerificationCaseView view) =>
+    view.selfSubmitted ? 'Tự bổ sung giấy tờ' : (verificationKindLabels[view.record.kind] ?? '');
+
+/// What the open case does with a document type.
+const documentProgressLabels = {
+  'REQUESTED': 'Nền tảng đang yêu cầu',
+  'DRAFT': 'Đang soạn, chưa gửi',
+  'NEEDS_MORE': 'Cần bổ sung',
+  'IN_REVIEW': 'Chờ duyệt',
+};
+
+/// Why the owner cannot add optional documents on their own now.
+const selfSubmissionBlocks = {
+  'COMPANY_NOT_VERIFIED': 'Doanh nghiệp cần được xác minh trước khi tự bổ sung giấy tờ.',
+  'COMPANY_NOT_ACTIVE': 'Doanh nghiệp không đang hoạt động nên chưa thể tự bổ sung giấy tờ.',
+  'MANDATORY_DOCUMENTS_MISSING':
+      'Doanh nghiệp đang thiếu giấy tờ bắt buộc. Hãy nộp giấy tờ bắt buộc trước, sau đó mới tự bổ sung giấy tờ không bắt buộc.',
+  'VERIFICATION_CASE_ALREADY_OPEN':
+      'Đang có một hồ sơ chưa xử lý xong. Khi hồ sơ đó có kết quả, bạn có thể bổ sung tiếp.',
+  'VERIFICATION_REQUEST_EXPIRED':
+      'Hồ sơ tự bổ sung đã quá 14 ngày và đang được đóng. Hãy tải lại sau ít phút để bắt đầu lại.',
+  'SELF_SUBMISSION_OWNER_UNKNOWN':
+      'Chỉ tài khoản đã đăng ký doanh nghiệp mới tự bổ sung được giấy tờ.',
 };
 
 const verificationStatusLabels = {
@@ -90,6 +121,52 @@ String verificationHistoryDetail(CompanyProfileChange change) {
   return '${verificationHistoryValue(change, 'oldValue')} → ${verificationHistoryValue(change, 'newValue')}';
 }
 
+/// Badge of a request; one the platform closed at its deadline says so.
+String verificationStatusLabel(VerificationCaseView view) => view.closedByDeadline
+    ? 'Đã tự đóng'
+    : (verificationStatusLabels[view.record.status] ?? view.record.status);
+
+/// The one date that matters now for a request for documents, in words; null when there is none. A submitted request
+/// never shows its deadline: waiting for the review cannot make the documents late.
+String? verificationDeadline(VerificationCaseView view) {
+  final item = view.record;
+  String? day(String? value) {
+    final at = DateTime.tryParse(value ?? '');
+    return at == null ? null : verificationDay(at);
+  }
+
+  switch (item.status) {
+    case 'AWAITING_OWNER':
+      final due = DateTime.tryParse(item.dueAt ?? '');
+      if (due == null) return null;
+      if (view.overdue) {
+        return item.enforced ? 'Đã quá hạn – Tạm đình chỉ' : 'Đã tự đóng – Không bị đình chỉ';
+      }
+      return '${item.submittedAt == null ? 'Hạn nộp' : 'Hạn bổ sung'}: ${verificationDay(due)} ${formatClock(due)}';
+    case 'SUBMITTED':
+      final at = day(item.submittedAt);
+      return at == null ? null : 'Đã nộp: $at – Đang chờ xét duyệt';
+    case 'APPROVED':
+      final at = day(item.decidedAt);
+      return at == null ? null : 'Đã duyệt: $at';
+    case 'REJECTED':
+      final at = day(item.decidedAt);
+      return at == null ? null : 'Bị từ chối: $at';
+    case 'CANCELLED':
+      if (view.closedByDeadline) return 'Đã tự đóng – Không bị đình chỉ';
+      final at = day(item.decidedAt);
+      return at == null ? null : 'Đã đóng: $at';
+    default:
+      return null;
+  }
+}
+
+/// Title of a history line; one that keeps the status is the platform's own update, e.g. a new deadline.
+String verificationStepLabel(String fromStatus, String toStatus) =>
+    fromStatus == toStatus && toStatus.isNotEmpty
+    ? 'Hệ thống cập nhật yêu cầu'
+    : (verificationStatusLabels[toStatus] ?? '');
+
 /// Day heading of the change log, in Vietnam time.
 String verificationDay(DateTime instant) {
   final at = vietnamWallTime(instant);
@@ -121,7 +198,18 @@ const verificationFailures = {
   'CHANGE_REQUEST_EMPTY': 'Chưa có thông tin nào khác với hiện tại.',
   'LEGAL_CHANGE_DOCUMENT_REQUIRED':
       'Thay đổi tên pháp lý, mã số thuế hoặc ngày thành lập cần kèm giấy tờ chứng minh.',
-  'REQUESTED_DOCUMENTS_MISSING': 'Chưa nộp đủ các loại giấy tờ được yêu cầu.',
+  'REQUESTED_DOCUMENTS_MISSING':
+      'Hãy tải đủ giấy tờ bắt buộc. Với yêu cầu giấy tờ không bắt buộc, cần ít nhất 1 tệp.',
+  'VERIFICATION_REQUEST_EXPIRED':
+      'Hồ sơ giấy tờ không bắt buộc đã quá hạn nên không nhận nữa. Doanh nghiệp không bị tạm đình chỉ.',
+  'MANDATORY_DOCUMENTS_MISSING':
+      'Doanh nghiệp đang thiếu giấy tờ bắt buộc. Hãy nộp giấy tờ bắt buộc trước.',
+  'COMPANY_NOT_VERIFIED': 'Doanh nghiệp cần được xác minh trước khi tự bổ sung giấy tờ.',
+  'SELF_SUBMISSION_OWNER_UNKNOWN':
+      'Chỉ tài khoản đã đăng ký doanh nghiệp mới tự bổ sung được giấy tờ.',
+  'DOCUMENT_TYPE_MANDATORY':
+      'Giấy tờ này vừa chuyển thành bắt buộc; nền tảng sẽ gửi yêu cầu nộp. Hãy tải lại.',
+  'VERIFICATION_DOCUMENT_TYPES_LIMIT': 'Mỗi hồ sơ tối đa 10 loại giấy tờ. Hãy nộp hồ sơ này trước.',
   'VERIFICATION_SUPPLEMENT_REQUIRED': 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
   'DOCUMENT_TYPE_FILE_LIMIT_REACHED':
       'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',
@@ -131,7 +219,7 @@ const verificationFailures = {
   'COMPANY_TAX_ID_IN_USE': 'Mã số thuế đã được đăng ký trên hệ thống.',
   'COMPANY_TAX_ID_INVALID':
       'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
-  'COMPANY_NOT_ACTIVE': 'Doanh nghiệp đang bị đình chỉ nên chưa thể gửi yêu cầu thay đổi.',
+  'COMPANY_NOT_ACTIVE': 'Doanh nghiệp đang bị đình chỉ nên chưa thực hiện được thao tác này.',
   'CONCURRENCY_CONFLICT': 'Hồ sơ vừa được cập nhật. Hãy tải lại rồi thử lại.',
   'REGISTRATION_DOCUMENT_TYPE_INVALID': 'Chỉ nhận tệp PDF, PNG hoặc JPG.',
   'REGISTRATION_DOCUMENT_SIZE_INVALID': 'Tệp phải lớn hơn 0 và không quá 10 MB.',

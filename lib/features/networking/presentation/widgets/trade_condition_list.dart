@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/widgets/app_ui.dart';
 import '../../domain/networking_models.dart';
 
 const _labels = {
@@ -14,11 +13,18 @@ const _labels = {
   'SPEC': 'Quy cách',
   'LOCATION': 'Khu vực',
 };
-const _statuses = {
-  'MET': ('Đáp ứng', StatusTone.success),
-  'NOT_MET': ('Không đáp ứng', StatusTone.warning),
-  'UNKNOWN': ('Chưa so được', StatusTone.neutral),
-};
+const _statuses = {'MET': 'Đạt', 'NOT_MET': 'Chưa đạt', 'UNKNOWN': 'Chưa so được'};
+
+/// "Đạt: giá, số lượng · Chưa đạt: thời gian"; terms without enough data are left out.
+String? tradeConditionSummary(List<TradeCondition> conditions) {
+  String named(String status) => [
+    for (final c in conditions)
+      if (c.status == status) ?_labels[c.code]?.toLowerCase(),
+  ].join(', ');
+  final met = named('MET'), unmet = named('NOT_MET');
+  final parts = [if (met.isNotEmpty) 'Đạt: $met', if (unmet.isNotEmpty) 'Chưa đạt: $unmet'];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
 
 Color _color(String status) => switch (status) {
   'MET' => AppColors.successText,
@@ -26,8 +32,8 @@ Color _color(String status) => switch (status) {
   _ => AppColors.textMuted,
 };
 
-/// Trade terms of the partner's related post compared with the user's post, shown apart from the
-/// relevance score and never summed into a percentage. Missing or unconvertible data reads "Chưa so được".
+/// Trade terms of the partner's related post compared with the user's post, never summed into a
+/// percentage. Missing or unconvertible data reads "Chưa so được".
 class TradeConditionList extends StatelessWidget {
   const TradeConditionList({super.key, required this.conditions});
   final List<TradeCondition> conditions;
@@ -45,7 +51,7 @@ class TradeConditionList extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Material(
-          color: AppColors.surface,
+          color: AppColors.card,
           borderRadius: AppRadius.md,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,7 +82,7 @@ class TradeConditionList extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            _statuses[condition.status]!.$1,
+                            _statuses[condition.status]!,
                             style: AppTypography.bodySemiBold.copyWith(
                               fontSize: 13,
                               color: _color(condition.status),
@@ -96,7 +102,7 @@ class TradeConditionList extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                 child: Text(
-                  'Đối chiếu theo thông tin đã khai báo; không cộng vào điểm liên quan.',
+                  'So theo thông tin hai bên đã khai báo, bạn nên hỏi lại trước khi chốt.',
                   style: AppTypography.caption,
                 ),
               ),

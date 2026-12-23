@@ -9,6 +9,7 @@ import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_repository.dart';
 
 import '../../domain/trade_details.dart';
+import '../../../../core/utils/vietnam_number.dart';
 
 import 'trade_fields_helpers.dart';
 
@@ -38,15 +39,18 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  late final _price = TextEditingController(text: widget.initial.price?.toString());
-  late final _quantity = TextEditingController(text: widget.initial.quantity?.toString());
+  late final _price = TextEditingController(text: _shown(widget.initial.price));
+  late final _quantity = TextEditingController(text: _shown(widget.initial.quantity));
   late final _location = TextEditingController(text: widget.initial.location);
   late final _specification = TextEditingController(text: widget.initial.specification);
-  late final _minOrder = TextEditingController(text: widget.initial.minOrderQuantity?.toString());
+  late final _minOrder = TextEditingController(text: _shown(widget.initial.minOrderQuantity));
   late final _packQuantity = TextEditingController(
-    text: widget.initial.packContentQuantity?.toString(),
+    text: _shown(widget.initial.packContentQuantity),
   );
-  late String _basis = widget.initial.priceBasis;
+
+  /// Whether the price is per unit or for the whole lot. The owner says it with every new price:
+  /// a guess here would make the price comparison wrong.
+  late String? _basis = widget.initial.price == null ? null : widget.initial.priceBasis;
   late String? _unitId = widget.initial.unitId, _unitName = widget.unitName;
   late String? _packUnitId = widget.initial.packContentUnitId,
       _packUnitName = widget.packContentUnitName;
@@ -59,6 +63,10 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
   late DateTime? _from = widget.initial.requiredFrom, _until = widget.initial.requiredUntil;
   late bool _expanded = widget.initial.hasDetails;
   String? _error;
+
+  /// Why [readInput] refused, for the form to repeat next to its buttons.
+  String? get error => _error;
+  static String? _shown(num? value) => value == null ? null : formatVietnamNumber(value);
   @override
   void dispose() {
     for (final c in [_price, _quantity, _location, _specification, _minOrder, _packQuantity]) {
@@ -69,7 +77,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
 
   String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
   num? _number(TextEditingController c) =>
-      _text(c) == null ? null : num.tryParse(c.text.trim().replaceAll(',', '.'));
+      _text(c) == null ? null : parseVietnamNumber(c.text, money: c == _price);
   Map<String, Object?>? readInput() {
     final packable = _unitId != null && _unitIsStandard != true;
     if ([
@@ -84,8 +92,15 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
       });
       return null;
     }
+    if (_text(_price) != null && _basis == null) {
+      setState(() {
+        _error = 'Chọn cách tính giá: mỗi đơn vị hay tổng cả lô.';
+        _expanded = true;
+      });
+      return null;
+    }
     final data = TradeDetails(
-      priceBasis: _basis,
+      priceBasis: _basis ?? 'TOTAL',
       price: _number(_price),
       quantity: _number(_quantity),
       unitId: _unitId,
@@ -150,6 +165,7 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
             controller: _price,
             enabled: enabled,
             number: true,
+            money: true,
             label: widget.buying ? 'Ngân sách tối đa (VNĐ)' : 'Giá bán tham khảo (VNĐ)',
             helper: 'Để trống nếu cần trao đổi giá với đối tác.',
             onChanged: (_) => setState(() {}),
@@ -157,7 +173,8 @@ class BusinessTradeFieldsState extends State<BusinessTradeFields>
           if (priced)
             _TradePriceBasisField(
               basis: _basis,
-              onChanged: enabled ? (v) => setState(() => _basis = v ?? 'TOTAL') : null,
+              unitName: _unitName,
+              onChanged: enabled ? (v) => setState(() => _basis = v) : null,
             ),
           _TradeTextField(
             controller: _quantity,

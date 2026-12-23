@@ -3,7 +3,6 @@ import '../../domain/verification_case_view.dart';
 import '../../domain/company_document.dart';
 
 import '../../domain/company_record.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -23,6 +22,7 @@ import '../bloc/verification_bloc.dart';
 import '../company_fields.dart';
 import '../document_file_picker.dart';
 import '../pages/verification_page_helpers.dart';
+import 'company_document_viewer.dart';
 import 'verification_case_actions.dart';
 part 'case_document_row.dart';
 part 'case_decision.dart';
@@ -50,42 +50,14 @@ class _CaseCardState extends State<VerificationCaseCard> {
   Future<void> _viewDocument(CompanyDocument document) async {
     if (_openingDocument) return;
     setState(() => _openingDocument = true);
-    try {
-      final bloc = context.read<VerificationBloc>();
-      final bytes = await bloc.ask(VerificationDocumentRequested(widget.view, document.documentId));
-      if (!mounted) return;
-      final type = document.contentType;
-      if (type.startsWith('image/')) {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => Dialog(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: InteractiveViewer(child: Image.memory(bytes))),
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Đóng'),
-                ),
-              ],
-            ),
-          ),
-        );
-      } else {
-        await FilePicker.saveFile(
-          fileName: document.fileName.split(RegExp(r'[/\\]')).last,
-          bytes: bytes,
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Không mở được giấy tờ. Vui lòng thử lại.')));
-      }
-    } finally {
-      if (mounted) setState(() => _openingDocument = false);
-    }
+    final bloc = context.read<VerificationBloc>();
+    await openCompanyDocument(
+      context,
+      load: () => bloc.ask(VerificationDocumentRequested(widget.view, document.documentId)),
+      fileName: document.fileName,
+      contentType: document.contentType,
+    );
+    if (mounted) setState(() => _openingDocument = false);
   }
 
   Future<void> _upload() async {
@@ -98,14 +70,22 @@ class _CaseCardState extends State<VerificationCaseCard> {
       var view = widget.view;
       var uploaded = 0;
       for (final (name, bytes) in picked.files) {
-        if (!await bloc.ask(VerificationUploadRequested(view, type, name, bytes))) return;
+        if (!await bloc.ask(VerificationUploadRequested(view, type, name, bytes))) break;
         uploaded++;
         // Each upload advances the case version; continue from the reloaded case.
         final fresh = bloc.state.cases.where((x) => x.record.caseId == view.record.caseId);
         if (!mounted || fresh.isEmpty) return;
         view = fresh.first;
       }
-      if (picked.skipped > 0 && mounted) {
+      if (!mounted) return;
+      final total = picked.files.length;
+      if (uploaded < total) {
+        if (uploaded > 0) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(partialUploadMessage(uploaded, total))));
+        }
+      } else if (picked.skipped > 0) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(skippedDocumentsMessage(uploaded, picked.skipped))));
@@ -145,14 +125,13 @@ class _CaseCardState extends State<VerificationCaseCard> {
         : (uploadable.isEmpty ? null : uploadable.first.code);
     if (selected != documentType) documentType = selected;
     return RecordCard(
-      title: verificationKindLabels[kind] ?? '',
-      status: verificationStatusLabels[status],
+      title: verificationTitle(view),
+      status: verificationStatusLabel(view),
       statusTone: verificationStatusTones[status],
       children: [
-        if (view.overdue == true) const StatusBadge(label: 'Quá hạn nộp', tone: StatusTone.danger),
         _CaseDecision(view: view, company: widget.company),
         if (requested.isNotEmpty) ...[
-          const Text('Giấy tờ được yêu cầu:'),
+          Text(view.selfSubmitted ? 'Giấy tờ trong hồ sơ:' : 'Giấy tờ được yêu cầu:'),
           for (final doc in requested) Text('• ${doc.name}'),
         ],
         const SizedBox(height: AppSpacing.s2),

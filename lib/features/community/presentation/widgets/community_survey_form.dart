@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 
+import '../../../../core/widgets/confirm_sheet.dart';
 import '../../../../core/widgets/loading_button.dart';
+import '../../../../core/widgets/unsaved_changes.dart';
 import '../../../../core/widgets/status_message_view.dart';
 
 import '../../domain/community_models.dart';
@@ -76,14 +78,17 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
       final questions = survey?.questions ?? const <SurveyQuestion>[];
       final step = questions.isEmpty ? 0 : _step.clamp(0, questions.length - 1);
       final last = questions.isEmpty || step == questions.length - 1;
-      return _SurveyFormScaffold(
-        questions: questions,
-        step: step,
-        survey: survey,
-        last: last,
-        bloc: bloc,
-        state: state,
-        go: _go,
+      return UnsavedChanges(
+        dirty: state.unsent,
+        child: _SurveyFormScaffold(
+          questions: questions,
+          step: step,
+          survey: survey,
+          last: last,
+          bloc: bloc,
+          state: state,
+          go: _go,
+        ),
       );
     },
   );
@@ -107,6 +112,21 @@ class _SurveyFormScaffold extends StatelessWidget {
   final SurveyFormBloc bloc;
   final SurveyFormState state;
   final void Function(int) go;
+
+  /// Answers cannot be changed once sent, so complete ones are confirmed first; incomplete ones
+  /// go straight to the bloc, which points at the questions to fix.
+  Future<void> _submit(BuildContext context) async {
+    if (state.check().errors.isEmpty &&
+        !await showConfirmSheet(
+          context,
+          title: 'Gửi câu trả lời?',
+          message: 'Sau khi gửi, bạn không sửa được câu trả lời.',
+          confirmLabel: 'Gửi câu trả lời',
+        )) {
+      return;
+    }
+    if (!bloc.isClosed) bloc.add(const SurveyFormSubmitted());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +160,7 @@ class _SurveyFormScaffold extends StatelessWidget {
                           ? LoadingButton(
                               label: 'Gửi câu trả lời',
                               loading: state.submitting,
-                              onPressed: () => bloc.add(const SurveyFormSubmitted()),
+                              onPressed: () => _submit(context),
                             )
                           : FilledButton(onPressed: () => go(step + 1), child: const Text('Tiếp')),
                     ),

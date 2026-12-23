@@ -1,5 +1,21 @@
 part of 'post_form.dart';
 
+/// From a shown post to the partners found for it.
+class _PostSuggestionsRow extends StatelessWidget {
+  const _PostSuggestionsRow({required this.post, required this.onOpen});
+  final BusinessNeed post;
+  final ValueChanged<BusinessNeed> onOpen;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.s3),
+    child: OutlinedButton.icon(
+      onPressed: () => onOpen(post),
+      icon: const Icon(Icons.auto_awesome_outlined),
+      label: const Text('Xem gợi ý đối tác cho bài này'),
+    ),
+  );
+}
+
 class _PostStatusActions extends StatelessWidget {
   const _PostStatusActions({
     required this.post,

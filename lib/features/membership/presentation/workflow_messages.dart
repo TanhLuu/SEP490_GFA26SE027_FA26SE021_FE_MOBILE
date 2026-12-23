@@ -14,7 +14,7 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
   'MEMBERSHIP_BENEFIT_UNAVAILABLE' => 'Chưa xác minh được hạn mức. Vui lòng thử lại sau.',
   'MEMBERSHIP_BENEFIT_TENANT_REQUIRED' => 'Chọn hiệp hội để kiểm tra quyền lợi của gói.',
   'BUSINESS_REGISTRATION_NOT_APPROVED' =>
-    'Doanh nghiệp cần được Super Admin duyệt hồ sơ trước khi gia nhập hiệp hội.',
+    'Doanh nghiệp cần được BizConnect duyệt hồ sơ trước khi gia nhập hiệp hội.',
   'PACKAGE_CYCLE_IMMUTABLE' =>
     'Chu kỳ của gói đã được cố định. Hãy tạo gói mới nếu cần chu kỳ khác.',
   'PACKAGE_OFFER_NOT_AVAILABLE' =>
@@ -63,6 +63,7 @@ String workflowFailure(AppFailure failure) => switch (failure.code) {
     'Tài khoản nhận tiền của hiệp hội vừa thay đổi và chưa được BizConnect duyệt. Vui lòng liên hệ hiệp hội.',
   'COMPANY_NOT_ACTIVE' => 'Doanh nghiệp chưa ở trạng thái hoạt động.',
   'INVOICE_NOT_PAYABLE' => 'Khoản phí hiện không đủ điều kiện thanh toán.',
+  'TENANT_NOT_ACTIVE' => 'Hiệp hội đang tạm ngưng nên chưa mua hoặc gia hạn được gói.',
   'TENANT_ON_HOLD' => 'Hiệp hội đang tạm đình chỉ, chưa thể tạo thanh toán mới.',
   'PAYMENT_ACTIVITY_UNAVAILABLE' =>
     'Chưa kiểm tra được trạng thái hoạt động. Vui lòng thử lại sau.',

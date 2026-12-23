@@ -46,7 +46,7 @@ class CommunityNoticeBlock extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     [
-                      'Thông báo',
+                      'Thông báo từ hiệp hội',
                       if (notice.important) 'Quan trọng',
                       when(notice.deliveredAt),
                     ].join(' · '),

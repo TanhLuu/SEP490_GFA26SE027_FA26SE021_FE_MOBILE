@@ -13,4 +13,7 @@ final class CommunityAssociation {
   final String associationStatus;
 
   bool get communityAvailable => associationStatus == 'ACTIVE';
+
+  /// It operated before and does not now; false while the status is not known.
+  bool get inactive => const {'SUSPENDED', 'CLOSING', 'CLOSED'}.contains(associationStatus);
 }

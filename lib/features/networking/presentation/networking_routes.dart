@@ -24,11 +24,14 @@ List<RouteBase> networkingRoutes() => [
       companyId: s.pathParameters['id']!,
     ),
   ),
-  GoRoute(path: networkingNeedsPath, builder: (_, _) => const NeedListPage()),
   GoRoute(
-    path: networkingRecommendationsPath,
-    builder: (_, _) => const RecommendationsOverviewPage(),
+    path: networkingNeedsPath,
+    builder: (_, s) => NeedListPage(
+      search: s.uri.queryParameters['search'] == '1',
+      needType: s.uri.queryParameters['type'] ?? '',
+    ),
   ),
+  GoRoute(path: networkingRecommendationsPath, builder: (_, _) => const SuggestionsPage()),
   GoRoute(
     path: '$networkingNeedsPath/:id',
     builder: (_, s) => NeedDetailPage(
@@ -36,7 +39,10 @@ List<RouteBase> networkingRoutes() => [
       needId: s.pathParameters['id']!,
     ),
   ),
-  GoRoute(path: networkingRecommendedPostsPath, builder: (_, _) => const RecommendedPostsPage()),
+  GoRoute(
+    path: networkingRecommendedPostsPath,
+    builder: (_, _) => const SuggestionsPage(posts: true),
+  ),
   GoRoute(path: networkingMyPostsPath, builder: (_, _) => const OwnPostsPage()),
   GoRoute(
     path: '$networkingMyPostsPath/new',

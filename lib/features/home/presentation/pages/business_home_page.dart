@@ -12,6 +12,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:bizconnect_mobile/features/membership/membership_api.dart' show ownerCompanyId;
 
+import '../../../../app/router/business_shell.dart' show BusinessRoutePaths, ShellScope;
 import '../bloc/home_today_bloc.dart';
 import '../widgets/business_home_view.dart';
 
@@ -52,10 +53,24 @@ class _HomeActivation extends StatefulWidget {
 }
 
 class _HomeActivationState extends State<_HomeActivation> {
+  String? _location;
+
   @override
   void initState() {
     super.initState();
     context.read<HomeTodayBloc>().add(HomeTodayLoadRequested());
+  }
+
+  /// Back from a page opened here: what was done there (a vote, a payment, a notice read) is
+  /// read again.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final previous = _location, location = ShellScope.maybeOf(context)?.location;
+    _location = location;
+    if (previous != null && previous != location && location == BusinessRoutePaths.home) {
+      context.read<HomeTodayBloc>().add(HomeTodayLoadRequested());
+    }
   }
 
   @override

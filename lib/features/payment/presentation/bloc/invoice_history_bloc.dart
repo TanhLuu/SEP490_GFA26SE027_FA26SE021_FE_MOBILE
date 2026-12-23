@@ -60,11 +60,15 @@ class InvoiceHistoryBloc extends Bloc<InvoiceHistoryEvent, InvoiceHistoryState> 
   final PaymentRepository repository;
   final String? companyId;
 
+  /// The newest read: an answer to an earlier filter must not replace the chosen one.
+  int _revision = 0;
+
   Future<void> _onLoad(InvoiceHistoryLoadRequested event, Emitter<InvoiceHistoryState> emit) async {
     final InvoiceHistoryLoadRequested(:more) = event;
     final company = companyId;
     if (company == null || state.loading) return;
     final page = more ? state.page + 1 : 1;
+    final revision = ++_revision;
     emit(state.copyWith(loading: true, clearFailure: true));
     try {
       final result = await repository.invoices(
@@ -73,7 +77,7 @@ class InvoiceHistoryBloc extends Bloc<InvoiceHistoryEvent, InvoiceHistoryState> 
         status: state.status.isEmpty ? null : state.status,
         sourceType: state.sourceType.isEmpty ? null : state.sourceType,
       );
-      if (isClosed) return;
+      if (isClosed || revision != _revision) return;
       emit(
         state.copyWith(
           items: more ? [...state.items, ...result.items] : result.items,
@@ -83,7 +87,7 @@ class InvoiceHistoryBloc extends Bloc<InvoiceHistoryEvent, InvoiceHistoryState> 
         ),
       );
     } catch (error) {
-      if (isClosed) return;
+      if (isClosed || revision != _revision) return;
       emit(
         state.copyWith(
           loading: false,

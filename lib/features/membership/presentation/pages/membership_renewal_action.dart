@@ -27,7 +27,7 @@ Future<void> renewCurrentMembership(
     context,
     title: 'Gia hạn gói đang sử dụng',
     message:
-        'Kỳ gia hạn nối tiếp kỳ đang dùng; nếu đã hết hạn thì bắt đầu khi đăng ký. Quyền lợi chỉ áp dụng sau xác nhận thanh toán. Hạn thanh toán yêu cầu mới là 2 giờ.',
+        'Kỳ gia hạn nối tiếp kỳ đang dùng; nếu đã hết hạn thì bắt đầu khi đăng ký. Quyền lợi chỉ áp dụng sau xác nhận thanh toán. Hạn thanh toán yêu cầu mới là 1 giờ.',
     confirmLabel: 'Xác nhận và thanh toán',
     details: [
       Text(

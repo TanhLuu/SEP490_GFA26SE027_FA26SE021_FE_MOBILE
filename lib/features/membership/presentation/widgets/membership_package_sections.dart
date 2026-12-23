@@ -1,9 +1,14 @@
 part of 'membership_package_panel.dart';
 
 class _MembershipPackageSections extends StatelessWidget {
-  const _MembershipPackageSections({required this.member, required this.historyFooter});
+  const _MembershipPackageSections({
+    required this.member,
+    required this.historyFooter,
+    required this.showPackages,
+  });
   final MembershipRecord member;
   final Widget? historyFooter;
+  final bool showPackages;
   @override
   Widget build(BuildContext context) => BlocBuilder<PackagePurchaseBloc, PackagePurchaseState>(
     builder: (context, state) {
@@ -32,7 +37,11 @@ class _MembershipPackageSections extends StatelessWidget {
             ),
           if (state.notice != null) InlineAlert(tone: AlertTone.warning, message: state.notice!),
           MembershipSections(
-            needsPayment: pendingTerms.isNotEmpty,
+            // Without a running package there are no benefits yet: the next step is to pick one.
+            needsPayment:
+                showPackages ||
+                pendingTerms.isNotEmpty ||
+                const ['PENDING_FEE', 'EXPIRED'].contains(member.status),
             overview: [_MembershipPackageOverview(benefits: benefits)],
             packages: [
               _MembershipPackages(
@@ -44,7 +53,8 @@ class _MembershipPackageSections extends StatelessWidget {
                 canBuy: canBuy,
                 paidTermOpen: paidTermOpen,
                 onRenew: () => renewCurrentMembership(context, bloc, benefits, state),
-                onBuy: (offer) => _purchaseOffer(context, bloc, offer, paidTermOpen),
+                onBuy: (offer) =>
+                    _purchaseOffer(context, bloc, offer, member, benefits, paidTermOpen),
               ),
             ],
             history: [

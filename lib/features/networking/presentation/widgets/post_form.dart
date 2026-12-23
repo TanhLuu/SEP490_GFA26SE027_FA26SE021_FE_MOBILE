@@ -10,6 +10,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
+import '../../../../core/widgets/unsaved_changes.dart';
 import '../../../community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart' show AssociationTint;
@@ -146,117 +147,122 @@ class _PostFormState extends State<PostForm> {
       if (post?.displayStatus == 'CLOSED') {
         return _PostFormList(post: post);
       }
-      return Form(
-        key: _form,
-        onChanged: _markDirty,
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.all(AppSpacing.screen),
-          children: [
-            if (post != null) _PostStatusLine(post: post),
-            if (_unavailable.isNotEmpty) ...[
-              Text(
-                '${_unavailable.length} hiệp hội không còn khả dụng. Nếu chỉ bị tạm ngưng, bạn có thể chờ khôi phục hoặc gỡ khỏi bài để tiếp tục sửa.',
+      return UnsavedChanges(
+        dirty: _dirty && !command.busy,
+        child: Form(
+          key: _form,
+          onChanged: _markDirty,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(AppSpacing.screen),
+            children: [
+              if (post != null) _PostStatusLine(post: post),
+              if (_unavailable.isNotEmpty) ...[
+                Text(
+                  '${_unavailable.length} hiệp hội không còn khả dụng. Nếu chỉ bị tạm ngưng, bạn có thể chờ khôi phục hoặc gỡ khỏi bài để tiếp tục sửa.',
+                ),
+                TextButton(
+                  onPressed: command.busy
+                      ? null
+                      : () => _update(() {
+                          _scopes.removeAll(_unavailable);
+                          _dirty = true;
+                        }),
+                  child: const Text('Gỡ hiệp hội không khả dụng'),
+                ),
+              ],
+              _PostScopeFields(
+                associations: _associations,
+                scopes: _scopes,
+                enabled: _editable && !command.busy && !conflict,
+                onToggle: _toggleScope,
               ),
-              TextButton(
-                onPressed: command.busy
-                    ? null
-                    : () => _update(() {
-                        _scopes.removeAll(_unavailable);
-                        _dirty = true;
-                      }),
-                child: const Text('Gỡ hiệp hội không khả dụng'),
+              const DHeading('Bạn muốn làm gì?'),
+              SegmentedChoice<String>(
+                options: const [('BUY', 'Muốn mua'), ('SELL', 'Muốn bán')],
+                selected: _type,
+                onChanged: (value) {
+                  if (_editable && !command.busy && !conflict) {
+                    setState(() {
+                      _type = value;
+                      _dirty = true;
+                    });
+                  }
+                },
               ),
-            ],
-            _PostScopeFields(
-              associations: _associations,
-              scopes: _scopes,
-              enabled: _editable && !command.busy && !conflict,
-              onToggle: _toggleScope,
-            ),
-            const DHeading('Bạn muốn làm gì?'),
-            SegmentedChoice<String>(
-              options: const [('BUY', 'Muốn mua'), ('SELL', 'Muốn bán')],
-              selected: _type,
-              onChanged: (value) {
-                if (_editable && !command.busy && !conflict) {
-                  setState(() {
-                    _type = value;
-                    _dirty = true;
-                  });
-                }
-              },
-            ),
-            _PostContentFields(
-              title: _title,
-              description: _description,
-              enabled: _editable && !command.busy && !conflict,
-            ),
-            const DHeading('Giao dịch'),
-            BusinessTradeFields(
-              key: _trade,
-              initial: _initialTrade,
-              unitName: (widget.post ?? widget.copy)?.unitName,
-              packContentUnitName: (widget.post ?? widget.copy)?.packContentUnitName,
-              buying: _type == 'BUY',
-              enabled: _editable && !command.busy && !conflict,
-              onChanged: _markDirty,
-            ),
-            _PostCategoryFields(
-              categoryId: _categoryId,
-              enabled: _editable && !command.busy && !conflict,
-              post: post,
-              onChanged: (id) => setState(() {
-                _categoryId = id;
-                _dirty = true;
-              }),
-            ),
-            const DHeading('Thời gian hiển thị'),
-            PostExpiryFields(
-              key: _expiry,
-              initial: widget.post?.expiresAt,
-              published: post != null && post.status != 'DRAFT',
-              enabled: _editable && !command.busy && !conflict,
-              onChanged: _markDirty,
-            ),
-            const SizedBox(height: AppSpacing.s4),
-            _PostFeedback(
-              error: _error,
-              command: command,
-              dirty: _dirty,
-              reload: () => context.read<PostEditorBloc>().add(PostEditorLoadRequested()),
-            ),
-            if (_editable)
-              LoadingButton(
-                label: post == null || post.status == 'DRAFT' ? 'Lưu bản nháp' : 'Lưu thay đổi',
-                loading: command.busy,
-                variant: post == null || post.status == 'DRAFT'
-                    ? LoadingButtonVariant.outline
-                    : LoadingButtonVariant.primary,
-                onPressed: conflict ? null : _save,
+              _PostContentFields(
+                title: _title,
+                description: _description,
+                enabled: _editable && !command.busy && !conflict,
               ),
-            if (_editable && (post == null || post.status == 'DRAFT')) ...[
-              const SizedBox(height: AppSpacing.s3),
-              LoadingButton(
-                label: 'Đăng ngay',
-                loading: command.busy,
-                onPressed: conflict ? null : () => _save(publish: true),
-              ),
-            ],
-            if (post != null)
-              _PostStatusActions(
+              _PostCategoryFields(
+                categoryId: _categoryId,
+                enabled: _editable && !command.busy && !conflict,
                 post: post,
-                busy: command.busy,
-                conflict: conflict,
-                hasScope:
-                    post.associationScopeTenantIds.isNotEmpty &&
-                    post.associationScopeTenantIds.every(
-                      (id) => _associations.any((a) => a.tenantId == id),
-                    ),
-                onTransition: _transition,
-                onDelete: _delete,
+                onChanged: (id) => setState(() {
+                  _categoryId = id;
+                  _dirty = true;
+                }),
               ),
-          ],
+              const DHeading('Giao dịch'),
+              BusinessTradeFields(
+                key: _trade,
+                initial: _initialTrade,
+                unitName: (widget.post ?? widget.copy)?.unitName,
+                packContentUnitName: (widget.post ?? widget.copy)?.packContentUnitName,
+                buying: _type == 'BUY',
+                enabled: _editable && !command.busy && !conflict,
+                onChanged: _markDirty,
+              ),
+              const DHeading('Thời gian hiển thị'),
+              PostExpiryFields(
+                key: _expiry,
+                initial: widget.post?.expiresAt,
+                published: post != null && post.status != 'DRAFT',
+                enabled: _editable && !command.busy && !conflict,
+                onChanged: _markDirty,
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              _PostFeedback(
+                error: _error,
+                command: command,
+                dirty: _dirty,
+                reload: () => context.read<PostEditorBloc>().add(PostEditorLoadRequested()),
+              ),
+              if (_editable)
+                LoadingButton(
+                  label: post == null || post.status == 'DRAFT' ? 'Lưu bản nháp' : 'Lưu thay đổi',
+                  loading: command.busy,
+                  variant: post == null || post.status == 'DRAFT'
+                      ? LoadingButtonVariant.outline
+                      : LoadingButtonVariant.primary,
+                  onPressed: conflict ? null : _save,
+                ),
+              if (_editable && (post == null || post.status == 'DRAFT')) ...[
+                const SizedBox(height: AppSpacing.s3),
+                LoadingButton(
+                  label: 'Đăng ngay',
+                  loading: command.busy,
+                  onPressed: conflict ? null : () => _save(publish: true),
+                ),
+              ],
+              if (post?.displayStatus == 'ACTIVE')
+                _PostSuggestionsRow(post: post!, onOpen: _suggestions),
+              if (post != null)
+                _PostStatusActions(
+                  post: post,
+                  busy: command.busy,
+                  conflict: conflict,
+                  hasScope:
+                      post.associationScopeTenantIds.isNotEmpty &&
+                      post.associationScopeTenantIds.every(
+                        (id) => _associations.any((a) => a.tenantId == id),
+                      ),
+                  onTransition: _transition,
+                  onDelete: _delete,
+                ),
+            ],
+          ),
         ),
       );
     },

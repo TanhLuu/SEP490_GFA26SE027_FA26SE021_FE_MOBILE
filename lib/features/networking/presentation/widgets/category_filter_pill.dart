@@ -1,3 +1,4 @@
+import '../../domain/networking_models.dart';
 import 'product_category_picker.dart';
 
 import 'package:flutter/material.dart';
@@ -10,12 +11,14 @@ import '../../../../app/theme/app_typography.dart';
 /// once set, can be cleared in place.
 class CategoryFilterPill extends StatelessWidget {
   const CategoryFilterPill({super.key, required this.value, required this.onChanged});
-  final String? value;
-  final ValueChanged<String?> onChanged;
+  final ProductCategoryNode? value;
+  final ValueChanged<ProductCategoryNode?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final active = value != null && value!.isNotEmpty;
+    final active = value != null;
+    // The sheet outlives the page's rebuilds, so it follows the choice itself.
+    var chosen = value;
     final foreground = active ? AppColors.onPrimary : AppColors.textPrimary;
     return Material(
       color: active ? AppColors.primary : AppColors.subtle,
@@ -36,7 +39,17 @@ class CategoryFilterPill extends StatelessWidget {
                 children: [
                   Text('Lọc theo nhóm sản phẩm', style: AppTypography.titleMedium),
                   const SizedBox(height: 12),
-                  ProductCategoryPicker(value: value, allowGroup: true, onChanged: onChanged),
+                  StatefulBuilder(
+                    builder: (_, update) => ProductCategoryPicker(
+                      value: chosen?.id,
+                      allowGroup: true,
+                      onChanged: (_) {},
+                      onSelected: (node) {
+                        update(() => chosen = node);
+                        onChanged(node);
+                      },
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   FilledButton(
                     onPressed: () => Navigator.of(sheet).pop(),
@@ -56,9 +69,14 @@ class CategoryFilterPill extends StatelessWidget {
               children: [
                 Icon(Icons.category_outlined, size: 16, color: foreground),
                 const SizedBox(width: 6),
-                Text(
-                  active ? 'Đang lọc theo nhóm' : 'Nhóm sản phẩm',
-                  style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: foreground),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Text(
+                    value?.name ?? 'Nhóm sản phẩm',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: foreground),
+                  ),
                 ),
                 if (active)
                   InkWell(

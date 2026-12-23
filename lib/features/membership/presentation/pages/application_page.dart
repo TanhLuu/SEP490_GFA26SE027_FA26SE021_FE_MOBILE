@@ -14,6 +14,7 @@ import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import '../../domain/membership_repository.dart';
 import '../bloc/membership_blocs.dart';
+import '../widgets/open_member_detail.dart';
 import 'membership_page.dart';
 
 class ApplicationPage extends StatelessWidget {
@@ -93,10 +94,15 @@ class _ApplicationView extends StatelessWidget {
                       'reviewedAt': 'Ngày duyệt',
                     },
                   ),
-                  if (state.application.status == 'APPROVED')
+                  if (state.application.status == 'APPROVED') ...[
                     const Text(
-                      'Hiệp hội đã chấp nhận gia nhập. Vào Hội viên để chọn gói và thanh toán.',
+                      'Hiệp hội đã chấp nhận gia nhập. Chọn gói và thanh toán để bắt đầu, hoặc xem gói đang dùng.',
                     ),
+                    FilledButton(
+                      onPressed: () => openMembershipOf(context, state.application.tenantId),
+                      child: const Text('Mở gói hội viên'),
+                    ),
+                  ],
                 ],
               ),
               _ApplicationCompanyRecord(state: state),
@@ -155,7 +161,7 @@ class _ApplicationCompanyRecord extends StatelessWidget {
             'Hiệp hội sử dụng hồ sơ này để quyết định gia nhập. Không cần nộp lại tài liệu.',
           )
         else
-          const Text('Hồ sơ doanh nghiệp chưa được Super Admin duyệt.'),
+          const Text('Hồ sơ doanh nghiệp chưa được BizConnect duyệt.'),
         for (final document in state.view!.documents)
           DListRow(
             leading: Icon(Icons.description_outlined, color: AppColors.textSecondary),

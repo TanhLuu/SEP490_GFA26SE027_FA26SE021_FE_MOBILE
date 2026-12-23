@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/auth/access_context.dart';
+import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 
 import '../../domain/business_registration_repository.dart';
 
@@ -17,16 +19,19 @@ class BusinessRegistrationsPage extends StatelessWidget {
     create: (_) =>
         RegistrationListBloc(context.read<BusinessRegistrationRepository>())
           ..add(RegistrationListLoadRequested()),
-    // An approved company has exactly one registration: the list would be a page with one row, so
-    // it is replaced by that registration (Back returns to where the list was opened from).
+    // An approved company with no other registration has nothing to choose from, so the list is
+    // replaced by it (Back returns to where the list was opened from). With cancelled ones in the
+    // history the list stays, so they remain reachable. A new owner whose access is not open yet stays
+    // here too: the list opens the app for them.
     child: BlocListener<RegistrationListBloc, RegistrationListState>(
       listenWhen: (previous, next) => previous.loading && !next.loading,
       listener: (context, state) {
+        final current = state.current;
         if (state.failure == null &&
             state.total == 1 &&
-            state.items.length == 1 &&
-            state.items.first.status == 'APPROVED') {
-          context.replace('$businessRegistrationsPath/${state.items.first.registrationId}');
+            current?.status == 'APPROVED' &&
+            context.read<AuthBloc>().state.access is ResolvedAccess) {
+          context.replace('$businessRegistrationsPath/${current!.registrationId}');
         }
       },
       child: const BusinessRegistrationList(),

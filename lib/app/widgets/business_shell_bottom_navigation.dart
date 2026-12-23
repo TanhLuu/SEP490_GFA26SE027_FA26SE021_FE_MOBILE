@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/unsaved_changes.dart';
 import '../theme/app_colors.dart';
 
 import 'business_shell_helpers.dart';
@@ -34,9 +35,10 @@ class BusinessShellBottomNavigation extends StatelessWidget {
                   child: BusinessShellBottomItem(
                     tab: businessTabs[i],
                     active: i == active,
-                    onTap: () => context.go(
-                      businessNavigation[businessTabs[i].groups.first].items.first.path,
-                    ),
+                    onTap: () async {
+                      if (!await UnsavedChanges.mayLeave() || !context.mounted) return;
+                      context.go(businessNavigation[businessTabs[i].groups.first].items.first.path);
+                    },
                   ),
                 ),
             ],

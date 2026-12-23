@@ -39,14 +39,14 @@ class NoticeListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
-    title: 'Thông báo',
+    title: 'Thông báo từ hiệp hội',
     child: (context, association) => BlocProvider(
       key: ValueKey(association.tenantId),
       create: (_) => PagedBloc<MemberNotice>(
         (page) => context.read<CommunityRepository>().notices(association.tenantId, page),
       )..add(PageRefreshRequested()),
       child: Scaffold(
-        appBar: businessAppBar(context, AppBar(title: const Text('Thông báo'))),
+        appBar: businessAppBar(context, AppBar(title: const Text('Thông báo từ hiệp hội'))),
         body: PagedListView<MemberNotice>(
           copy: noticeCopy,
           emptyTitle: 'Chưa có thông báo',
@@ -92,7 +92,7 @@ class NoticeDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CommunityScopeGate(
-    title: 'Thông báo',
+    title: 'Thông báo từ hiệp hội',
     child: (context, association) {
       final tenant = tenantId ?? association.tenantId;
       return BlocProvider(
@@ -109,7 +109,7 @@ class NoticeDetailPage extends StatelessWidget {
           builder: (context, state) {
             final notice = state.data;
             return Scaffold(
-              appBar: dLargeTitleBar('Thông báo'),
+              appBar: dLargeTitleBar('Thông báo từ hiệp hội'),
               body: ListView(
                 padding: const EdgeInsets.all(AppSpacing.screen),
                 children: [

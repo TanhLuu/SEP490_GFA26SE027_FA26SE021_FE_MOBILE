@@ -9,16 +9,16 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
     required this.onUpload,
     required this.onDownload,
     required this.onDelete,
+    required this.onSubmit,
   });
   final BusinessRegistrationState state;
   final bool editing;
   final String? documentType;
   final ValueChanged<String?> onTypeChanged;
-  final VoidCallback onUpload;
+  final VoidCallback onUpload, onSubmit;
   final Future<void> Function(CompanyDocument) onDownload, onDelete;
   @override
   Widget build(BuildContext context) {
-    final bloc = context.read<BusinessRegistrationBloc>();
     return RecordCard(
       title: 'Giấy tờ doanh nghiệp',
       children: [
@@ -89,9 +89,7 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
             ],
           ],
           FilledButton(
-            onPressed: state.writable && !editing && state.documentsComplete
-                ? () => bloc.ask(BusinessRegistrationSubmitted())
-                : null,
+            onPressed: state.writable && !editing && state.documentsComplete ? onSubmit : null,
             child: Text(state.registration.status == 'DRAFT' ? 'Nộp hồ sơ' : 'Nộp lại hồ sơ'),
           ),
         ],

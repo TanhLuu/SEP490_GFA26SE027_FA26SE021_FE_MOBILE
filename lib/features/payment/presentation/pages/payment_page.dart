@@ -59,8 +59,8 @@ class PaymentsPage extends StatelessWidget {
                     labelColor: AppColors.textPrimary,
                     unselectedLabelColor: AppColors.textSecondary,
                     tabs: const [
-                      Tab(height: 40, text: 'Lịch sử giao dịch'),
-                      Tab(height: 40, text: 'Theo hội viên'),
+                      Tab(height: 40, child: _TabName('Lịch sử giao dịch')),
+                      Tab(height: 40, child: _TabName('Theo hiệp hội')),
                     ],
                   ),
                 ),
@@ -72,6 +72,15 @@ class PaymentsPage extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A tab name that shrinks to its half of the bar instead of being cut at large text sizes.
+class _TabName extends StatelessWidget {
+  const _TabName(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 }
 
 /// Fees grouped by membership: opens each membership's payment page.
@@ -95,8 +104,8 @@ class _MembershipFees extends StatelessWidget {
                   reload: () => bloc.add(MembershipListLoadRequested()),
                   message: workflowFailure(state.failure!),
                 ),
-              if (!state.loading && state.rows.isEmpty)
-                const RecordCard(title: 'Chưa có hội viên để xem khoản phí'),
+              if (!state.loading && state.failure == null && state.rows.isEmpty)
+                const RecordCard(title: 'Chưa tham gia hiệp hội nào'),
               for (final (index, member) in state.rows.indexed)
                 DListRow(
                   // The association's name, never its internal identifier.
@@ -111,7 +120,14 @@ class _MembershipFees extends StatelessWidget {
                   last: index == state.rows.length - 1,
                   onTap: member.billingInvoiceId == null
                       ? null
-                      : () => context.push('/payments/membership/${member.membershipId}'),
+                      : () async {
+                          final history = context.read<InvoiceHistoryBloc>();
+                          await context.push('/payments/membership/${member.membershipId}');
+                          // The fee may have been paid or its request cancelled there.
+                          if (!context.mounted) return;
+                          bloc.add(MembershipListLoadRequested());
+                          history.add(InvoiceHistoryLoadRequested());
+                        },
                 ),
               if (state.hasMore)
                 TextButton(

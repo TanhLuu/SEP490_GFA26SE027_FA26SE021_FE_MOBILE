@@ -20,6 +20,7 @@ final class BusinessNeed {
     this.version = 0,
     this.associationScopeTenantIds = const [],
     this.productCategory,
+    this.companyName,
   });
 
   factory BusinessNeed.fromJson(Map<String, dynamic> row) => BusinessNeed(
@@ -37,6 +38,7 @@ final class BusinessNeed {
     packContentUnitName: networkingOptional(row, 'packContentUnitName'),
     businessNeedId: networkingString(row, 'businessNeedId'),
     companyId: networkingString(row, 'companyId'),
+    companyName: networkingOptional(row, 'companyName'),
     title: networkingString(row, 'title'),
     description: networkingOptional(row, 'description') ?? '',
     needType: networkingString(row, 'needType'),
@@ -63,6 +65,9 @@ final class BusinessNeed {
   final String? unitName, packContentUnitName;
   final String businessNeedId;
   final String companyId;
+
+  /// Who posted it; only in the association's posts.
+  final String? companyName;
   final String title;
   final String description;
   final String needType;

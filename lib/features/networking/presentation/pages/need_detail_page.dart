@@ -65,8 +65,8 @@ class NeedDetailPage extends StatelessWidget {
                   else
                     DListRow(
                       leading: Icon(Icons.storefront_outlined, color: AppColors.primary),
-                      title: 'Xem hồ sơ doanh nghiệp đăng',
-                      subtitle: 'Ngành nghề, giới thiệu và các bài đăng khác',
+                      title: need.companyName ?? 'Xem hồ sơ doanh nghiệp đăng',
+                      subtitle: 'Xem hồ sơ, ngành nghề và các bài đăng khác',
                       last: true,
                       onTap: () async {
                         await context.push(

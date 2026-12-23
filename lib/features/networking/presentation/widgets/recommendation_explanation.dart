@@ -103,11 +103,13 @@ class _RecommendationExplanationState extends State<RecommendationExplanation> {
               children: [
                 Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.primary),
                 const SizedBox(width: 6),
-                Text(
-                  state.data == null ? 'Nhận xét đối chiếu nội dung' : 'Nhận xét AI',
-                  style: AppTypography.bodySemiBold.copyWith(
-                    fontSize: 14,
-                    color: AppColors.primary,
+                Expanded(
+                  child: Text(
+                    state.data == null ? 'Nhận xét đối chiếu nội dung' : 'Nhận xét AI',
+                    style: AppTypography.bodySemiBold.copyWith(
+                      fontSize: 14,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
               ],

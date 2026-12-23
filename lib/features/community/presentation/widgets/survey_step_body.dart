@@ -56,7 +56,7 @@ class SurveyStepBody extends StatelessWidget {
               [
                 survey.title,
                 if (survey.anonymousResponse) 'ẩn danh',
-                'hạn ${when(survey.closesAt)}',
+                if (survey.closesAt != null) 'hạn ${when(survey.closesAt)}',
               ].join(' · '),
               style: AppTypography.bodyMedium.copyWith(fontSize: 14),
             ),

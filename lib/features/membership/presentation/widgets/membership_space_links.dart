@@ -39,14 +39,15 @@ class MembershipSpaceLinks extends StatelessWidget {
                       children: [
                         Icon(section.icon, size: 22, color: Colors.white),
                         const SizedBox(height: 4),
-                        Text(
-                          section.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.caption.copyWith(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            section.label,
+                            style: AppTypography.caption.copyWith(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ],

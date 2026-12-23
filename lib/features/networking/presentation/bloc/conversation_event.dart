@@ -12,6 +12,11 @@ final class ConversationOpenRequested extends ConversationEvent {
   const ConversationOpenRequested();
 }
 
+/// Looks, without showing anything, whether the partner has started the conversation.
+final class ConversationStartCheckRequested extends ConversationEvent {
+  const ConversationStartCheckRequested();
+}
+
 final class ConversationRefreshMessagesRequested extends ConversationEvent {
   const ConversationRefreshMessagesRequested();
 }

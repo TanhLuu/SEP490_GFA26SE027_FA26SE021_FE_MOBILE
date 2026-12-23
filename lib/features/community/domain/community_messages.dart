@@ -25,7 +25,7 @@ const unavailableMessage =
 
 String communityMessage(AppFailure failure, [CommunityCopy copy = const CommunityCopy()]) {
   if (failure.code == 'TENANT_NOT_ACTIVE') {
-    return 'Hiệp hội đang tạm ngưng. Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại.';
+    return 'Hiệp hội đang tạm đình chỉ hoặc đã đóng. Nội dung cộng đồng chỉ mở khi hiệp hội hoạt động.';
   }
   if (failure.code == 'EVENT_PAYMENT_ALREADY_COLLECTED') {
     return 'Đã ghi nhận tiền thanh toán. Vui lòng liên hệ hiệp hội để được hỗ trợ hủy.';
@@ -55,6 +55,8 @@ String communityMessage(AppFailure failure, [CommunityCopy copy = const Communit
 }
 
 const _communityRefusals = {
+  'TENANT_PAYMENT_CONFIGURATION_NOT_AVAILABLE':
+      'Hiệp hội chưa bật tài khoản nhận tiền nên chưa đăng ký được sự kiện có phí. Vui lòng liên hệ hiệp hội.',
   'EVENT_ROLE_NOT_ALLOWED': 'Chỉ chủ doanh nghiệp mới có thể tham gia sự kiện.',
   'EVENT_COMPANY_UNAVAILABLE': 'Doanh nghiệp chưa đủ điều kiện hoạt động để tham gia sự kiện.',
   'EVENT_MEMBERS_ONLY': 'Sự kiện này chỉ dành cho hội viên đang hoạt động.',

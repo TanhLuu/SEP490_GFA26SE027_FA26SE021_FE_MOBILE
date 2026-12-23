@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_typography.dart';
 
+import '../../../../core/error/failure_messages.dart';
 import '../../../../core/widgets/confirm_sheet.dart';
 
 import '../../../../core/widgets/record_form.dart';
@@ -166,19 +167,15 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
         icon: const Icon(Icons.edit_outlined),
         onPressed: state.writable
             ? () async {
-                final fields = await showRecordForm(
+                await showRecordForm(
                   context,
                   title: 'Sửa giới thiệu doanh nghiệp',
                   fields: freeProfileFields,
                   initial: company.formValues(),
                   note:
                       'Tên, mã số thuế, thông tin liên hệ và ngày thành lập được quản trị nền tảng xác minh. Muốn thay đổi, hãy gửi yêu cầu thay đổi thông tin.',
+                  onSubmit: (fields) => _saveIntroduction(bloc, fields['description']),
                 );
-                if (fields != null) {
-                  await bloc.ask(
-                    CompanySaveRequested('', null, {'description': fields['description']}),
-                  );
-                }
               }
             : null,
       ),
@@ -229,7 +226,7 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
       ],
     ),
     PublicProfileSettings(
-      key: ValueKey('public-${company.version}'),
+      key: const ValueKey('public-settings'),
       collapsible: true,
       company: company,
       writable: state.writable,
@@ -237,6 +234,18 @@ List<Widget> companyProfileSections(BuildContext context, CompanyState state) {
       onPreview: () => companyOpenPreview(context, bloc),
     ),
   ];
+}
+
+/// Null when saved, otherwise what to tell the user. After a failure the profile is read again
+/// first, because Company only accepts a change made on the newest version.
+Future<String?> _saveIntroduction(CompanyBloc bloc, Object? description) async {
+  if (bloc.state.reloadRequired) await bloc.ask(CompanyLoadRequested());
+  if (bloc.state.failure == null) {
+    if (!bloc.state.writable) return 'Hồ sơ đang được cập nhật. Vui lòng thử lại.';
+    await bloc.ask(CompanySaveRequested('', null, {'description': description}));
+  }
+  final failure = bloc.state.failure;
+  return failure == null ? null : failureMessage(failure);
 }
 
 Future<void> companyOpenVerification(BuildContext context) async {

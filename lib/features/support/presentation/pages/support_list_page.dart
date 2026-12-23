@@ -54,9 +54,11 @@ class _SupportListViewState extends State<_SupportListView> {
     final bloc = _bloc;
     bloc.add(const SupportListClearErrorRequested());
     setState(() => _creating = true);
+    String? created;
+    var failed = false;
     try {
       final images = <SupportDraftImage>[];
-      final selected = await showRecordForm(
+      await showRecordForm(
         context,
         title: 'Gửi yêu cầu hỗ trợ',
         submitLabel: 'Gửi yêu cầu',
@@ -84,21 +86,26 @@ class _SupportListViewState extends State<_SupportListView> {
         },
         note:
             'BizConnect hỗ trợ tài khoản, hồ sơ và lỗi hệ thống. Hiệp hội hỗ trợ hội viên, hội phí, quyền lợi và sự kiện.',
+        onSubmit: (values) async {
+          created = await bloc.ask(
+            SupportListCreateRequested(
+              CreateSupportRequest(
+                textOf(values, 'subject'),
+                textOf(values, 'description'),
+                textOf(values, 'recipientTenantId'),
+              ),
+              [...images],
+            ),
+          );
+          if (created != null) return null;
+          failed = true;
+          return bloc.state.error ?? 'Chưa gửi được yêu cầu. Vui lòng thử lại.';
+        },
       );
-      if (selected == null || !mounted) return;
-      final created = await bloc.ask(
-        SupportListCreateRequested(
-          CreateSupportRequest(
-            textOf(selected, 'subject'),
-            textOf(selected, 'description'),
-            textOf(selected, 'recipientTenantId'),
-          ),
-          images,
-        ),
-      );
-      if (!mounted || created == null) return;
-      await context.push(supportRequestPath(created));
-      if (mounted) await _load();
+      if (!mounted) return;
+      if (created case final id?) await context.push(supportRequestPath(id));
+      // An attempt that seemed to fail may still have arrived, so the list is read again.
+      if (mounted && (created != null || failed)) await _load();
     } catch (error) {
       if (mounted) bloc.add(SupportListReportErrorRequested(error));
     } finally {
@@ -107,7 +114,12 @@ class _SupportListViewState extends State<_SupportListView> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<SupportListBloc, SupportListState>(
+  Widget build(BuildContext context) => BlocConsumer<SupportListBloc, SupportListState>(
+    // Sent here about one association ("Báo vấn đề", "Liên hệ hiệp hội"): the form opens by itself.
+    listenWhen: (previous, next) => previous.loadingRecipients && !next.loadingRecipients,
+    listener: (context, state) {
+      if (state.recipients.any((item) => item.tenantId == widget.initialTenantId)) _create();
+    },
     builder: (context, state) => Scaffold(
       appBar: businessAppBar(
         context,

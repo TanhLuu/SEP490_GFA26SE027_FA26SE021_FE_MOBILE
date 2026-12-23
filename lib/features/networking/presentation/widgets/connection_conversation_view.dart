@@ -10,6 +10,7 @@ import '../bloc/networking_blocs.dart';
 import '../networking_identity.dart';
 
 import 'conversation_body.dart';
+import 'conversation_drafts.dart';
 
 class ConnectionConversationView extends StatefulWidget {
   const ConnectionConversationView({super.key, this.postTitle, required this.connection});
@@ -23,6 +24,10 @@ class ConnectionConversationView extends StatefulWidget {
 
 class _ConversationViewState extends State<ConnectionConversationView> with WidgetsBindingObserver {
   final _draft = TextEditingController();
+  late final String _draftKey;
+
+  /// Written for the user when coming from a post; left untouched, it is not a draft.
+  String _opening = '';
   final _scroll = ScrollController();
   final _inputFocus = FocusNode();
   bool _newMessages = false;
@@ -36,10 +41,13 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   @override
   void initState() {
     super.initState();
+    _draftKey = '${ownCompanyId(context)}|${widget.connection.connectionId}';
+    final kept = ConversationDrafts.read(_draftKey);
     if (widget.live && widget.postTitle != null) {
-      _draft.text = 'Tôi muốn trao đổi về bài đăng “${widget.postTitle}”. ';
-      _draft.selection = TextSelection.collapsed(offset: _draft.text.length);
+      _opening = 'Tôi muốn trao đổi về bài đăng “${widget.postTitle}”. ';
     }
+    _draft.text = kept.contains(_opening) ? kept : '$_opening$kept';
+    _draft.selection = TextSelection.collapsed(offset: _draft.text.length);
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_onScroll);
   }
@@ -72,7 +80,10 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
     _forceScroll = true;
     final files = List<ChatDraftFile>.of(_files);
     if (await bloc.ask(ConversationSendRequested(content, files: files))) {
-      if (!mounted) return;
+      if (!mounted) {
+        ConversationDrafts.sent(_draftKey, content);
+        return;
+      }
       if (_draft.text == content) _draft.clear();
       setState(() => _files.removeWhere(files.contains));
       _forceScroll = false;
@@ -222,6 +233,7 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    ConversationDrafts.keep(_draftKey, _draft.text == _opening ? '' : _draft.text);
     _draft.dispose();
     _scroll.dispose();
     _inputFocus.dispose();

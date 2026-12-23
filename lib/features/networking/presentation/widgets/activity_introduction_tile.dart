@@ -8,6 +8,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../domain/company_connection.dart';
 import '../../domain/introduction.dart';
 import '../../domain/networking_repository.dart';
 import '../bloc/introduction_action_bloc.dart';
@@ -52,15 +53,35 @@ class _IntroductionTileState extends State<ActivityIntroductionTile> {
     ),
   );
 
+  /// The connection the two companies already have, when they are connected.
+  Future<CompanyConnection?> _connected(String target) async {
+    try {
+      final partner = await findPartner(context, companyId: target, tenantId: widget.tenantId);
+      final connection = partner.company.connection;
+      return connection?.status == 'CONNECTED' ? connection : null;
+    } catch (_) {
+      // The invitation dialog reads the partner again and says what went wrong.
+      return null;
+    }
+  }
+
+  bool _checking = false;
+
   Future<void> _connect() async {
+    if (_checking) return;
     final item = widget.introduction;
     final target = item.isRecipient(widget.companyId) ? item.fromCompanyId : item.toCompanyId;
-    final invite = await confirmConnection(
-      context,
-      target: target,
-      tenantId: widget.tenantId,
-      fixedSource: true,
-    );
+    setState(() => _checking = true);
+    final existing = await _connected(target);
+    if (!mounted) return;
+    setState(() => _checking = false);
+    if (item.introductionId != widget.introduction.introductionId) return;
+    if (existing != null) {
+      await context.push(networkingConnectionPath(existing.connectionId));
+      return;
+    }
+    // An introduction names no association: any one the two companies share will do.
+    final invite = await confirmConnection(context, target: target, tenantId: widget.tenantId);
     if (invite == null || !mounted || item.introductionId != widget.introduction.introductionId) {
       return;
     }
@@ -115,7 +136,7 @@ class _IntroductionTileState extends State<ActivityIntroductionTile> {
               if (item.involves(own) && item.status == 'ACCEPTED')
                 OutlinedButton(
                   style: introductionOutlineButtonStyle(),
-                  onPressed: state.busy ? null : _connect,
+                  onPressed: state.busy || _checking ? null : _connect,
                   child: const Text('Kết nối'),
                 ),
             ],

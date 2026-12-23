@@ -50,22 +50,26 @@ class PackagePurchaseBloc extends Bloc<PackagePurchaseEvent, PackagePurchaseStat
     Emitter<PackagePurchaseState> emit,
   ) async {
     if (state.busy) return;
-    emit(PackagePurchaseState(offers: state.offers, terms: state.terms, busy: true));
+    var offers = state.offers;
+    var terms = state.terms;
+    AppFailure? failure;
+    emit(PackagePurchaseState(offers: offers, terms: terms, busy: true));
+    // Read apart: a suspended association or company sells nothing, but what was bought stays readable.
     try {
-      final options = await repository.packageOptions(companyId, member.tenantId);
-      final terms = await repository.subscriptions(companyId, id);
+      terms = await repository.subscriptions(companyId, id);
       if (_request != null &&
           terms.any((item) => item.subscription.clientRequestId == _request!.clientRequestId)) {
         _request = null;
       }
-      if (!isClosed) {
-        emit(PackagePurchaseState(offers: options.packages, terms: terms));
-      }
     } catch (e) {
-      if (!isClosed) {
-        emit(PackagePurchaseState(offers: state.offers, terms: state.terms, failure: _failure(e)));
-      }
+      failure = _failure(e);
     }
+    try {
+      offers = (await repository.packageOptions(companyId, member.tenantId)).packages;
+    } catch (e) {
+      failure ??= _failure(e);
+    }
+    if (!isClosed) emit(PackagePurchaseState(offers: offers, terms: terms, failure: failure));
   }
 
   Future<void> _onPurchase(
@@ -75,14 +79,36 @@ class PackagePurchaseBloc extends Bloc<PackagePurchaseEvent, PackagePurchaseStat
     final PackagePurchasePurchaseRequested(:versionId, :operation, :expectedSubscriptionId) = event;
     return event.settle(() async {
       if (state.busy) return null;
+      if (_request != null &&
+          (_request!.packageVersionId != versionId || _request!.operation != operation)) {
+        // The earlier request got no answer. See whether it was created before asking for another package.
+        emit(PackagePurchaseState(offers: state.offers, terms: state.terms, busy: true));
+        try {
+          final terms = await repository.subscriptions(companyId, id);
+          _request = null;
+          if (isClosed) return null;
+          emit(PackagePurchaseState(offers: state.offers, terms: terms));
+        } catch (e) {
+          if (!isClosed) {
+            emit(
+              PackagePurchaseState(offers: state.offers, terms: state.terms, failure: _failure(e)),
+            );
+          }
+          return null;
+        }
+      }
       final now = DateTime.now();
       if (state.terms.any(
         (item) => item.subscription.status == 'PENDING' || item.subscription.isScheduledAt(now),
       )) {
-        return null;
-      }
-      if (_request != null &&
-          (_request!.packageVersionId != versionId || _request!.operation != operation)) {
+        emit(
+          PackagePurchaseState(
+            offers: state.offers,
+            terms: state.terms,
+            notice:
+                'Đã có một yêu cầu mua gói. Hoàn tất hoặc hủy yêu cầu đó trước khi chọn gói khác.',
+          ),
+        );
         return null;
       }
       _request ??= PackagePurchaseRequest(

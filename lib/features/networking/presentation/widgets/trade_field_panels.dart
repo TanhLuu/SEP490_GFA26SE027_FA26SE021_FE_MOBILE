@@ -26,11 +26,11 @@ class _TradePackaging extends StatelessWidget {
         'để hệ thống so được với bài dùng đơn vị khác.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
-      TextFormField(
+      _TradeTextField(
         controller: quantity,
         enabled: enabled,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(labelText: '1 ${unitName ?? 'đơn vị'} chứa bao nhiêu'),
+        number: true,
+        label: '1 ${unitName ?? 'đơn vị'} chứa bao nhiêu',
       ),
       _TradeUnitTile(
         title: 'Đơn vị bên trong',

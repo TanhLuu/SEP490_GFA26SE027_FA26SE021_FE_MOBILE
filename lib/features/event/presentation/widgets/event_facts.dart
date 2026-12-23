@@ -91,6 +91,8 @@ class EventFacts extends StatelessWidget {
           canJoin ? 'Tham gia trực tuyến' : 'Trực tuyến',
           !event.meetingAvailableAt(now) || canJoin
               ? null
+              : event.readOnly
+              ? 'Đường dẫn tham gia không hiển thị khi hiệp hội ngừng hoạt động.'
               : switch (registration) {
                   RegistrationStatus.pendingPayment => 'Hoàn tất thanh toán để nhận đường dẫn.',
                   RegistrationStatus.waitlisted =>

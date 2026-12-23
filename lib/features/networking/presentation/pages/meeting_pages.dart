@@ -13,6 +13,7 @@ import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../community/domain/community_models.dart';
 import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
@@ -37,6 +38,10 @@ class MeetingListPage extends StatefulWidget {
 class _MeetingListPageState extends State<MeetingListPage> {
   String _view = 'upcoming';
   int _generation = 0;
+
+  /// Meetings to answer, on top of the upcoming ones.
+  List<Meeting> _waiting = const [];
+  int _waitingTotal = 0;
   late final AppLifecycleListener _lifecycle;
   @override
   void initState() {
@@ -57,52 +62,93 @@ class _MeetingListPageState extends State<MeetingListPage> {
   @override
   Widget build(BuildContext context) {
     final own = ownCompanyId(context);
+    final repository = context.read<NetworkingRepository>();
     return BlocProvider(
       key: ValueKey((_view, _generation)),
-      create: (_) => PagedBloc<Meeting>(
-        (page) => context.read<NetworkingRepository>().meetings(own, page, view: _view),
-      )..add(PageRefreshRequested()),
+      create: (_) => PagedBloc<Meeting>((page) async {
+        // Both parts of the page come from one load, so an answered meeting never shows twice.
+        if (page == 1 && _view == 'upcoming') {
+          // Without its answer the same meetings still show in the list below.
+          final pending = repository
+              .meetings(own, 1, view: 'pending')
+              .then<CommunityPage<Meeting>?>((value) => value, onError: (_) => null);
+          final list = await repository.meetings(own, page, view: _view);
+          final waiting = await pending;
+          _waiting = waiting?.items ?? const [];
+          _waitingTotal = waiting?.totalCount ?? 0;
+          return list;
+        }
+        return repository.meetings(own, page, view: _view);
+      })..add(PageRefreshRequested()),
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Lịch hẹn giao thương'))),
         body: PagedListView<Meeting>(
           copy: networkingCopy,
-          header: ParticipationViewFilter(
-            label: 'Trạng thái',
-            value: _view,
-            options: const {
-              'upcoming': 'Sắp tới và đang diễn ra',
-              'pending': 'Chờ bạn xác nhận',
-              'history': 'Lịch sử',
-            },
-            onChanged: (value) => setState(() => _view = value),
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ParticipationViewFilter(
+                label: 'Trạng thái',
+                value: _view,
+                options: const {
+                  'upcoming': 'Sắp tới và đang diễn ra',
+                  'pending': 'Chờ bạn xác nhận',
+                  'history': 'Lịch sử',
+                },
+                onChanged: (value) => setState(() => _view = value),
+              ),
+              if (_view == 'upcoming')
+                BlocBuilder<PagedBloc<Meeting>, PagedState<Meeting>>(
+                  builder: (context, state) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_waiting.isNotEmpty) ...[
+                        DHeading('Chờ bạn xác nhận ($_waitingTotal)', top: 4),
+                        for (final meeting in _waiting) _row(meeting),
+                        if (_waitingTotal > _waiting.length)
+                          TextButton(
+                            onPressed: () => setState(() => _view = 'pending'),
+                            child: const Text('Xem tất cả lịch chờ xác nhận'),
+                          ),
+                        if (state.items.any((meeting) => !_onTop(meeting)))
+                          const DHeading('Lịch hẹn khác'),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
           ),
           describe: networkingMessage,
-          emptyTitle: 'Chưa có lịch hẹn',
+          emptyTitle: switch (_view) {
+            'pending' => 'Không có lịch nào chờ bạn xác nhận',
+            'history' => 'Chưa có lịch hẹn đã qua',
+            _ => 'Chưa có lịch hẹn sắp tới',
+          },
           emptyMessage: 'Đề xuất lịch hẹn từ trang kết nối với doanh nghiệp đối tác.',
-          itemBuilder: (context, meeting) => DListRow(
-            leading: DDateBadge(_calendarDay(meeting.startsAt)),
-            title: meeting.title,
-            lead: meeting.labelAt(
-              DateTime.now(),
-              meetingStatusLabels[meeting.status] ?? meeting.status,
-            ),
-            leadColor: dStatusColor(meeting.status),
-            subtitle: [
-              meeting.partnerName,
-              _time(meeting.startsAt),
-              meeting.meetingType == 'ONLINE'
-                  ? 'Trực tuyến'
-                  : meeting.locationText ?? 'Gặp trực tiếp',
-            ].whereType<String>().join(' · '),
-            onTap: () async {
-              await context.push(networkingMeetingPath(meeting.meetingId));
-              if (mounted) setState(() => _generation++);
-            },
-          ),
+          itemBuilder: (context, meeting) =>
+              _view == 'upcoming' && _onTop(meeting) ? const SizedBox.shrink() : _row(meeting),
         ),
       ),
     );
   }
+
+  bool _onTop(Meeting meeting) => _waiting.any((item) => item.meetingId == meeting.meetingId);
+
+  Widget _row(Meeting meeting) => DListRow(
+    leading: DDateBadge(_calendarDay(meeting.startsAt)),
+    title: meeting.title,
+    lead: meeting.labelAt(DateTime.now(), meetingStatusLabels[meeting.status] ?? meeting.status),
+    leadColor: dStatusColor(meeting.status),
+    subtitle: [
+      meeting.partnerName,
+      _time(meeting.startsAt),
+      meeting.meetingType == 'ONLINE' ? 'Trực tuyến' : meeting.locationText ?? 'Gặp trực tiếp',
+    ].whereType<String>().join(' · '),
+    onTap: () async {
+      await context.push(networkingMeetingPath(meeting.meetingId));
+      if (mounted) setState(() => _generation++);
+    },
+  );
 }
 
 class MeetingDetailPage extends StatelessWidget {

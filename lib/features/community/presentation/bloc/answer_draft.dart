@@ -4,4 +4,6 @@ final class AnswerDraft {
   final String text;
   final String number;
   final List<String> optionIds;
+
+  bool get isEmpty => text.trim().isEmpty && number.trim().isEmpty && optionIds.isEmpty;
 }

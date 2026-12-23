@@ -27,6 +27,9 @@ class PostExpiryFieldsState extends State<PostExpiryFields> with AutomaticKeepAl
   late bool _custom = widget.initial != null;
   late DateTime? _date = widget.initial;
   String? _error;
+
+  /// Why [readInput] refused, for the form to repeat next to its buttons.
+  String? get error => _error;
   Map<String, Object?>? readInput() {
     if (_custom && (_date == null || !_date!.isAfter(DateTime.now()))) {
       setState(() => _error = 'Chọn ngày và giờ kết thúc trong tương lai.');

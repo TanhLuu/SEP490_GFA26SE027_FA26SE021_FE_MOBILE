@@ -48,3 +48,17 @@ final class VerificationDeleteDocumentRequested extends VerificationEvent with R
   final VerificationCaseView view;
   final String documentId;
 }
+
+/// The first file of the owner's own optional documents; the case is created with it. Answers the id of that case, null
+/// when the file was not accepted.
+final class VerificationSelfSubmissionStarted extends VerificationEvent with Reply<String?> {
+  VerificationSelfSubmissionStarted(this.documentType, this.fileName, this.bytes);
+  final String documentType;
+  final String fileName;
+  final Uint8List bytes;
+}
+
+final class VerificationApprovedFileRequested extends VerificationEvent with Reply<Uint8List> {
+  VerificationApprovedFileRequested(this.file);
+  final CompanyDocumentFile file;
+}

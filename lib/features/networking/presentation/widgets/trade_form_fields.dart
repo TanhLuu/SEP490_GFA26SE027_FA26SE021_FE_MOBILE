@@ -11,6 +11,7 @@ class _TradeTextField extends StatelessWidget {
     this.helperMaxLines,
     this.maxLength,
     this.number = false,
+    this.money = false,
     this.onChanged,
   });
   final TextEditingController controller;
@@ -20,11 +21,32 @@ class _TradeTextField extends StatelessWidget {
   final String? helper;
   final int? helperMaxLines;
   final int? maxLength;
-  final bool number;
+  final bool number, money;
   final ValueChanged<String>? onChanged;
 
+  /// How a typed number is understood, so "50.000" is never sent as 50 unnoticed.
+  String? _understood() {
+    final text = controller.text.trim();
+    if (!number || text.isEmpty) return null;
+    final value = parseVietnamNumber(text, money: money);
+    if (value == null) {
+      return 'Chưa đúng định dạng số. Ví dụ: ${money ? '50.000' : '1.500 hoặc 12,5'}.';
+    }
+    final read = formatVietnamNumber(value);
+    return money
+        ? '= $read đồng'
+        : read == text
+        ? null
+        : '= $read';
+  }
+
   @override
-  Widget build(BuildContext context) => TextFormField(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => _field(_understood() ?? helper),
+  );
+
+  Widget _field(String? helper) => TextFormField(
     controller: controller,
     enabled: enabled,
     maxLength: maxLength,
@@ -81,10 +103,14 @@ class _TradeUnitTile extends StatelessWidget {
   );
 }
 
-/// Whether the price is the expected total or a price per unit.
+/// Whether the price is per unit or for the whole lot; nothing is chosen for the owner.
 class _TradePriceBasisField extends StatelessWidget {
-  const _TradePriceBasisField({required this.basis, required this.onChanged});
-  final String basis;
+  const _TradePriceBasisField({
+    required this.basis,
+    required this.unitName,
+    required this.onChanged,
+  });
+  final String? basis, unitName;
   final ValueChanged<String?>? onChanged;
 
   @override
@@ -93,10 +119,16 @@ class _TradePriceBasisField extends StatelessWidget {
     itemHeight: null,
     isDense: MediaQuery.textScalerOf(context).scale(14) <= 18,
     initialValue: basis,
-    decoration: const InputDecoration(labelText: 'Cách tính giá'),
-    items: const [
-      DropdownMenuItem(value: 'TOTAL', child: Text('Tổng dự kiến')),
-      DropdownMenuItem(value: 'PER_UNIT', child: Text('Mỗi đơn vị')),
+    decoration: const InputDecoration(
+      labelText: 'Giá này tính cho',
+      hintText: 'Chọn mỗi đơn vị hay tổng cả lô',
+    ),
+    items: [
+      DropdownMenuItem(
+        value: 'PER_UNIT',
+        child: Text(unitName == null ? 'Mỗi đơn vị' : 'Mỗi $unitName'),
+      ),
+      const DropdownMenuItem(value: 'TOTAL', child: Text('Tổng cả lô')),
     ],
     onChanged: onChanged,
   );

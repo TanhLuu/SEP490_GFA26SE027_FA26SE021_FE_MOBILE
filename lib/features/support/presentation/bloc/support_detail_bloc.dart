@@ -82,15 +82,22 @@ class SupportDetailBloc extends Bloc<SupportDetailEvent, SupportDetailState> {
   String? _pendingAction;
   int? _pendingVersion;
 
+  /// Reads the user asked for; a quiet one started before the newest of them is out of date.
+  int _reads = 0;
+
   Future<void> _onLoad(SupportDetailLoadRequested event, Emitter<SupportDetailState> emit) async {
-    final SupportDetailLoadRequested(:page) = event;
+    final SupportDetailLoadRequested(:page, :quiet) = event;
     final company = companyId;
     if (company == null || state.loading) return;
-    emit(state.copyWith(loading: true));
+    if (quiet && !_idle) return;
+    final reads = quiet ? _reads : ++_reads;
+    final sent = state.sentCount;
+    if (!quiet) emit(state.copyWith(loading: true));
     try {
       final request = await repository.detail(company, requestId);
       final messages = await repository.messages(company, requestId, page: page ?? state.page);
       if (isClosed) return;
+      if (quiet && (!_idle || reads != _reads || sent != state.sentCount)) return;
       final author = messages.page == 1
           ? messages.items
                 .map((message) => message.authorRole)
@@ -105,15 +112,19 @@ class SupportDetailBloc extends Bloc<SupportDetailEvent, SupportDetailState> {
           clearLastAuthor: messages.page == 1 && author == null,
           page: messages.page,
           total: messages.total,
-          clearError: true,
+          clearError: !quiet,
         ),
       );
     } catch (error) {
-      if (!isClosed) emit(state.copyWith(error: _message(error)));
+      if (!isClosed && !quiet) emit(state.copyWith(error: _message(error)));
     } finally {
-      if (!isClosed) emit(state.copyWith(loading: false));
+      if (!isClosed && !quiet) emit(state.copyWith(loading: false));
     }
   }
+
+  /// Nothing on the page would be disturbed by newer data: the newest messages are shown and no
+  /// reply is on its way.
+  bool get _idle => state.page == 1 && !state.loading && !state.busy && !state.uncertain;
 
   void _onAddImage(SupportDetailAddImageRequested event, Emitter<SupportDetailState> emit) {
     final SupportDetailAddImageRequested(:image) = event;

@@ -15,9 +15,9 @@ part 'home_today_event.dart';
 
 /// The Business "Hôm nay" timeline: today's meetings, registered events and vote/survey
 /// deadlines across every association of the company, plus the tasks without a time (fees,
-/// requests, invitations, expiring posts and terms). A source that fails only drops its lines;
-/// only the memberships, which the page needs to know whether the company has an association,
-/// report a failure.
+/// requests, invitations, expiring posts and terms). A source that fails only drops its lines and
+/// marks the state [HomeTodayState.incomplete]; only the memberships, which the page needs to know
+/// whether the company has an association, report a failure.
 final class HomeTodayState {
   HomeTodayState({
     TodayPlan? plan,
@@ -25,6 +25,8 @@ final class HomeTodayState {
     this.notices = const [],
     this.loading = false,
     this.loadedOnce = false,
+    this.incomplete = false,
+    this.noticesIncomplete = false,
     this.failure,
   }) : plan = plan ?? TodayPlan();
 
@@ -34,6 +36,9 @@ final class HomeTodayState {
   /// Notices from every association, unread and important first.
   final List<TodayNotice> notices;
   final bool loading, loadedOnce;
+
+  /// Some lines, or some notices, could not be read.
+  final bool incomplete, noticesIncomplete;
   final AppFailure? failure;
 
   bool get loaded => loadedOnce && !loading && failure == null;
@@ -63,12 +68,18 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
   final NetworkingRepository? networking;
   final DateTime Function() _clock;
   DateTime? _loadedAt;
+  bool _stale = false;
+
+  /// The owner opened a page where the day's tasks can change (a vote, a bill, a notice…): the
+  /// next load reads them again.
+  void markStale() => _stale = true;
 
   Future<void> _onLoad(Emitter<HomeTodayState> emit, {required bool force}) async {
     if (state.loading) return;
     final now = _clock();
     final age = _loadedAt == null ? null : now.difference(_loadedAt!);
     if (!force &&
+        !_stale &&
         state.loaded &&
         age != null &&
         !age.isNegative &&
@@ -78,6 +89,7 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
         _loadedAt!.day == now.day) {
       return;
     }
+    _stale = false;
     emit(_copy(loading: true));
     try {
       final own = memberships == null
@@ -88,7 +100,7 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
         companyId: companyId,
         names: {for (final m in own.memberships) m.tenantId.toLowerCase(): m.tenantName},
       );
-      final available = await _availableAssociations(own);
+      final available = await _availableAssociations(own, sources);
       final active = own.active.where((m) => available.contains(m.tenantId)).take(5).toList();
       final (found, notices) = await (
         Future.wait([
@@ -112,6 +124,8 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
           memberships: own.memberships,
           notices: notices.expand((n) => n).toList()..sort(TodayNotice.order),
           loadedOnce: true,
+          incomplete: sources.incomplete,
+          noticesIncomplete: sources.noticesIncomplete,
         ),
       );
     } catch (error) {
@@ -125,7 +139,7 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
     }
   }
 
-  Future<Set<String>> _availableAssociations(MembershipSnapshot own) async {
+  Future<Set<String>> _availableAssociations(MembershipSnapshot own, TodaySources sources) async {
     if (memberships == null) return {};
     final tenants = own.memberships.map((m) => m.tenantId).toSet();
     final available = await Future.wait([
@@ -136,6 +150,7 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
                 ? tenant
                 : null;
           } catch (_) {
+            sources.incomplete = true;
             return null;
           }
         }(),
@@ -148,7 +163,9 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
     memberships: state.memberships,
     notices: state.notices,
     loading: loading,
-    loadedOnce: state.loadedOnce || failure != null,
+    loadedOnce: state.loadedOnce,
+    incomplete: state.incomplete,
+    noticesIncomplete: state.noticesIncomplete,
     failure: failure,
   );
 }

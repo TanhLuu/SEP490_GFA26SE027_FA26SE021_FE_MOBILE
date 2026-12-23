@@ -8,6 +8,7 @@ import '../../domain/networking_repository.dart';
 
 import '../../domain/product_catalog.dart';
 import '../networking_paths.dart';
+import 'market_post_card.dart';
 
 class CompanyBusinessPosts extends StatefulWidget {
   const CompanyBusinessPosts({super.key, required this.companyId, required this.tenantId});
@@ -61,16 +62,10 @@ class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
                       alignment: Alignment.centerLeft,
                       child: Text(group.name, style: Theme.of(context).textTheme.titleMedium),
                     ),
+                    const SizedBox(height: 8),
                     for (final post in group.posts)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(post.title),
-                        subtitle: Text(
-                          post.description,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
+                      MarketPostCard.need(
+                        post,
                         onTap: () => context.push(
                           networkingNeedPath(post.businessNeedId, tenantId: widget.tenantId),
                         ),
@@ -86,7 +81,7 @@ class _CompanyBusinessPostsState extends State<CompanyBusinessPosts> {
                               : () => _bloc.add(CompanyPostsLoadRequested(page: snapshot.page - 1)),
                           child: const Text('Trước'),
                         ),
-                        Text('Trang $snapshot.page'),
+                        Text('Trang ${snapshot.page}'),
                         TextButton(
                           onPressed: snapshot.page * page.pageSize >= page.totalCount
                               ? null

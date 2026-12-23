@@ -25,16 +25,17 @@ class OwnPostsPage extends StatefulWidget {
 
 class _OwnPostsPageState extends State<OwnPostsPage> {
   String _status = '';
-  String? _categoryId;
+  ProductCategoryNode? _category;
+  bool get _filtered => _status.isNotEmpty || _category != null;
   @override
   Widget build(BuildContext context) => BlocProvider(
-    key: ValueKey('$_status|$_categoryId'),
+    key: ValueKey('$_status|${_category?.id}'),
     create: (_) => PagedBloc<BusinessNeed>(
       (page) => context.read<NetworkingRepository>().myPosts(
         ownCompanyId(context),
         page,
         status: _status.isEmpty ? null : _status,
-        productCategoryId: _categoryId,
+        productCategoryId: _category?.id,
       ),
     )..add(PageRefreshRequested()),
     child: Builder(
@@ -68,14 +69,16 @@ class _OwnPostsPageState extends State<OwnPostsPage> {
                 onChanged: (value) => setState(() => _status = value),
               ),
               CategoryFilterPill(
-                value: _categoryId,
-                onChanged: (id) => setState(() => _categoryId = id),
+                value: _category,
+                onChanged: (category) => setState(() => _category = category),
               ),
             ],
           ),
           describe: networkingMessage,
-          emptyTitle: 'Chưa có bài đăng',
-          emptyMessage: 'Đăng nhu cầu muốn mua hoặc muốn bán để tìm đối tác.',
+          emptyTitle: _filtered ? 'Không có bài phù hợp với bộ lọc' : 'Chưa có bài đăng',
+          emptyMessage: _filtered
+              ? 'Đổi trạng thái hoặc nhóm sản phẩm để xem bài khác.'
+              : 'Đăng nhu cầu muốn mua hoặc muốn bán để tìm đối tác.',
           itemBuilder: (context, post) => DListRow(
             title: post.title,
             lead: postStatuses[post.displayStatus] ?? post.displayStatus,

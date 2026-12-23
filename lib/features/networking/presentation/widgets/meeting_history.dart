@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../domain/networking_repository.dart';
@@ -27,7 +28,7 @@ String meetingHistoryLabel(MeetingHistoryEntry entry, String? reader) {
         .whereType<DateTime>()
         .toList();
     if (parts != null && parts.length == 4) {
-      return '$who đã đổi thời gian\nTừ ${when(parts[0])} – ${when(parts[1])}\nSang ${when(parts[2])} – ${when(parts[3])}';
+      return '$who đã đổi thời gian\nTừ ${formatPeriod(parts[0], parts[1])}\nSang ${formatPeriod(parts[2], parts[3])}';
     }
   }
   return switch (entry.eventType) {

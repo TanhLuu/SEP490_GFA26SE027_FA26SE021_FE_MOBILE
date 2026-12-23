@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/form_screen.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
+import '../../../../core/widgets/unsaved_changes.dart';
 import '../../../auth/domain/auth_error_messages.dart';
 import '../../../auth/domain/auth_validators.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
@@ -47,6 +48,10 @@ class _EditProfileViewState extends State<_EditProfileView> {
   late final _displayName = TextEditingController(text: widget.account.displayName);
   late final _phone = TextEditingController(text: widget.account.phone ?? '');
 
+  bool get _dirty =>
+      _displayName.text.trim() != widget.account.displayName.trim() ||
+      _phone.text.trim() != (widget.account.phone ?? '').trim();
+
   @override
   void dispose() {
     _displayName.dispose();
@@ -83,53 +88,57 @@ class _EditProfileViewState extends State<_EditProfileView> {
             field == target && failure != null ? accountFailureMessage(failure) : null;
         final busy = state.isSubmitting;
 
-        return FormScreen(
-          appBarTitle: 'Hồ sơ cá nhân',
-          title: 'Thông tin cá nhân',
-          subtitle: 'Email đăng nhập không thể thay đổi tại đây.',
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (failure != null && field == null) ...[
-                  InlineAlert(tone: AlertTone.danger, message: accountFailureMessage(failure)),
+        return UnsavedChanges(
+          dirty: _dirty && state.status != SubmissionStatus.success,
+          child: FormScreen(
+            appBarTitle: 'Hồ sơ cá nhân',
+            title: 'Thông tin cá nhân',
+            subtitle: 'Email đăng nhập không thể thay đổi tại đây.',
+            child: Form(
+              key: _formKey,
+              onChanged: () => setState(() {}),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (failure != null && field == null) ...[
+                    InlineAlert(tone: AlertTone.danger, message: accountFailureMessage(failure)),
+                    const SizedBox(height: AppSpacing.s4),
+                  ],
+                  AppTextField(
+                    label: 'Họ và tên',
+                    controller: _displayName,
+                    isRequired: true,
+                    maxLength: 150,
+                    textCapitalization: TextCapitalization.words,
+                    autofillHints: const [AutofillHints.name],
+                    validator: AuthValidators.displayName,
+                    errorText: serverError(AuthField.displayName),
+                    enabled: !busy,
+                  ),
                   const SizedBox(height: AppSpacing.s4),
+                  AppTextField(
+                    label: 'Số điện thoại',
+                    controller: _phone,
+                    maxLength: 10,
+                    keyboardType: TextInputType.phone,
+                    autofillHints: const [AutofillHints.telephoneNumber],
+                    textInputAction: TextInputAction.done,
+                    validator: AuthValidators.phone,
+                    errorText: serverError(AuthField.phone),
+                    helper: const Text('Không bắt buộc. Để trống để xóa.'),
+                    enabled: !busy,
+                    onFieldSubmitted: (_) => _save(),
+                  ),
+                  const SizedBox(height: AppSpacing.s4),
+                  DetailRow(label: 'Email', value: widget.account.email),
+                  DetailRow(
+                    label: 'Xác thực email',
+                    value: formatDateTime(widget.account.emailVerifiedAt),
+                  ),
+                  const SizedBox(height: AppSpacing.s4),
+                  LoadingButton(label: 'Lưu thay đổi', loading: busy, onPressed: _save),
                 ],
-                AppTextField(
-                  label: 'Họ và tên',
-                  controller: _displayName,
-                  isRequired: true,
-                  maxLength: 150,
-                  textCapitalization: TextCapitalization.words,
-                  autofillHints: const [AutofillHints.name],
-                  validator: AuthValidators.displayName,
-                  errorText: serverError(AuthField.displayName),
-                  enabled: !busy,
-                ),
-                const SizedBox(height: AppSpacing.s4),
-                AppTextField(
-                  label: 'Số điện thoại',
-                  controller: _phone,
-                  maxLength: 10,
-                  keyboardType: TextInputType.phone,
-                  autofillHints: const [AutofillHints.telephoneNumber],
-                  textInputAction: TextInputAction.done,
-                  validator: AuthValidators.phone,
-                  errorText: serverError(AuthField.phone),
-                  helper: const Text('Không bắt buộc. Để trống để xóa.'),
-                  enabled: !busy,
-                  onFieldSubmitted: (_) => _save(),
-                ),
-                const SizedBox(height: AppSpacing.s4),
-                DetailRow(label: 'Email', value: widget.account.email),
-                DetailRow(
-                  label: 'Xác thực email',
-                  value: formatDateTime(widget.account.emailVerifiedAt),
-                ),
-                const SizedBox(height: AppSpacing.s4),
-                LoadingButton(label: 'Lưu thay đổi', loading: busy, onPressed: _save),
-              ],
+              ),
             ),
           ),
         );

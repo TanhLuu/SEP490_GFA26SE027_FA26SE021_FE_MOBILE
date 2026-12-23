@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 
+import '../../../../core/utils/vietnam_number.dart';
 import '../../../../core/widgets/app_ui.dart';
 
 import '../../domain/community_models.dart';
@@ -40,7 +41,11 @@ class CommunityQuestionCard extends StatelessWidget {
       SurveyQuestionType.number => TextFormField(
         initialValue: draft.number,
         keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-        decoration: InputDecoration(labelText: 'Nhập số', errorText: error),
+        decoration: InputDecoration(
+          labelText: 'Nhập số',
+          errorText: error,
+          helperText: _readAs(draft.number),
+        ),
         onChanged: (value) => bloc.add(SurveyFormSetNumberRequested(question.questionId, value)),
       ),
       SurveyQuestionType.rating => Wrap(
@@ -85,6 +90,12 @@ class CommunityQuestionCard extends StatelessWidget {
       showsOwnError: showsOwnError,
     );
   }
+}
+
+/// How a number typed with separators will be sent, so "50.000" is never a surprise.
+String? _readAs(String typed) {
+  final value = typed.contains(RegExp(r'[.,]')) ? surveyNumber(typed) : null;
+  return value == null ? null : 'Số sẽ gửi: ${formatVietnamNumber(value)}';
 }
 
 class _ChoiceQuestionOptions extends StatelessWidget {
