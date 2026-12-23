@@ -37,7 +37,7 @@ class FormScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final useStandardHeader = !signedOut && appBarTitle != null;
     final canPop = appBarTitle != null || Navigator.of(context).canPop();
-    final background = AppColors.isDark ? AppColors.scaffold : AppColors.surface;
+    final background = AppColors.scaffold;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppColors.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(

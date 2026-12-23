@@ -274,7 +274,7 @@ PreferredSizeWidget businessShellAssociationAppBar(
   );
   final segments = 64.0 + (scaler.scale(13.5) - 13.5).clamp(0.0, double.infinity) * 2;
   final bottomHeight = appBar.bottom == null ? 0.0 : appBar.bottom!.preferredSize.height + 4;
-  final height = 6 + 44 + 16 + nameHeight + 6 + statusHeight + 22 + segments;
+  final height = 6 + 44 + 12 + nameHeight + 6 + statusHeight + 18 + segments;
   return PreferredSize(
     key: const ValueKey('business-header'),
     preferredSize: Size.fromHeight(height + bottomHeight),

@@ -68,11 +68,11 @@ class MembershipCardSummary extends StatelessWidget {
                   child: Text(
                     name.isEmpty ? 'Hiệp hội' : name,
                     style: AppTypography.titleLarge.copyWith(
-                      fontSize: 22,
-                      height: 27 / 22,
+                      fontSize: 19,
+                      height: 25 / 19,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: -.4,
-                      color: Colors.white,
+                      letterSpacing: -.3,
+                      color: AppColors.creamOnCard,
                     ),
                   ),
                 ),
@@ -83,7 +83,7 @@ class MembershipCardSummary extends StatelessWidget {
               term,
               style: AppTypography.bodyMedium.copyWith(
                 fontSize: 14,
-                color: soon ? AppColors.onBrandWarning : AppColors.onBrandMuted,
+                color: soon ? AppColors.onBrandWarning : AppColors.creamOnCardMuted,
                 fontWeight: soon ? FontWeight.w600 : FontWeight.w400,
               ),
             ),

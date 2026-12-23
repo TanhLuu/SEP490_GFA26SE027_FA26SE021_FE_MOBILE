@@ -79,6 +79,14 @@ flutter:
           weight: 600
         - asset: assets/fonts/bevietnampro/BeVietnamPro-Bold.ttf
           weight: 700
+    # Noto Serif Display (SIL OFL, assets/fonts/notoserifdisplay/OFL.txt), Latin + Vietnamese:
+    # titles, greetings and amounts.
+    - family: Noto Serif Display
+      fonts:
+        - asset: assets/fonts/notoserifdisplay/NotoSerifDisplay-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/notoserifdisplay/NotoSerifDisplay-SemiBold.ttf
+          weight: 600
     # Bricolage Grotesque (SIL OFL, assets/fonts/bricolage/OFL.txt), Latin + Vietnamese: display titles.
     - family: Bricolage Grotesque
       fonts:

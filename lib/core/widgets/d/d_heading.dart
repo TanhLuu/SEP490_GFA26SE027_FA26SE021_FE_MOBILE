@@ -14,22 +14,11 @@ class DHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: top, bottom: 6),
+    padding: EdgeInsets.only(top: top, bottom: 10),
     child: Row(
       children: [
         Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              text,
-              style: AppTypography.titleLarge.copyWith(
-                fontSize: 22,
-                height: 28 / 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -.3,
-              ),
-            ),
-          ),
+          child: Semantics(header: true, child: Text(text, style: AppTypography.sectionTitle)),
         ),
         ?trailing,
       ],

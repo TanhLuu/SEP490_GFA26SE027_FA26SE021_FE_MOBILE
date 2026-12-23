@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/payment_repository.dart';
 
@@ -10,6 +9,7 @@ import 'external_refund_notice.dart';
 import 'transaction_history_invoice_details.dart';
 import 'transaction_history_helpers.dart';
 import 'invoice_card_header.dart';
+import '../../../../core/widgets/d/d_row_surface.dart';
 
 class TransactionHistoryInvoiceCard extends StatefulWidget {
   const TransactionHistoryInvoiceCard({super.key, required this.invoice, required this.companyId});
@@ -77,10 +77,9 @@ class _InvoiceCardState extends State<TransactionHistoryInvoiceCard> {
     final amount = factValue('totalAmount', invoice.totalAmount);
     // Design D: one row per invoice (what, for whom, status and time; the amount on the right);
     // tapping it opens the checkout summary and payment attempts in a sheet.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
+    return DRowSurface(
+      last: false,
+      vertical: 0,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

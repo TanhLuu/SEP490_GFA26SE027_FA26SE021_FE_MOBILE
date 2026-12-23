@@ -10,28 +10,33 @@ class HeaderFrame extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
+  Widget build(BuildContext context) => DecoratedBox(
+    // Drawn behind the button, so a badge (the bell's unread count) stays on top of the
+    // hairline; a DecoratedBox adds no padding, so the hairline takes no room either.
     decoration: BoxDecoration(
-      color: onDark ? AppColors.onBrandHairline : AppColors.subtle,
+      color: onDark ? AppColors.onBrandHairline : AppColors.card,
       borderRadius: AppRadius.pill,
+      border: onDark ? null : Border.all(color: AppColors.cardBorder),
     ),
-    child: Theme(
-      data: Theme.of(context).copyWith(
-        iconButtonTheme: IconButtonThemeData(
-          style: IconButton.styleFrom(
-            foregroundColor: onDark ? AppColors.textInverse : AppColors.textPrimary,
-            minimumSize: Size(size, size),
-            padding: EdgeInsets.zero,
+    child: SizedBox(
+      width: size,
+      height: size,
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          iconButtonTheme: IconButtonThemeData(
+            style: IconButton.styleFrom(
+              foregroundColor: onDark ? AppColors.textInverse : AppColors.textPrimary,
+              minimumSize: Size(size, size),
+              padding: EdgeInsets.zero,
+            ),
+          ),
+          iconTheme: IconThemeData(
+            color: onDark ? AppColors.textInverse : AppColors.textPrimary,
+            size: 20,
           ),
         ),
-        iconTheme: IconThemeData(
-          color: onDark ? AppColors.textInverse : AppColors.textPrimary,
-          size: 20,
-        ),
+        child: Center(child: child),
       ),
-      child: Center(child: child),
     ),
   );
 }

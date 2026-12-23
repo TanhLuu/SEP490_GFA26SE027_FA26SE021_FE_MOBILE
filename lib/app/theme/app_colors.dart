@@ -1,4 +1,5 @@
 export 'app_palette.dart';
+import 'package:flutter/material.dart' show Colors;
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show Brightness;
 import 'app_palette.dart';
@@ -40,8 +41,47 @@ abstract final class AppColors {
   static Color get scaffold => _palette.scaffold;
   static Color get surface => _palette.surface;
 
-  /// Filled grouped block on the white page (design D): no hairline, the fill does the grouping.
-  static Color get card => isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF6F6F5);
+  /// Grouped block: a white card on the grey ground (light), a raised fill on black (dark).
+  static Color get card => isDark ? const Color(0xFF1C1C1E) : _palette.surface;
+
+  /// Cards are a lighter ivory on the ivory ground, edged by one warm hairline.
+  static Color get cardBorder => isDark ? Colors.transparent : _palette.border;
+
+  /// The membership card: deep emerald, lit from the top right.
+  static List<Color> get memberCardGradient => isDark
+      ? const [Color(0xFF1D4A3A), Color(0xFF123326), Color(0xFF0C261C)]
+      : const [Color(0xFF1E5A45), Color(0xFF0F3B2E), Color(0xFF0B2F24)];
+
+  /// Champagne gold: a fine accent only (card hairline, active dot, quick-action rings).
+  static Color get gold => isDark ? const Color(0xFFC9A96E) : const Color(0xFFB08D57);
+
+  /// Gold that reads as text on the ivory ground (4.5:1).
+  static Color get goldText => isDark ? const Color(0xFFD9BD86) : const Color(0xFF7E6236);
+
+  /// Gold for text and lines on the emerald card.
+  static const goldOnCard = Color(0xFFD9BD86);
+  static const goldHairline = Color(0x73C9A96E);
+  static const creamOnCard = Color(0xFFF3EBD8);
+  static const creamOnCardMuted = Color(0xB8F3EBD8);
+
+  /// Ring of the round quick actions.
+  static Color get goldRing => isDark ? const Color(0xFF5A4B30) : const Color(0xFFDCCDAA);
+
+  /// Soft emerald shadow under the membership card.
+  static List<BoxShadow> get floatingShadow => isDark
+      ? const []
+      : [
+          BoxShadow(
+            color: const Color(0xFF0F3B2E).withValues(alpha: .35),
+            blurRadius: 36,
+            spreadRadius: -16,
+            offset: const Offset(0, 20),
+          ),
+        ];
+
+  /// Selected item (tab, segment, chosen day): a light green fill with deep green text.
+  static Color get pick => _palette.primarySubtle;
+  static Color get pickInk => _palette.primaryDeep;
 
   /// Quiet tinted fill for icon tiles, segmented tracks and secondary surfaces.
   static Color get subtle => _palette.subtle;

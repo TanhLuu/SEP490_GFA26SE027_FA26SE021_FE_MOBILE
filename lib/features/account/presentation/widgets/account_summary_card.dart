@@ -5,7 +5,7 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/auth/auth_models.dart';
-import '../../../../core/widgets/brand_surface.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 const accountStatusLabels = {
   AccountStatus.pendingVerification: 'Chờ xác thực email',
@@ -14,11 +14,12 @@ const accountStatusLabels = {
   AccountStatus.unknown: 'Không xác định',
 };
 
+/// Status dot on the emerald card.
 Color _statusColor(AccountStatus status) => switch (status) {
-  AccountStatus.active => AppColors.success,
-  AccountStatus.pendingVerification => AppColors.warning,
-  AccountStatus.suspended => AppColors.danger,
-  AccountStatus.unknown => AppColors.textMuted,
+  AccountStatus.active => AppColors.onBrandSuccess,
+  AccountStatus.pendingVerification => AppColors.onBrandWarning,
+  AccountStatus.suspended => const Color(0xFFFF9C9C),
+  AccountStatus.unknown => AppColors.creamOnCardMuted,
 };
 
 String _initials(String name) {
@@ -28,7 +29,8 @@ String _initials(String name) {
   return picked.map((p) => p.characters.first).join().toUpperCase();
 }
 
-/// Identity header: initials avatar, name, email and a status chip (color + text label).
+/// Identity header on the premium card: initials avatar, name, email and a status chip
+/// (color + text label).
 class AccountSummaryCard extends StatelessWidget {
   const AccountSummaryCard({super.key, required this.account});
 
@@ -37,23 +39,22 @@ class AccountSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusColor = _statusColor(account.status);
-    return BrandSurface(
-      repeat: false,
-      padding: const EdgeInsets.all(AppSpacing.s5),
+    return PremiumCard(
+      padding: const EdgeInsets.all(AppSpacing.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'HỒ SƠ CỦA BẠN',
-            style: AppTypography.eyebrow.copyWith(color: AppColors.accentOnDark),
+            style: AppTypography.eyebrow.copyWith(color: AppColors.goldOnCard, letterSpacing: 2),
           ),
           const SizedBox(height: AppSpacing.s4),
           _AccountSummaryText(account: account),
           const SizedBox(height: AppSpacing.s5),
-          Divider(height: 1, color: AppColors.inverseBorder),
+          const Divider(height: 1, color: AppColors.goldHairline),
           const SizedBox(height: AppSpacing.s3),
           DecoratedBox(
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: AppRadius.pill),
+            decoration: const BoxDecoration(color: AppColors.onBrandFill, borderRadius: AppRadius.pill),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s3,
@@ -69,7 +70,7 @@ class AccountSummaryCard extends StatelessWidget {
                     child: Text(
                       accountStatusLabels[account.status]!,
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.textPrimary,
+                        color: AppColors.creamOnCard,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -98,10 +99,10 @@ class _AccountSummaryText extends StatelessWidget {
             width: AppSpacing.s12 + AppSpacing.s4,
             height: AppSpacing.s12 + AppSpacing.s4,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.textInverse, shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: AppColors.creamOnCard, shape: BoxShape.circle),
             child: Text(
               _initials(account.displayName),
-              style: AppTypography.titleLarge.copyWith(color: AppColors.inverseDeep),
+              style: AppTypography.titleLarge.copyWith(color: const Color(0xFF0F3B2E)),
             ),
           ),
         ),
@@ -112,14 +113,14 @@ class _AccountSummaryText extends StatelessWidget {
             children: [
               Text(
                 account.displayName,
-                style: AppTypography.titleMedium.copyWith(color: AppColors.textInverse),
+                style: AppTypography.titleMedium.copyWith(color: AppColors.creamOnCard),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: AppSpacing.s1),
               Text(
                 account.email,
-                style: AppTypography.caption.copyWith(color: AppColors.textInverseMuted),
+                style: AppTypography.caption.copyWith(color: AppColors.creamOnCardMuted),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

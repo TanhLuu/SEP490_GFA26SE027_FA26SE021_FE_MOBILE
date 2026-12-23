@@ -37,7 +37,7 @@ class MembershipSpaceLinks extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Column(
                       children: [
-                        Icon(section.icon, size: 22, color: Colors.white),
+                        Icon(section.icon, size: 22, color: AppColors.goldOnCard),
                         const SizedBox(height: 4),
                         Text(
                           section.label,
@@ -46,7 +46,7 @@ class MembershipSpaceLinks extends StatelessWidget {
                           style: AppTypography.caption.copyWith(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: AppColors.creamOnCard,
                           ),
                         ),
                       ],

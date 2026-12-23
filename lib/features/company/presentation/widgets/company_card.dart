@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_radius.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 import 'package:bizconnect_mobile/features/networking/networking_api.dart';
 
@@ -16,7 +16,7 @@ import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 
 import 'company_card_header.dart';
 
-/// The company as its business card (design D): name, industry and address, the QR of the
+/// The company as its business card on the premium emerald card: name, industry and address, the QR of the
 /// digital card, the representative and the ways to share or scan a card.
 class CompanyCard extends StatelessWidget {
   const CompanyCard({
@@ -43,55 +43,57 @@ class CompanyCard extends StatelessWidget {
     ].where((part) => part.isNotEmpty).join(' · ');
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 12),
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.xxl),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CompanyCardHeader(
-                company: company,
-                companyId: companyId,
-                name: name,
-                place: place,
-                suspended: suspended,
+      child: PremiumCard(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CompanyCardHeader(
+              company: company,
+              companyId: companyId,
+              name: name,
+              place: place,
+              suspended: suspended,
+            ),
+            const SizedBox(height: 22),
+            Text(
+              ownerName ?? 'Chủ doanh nghiệp',
+              style: AppTypography.bodyLarge.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.creamOnCard,
               ),
-              const SizedBox(height: 22),
-              Text(
-                ownerName ?? 'Chủ doanh nghiệp',
-                style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              [
+                'Người đại diện trên nền tảng',
+                if (company.email.isNotEmpty)
+                  company.email
+                else if ((ownerEmail ?? '').isNotEmpty)
+                  ownerEmail!,
+              ].join(' · '),
+              style: AppTypography.bodyMedium.copyWith(
+                fontSize: 14,
+                color: AppColors.creamOnCardMuted,
               ),
-              const SizedBox(height: 3),
-              Text(
-                [
-                  'Người đại diện trên nền tảng',
-                  if (company.email.isNotEmpty)
-                    company.email
-                  else if ((ownerEmail ?? '').isNotEmpty)
-                    ownerEmail!,
-                ].join(' · '),
-                style: AppTypography.bodyMedium.copyWith(fontSize: 14),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => showPersonalBusinessCard(context, companyId),
-                      child: const Text('Chia sẻ danh thiếp'),
-                    ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => showPersonalBusinessCard(context, companyId),
+                    child: const Text('Chia sẻ danh thiếp', maxLines: 1, softWrap: false),
                   ),
-                  const SizedBox(width: 10),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(backgroundColor: AppColors.surface),
-                    onPressed: () => context.push('$networkingCardsPath?scan=1'),
-                    child: const Text('Quét mã'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton(
+                  onPressed: () => context.push('$networkingCardsPath?scan=1'),
+                  child: const Text('Quét mã'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -1,85 +1,270 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../community/presentation/community_routes.dart';
+import '../../../networking/presentation/networking_paths.dart';
+import '../../../payment/presentation/payment_routes.dart';
 import '../../domain/today_plan.dart';
 import 'today_line_style.dart';
 import 'today_source_tag.dart';
 
-/// The brand card at the top of "Hôm nay": the greeting, how many things wait, and the most
-/// urgent one with its button; swiping shows the next. With nothing waiting it says so.
-class TodayHero extends StatefulWidget {
-  const TodayHero({super.key, required this.name, required this.actions});
+/// The top of "Hôm nay": the date and a serif greeting with the page's buttons beside it, the
+/// membership cards, four round shortcuts, then what waits as a statement: one line per thing
+/// and the first thing's button, full width, under the list.
+class TodayHero extends StatelessWidget {
+  const TodayHero({
+    super.key,
+    required this.name,
+    required this.actions,
+    this.date,
+    this.loading = false,
+    this.trailing = const [],
+    this.cards,
+  });
   final String? name;
   final List<TodayItem> actions;
 
-  @override
-  State<TodayHero> createState() => _TodayHeroState();
-}
+  /// Today's date line over the greeting ("THỨ BA, 22 THÁNG 12").
+  final String? date;
 
-class _TodayHeroState extends State<TodayHero> {
-  int _page = 0;
+  /// The day is still loading: the statement waits with a progress line.
+  final bool loading;
+
+  /// Buttons beside the greeting (appearance, notifications).
+  final List<Widget> trailing;
+
+  /// The membership cards, between the greeting and the shortcuts.
+  final Widget? cards;
 
   @override
   Widget build(BuildContext context) {
-    final actions = widget.actions;
-    final name = widget.name;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: AppColors.brandCardGradient,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final name = this.name;
+    final date = this.date;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Text(
-              name == null || name.isEmpty ? 'Xin chào' : 'Xin chào, $name',
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.onBrandMuted),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              actions.isEmpty ? 'Bạn đã xong việc hôm nay' : '${actions.length} việc cần làm',
-              style: AppTypography.titleLarge.copyWith(
-                color: AppColors.onBrand,
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -.4,
-              ),
-            ),
-            const SizedBox(height: 14),
-            if (actions.isEmpty)
-              Row(
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: AppColors.onBrandSuccess, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
+                  if (date != null) ...[
+                    Text(date, style: AppTypography.eyebrow.copyWith(fontSize: 12.5)),
+                    const SizedBox(height: 2),
+                  ],
+                  Semantics(
+                    header: true,
                     child: Text(
-                      'Không có khoản phí, lời mời hay hạn chót nào đang chờ.',
-                      style: AppTypography.bodyMedium.copyWith(color: AppColors.onBrandMuted),
+                      name == null || name.isEmpty ? 'Xin chào' : 'Xin chào, $name',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.brandTitle.copyWith(fontSize: 23, height: 29 / 23),
                     ),
                   ),
                 ],
-              )
-            else ...[
-              SizedBox(
-                height: 146,
-                child: PageView.builder(
-                  itemCount: actions.length,
-                  onPageChanged: (page) => setState(() => _page = page),
-                  itemBuilder: (context, index) => _Action(item: actions[index]),
+              ),
+            ),
+            for (final button in trailing) ...[const SizedBox(width: 8), button],
+          ],
+        ),
+        if (cards != null) ...[const SizedBox(height: 20), cards!],
+        const SizedBox(height: 20),
+        const _Shortcuts(),
+        const SizedBox(height: 26),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text('Cần xử lý', style: AppTypography.sectionTitle.copyWith(fontSize: 19)),
+              ),
+            ),
+            if (!loading)
+              Text(
+                actions.isEmpty ? 'Bạn đã xong việc hôm nay' : '${actions.length} việc cần làm',
+                style: AppTypography.bodySemiBold.copyWith(
+                  fontSize: 13.5,
+                  color: AppColors.goldText,
                 ),
               ),
-              if (actions.length > 1) ...[
-                const SizedBox(height: 10),
-                _Dots(count: actions.length, page: _page),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18),
+            child: LinearProgressIndicator(),
+          )
+        else if (actions.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Không có khoản phí, lời mời hay hạn chót nào đang chờ.',
+                    style: AppTypography.bodyMedium,
+                  ),
+                ),
               ],
-            ],
+            ),
+          )
+        else ...[
+          for (var i = 0; i < actions.length; i++) _StatementLine(item: actions[i], first: i == 0),
+          const SizedBox(height: 14),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              textStyle: AppTypography.button.copyWith(fontSize: 15.5),
+            ),
+            onPressed: () => openTodayItem(context, actions.first),
+            child: Text(todayAction(actions.first.kind)),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The four places an owner reaches most from "Hôm nay": round buttons with a fine gold ring.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts();
+
+  static const _items = [
+    (label: 'Hội phí', icon: Icons.receipt_long_outlined, path: paymentsPath),
+    (label: 'Sự kiện', icon: Icons.event_outlined, path: communityEventsPath),
+    (label: 'Biểu quyết', icon: Icons.how_to_vote_outlined, path: communityVotingPath),
+    (label: 'Kết nối', icon: Icons.handshake_outlined, path: networkingConnectionsPath),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final item in _items)
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: item.label,
+            excludeSemantics: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () =>
+                  item.path == paymentsPath ? context.push(item.path) : context.go(item.path),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.goldRing),
+                      ),
+                      child: Icon(item.icon, color: AppColors.primary, size: 23),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textStrong,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+/// One waiting thing as a statement line: a round tinted icon, where it comes from, what it is,
+/// and on the right what to do. The first line's button is the big one under the list.
+class _StatementLine extends StatelessWidget {
+  const _StatementLine({required this.item, required this.first});
+  final TodayItem item;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = todayLineStyle(item.kind);
+    return InkWell(
+      onTap: () => openTodayItem(context, item),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          border: first ? null : Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: style.color.withValues(alpha: AppColors.isDark ? .22 : .13),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(style.icon, color: style.color, size: 21),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (item.source != null) ...[TodaySourceTag.of(item), const SizedBox(height: 6)],
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySemiBold.copyWith(fontSize: 15.5),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.detail,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.copyWith(fontSize: 13.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (first)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 128),
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    foregroundColor: AppColors.link,
+                    textStyle: AppTypography.bodySemiBold.copyWith(fontSize: 13.5),
+                  ),
+                  onPressed: () => openTodayItem(context, item),
+                  child: Text(todayAction(item.kind), textAlign: TextAlign.right),
+                ),
+              ),
           ],
         ),
       ),
@@ -87,74 +272,7 @@ class _TodayHeroState extends State<TodayHero> {
   }
 }
 
-class _Action extends StatelessWidget {
-  const _Action({required this.item});
-  final TodayItem item;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      if (item.source != null) ...[
-        TodaySourceTag.of(item, onBrand: true),
-        const SizedBox(height: 8),
-      ],
-      Text(
-        item.title,
-        style: AppTypography.bodyLarge.copyWith(
-          color: AppColors.onBrand,
-          fontWeight: FontWeight.w600,
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      const SizedBox(height: 2),
-      Text(
-        item.detail,
-        style: AppTypography.caption.copyWith(color: AppColors.onBrandMuted),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      const Spacer(),
-      SizedBox(
-        width: double.infinity,
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.onBrand,
-            foregroundColor: AppColors.brandCardGradient.last,
-          ),
-          onPressed: () => openTodayItem(context, item),
-          child: Text(todayAction(item.kind)),
-        ),
-      ),
-    ],
-  );
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.page});
-  final int count, page;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      for (var i = 0; i < count; i++)
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: i == page ? 18 : 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: i == page ? AppColors.onBrand : AppColors.onBrandFill,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-    ],
-  );
-}
-
-/// The button of an action on the hero card.
+/// The button of an action on "Hôm nay".
 String todayAction(TodayKind kind) => switch (kind) {
   TodayKind.fee => 'Thanh toán hội phí',
   TodayKind.plan => 'Chọn gói và thanh toán',

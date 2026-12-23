@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_radius.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/error/failure_messages.dart';
@@ -56,8 +57,10 @@ class _BellView extends StatelessWidget {
       return IconButton(
         tooltip: unread > 0 ? 'Thông báo, $unread chưa đọc' : 'Thông báo',
         onPressed: () => context.push(notificationsPath),
+        // The count sits on the bell's top-right corner, clear of the round frame's hairline.
         icon: Badge(
           isLabelVisible: unread > 0,
+          offset: const Offset(7, -7),
           label: Text(unread > 99 ? '99+' : '$unread'),
           child: const Icon(Icons.notifications_outlined),
         ),
@@ -197,10 +200,16 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = notification;
     final target = notificationTarget(n);
-    return ListTile(
-      // A plain list: unread rows carry a green dot and a bold title (design D).
+    final sheet = !AppColors.isDark;
+    final tile = ListTile(
+      // Unread rows carry a green dot and a bold title; on the light page each is a white sheet.
       tileColor: AppColors.surface,
-      shape: Border(bottom: BorderSide(color: AppColors.border)),
+      shape: sheet
+          ? RoundedRectangleBorder(
+              borderRadius: AppRadius.xl,
+              side: BorderSide(color: AppColors.cardBorder),
+            )
+          : Border(bottom: BorderSide(color: AppColors.border)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: Icon(
         Icons.circle,
@@ -212,14 +221,14 @@ class _NotificationTile extends StatelessWidget {
       title: Text(
         n.title,
         style: n.unread
-            ? AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600)
-            : AppTypography.bodyLarge,
+            ? AppTypography.bodySemiBold.copyWith(fontSize: 15.5)
+            : AppTypography.bodyLarge.copyWith(fontSize: 15.5),
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 4),
-          Text(n.body, style: AppTypography.bodyMedium),
+          Text(n.body, style: AppTypography.bodyMedium.copyWith(fontSize: 14)),
           const SizedBox(height: 8),
           Text(formatDateTime(n.createdAt) ?? '', style: AppTypography.caption),
         ],
@@ -232,6 +241,7 @@ class _NotificationTile extends StatelessWidget {
         if (ok && target != null && context.mounted) context.push(target);
       },
     );
+    return sheet ? Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: tile) : tile;
   }
 }
 

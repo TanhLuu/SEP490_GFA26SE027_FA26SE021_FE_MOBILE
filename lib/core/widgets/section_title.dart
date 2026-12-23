@@ -14,18 +14,7 @@ class SectionTitle extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: AppTypography.titleMedium.copyWith(
-                fontSize: 21,
-                height: 27 / 21,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ),
+          child: Semantics(header: true, child: Text(title, style: AppTypography.sectionTitle)),
         ),
         ?trailing,
       ],

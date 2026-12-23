@@ -35,11 +35,7 @@ class InvoiceCardHeader extends StatelessWidget {
               children: [
                 Text(
                   '${invoice.sourceType == 'EVENT_FEE' ? 'Phí sự kiện' : 'Phí hội viên'} · ${invoice.tenantName}',
-                  style: AppTypography.bodyLarge.copyWith(
-                    fontSize: 17,
-                    height: 23 / 17,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTypography.bodySemiBold.copyWith(fontSize: 15.5, height: 22 / 15.5),
                 ),
                 const SizedBox(height: 3),
                 Text.rich(
@@ -58,7 +54,7 @@ class InvoiceCardHeader extends StatelessWidget {
                       ),
                     ],
                   ),
-                  style: AppTypography.bodyMedium.copyWith(fontSize: 14),
+                  style: AppTypography.caption.copyWith(fontSize: 13.5, height: 19 / 13.5),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -85,11 +81,7 @@ class InvoiceCardHeader extends StatelessWidget {
             children: [
               Text(
                 factValue('totalAmount', invoice.totalAmount),
-                style: AppTypography.bodyLarge.copyWith(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: AppTypography.amount.copyWith(fontSize: 17),
               ),
               Icon(Icons.chevron_right_rounded, color: AppColors.textPlaceholder),
             ],

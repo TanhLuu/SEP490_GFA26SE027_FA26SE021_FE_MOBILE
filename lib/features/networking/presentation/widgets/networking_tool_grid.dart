@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
+
 import '../networking_paths.dart';
 
 import 'discovery_tool_button.dart';
@@ -18,7 +20,16 @@ class NetworkingToolGrid extends StatelessWidget {
   final String tenantId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: AppColors.cardBorder),
+    ),
+    child: Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 12), child: _grid()),
+  );
+
+  Widget _grid() {
     return LayoutBuilder(
       builder: (context, bounds) {
         final width = (bounds.maxWidth - 3 * 6) / 4;

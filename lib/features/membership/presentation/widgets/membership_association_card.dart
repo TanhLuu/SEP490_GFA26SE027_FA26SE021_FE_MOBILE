@@ -19,7 +19,8 @@ import '../../../../core/widgets/record_widgets.dart';
 import 'membership_card_summary.dart';
 import 'membership_space_links.dart';
 
-/// One membership as the association's colored card (design D). An active membership shows its
+/// One membership as the premium card: deep emerald with a fine gold edge (light appearance; the
+/// association's colored card in dark appearance). An active membership shows its
 /// sections (Bản tin, Sự kiện, Biểu quyết, Khảo sát) as buttons on the card, so it is plain that
 /// the card opens the association's space; any other shows the next step and opens the
 /// membership. "Gói & hội phí" opens the membership with its packages, fees and actions.
@@ -52,7 +53,7 @@ class MembershipAssociationCard extends StatelessWidget {
       context.go(path);
     }
 
-    const soft = AppColors.onBrandSecondary;
+    const soft = AppColors.creamOnCardMuted;
     final term = active && ends != null
         ? 'Hiệu lực đến ${factValue('currentTermEndsAt', row.currentTermEndsAt).split(' ').first}'
               '${days == null
@@ -66,10 +67,8 @@ class MembershipAssociationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AssociationMaterial(
+          _CardGround(
             tenantId: tenantId,
-            borderRadius: AppRadius.xxl,
-            clipBehavior: Clip.antiAlias,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -84,7 +83,7 @@ class MembershipAssociationCard extends StatelessWidget {
                   soon: soon,
                   openSpace: openSpace,
                 ),
-                const Divider(height: 1, color: AppColors.onBrandFillSoft),
+                const Divider(height: 1, color: AppColors.goldHairline),
                 if (inSpace)
                   // The association's space, one tap per section.
                   MembershipSpaceLinks(sections: _sections, name: name, openSpace: openSpace)
@@ -114,6 +113,7 @@ class _MemberDetailLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const ink = AppColors.goldOnCard;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
       child: Row(
@@ -121,12 +121,49 @@ class _MemberDetailLink extends StatelessWidget {
           Expanded(
             child: Text(
               membershipNextSteps[status] ?? 'Xem chi tiết hội viên',
-              style: AppTypography.bodySemiBold.copyWith(fontSize: 14.5, color: Colors.white),
+              style: AppTypography.bodySemiBold.copyWith(fontSize: 14.5, color: ink),
             ),
           ),
-          const Icon(Icons.arrow_forward_rounded, size: 20, color: Colors.white),
+          const Icon(Icons.arrow_forward_rounded, size: 20, color: ink),
         ],
       ),
     );
   }
+}
+
+/// Deep emerald with a fine gold edge in light appearance; the association's own color in dark.
+class _CardGround extends StatelessWidget {
+  const _CardGround({required this.tenantId, required this.child});
+  final String tenantId;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AppColors.isDark
+      ? AssociationMaterial(
+          tenantId: tenantId,
+          borderRadius: AppRadius.xxl,
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        )
+      : DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.xxl,
+            gradient: RadialGradient(
+              center: const Alignment(1, -1),
+              radius: 1.6,
+              colors: AppColors.memberCardGradient,
+              stops: const [0, .55, 1],
+            ),
+            boxShadow: AppColors.floatingShadow,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            shape: const RoundedRectangleBorder(
+              borderRadius: AppRadius.xxl,
+              side: BorderSide(color: AppColors.goldHairline),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: child,
+          ),
+        );
 }

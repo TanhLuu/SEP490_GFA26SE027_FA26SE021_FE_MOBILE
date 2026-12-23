@@ -50,7 +50,7 @@ class _GroupTabState extends State<BusinessShellGroupTab> {
           style: AppTypography.bodySemiBold.copyWith(
             fontSize: 14,
             fontWeight: widget.active ? FontWeight.w700 : FontWeight.w500,
-            color: widget.active ? AppColors.textPrimary : AppColors.textSecondary,
+            color: widget.active ? AppColors.pickInk : AppColors.textSecondary,
           ),
         ),
       ),

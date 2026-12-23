@@ -4,6 +4,7 @@ export 'd/d_list_helpers.dart';
 export 'd/d_large_title.dart';
 export 'd/d_detail_header.dart';
 export 'd/d_list_row.dart';
+export 'd/d_row_surface.dart';
 export 'd/d_fact_group.dart';
 export 'd/d_date_badge.dart';
 export 'd/d_initials.dart';

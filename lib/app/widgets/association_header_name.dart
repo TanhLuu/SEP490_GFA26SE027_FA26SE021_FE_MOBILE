@@ -40,9 +40,13 @@ class AssociationHeaderName extends StatelessWidget {
                 ),
               ),
               if (several)
-                const Padding(
-                  padding: EdgeInsets.only(left: 4, bottom: 4),
-                  child: Icon(Icons.expand_more_rounded, size: 24, color: AppColors.onBrandMuted),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 4),
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    size: 24,
+                    color: AppColors.isDark ? AppColors.onBrandMuted : AppColors.textSecondary,
+                  ),
                 ),
             ],
           ),

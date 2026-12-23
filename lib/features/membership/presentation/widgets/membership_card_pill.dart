@@ -20,7 +20,10 @@ class MembershipCardPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         child: Text(
           label,
-          style: AppTypography.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+          style: AppTypography.caption.copyWith(
+            color: AppColors.creamOnCard,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     ),

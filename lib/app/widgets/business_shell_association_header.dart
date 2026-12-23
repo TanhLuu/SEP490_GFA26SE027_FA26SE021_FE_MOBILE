@@ -35,14 +35,30 @@ class BusinessShellAssociationHeader extends StatelessWidget {
   final CommunityAssociation association;
   final double segments;
 
+  /// Light appearance: a white header whose only color is the association's mark; dark
+  /// appearance keeps the band in the association's own color.
+  static bool get _light => !AppColors.isDark;
+
   static TextStyle get nameStyle => AppTypography.brandTitle.copyWith(
     fontSize: 20,
     height: 26 / 20,
     letterSpacing: -.3,
-    color: Colors.white,
+    color: _light ? AppColors.textPrimary : Colors.white,
   );
-  static TextStyle get statusStyle =>
-      AppTypography.bodyMedium.copyWith(fontSize: 15, color: AppColors.onBrandMuted);
+  static TextStyle get statusStyle => AppTypography.bodyMedium.copyWith(
+    fontSize: 14,
+    color: _light ? AppColors.textSecondary : AppColors.onBrandMuted,
+  );
+
+  Widget _band({required Widget child}) => _light
+      ? DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: child,
+        )
+      : AssociationColoredBox(tenantId: association.tenantId, child: child);
 
   /// The membership of this association, for its packages and fees; the list when not found.
   Future<void> _openFees(BuildContext context) async {
@@ -67,18 +83,17 @@ class BusinessShellAssociationHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light,
-          child: AssociationColoredBox(
-            tenantId: association.tenantId,
+          value: _light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+          child: _band(
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 20, 22),
+                padding: const EdgeInsets.fromLTRB(8, 6, 20, 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _AssociationHeaderToolbar(association: association, openFees: _openFees),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     AssociationHeaderName(
                       several: several,
                       location: location,
@@ -128,6 +143,8 @@ class _AssociationHeaderToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final light = !AppColors.isDark;
+    final ink = light ? AppColors.textPrimary : Colors.white;
     return SizedBox(
       height: 44,
       child: Row(
@@ -135,14 +152,14 @@ class _AssociationHeaderToolbar extends StatelessWidget {
           IconButton(
             tooltip: 'Các hiệp hội của tôi',
             onPressed: () => context.go(membershipsPath),
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: Colors.white),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: ink),
           ),
           const SizedBox(width: 4),
           AssociationMark(
             tenantId: association.tenantId,
             name: association.name,
             size: 36,
-            onColor: true,
+            onColor: !light,
           ),
           const Spacer(),
           IconButton(
@@ -152,11 +169,11 @@ class _AssociationHeaderToolbar extends StatelessWidget {
               tenantId: association.tenantId,
               name: association.name,
             ),
-            icon: const Icon(Icons.info_outline_rounded, color: Colors.white),
+            icon: Icon(Icons.info_outline_rounded, color: ink),
           ),
           const SizedBox(width: 4),
           Material(
-            color: AppColors.onBrandFill,
+            color: light ? AppColors.pick : AppColors.onBrandFill,
             shape: const StadiumBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -165,7 +182,10 @@ class _AssociationHeaderToolbar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Text(
                   'Gói & hội phí',
-                  style: AppTypography.bodySemiBold.copyWith(fontSize: 13, color: Colors.white),
+                  style: AppTypography.bodySemiBold.copyWith(
+                    fontSize: 13,
+                    color: light ? AppColors.pickInk : Colors.white,
+                  ),
                 ),
               ),
             ),
