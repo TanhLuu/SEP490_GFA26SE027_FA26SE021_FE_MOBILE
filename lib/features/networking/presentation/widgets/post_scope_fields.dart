@@ -39,7 +39,10 @@ class _PostScopeFields extends StatelessWidget {
                   builder: (context, color) => Container(
                     width: 10,
                     height: 10,
-                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: associationTagColors(color).text,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -61,25 +64,25 @@ class _AssociationTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AssociationTint(
     tenantId: association.tenantId,
-    builder: (context, color) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.groups_rounded, size: 18, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              association.name,
-              style: AppTypography.bodyMedium.copyWith(color: color, fontWeight: FontWeight.w600),
+    builder: (context, color) {
+      final (:text, :fill) = associationTagColors(color);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(999)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.groups_rounded, size: 18, color: text),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                association.name,
+                style: AppTypography.bodyMedium.copyWith(color: text, fontWeight: FontWeight.w600),
+              ),
             ),
-          ),
-        ],
-      ),
-    ),
+          ],
+        ),
+      );
+    },
   );
 }

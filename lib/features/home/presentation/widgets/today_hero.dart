@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/brand_surface.dart';
 import '../../domain/today_plan.dart';
 import '../bloc/home_today_sources.dart' show todayDate, todayTime;
 import 'today_line_style.dart';
@@ -30,6 +31,23 @@ class TodayHero extends StatefulWidget {
 class _TodayHeroState extends State<TodayHero> {
   int _page = 0;
 
+  /// The pages share one height: a second title line when any action needs it.
+  double _extraTitleHeight(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final wraps = widget.actions.any((action) {
+      final painter = TextPainter(
+        text: TextSpan(text: action.title, style: _actionTitleStyle),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout(maxWidth: width);
+      final exceeds = painter.didExceedMaxLines;
+      painter.dispose();
+      return exceeds;
+    });
+    return wraps ? scaler.scale(_actionTitleStyle.fontSize!) * _actionTitleStyle.height! : 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final actions = widget.actions;
@@ -37,18 +55,10 @@ class _TodayHeroState extends State<TodayHero> {
     final unknown = actions.isEmpty && widget.incomplete;
     // The title, detail and button of an action grow with the reader's text size.
     final actionHeight = 146 + (MediaQuery.textScalerOf(context).scale(100) - 100).clamp(0, 200);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: AppColors.brandCardGradient,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-        child: Column(
+    return BrandSurface(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -92,7 +102,7 @@ class _TodayHeroState extends State<TodayHero> {
               )
             else ...[
               SizedBox(
-                height: actionHeight.toDouble(),
+                height: actionHeight + _extraTitleHeight(context, box.maxWidth),
                 child: PageView.builder(
                   itemCount: actions.length,
                   onPageChanged: (page) => setState(() => _page = page),
@@ -118,6 +128,9 @@ class _TodayHeroState extends State<TodayHero> {
   }
 }
 
+TextStyle get _actionTitleStyle =>
+    AppTypography.bodyLarge.copyWith(color: AppColors.onBrand, fontWeight: FontWeight.w600);
+
 class _Action extends StatelessWidget {
   const _Action({required this.item});
   final TodayItem item;
@@ -130,15 +143,7 @@ class _Action extends StatelessWidget {
         TodaySourceTag.of(item, onBrand: true),
         const SizedBox(height: 8),
       ],
-      Text(
-        item.title,
-        style: AppTypography.bodyLarge.copyWith(
-          color: AppColors.onBrand,
-          fontWeight: FontWeight.w600,
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      Text(item.title, style: _actionTitleStyle, maxLines: 2, overflow: TextOverflow.ellipsis),
       const SizedBox(height: 2),
       Text(
         item.at == null

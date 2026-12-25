@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:bizconnect_mobile/features/membership/membership_api.dart' show AssociationTint;
+import 'package:bizconnect_mobile/features/membership/membership_api.dart'
+    show AssociationTint, associationTagColors;
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -47,12 +48,10 @@ class TodaySourceTag extends StatelessWidget {
     }
     return AssociationTint(
       tenantId: tenant,
-      builder: (context, color) => _Tag(
-        label: source,
-        icon: Icons.groups_rounded,
-        color: color,
-        fill: color.withValues(alpha: .12),
-      ),
+      builder: (context, color) {
+        final (:text, :fill) = associationTagColors(color);
+        return _Tag(label: source, icon: Icons.groups_rounded, color: text, fill: fill);
+      },
     );
   }
 

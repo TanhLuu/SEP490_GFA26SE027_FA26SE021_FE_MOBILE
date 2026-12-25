@@ -10,8 +10,8 @@ abstract final class AppSpacing {
   static const double s10 = 40;
   static const double s12 = 48;
 
-  /// Standard horizontal screen padding.
-  static const double screen = s4;
+  /// Horizontal screen padding, the same as the page header's.
+  static const double screen = s5;
 
   /// Minimum interactive touch target (logical px).
   static const double minTouchTarget = 48;

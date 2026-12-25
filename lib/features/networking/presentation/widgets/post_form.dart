@@ -13,7 +13,8 @@ import '../../../../core/widgets/loading_button.dart';
 import '../../../../core/widgets/unsaved_changes.dart';
 import '../../../community/domain/community_models.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
-import 'package:bizconnect_mobile/features/membership/membership_api.dart' show AssociationTint;
+import 'package:bizconnect_mobile/features/membership/membership_api.dart'
+    show AssociationTint, associationTagColors;
 
 import '../../domain/networking_messages.dart';
 import '../../domain/trade_details.dart';
