@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -30,6 +33,30 @@ class _RecoveryCodesViewState extends State<RecoveryCodesView> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Đã sao chép mã khôi phục.')));
+  }
+
+  Future<void> _download() async {
+    final text = [
+      'Mã khôi phục BizConnect',
+      'Mỗi mã chỉ dùng được một lần. Cất tệp ở nơi riêng tư, không gửi cho người khác.',
+      '',
+      ...widget.codes.codes,
+      '',
+    ].join('\r\n');
+    String? message;
+    try {
+      final saved = await FilePicker.saveFile(
+        fileName: 'bizconnect-ma-khoi-phuc.txt',
+        // The byte order mark lets other apps recognise the Vietnamese text.
+        bytes: utf8.encode('\uFEFF$text'),
+        mimeType: 'text/plain',
+      );
+      if (saved != null) message = 'Đã lưu tệp mã khôi phục.';
+    } on Object {
+      message = 'Chưa lưu được tệp. Hãy dùng “Sao chép mã”.';
+    }
+    if (!mounted || message == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -68,6 +95,12 @@ class _RecoveryCodesViewState extends State<RecoveryCodesView> {
             ),
           ),
           const SizedBox(height: AppSpacing.s3),
+          LoadingButton(
+            label: 'Lưu tệp mã',
+            variant: LoadingButtonVariant.outline,
+            onPressed: _download,
+          ),
+          const SizedBox(height: AppSpacing.s2),
           LoadingButton(
             label: 'Sao chép mã',
             variant: LoadingButtonVariant.outline,
