@@ -152,14 +152,15 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
     );
     _updateUser(emit, AssistantDelivery.sending, insert: true);
     var terminal = false;
-    try {
+    final continued = _conversation != null;
+    Future<AssistantAnswer?> ask() async {
       final conversation =
           _conversation ?? await repository.create(company, tenant, cancellation: cancellation);
-      if (!_alive || !identical(_operation, cancellation)) return;
+      if (!_alive || !identical(_operation, cancellation)) return null;
       cancellation.check();
       _conversation = conversation;
       emit(state.copy(phase: AssistantPhase.answering));
-      final answer = await repository.answer(
+      return repository.answer(
         company,
         tenant,
         _conversation!,
@@ -174,7 +175,26 @@ class AssistantBloc extends Bloc<AssistantEvent, AssistantState> {
         },
         cancellation: cancellation,
       );
-      if (!_alive || !identical(_operation, cancellation)) return;
+    }
+
+    try {
+      AssistantAnswer? answer;
+      try {
+        answer = await ask();
+      } on AppFailure catch (error) {
+        if (!continued ||
+            !assistantConversationGoneCodes.contains(error.code) ||
+            !_alive ||
+            !identical(_operation, cancellation)) {
+          rethrow;
+        }
+        // The server deletes a chat nobody has written in for 15 minutes: ask in a new one instead.
+        // The request ID belongs to the deleted chat, so the question gets another.
+        _conversation = null;
+        _attemptId = newClientRequestId();
+        answer = await ask();
+      }
+      if (answer == null || !_alive || !identical(_operation, cancellation)) return;
       cancellation.check();
       terminal = answer.status == 'FAILED' || answer.status == 'CANCELLED';
       if (answer.status != 'SUCCEEDED' || (answer.content?.trim().isEmpty ?? true)) {
