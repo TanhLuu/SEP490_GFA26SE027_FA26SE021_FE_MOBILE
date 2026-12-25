@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../bloc/association_branding_cache.dart';
 import '../bloc/association_color_bloc.dart';
 import '../bloc/association_logo_bloc.dart';
 import '../../domain/membership_repository.dart';
@@ -54,13 +53,8 @@ class AssociationTint extends StatelessWidget {
   Widget build(BuildContext context) {
     final fallback = AppColors.inverse;
     if (tenantId.isEmpty) return builder(context, fallback);
-    if (AssociationBrandingCache.knownColors.containsKey(tenantId)) {
-      return builder(
-        context,
-        _brandColor(AssociationBrandingCache.knownColors[tenantId]) ?? fallback,
-      );
-    }
     return BlocProvider(
+      key: ValueKey(tenantId),
       create: (_) => AssociationColorBloc(_source(context), tenantId)..add(LoadRequested()),
       child: BlocBuilder<AssociationColorBloc, LoadState<String?>>(
         builder: (context, snapshot) => TweenAnimationBuilder<Color?>(
@@ -197,11 +191,8 @@ class AssociationMark extends StatelessWidget {
       excludeSemantics: true,
       child: tenantId.isEmpty
           ? initials()
-          : AssociationBrandingCache.knownLogos.containsKey(tenantId)
-          ? (AssociationBrandingCache.knownLogos[tenantId] == null
-                ? initials()
-                : logo(AssociationBrandingCache.knownLogos[tenantId]!))
           : BlocProvider(
+              key: ValueKey(tenantId),
               create: (_) => AssociationLogoBloc(_source(context), tenantId)..add(LoadRequested()),
               child: BlocBuilder<AssociationLogoBloc, LoadState<Uint8List?>>(
                 builder: (context, snapshot) =>

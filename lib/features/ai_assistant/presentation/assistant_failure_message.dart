@@ -14,6 +14,11 @@ const _associationAccessCodes = {
   'AI_ENTITLEMENT_EXPIRED',
   'PLATFORM_OPERATIONAL_ACCESS_DENIED',
 };
+const assistantConversationGoneCodes = {
+  'AI_CONVERSATION_NOT_FOUND',
+  'AI_CONVERSATION_INACTIVE',
+  'AI_CONVERSATION_EXPIRED',
+};
 const assistantTerminalCodes = {
   ..._associationAccessCodes,
   ...assistantAccessCodes,
