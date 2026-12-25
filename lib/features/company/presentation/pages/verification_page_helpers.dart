@@ -218,7 +218,7 @@ const verificationFailures = {
       'Hồ sơ tối đa 20 tệp. Xóa bớt tệp cũ (nền tảng vẫn xem được lần nộp trước) trước khi tải thêm.',
   'COMPANY_TAX_ID_IN_USE': 'Mã số thuế đã được đăng ký trên hệ thống.',
   'COMPANY_TAX_ID_INVALID':
-      'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
+      'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456787-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
   'COMPANY_NOT_ACTIVE': 'Doanh nghiệp đang bị đình chỉ nên chưa thực hiện được thao tác này.',
   'CONCURRENCY_CONFLICT': 'Hồ sơ vừa được cập nhật. Hãy tải lại rồi thử lại.',
   'REGISTRATION_DOCUMENT_TYPE_INVALID': 'Chỉ nhận tệp PDF, PNG hoặc JPG.',

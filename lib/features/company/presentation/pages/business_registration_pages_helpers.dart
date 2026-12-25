@@ -32,7 +32,7 @@ String? registrationFailure(AppFailure failure) => switch (failure.code) {
   'COMPANY_TAX_ID_IN_USE' =>
     'Mã số thuế đã được đăng ký trên hệ thống. Kiểm tra lại số đã nhập; nếu đây là doanh nghiệp của bạn, hãy liên hệ quản trị nền tảng để được kiểm tra.',
   'COMPANY_TAX_ID_INVALID' =>
-    'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
+    'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456787-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
   'ACCOUNT_ALREADY_OWNS_COMPANY' =>
     'Tài khoản đang quản lý một doanh nghiệp. Mỗi tài khoản chỉ đăng ký một doanh nghiệp; hãy dùng tài khoản khác.',
   'ACCOUNT_ADMINISTERS_ASSOCIATION' =>
