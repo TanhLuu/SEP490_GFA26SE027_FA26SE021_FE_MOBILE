@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/date_format.dart' show displayValue;
+import '../../../../core/widgets/brand_surface.dart';
 import '../../domain/networking_models.dart';
 
 class BusinessCardDetails extends StatelessWidget {
@@ -28,31 +28,26 @@ class BusinessCardDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(color: AppColors.inverse, borderRadius: AppRadius.xl),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'DANH THIẾP DOANH NGHIỆP',
-                  style: AppTypography.eyebrow.copyWith(color: AppColors.textInverseMuted),
-                ),
-                const SizedBox(height: AppSpacing.s2),
-                Text(
-                  details.companyDisplayName,
-                  style: AppTypography.display.copyWith(color: AppColors.textInverse),
-                ),
-                const SizedBox(height: AppSpacing.s1),
-                Text(
-                  details.verified ? 'Đã xác minh doanh nghiệp' : 'Chưa xác minh doanh nghiệp',
-                  style: AppTypography.caption.copyWith(
-                    color: details.verified ? AppColors.accentOnDark : AppColors.textInverseMuted,
-                  ),
-                ),
-              ],
-            ),
+        BrandSurface(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'DANH THIẾP DOANH NGHIỆP',
+                style: AppTypography.eyebrow.copyWith(color: AppColors.onBrand),
+              ),
+              const SizedBox(height: AppSpacing.s2),
+              Text(
+                details.companyDisplayName,
+                style: AppTypography.display.copyWith(color: AppColors.onBrand),
+              ),
+              const SizedBox(height: AppSpacing.s1),
+              Text(
+                details.verified ? 'Đã xác minh doanh nghiệp' : 'Chưa xác minh doanh nghiệp',
+                style: AppTypography.caption.copyWith(color: AppColors.onBrand),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.s3),

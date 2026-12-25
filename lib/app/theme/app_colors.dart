@@ -86,7 +86,6 @@ abstract final class AppColors {
   /// Brand surfaces with light text (membership pass, hero blocks).
   static Color get inverse => _palette.inverse;
   static Color get inverseRaised => _palette.inverseRaised;
-  static Color get inverseDeep => _palette.inverseDeep;
   static Color get textInverse => _palette.textInverse;
   static Color get textInverseMuted => _palette.textInverseMuted;
   static Color get inverseBorder => const Color(0x33FFFFFF);
@@ -97,7 +96,6 @@ abstract final class AppColors {
 
   /// Green accent text on light surfaces.
   static Color get accentStrong => _palette.accentStrong;
-  static Color get accentOnDark => _palette.accentOnDark;
   static Color get accentSurface => _palette.accentSurface;
 
   /// The brand green of buttons and links (light mode) for cards that carry white text. It stays the
@@ -105,13 +103,6 @@ abstract final class AppColors {
   static List<Color> get brandCardGradient => [
     AppPalette.light.primary,
     AppPalette.light.primaryDeep,
-  ];
-
-  /// Forest green depth for mobile brand surfaces.
-  static List<Color> get heroGradient => [
-    _palette.inverseDeep,
-    _palette.inverse,
-    _palette.inverseRaised,
   ];
 
   /// Cards sit flat on the grouped background: a hairline does the separating, the shadow only

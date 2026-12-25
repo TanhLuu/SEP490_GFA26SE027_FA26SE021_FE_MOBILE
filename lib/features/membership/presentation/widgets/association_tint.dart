@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/widgets/d/d_initials.dart';
 import '../bloc/association_color_bloc.dart';
 import '../bloc/association_logo_bloc.dart';
 import '../../domain/membership_repository.dart';
@@ -29,17 +30,38 @@ Color? parseBrandColor(String? value) {
   return Color(int.parse('FF$hex', radix: 16));
 }
 
-double _contrastWithWhite(Color color) => 1.05 / (color.computeLuminance() + .05);
+double _contrast(Color a, Color b) {
+  final (first, second) = (a.computeLuminance() + .05, b.computeLuminance() + .05);
+  return first > second ? first / second : second / first;
+}
 
-/// The brand color darkened (same hue) until white text on it reads at 4.5:1 or better.
-Color readableOnWhiteText(Color color) {
+/// [color] with its lightness moved by [step] (same hue) until it reads at 4.5:1 or better
+/// against what it is drawn with.
+Color _shadeUntilReadable(Color color, double step, Color Function(Color color) against) {
   var hsl = HSLColor.fromColor(color);
   var result = color;
-  while (_contrastWithWhite(result) < 4.5 && hsl.lightness > .05) {
-    hsl = hsl.withLightness((hsl.lightness - .04).clamp(0, 1));
+  final end = step < 0 ? 0.0 : 1.0;
+  while (_contrast(result, against(result)) < 4.5 && hsl.lightness != end) {
+    hsl = hsl.withLightness((hsl.lightness + step).clamp(0, 1));
     result = hsl.toColor();
   }
   return result;
+}
+
+/// The brand color darkened until white text on it reads.
+Color readableOnWhiteText(Color color) =>
+    _shadeUntilReadable(color, -.04, (_) => AppColors.onBrand);
+
+/// Text and fill of a tag in the association's color. The brand color is picked to carry white
+/// text, so as text it is lightened in dark appearance (and darkened a little on light).
+({Color text, Color fill}) associationTagColors(Color brand) {
+  Color fill(Color color) => color.withValues(alpha: .12);
+  final text = _shadeUntilReadable(
+    brand,
+    AppColors.isDark ? .04 : -.04,
+    (color) => Color.alphaBlend(fill(color), AppColors.card),
+  );
+  return (text: text, fill: fill(text));
 }
 
 /// Builds [builder] with the association's own color (from its branding in the database), or
@@ -106,19 +128,13 @@ class AssociationMaterial extends StatelessWidget {
   );
 }
 
-/// "HBBA" for a short name of up to four letters; otherwise the first letters of two words.
+/// "HBBA" for a short name of up to four letters; otherwise [nameInitials].
 String associationInitials(String name, [String shortName = '']) {
   final short = shortName.trim();
   if (short.isNotEmpty && short.length <= 4 && !short.contains(' ')) return short.toUpperCase();
   final paren = RegExp(r'\(([^)\s]{1,4})\)\s*$').firstMatch(name)?.group(1);
   if (paren != null) return paren.toUpperCase();
-  return (short.isNotEmpty ? short : name)
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((w) => w.isNotEmpty)
-      .take(2)
-      .map((w) => w.characters.first.toUpperCase())
-      .join();
+  return nameInitials(short.isNotEmpty ? short : name);
 }
 
 /// The association's mark: its own logo on white, or its initials on its color.
