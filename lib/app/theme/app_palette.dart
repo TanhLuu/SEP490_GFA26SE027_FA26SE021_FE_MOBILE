@@ -38,13 +38,11 @@ class AppPalette {
     required this.dangerSurface,
     required this.inverse,
     required this.inverseRaised,
-    required this.inverseDeep,
     required this.textInverse,
     required this.textInverseMuted,
     required this.accent,
     required this.onAccent,
     required this.accentStrong,
-    required this.accentOnDark,
     required this.accentSurface,
     required this.shadow,
   });
@@ -83,13 +81,11 @@ class AppPalette {
   final Color dangerSurface;
   final Color inverse;
   final Color inverseRaised;
-  final Color inverseDeep;
   final Color textInverse;
   final Color textInverseMuted;
   final Color accent;
   final Color onAccent;
   final Color accentStrong;
-  final Color accentOnDark;
   final Color accentSurface;
 
   /// Base color of card and overlay shadows.
@@ -130,13 +126,11 @@ class AppPalette {
     dangerSurface: Color(0xFFFDECEC),
     inverse: Color(0xFF0F5132),
     inverseRaised: Color(0xFF15683F),
-    inverseDeep: Color(0xFF0A3B24),
     textInverse: Color(0xFFFFFFFF),
     textInverseMuted: Color(0xFFB5DCC3),
     accent: Color(0xFF0A7A57),
     onAccent: Color(0xFFFFFFFF),
     accentStrong: Color(0xFF0A7A57),
-    accentOnDark: Color(0xFF7FE0B8),
     accentSurface: Color(0xFFEAF5EF),
     shadow: Color(0xFF000000),
   );
@@ -176,13 +170,11 @@ class AppPalette {
     dangerSurface: Color(0xFF3A1618),
     inverse: Color(0xFF0F3D26),
     inverseRaised: Color(0xFF155234),
-    inverseDeep: Color(0xFF000000),
     textInverse: Color(0xFFFFFFFF),
     textInverseMuted: Color(0xFFAEAEB2),
     accent: Color(0xFF5DD6A3),
     onAccent: Color(0xFF062A1D),
     accentStrong: Color(0xFF5DD6A3),
-    accentOnDark: Color(0xFF7FE0B8),
     accentSurface: Color(0xFF12301F),
     shadow: Color(0xFF000000),
   );

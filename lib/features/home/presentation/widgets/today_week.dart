@@ -104,7 +104,7 @@ class _DayCell extends StatelessWidget {
               Text(
                 _short[day.weekday - 1],
                 style: AppTypography.caption.copyWith(
-                  color: selected ? AppColors.onBrandMuted : AppColors.textSecondary,
+                  color: selected ? ink : AppColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -118,9 +118,7 @@ class _DayCell extends StatelessWidget {
                 height: 5,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: busy
-                      ? (selected ? AppColors.onBrand : AppColors.primary)
-                      : Colors.transparent,
+                  color: busy ? (selected ? ink : AppColors.primary) : Colors.transparent,
                 ),
               ),
             ],

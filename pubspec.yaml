@@ -79,15 +79,6 @@ flutter:
           weight: 600
         - asset: assets/fonts/bevietnampro/BeVietnamPro-Bold.ttf
           weight: 700
-    # Bricolage Grotesque (SIL OFL, assets/fonts/bricolage/OFL.txt), Latin + Vietnamese: display titles.
-    - family: Bricolage Grotesque
-      fonts:
-        - asset: assets/fonts/bricolage/BricolageGrotesque-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/bricolage/BricolageGrotesque-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/bricolage/BricolageGrotesque-ExtraBold.ttf
-          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:
