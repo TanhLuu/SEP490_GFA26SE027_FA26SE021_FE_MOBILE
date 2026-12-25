@@ -6,7 +6,6 @@ import 'app_colors.dart';
 /// Type scale (design D): one family, Be Vietnam Pro; hierarchy comes from size and weight, with
 /// large tight titles as on iOS. Styles are getters: their colors follow the palette.
 abstract final class AppTypography {
-  static const landingBrandFamily = 'serif';
   static const family = 'Be Vietnam Pro';
 
   /// Display face: page titles, section titles, hero lines.

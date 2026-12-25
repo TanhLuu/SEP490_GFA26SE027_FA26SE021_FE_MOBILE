@@ -201,7 +201,7 @@ class _NotificationTile extends StatelessWidget {
       // A plain list: unread rows carry a green dot and a bold title (design D).
       tileColor: AppColors.surface,
       shape: Border(bottom: BorderSide(color: AppColors.border)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: 8),
       leading: Icon(
         Icons.circle,
         size: 10,

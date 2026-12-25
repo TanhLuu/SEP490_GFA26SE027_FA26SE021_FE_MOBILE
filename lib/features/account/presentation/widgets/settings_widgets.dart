@@ -47,7 +47,8 @@ class SettingsGroup extends StatelessWidget {
               if (index > 0)
                 const Divider(
                   height: 1,
-                  indent: AppSpacing.s12 + AppSpacing.s5,
+                  // Starts where the titles start.
+                  indent: AppSpacing.s12 + AppSpacing.s2,
                   endIndent: AppSpacing.s4,
                 ),
               child,
