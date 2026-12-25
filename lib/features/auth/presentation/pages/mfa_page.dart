@@ -49,6 +49,7 @@ class _MfaViewState extends State<_MfaView> {
   final _formKey = GlobalKey<FormState>();
   final _code = TextEditingController();
   bool _useRecoveryCode = false;
+  bool _showLostHelp = false;
 
   @override
   void dispose() {
@@ -142,6 +143,17 @@ class _MfaViewState extends State<_MfaView> {
                       ),
                     ),
                   ],
+                  TextButton(
+                    onPressed: () => setState(() => _showLostHelp = !_showLostHelp),
+                    child: const Text('Mất cả điện thoại và mã khôi phục?'),
+                  ),
+                  if (_showLostHelp)
+                    const InlineAlert(
+                      tone: AlertTone.info,
+                      message:
+                          'Hãy liên hệ quản trị viên BizConnect để được đặt lại xác thực hai lớp. '
+                          'Bạn sẽ nhận mật khẩu tạm qua email, dùng nó để đăng nhập và đặt mật khẩu mới.',
+                    ),
                 ],
               ),
             ),
