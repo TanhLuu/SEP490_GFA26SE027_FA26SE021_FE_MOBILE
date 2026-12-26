@@ -19,7 +19,7 @@ Future<void> _purchaseOffer(
     context,
     title: paidTermOpen ? 'Đổi gói ngay sau thanh toán?' : 'Xác nhận mua gói',
     message: paidTermOpen
-        ? 'Gói mới bắt đầu một chu kỳ đầy đủ khi thanh toán được xác nhận. Gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Trước khi thanh toán thành công, gói cũ vẫn hoạt động.'
+        ? 'Gói mới bắt đầu một chu kỳ đầy đủ khi thanh toán được xác nhận. Lượt hỏi AI, kết nối và lịch hẹn được tính lại từ đầu theo gói mới. Gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Trước khi thanh toán thành công, gói cũ vẫn hoạt động.'
         : 'Tạo hóa đơn có hạn thanh toán 1 giờ. Gói chỉ có hiệu lực sau khi thanh toán được xác nhận.',
     confirmLabel: 'Xác nhận và thanh toán',
     details: [
@@ -59,9 +59,10 @@ List<Widget> _benefitChanges(
   final changed = benefits.fields.where(
     (field) => current.allowanceValue(field.fieldName) != next.allowanceValue(field.fieldName),
   );
+  // Monthly benefits start again with the new package; only what stays open can exceed its limit.
   final exceeded = benefits.usage.where((usage) {
     final limit = next.allowanceValue(usage.fieldName);
-    return limit != null && (usage.used ?? 0) > limit;
+    return usage.periodEnd == null && limit != null && (usage.used ?? 0) > limit;
   });
   return [
     if (changed.isEmpty)
@@ -70,14 +71,14 @@ List<Widget> _benefitChanges(
       Text('Quyền lợi thay đổi', style: AppTypography.bodySemiBold),
       for (final field in changed)
         Text(
-          '${field.name}: ${membershipPackagePanelAllowanceValue(current.allowanceValue(field.fieldName), field.fieldName)} → ${membershipPackagePanelAllowanceValue(next.allowanceValue(field.fieldName), field.fieldName)}',
+          '${field.name}: ${membershipPackagePanelAllowanceValue(current.allowanceValue(field.fieldName))} → ${membershipPackagePanelAllowanceValue(next.allowanceValue(field.fieldName))}',
         ),
     ],
     for (final usage in exceeded)
       InlineAlert(
         tone: AlertTone.warning,
         message:
-            '${usage.name}: đã dùng ${usage.used}, gói mới chỉ cho ${next.allowanceValue(usage.fieldName)}. Lượt đã dùng được giữ nguyên nên chưa dùng thêm được.',
+            '${usage.name}: đang có ${usage.used}, gói mới chỉ cho ${next.allowanceValue(usage.fieldName)}. Bài đang mở được giữ nguyên nhưng chưa đăng thêm được.',
       ),
   ];
 }

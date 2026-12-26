@@ -49,7 +49,7 @@ Future<void> renewCurrentMembership(
         (f) => current.allowanceValue(f.fieldName) != next.allowanceValue(f.fieldName),
       ))
         Text(
-          '${field.name}: ${membershipPackagePanelAllowanceValue(current.allowanceValue(field.fieldName), field.fieldName)} → ${membershipPackagePanelAllowanceValue(next.allowanceValue(field.fieldName), field.fieldName)}',
+          '${field.name}: ${membershipPackagePanelAllowanceValue(current.allowanceValue(field.fieldName))} → ${membershipPackagePanelAllowanceValue(next.allowanceValue(field.fieldName))}',
         ),
       if (quote.benefitsChanged != true) const Text('Quyền lợi giữ nguyên.'),
     ],
