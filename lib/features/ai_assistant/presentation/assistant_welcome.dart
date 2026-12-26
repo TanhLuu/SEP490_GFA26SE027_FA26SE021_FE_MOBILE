@@ -23,9 +23,7 @@ class AssistantWelcome extends StatelessWidget {
     documentCount > 1
         ? 'Tóm tắt nội dung chính của tất cả tài liệu đã chọn.'
         : 'Tóm tắt nội dung chính của tài liệu giúp tôi.',
-    'Giải thích nội dung chính trong tài liệu.',
-    if (documentCount > 1)
-      'So sánh nội dung của các tài liệu đã chọn. Nếu khác chủ đề, hãy nói rõ.',
+    'Tài liệu này có những mục nào?',
   ];
 
   @override

@@ -68,7 +68,8 @@ void main() {
     );
     expect(find.textContaining('Hãy đặt câu hỏi bằng tiếng Việt'), findsOneWidget);
     expect(find.textContaining('Summarize'), findsNothing);
-    await tester.tap(find.text('Giải thích nội dung chính trong tài liệu.'));
-    expect(selected, 'Giải thích nội dung chính trong tài liệu.');
+    expect(find.text('Tóm tắt nội dung chính của tất cả tài liệu đã chọn.'), findsOneWidget);
+    await tester.tap(find.text('Tài liệu này có những mục nào?'));
+    expect(selected, 'Tài liệu này có những mục nào?');
   });
 }
