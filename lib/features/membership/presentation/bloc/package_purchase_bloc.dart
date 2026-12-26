@@ -191,7 +191,7 @@ class PackagePurchaseBloc extends Bloc<PackagePurchaseEvent, PackagePurchaseStat
                 ? warnings
                       .map(
                         (w) =>
-                            '${w.name}: đã dùng ${w.used}, hạn mức gói mới ${w.targetLimit}. Lượt đã dùng được giữ nguyên.',
+                            '${w.name}: đang có ${w.used}, gói mới chỉ cho ${w.targetLimit}. Bài đang mở được giữ nguyên.',
                       )
                       .join('\n')
                 : !checkProvisioning || result.invoiceProvisioningStatus == 'PROVISIONED'

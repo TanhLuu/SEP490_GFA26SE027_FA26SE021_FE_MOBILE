@@ -19,17 +19,17 @@ void main() {
     ),
   );
 
-  testWidgets('the offer shows the questions the association plan really allows', (tester) async {
+  testWidgets('an association without the AI assistant offers no questions', (tester) async {
     await show(tester, {
       'name': 'Vàng',
       'aiQuestionsPerMonth': 100,
-      'effectiveAiQuestionsPerMonth': 30,
+      'effectiveAiQuestionsPerMonth': 0,
     });
 
-    expect(find.text('Câu hỏi AI · 30 câu/tháng'), findsOneWidget);
+    expect(find.text('Câu hỏi AI · Không cho dùng'), findsOneWidget);
   });
 
-  testWidgets('without the platform ceiling the package value is shown', (tester) async {
+  testWidgets('otherwise the package value is shown', (tester) async {
     await show(tester, {'name': 'Vàng', 'aiQuestionsPerMonth': 100});
 
     expect(find.text('Câu hỏi AI · 100 câu/tháng'), findsOneWidget);
