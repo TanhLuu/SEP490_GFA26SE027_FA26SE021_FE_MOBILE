@@ -42,10 +42,8 @@ Future<void> membershipPackagePanelPurchaseAndCheckout(
 String membershipPackagePanelCycle(Object? value) =>
     const {'MONTHLY': 'tháng', 'YEARLY': 'năm'}[value] ?? '$value';
 
-String membershipPackagePanelAllowanceValue(Object? value, String key) => value == null
-    ? key == 'aiQuestionsPerMonth'
-          ? 'Theo hạn mức gói hiệp hội'
-          : 'Không giới hạn'
+String membershipPackagePanelAllowanceValue(Object? value) => value == null
+    ? 'Không giới hạn'
     : value == 0
     ? 'Không cho dùng'
     : '$value';

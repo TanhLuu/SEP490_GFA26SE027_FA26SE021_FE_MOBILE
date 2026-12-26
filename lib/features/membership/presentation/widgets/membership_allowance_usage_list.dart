@@ -13,16 +13,14 @@ List<Widget> packageAllowanceWidgets(PackageOffer value, List<AllowanceField> fi
   final package = value;
   return fields.map<Widget>((field) {
     final key = field.fieldName;
-    // Company also sends what a member really gets once the association's platform plan caps the package.
+    // Company also sends what a member really gets: 0 while the association has no AI assistant.
     final amount = key == 'aiQuestionsPerMonth'
         ? package.allowanceValue('effectiveAiQuestionsPerMonth') ?? package.allowanceValue(key)
         : package.allowanceValue(key);
     final label = amount == 0
         ? 'Không cho dùng'
         : amount == null
-        ? key == 'aiQuestionsPerMonth'
-              ? 'Theo hạn mức gói hiệp hội'
-              : 'Không giới hạn'
+        ? 'Không giới hạn'
         : '$amount ${field.unit}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
