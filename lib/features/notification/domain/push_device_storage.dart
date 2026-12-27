@@ -6,7 +6,8 @@ final class PushDeviceBinding {
 }
 
 abstract interface class PushDeviceStorage {
-  Future<bool> optedIn();
+  /// Whether this phone should receive pushes; null until the first sign-in on it.
+  Future<bool?> optedIn();
   Future<void> setOptedIn(bool enabled);
   Future<PushDeviceBinding?> binding();
   Future<void> saveBinding(PushDeviceBinding? binding);

@@ -72,7 +72,6 @@ class NeedRecommendationsBloc extends Bloc<NeedRecommendationsEvent, NeedRecomme
   final _seenReported = <String>{};
 
   RealtimeSubscription? _realtime;
-  bool _watching = false;
 
   Future<void> _onLoad(
     NeedRecommendationsLoadRequested event,
@@ -80,24 +79,11 @@ class NeedRecommendationsBloc extends Bloc<NeedRecommendationsEvent, NeedRecomme
   ) async {
     _timer?.cancel();
     emit(state.copy(loading: true, clearFailure: true));
-    if (!_watching) {
-      _watching = true;
-      // The hub announces a newly stored list; re-read it immediately instead of waiting a poll.
-      _repository
-          .watchRecommendations(_companyId, () {
-            if (!isClosed) {
-              _polls = 0;
-              add(const NeedRecommendationsLoadRequested());
-            }
-          })
-          .then((subscription) {
-            if (isClosed) {
-              subscription?.cancel();
-            } else {
-              _realtime = subscription;
-            }
-          });
-    }
+    // The hub announces a newly stored list; re-read it immediately instead of waiting a poll.
+    _realtime ??= _repository.watchRecommendations(_companyId, () {
+      _polls = 0;
+      add(const NeedRecommendationsLoadRequested());
+    });
     try {
       final data = await _repository.needRecommendations(_companyId, _needId, tenantId: _tenantId);
       if (isClosed) return;

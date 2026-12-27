@@ -11,7 +11,10 @@ class SecurePushDeviceStorage implements PushDeviceStorage {
   static const _bindingKey = 'bizconnect.push.binding';
   static const _optInKey = 'bizconnect.push.optIn';
   @override
-  Future<bool> optedIn() async => await _storage.read(key: _optInKey) == 'true';
+  Future<bool?> optedIn() async => switch (await _storage.read(key: _optInKey)) {
+    null => null,
+    final saved => saved == 'true',
+  };
   @override
   Future<void> setOptedIn(bool enabled) => _storage.write(key: _optInKey, value: '$enabled');
   @override

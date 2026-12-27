@@ -9,9 +9,12 @@ import 'trade_details.dart';
 /// chat, meetings and introductions.
 abstract interface class NetworkingRepository {
   /// True/false when realtime (re)connects or drops; null when only HTTP polling is available.
-  Stream<bool>? get realtimeConnection;
-  Future<RealtimeSubscription?> watchConversation(String conversationId, void Function() onMessage);
-  Future<RealtimeSubscription?> watchRecommendations(String companyId, void Function() onUpdated);
+  RealtimeSubscription? watchConversation(
+    String conversationId,
+    void Function() onMessage, {
+    required void Function(bool live) onLive,
+  });
+  RealtimeSubscription? watchRecommendations(String companyId, void Function() onUpdated);
   Future<CommunityPage<Connection>> connections(
     String companyId,
     int page, {
