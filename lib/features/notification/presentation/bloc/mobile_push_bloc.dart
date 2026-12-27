@@ -79,12 +79,18 @@ class MobilePushBloc extends Bloc<MobilePushEvent, MobilePushStatus> {
         await native.unregister();
         await storage.saveBinding(null);
       }
-      final permission = await native.permission();
-      if (await storage.optedIn() && permission == PushPermission.allowed) {
+      var permission = await native.permission();
+      var wanted = await storage.optedIn();
+      if (wanted == null) {
+        // Notifications start on: the first sign-in on this phone shows Android's question, once.
+        permission = await native.permission(request: true);
+        await storage.setOptedIn(wanted = true);
+      }
+      if (_account != account) return;
+      if (wanted && permission == PushPermission.allowed) {
         emit(MobilePushStatus.enabling);
         await native.register();
       } else {
-        // Permission is requested only after the user taps the inbox control.
         emit(permission == PushPermission.denied ? MobilePushStatus.denied : MobilePushStatus.off);
       }
       await _openPending();
@@ -95,19 +101,19 @@ class MobilePushBloc extends Bloc<MobilePushEvent, MobilePushStatus> {
       _queue(emit, () async {
         if (_account == null || state == MobilePushStatus.unavailable) return;
         emit(MobilePushStatus.enabling);
+        // Kept even when Android refuses: allowing it later in the system settings is then enough.
+        await storage.setOptedIn(true);
         if (await native.permission(request: true) != PushPermission.allowed) {
-          await storage.setOptedIn(false);
           emit(MobilePushStatus.denied);
           return;
         }
-        await storage.setOptedIn(true);
         await native.register();
       });
 
   Future<void> _register(Emitter<MobilePushStatus> emit, String fid) async {
     final account = _account;
     if (account == null ||
-        !await storage.optedIn() ||
+        await storage.optedIn() != true ||
         await native.permission() != PushPermission.allowed) {
       return;
     }
@@ -208,7 +214,7 @@ class MobilePushBloc extends Bloc<MobilePushEvent, MobilePushStatus> {
         if (permission != PushPermission.allowed) {
           await _removeBinding(revoke: true);
           emit(MobilePushStatus.denied);
-        } else if (await storage.optedIn()) {
+        } else if (await storage.optedIn() == true) {
           await native.register();
         }
       });
