@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/platform/payment_browser.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import 'package:bizconnect_mobile/features/auth/auth_api.dart';
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
@@ -72,7 +72,7 @@ class _ContinueViewState extends State<_ContinueView> with WidgetsBindingObserve
     if (url != null) {
       try {
         _away = true;
-        if (!await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView)) {
+        if (!await openPaymentPage(Uri.parse(url))) {
           _away = false;
           if (mounted) setState(() => _launchError = 'Không thể mở PayOS. Vui lòng thử lại.');
         }
