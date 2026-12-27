@@ -66,6 +66,11 @@ kotlin {
     }
 }
 
+dependencies {
+    // The version url_launcher uses.
+    implementation("androidx.browser:browser:1.9.0")
+}
+
 flutter {
     source = "../.."
 }
