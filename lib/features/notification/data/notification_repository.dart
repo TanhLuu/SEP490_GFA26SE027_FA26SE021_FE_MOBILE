@@ -19,9 +19,6 @@ class ApiNotificationRepository implements NotificationRepository {
   /// Notification realtime hub; null keeps the inbox on HTTP polling (tests, missing configuration).
   final RealtimeHub? hub;
 
-  @override
-  Stream<bool>? get realtimeConnection => hub?.connection;
-
   final _changes = StreamController<void>.broadcast();
 
   /// Same-app inbox changes (read / read-all), so the unread badge re-reads its count.
@@ -105,32 +102,16 @@ class ApiNotificationRepository implements NotificationRepository {
     _changes.add(null);
   }
 
-  /// "NotificationCreated" pushes for the signed-in account (metadata only; re-read via [list]).
-  /// The server joins the account's group on connect, so no subscribe call is needed.
-  /// Resolves null when realtime is unavailable.
+  /// New notifications of the signed-in account and changes made on its other devices (metadata
+  /// only; re-read via [list]). The server joins the account's group on connect, so there is no
+  /// subscribe call. Null when realtime is not configured.
   @override
-  Future<RealtimeSubscription?> watchCreated(void Function() onCreated) async {
-    if (hub == null) return null;
-    final created = await hub!.listen('NotificationCreated', (_) => onCreated());
-    try {
-      final changed = await hub!.listen('NotificationInboxChanged', (_) => onCreated());
-      if (created == null && changed == null) return null;
-      return _InboxSubscription([created, changed]);
-    } catch (_) {
-      await created?.cancel();
-      rethrow;
-    }
-  }
-}
-
-class _InboxSubscription implements RealtimeSubscription {
-  _InboxSubscription(this.subscriptions);
-  final List<RealtimeSubscription?> subscriptions;
-  @override
-  Future<void> cancel() async {
-    await Future.wait([
-      for (final subscription in subscriptions)
-        if (subscription != null) subscription.cancel(),
-    ]);
-  }
+  RealtimeSubscription? watchCreated(
+    void Function() onChanged, {
+    required void Function(bool live) onLive,
+  }) => hub?.listen(
+    const ['NotificationCreated', 'NotificationInboxChanged'],
+    (_) => onChanged(),
+    onLive: onLive,
+  );
 }
