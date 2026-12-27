@@ -70,8 +70,9 @@ class CompanySuspensionNotice extends StatelessWidget {
   );
 }
 
-String suspensionMessage(String reason) =>
-    'Doanh nghiệp đang bị quản trị nền tảng đình chỉ${reason.isEmpty ? '' : ' với lý do: $reason'}. '
-    'Bạn vẫn xem được hồ sơ, hội viên và hóa đơn, nhưng chưa thể đăng bài, kết nối, tham gia sự kiện, '
-    'dùng trợ lý AI, mua hoặc gia hạn gói. Nếu bị đình chỉ vì hồ sơ xác minh, hãy nộp đủ giấy tờ trong trang '
-    'Doanh nghiệp: được duyệt là tự hoạt động lại. Trường hợp khác, hãy gửi yêu cầu hỗ trợ tới quản trị nền tảng.';
+String suspensionMessage(String reason) {
+  final why = reason.trim().replaceFirst(RegExp(r'\.+$'), '');
+  return 'Doanh nghiệp đang bị tạm đình chỉ${why.isEmpty ? '' : ': $why'}.\n'
+      'Bạn vẫn xem được dữ liệu, nhưng chưa đăng bài, kết nối, tham gia sự kiện hay mua gói được.\n'
+      'Nếu thiếu giấy tờ, hãy nộp ở trang Doanh nghiệp. Lý do khác, hãy gửi yêu cầu hỗ trợ.';
+}

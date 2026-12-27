@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/bloc/bloc_reply.dart';
 import '../../../../core/error/app_failure.dart';
+import 'package:bizconnect_mobile/features/company/company_api.dart' show VerificationRepository;
+
 import '../../../community/domain/community_repository.dart';
 import '../../../event/domain/event_repository.dart';
 import '../../../membership/domain/membership_repository.dart';
@@ -51,6 +53,7 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
     this.events,
     this.community,
     this.networking,
+    this.verification,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        super(HomeTodayState()) {
@@ -66,6 +69,7 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
   final EventRepository? events;
   final CommunityRepository? community;
   final NetworkingRepository? networking;
+  final VerificationRepository? verification;
   final DateTime Function() _clock;
   DateTime? _loadedAt;
   bool _stale = false;
@@ -105,6 +109,7 @@ class HomeTodayBloc extends Bloc<HomeTodayEvent, HomeTodayState> {
       final (found, notices) = await (
         Future.wait([
           Future.value(sources.membershipTasks(own)),
+          if (verification != null) sources.documents(verification!),
           for (final member in active)
             sources.association(member, events: events, community: community),
           if (networking != null) sources.networking(networking!),

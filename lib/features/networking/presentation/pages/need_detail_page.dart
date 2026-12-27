@@ -44,7 +44,7 @@ class NeedDetailPage extends StatelessWidget {
           final companyId = ownCompanyId(context);
           final own = need != null && need.companyId.toLowerCase() == companyId.toLowerCase();
           return Scaffold(
-            appBar: AppBar(),
+            appBar: dLargeTitleBar('Bài đăng'),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
               children: [

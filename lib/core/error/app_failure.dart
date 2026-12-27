@@ -23,6 +23,18 @@ class AppFailure implements Exception {
   final String? code;
   final int? statusCode;
 
+  static const _standingCodes = {
+    'ACTIVE_COMPANY_REQUIRED',
+    'ACTIVE_MEMBERSHIP_REQUIRED',
+    'COMPANY_NOT_ACTIVE',
+    'MEMBERSHIP_NOT_ACTIVE',
+    'TENANT_NOT_ACTIVE',
+    'B2B_PACKAGE_DISABLED',
+  };
+
+  /// The company, its membership or the association is stopped: asking again gives the same answer.
+  bool get standing => _standingCodes.contains(code);
+
   static FailureCategory categoryForStatus(int status) {
     if (status == 400 || status == 422) return FailureCategory.validation;
     if (status == 401) return FailureCategory.unauthorized;

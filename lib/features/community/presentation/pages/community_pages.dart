@@ -20,6 +20,4 @@ export 'ballot_page.dart';
 export '../widgets/community_ballot.dart';
 export '../widgets/ballot_options.dart';
 export '../widgets/community_ballot_panel.dart';
-export 'community_pages_helpers.dart';
-export '../widgets/community_back_to.dart';
 export '../widgets/community_results.dart';

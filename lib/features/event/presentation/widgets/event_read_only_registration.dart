@@ -1,3 +1,4 @@
+import '../../../../core/utils/reference_code.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_spacing.dart';
@@ -52,7 +53,7 @@ class EventReadOnlyRegistration extends StatelessWidget {
           : 'Hệ thống không ghi nhận khoản phí nào đã thanh toán.';
     }
     final paid =
-        'Đã thanh toán ${formatMoney(payment.paidAmount)}, hóa đơn ${payment.invoiceNumber}.';
+        'Đã thanh toán ${formatMoney(payment.paidAmount)}, hóa đơn ${shortReference(payment.invoiceNumber)}.';
     final refund = payment.refund;
     if (refund != null) {
       return '$paid Hiệp hội báo đã hoàn phí ngày ${_day(refund.refundedOn)}, mã giao dịch '

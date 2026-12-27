@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/payment_repository.dart';
 import '../bloc/invoice_history_bloc.dart';
 
+import '../../../../core/utils/reference_code.dart';
 import '../../../../core/widgets/record_widgets.dart';
 
 import 'external_refund_notice.dart';
@@ -55,7 +56,9 @@ class _InvoiceCardState extends State<TransactionHistoryInvoiceCard> {
               ),
               const SizedBox(height: 4),
               Text(
-                (invoice.invoiceNumber ?? '').isEmpty ? 'Hóa đơn' : invoice.invoiceNumber ?? '',
+                (invoice.invoiceNumber ?? '').isEmpty
+                    ? 'Hóa đơn'
+                    : shortReference(invoice.invoiceNumber!),
                 style: AppTypography.caption,
               ),
               const SizedBox(height: 16),
@@ -78,7 +81,7 @@ class _InvoiceCardState extends State<TransactionHistoryInvoiceCard> {
     final paid = invoice.status == 'PAID';
     final when = transactionHistoryWhen(paid ? invoice.paidAt : invoice.issuedAt);
     final status = invoice.status;
-    final number = invoice.invoiceNumber ?? '';
+    final number = shortReference(invoice.invoiceNumber ?? '');
     final title =
         '${invoice.sourceType == 'EVENT_FEE' ? 'Phí sự kiện' : 'Phí hội viên'} · ${invoice.tenantName}';
     final amount = factValue('totalAmount', invoice.totalAmount);

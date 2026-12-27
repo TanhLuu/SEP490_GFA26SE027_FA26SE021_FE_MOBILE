@@ -1,4 +1,5 @@
 import '../../../../core/widgets/app_ui.dart' show SegmentedChoice;
+import '../../../../core/error/app_failure.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../../community/domain/community_models.dart';
 
@@ -29,6 +30,10 @@ import '../widgets/market_post_card.dart';
 part 'networking_home_body.dart';
 part 'networking_home_sections.dart';
 
+/// Why the whole market is closed to the company, when it is.
+AppFailure? _blocked(LoadState<Object?> state) =>
+    state.failure?.standing ?? false ? state.failure : null;
+
 /// `/networking` (design D "Thị trường"): search, the B2B tools, then one list that
 /// switches between suggestions and the newest buying or selling posts of the association.
 class NetworkingHomePage extends StatelessWidget {
@@ -50,17 +55,28 @@ class NetworkingHomePage extends StatelessWidget {
           ),
           BlocProvider(create: (_) => MarketCountsBloc(repository, ownCompanyId(context))),
         ],
-        child: Scaffold(
-          appBar: businessAppBar(
-            context,
-            AppBar(
-              title: const Text('Thị trường'),
-              actions: [
-                DHeaderPill(label: 'Đăng', onTap: () => context.push('$networkingMyPostsPath/new')),
-              ],
-            ),
-          ),
-          body: _NetworkingHomeBody(tenantId: tenantId),
+        child: Builder(
+          builder: (context) {
+            final blocked = _blocked(
+              context.watch<LoadBloc<CommunityPage<NeedRecommendationsSummary>>>().state,
+            );
+            return Scaffold(
+              appBar: businessAppBar(
+                context,
+                AppBar(
+                  title: const Text('Thị trường'),
+                  actions: [
+                    if (blocked == null)
+                      DHeaderPill(
+                        label: 'Đăng',
+                        onTap: () => context.push('$networkingMyPostsPath/new'),
+                      ),
+                  ],
+                ),
+              ),
+              body: _NetworkingHomeBody(tenantId: tenantId, blocked: blocked),
+            );
+          },
         ),
       );
     },

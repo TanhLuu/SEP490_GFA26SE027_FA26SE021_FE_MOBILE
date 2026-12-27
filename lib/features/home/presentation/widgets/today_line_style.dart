@@ -21,6 +21,8 @@ import '../../domain/today_plan.dart';
   TodayKind.connection => (icon: Icons.person_add_alt_1_outlined, color: AppColors.textSecondary),
   TodayKind.application => (icon: Icons.edit_note_rounded, color: AppColors.textSecondary),
   TodayKind.invitation => (icon: Icons.mail_outline_rounded, color: AppColors.textSecondary),
+  TodayKind.documents => (icon: Icons.assignment_late_outlined, color: AppColors.danger),
+  TodayKind.suspension => (icon: Icons.pause_circle_outline_rounded, color: AppColors.danger),
 };
 
 /// Opens a line; association pages are read in the line's association, so it is selected first.

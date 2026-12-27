@@ -1,9 +1,12 @@
 import 'package:bizconnect_mobile/features/community/community_api.dart';
+import 'package:bizconnect_mobile/features/company/company_api.dart'
+    show VerificationRepository, companyVerificationPath;
 import 'package:bizconnect_mobile/features/membership/membership_api.dart';
 import 'package:bizconnect_mobile/features/networking/networking_api.dart';
 import 'package:bizconnect_mobile/features/payment/payment_api.dart';
 
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/utils/date_format.dart';
 import '../../../community/domain/community_repository.dart';
 import '../../../community/domain/community_models.dart' show VotingPhase;
 import '../../../event/domain/event_repository.dart';
@@ -73,6 +76,15 @@ final class TodaySources {
                 tenantId: member.tenantId,
                 source: member.tenantName,
               )
+      else if (member.status == 'SUSPENDED')
+        TodayItem(
+          kind: TodayKind.suspension,
+          title: 'Tư cách hội viên đang tạm ngưng',
+          detail: 'Xem lý do và liên hệ hiệp hội',
+          path: membershipDetailPath(member.membershipId),
+          tenantId: member.tenantId,
+          source: member.tenantName,
+        )
       else if (_termEnd(member) case final ends?)
         TodayItem(
           kind: TodayKind.term,
@@ -100,6 +112,22 @@ final class TodaySources {
         source: 'Gia nhập hiệp hội',
       ),
   ];
+
+  /// The platform's request for company documents, waiting for the owner.
+  Future<List<TodayItem>> documents(VerificationRepository repository) => _safe(
+    () async => [
+      for (final view in await repository.caseViews(companyId))
+        if (view.asksOwner)
+          TodayItem(
+            kind: TodayKind.documents,
+            title: 'Bổ sung giấy tờ doanh nghiệp',
+            detail:
+                '${view.overdue ? 'Đã quá hạn' : 'Hạn nộp'} ${formatDateTime(DateTime.tryParse(view.record.dueAt ?? '')) ?? ''}',
+            path: companyVerificationPath,
+            source: 'Quản trị nền tảng',
+          ),
+    ],
+  );
 
   DateTime? _termEnd(MembershipRecord member) {
     if (member.status != 'ACTIVE') return null;

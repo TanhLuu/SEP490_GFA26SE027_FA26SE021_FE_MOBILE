@@ -1,10 +1,18 @@
 part of 'membership_package_panel.dart';
 
 class _MembershipPackageOverview extends StatelessWidget {
-  const _MembershipPackageOverview({required this.benefits});
+  const _MembershipPackageOverview({required this.benefits, required this.stopped});
   final MembershipAllowancesState benefits;
+  final bool stopped;
   @override
   Widget build(BuildContext context) {
+    // The notice above the sections already says why; loading again would not help.
+    if (stopped) {
+      return Text(
+        'Quyền lợi sẽ hiện lại khi được hoạt động trở lại.',
+        style: AppTypography.bodyMedium,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -68,7 +68,7 @@ class EventFacts extends StatelessWidget {
     final facts = [
       fact(
         Icons.calendar_today_outlined,
-        '${when(event.startsAt)} – ${when(event.endsAt)}',
+        formatPeriod(event.startsAt, event.endsAt),
         event.registrationClosesAt == null
             ? null
             : 'Hạn đăng ký: ${when(event.registrationClosesAt)}',

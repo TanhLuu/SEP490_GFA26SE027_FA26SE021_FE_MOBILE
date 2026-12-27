@@ -229,4 +229,4 @@ String verificationFailure(AppFailure failure) =>
     verificationFailures[failure.code] ?? 'Chưa thực hiện được thao tác. Vui lòng thử lại.';
 
 String verificationDate(Object? value) =>
-    formatTimeFirst(DateTime.tryParse(value?.toString() ?? ''));
+    formatDateTime(DateTime.tryParse(value?.toString() ?? '')) ?? '—';

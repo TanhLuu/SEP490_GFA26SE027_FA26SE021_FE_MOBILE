@@ -7,13 +7,26 @@ import '../../../app/widgets/header_frame.dart';
 
 /// The bar of a page outside the tab shell (design D): Back and the page's actions on top,
 /// synchronized to the exact height, padding, and typography of the shell header.
-PreferredSizeWidget dLargeTitleBar(String title, {List<Widget>? actions}) =>
+PreferredSizeWidget dLargeTitleBar(String title, {List<Widget>? actions}) => _DLargeTitleBar(
+  title: FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Semantics(
+      header: true,
+      child: Text(title, maxLines: 1, style: AppTypography.screenTitle),
+    ),
+  ),
+  actions: actions,
+);
+
+/// The same bar when the title is more than a name: a partner, a progress line, a long file name.
+PreferredSizeWidget dWidgetTitleBar(Widget title, {List<Widget>? actions}) =>
     _DLargeTitleBar(title: title, actions: actions);
 
 class _DLargeTitleBar extends StatelessWidget implements PreferredSizeWidget {
   const _DLargeTitleBar({required this.title, this.actions});
 
-  final String title;
+  final Widget title;
   final List<Widget>? actions;
 
   @override
@@ -39,17 +52,7 @@ class _DLargeTitleBar extends StatelessWidget implements PreferredSizeWidget {
                     const SizedBox(width: 10),
                   ],
                   Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Semantics(
-                          header: true,
-                          child: Text(title, maxLines: 1, style: AppTypography.screenTitle),
-                        ),
-                      ),
-                    ),
+                    child: Align(alignment: Alignment.centerLeft, child: title),
                   ),
                   if (actions != null && actions!.isNotEmpty) ...[
                     const SizedBox(width: 8),

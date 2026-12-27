@@ -53,7 +53,7 @@ class _SurveyFormState extends State<CommunitySurveyForm> {
           ((state.submitted && state.submittedAt == null) ||
               ((survey.cancelled || survey.notAccepting) && !state.submitted))) {
         return Scaffold(
-          appBar: AppBar(),
+          appBar: dLargeTitleBar('Khảo sát'),
           body: CommunitySurveyFormList(survey: survey, state: state),
         );
       }
@@ -131,11 +131,9 @@ class _SurveyFormScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: questions.isEmpty
-            ? null
-            : CommunitySurveyProgress(answered: step + 1, total: questions.length),
-      ),
+      appBar: questions.isEmpty
+          ? dLargeTitleBar('Khảo sát')
+          : dWidgetTitleBar(CommunitySurveyProgress(answered: step + 1, total: questions.length)),
       bottomNavigationBar: survey == null
           ? null
           : SafeArea(

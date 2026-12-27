@@ -116,18 +116,18 @@ class LoginActionSurface extends StatelessWidget {
   );
 }
 
-/// The BizConnect BC logo shared with Web, the light/dark switch and the back
-/// button when there is one.
+/// The BizConnect BC logo shared with Web, the light/dark switch and, first,
+/// the back button when there is one.
 class _LoginBrand extends StatelessWidget {
   const _LoginBrand();
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
+      if (Navigator.of(context).canPop()) BackButton(color: LoginTheme.palette.textSecondary),
       const EntryBrandMark(),
       const Spacer(),
       AppearanceToggle(color: LoginTheme.palette.textSecondary),
-      if (Navigator.of(context).canPop()) BackButton(color: LoginTheme.palette.textSecondary),
     ],
   );
 }

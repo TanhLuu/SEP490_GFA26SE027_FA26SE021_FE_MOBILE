@@ -1,3 +1,4 @@
+import '../../../../core/widgets/d_list.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -11,16 +12,16 @@ import '../../../../core/widgets/loading_button.dart';
 import '../../domain/community_messages.dart';
 import '../../domain/community_models.dart';
 import '../bloc/community_blocs.dart';
-import '../pages/community_pages_helpers.dart';
 import 'ballot_options.dart';
 import 'ballot_standing.dart';
-import 'community_back_to.dart';
 import 'community_ballot_panel.dart';
 import 'community_results.dart';
 import 'community_widgets.dart';
 
 class CommunityBallot extends StatefulWidget {
   const CommunityBallot({super.key, required this.associationName, this.clock});
+
+  /// A notification can open a vote of another association than the chosen one, so the bar names it.
   final String associationName;
   final DateTime Function()? clock;
 
@@ -115,10 +116,20 @@ class _CommunityBallotState extends State<CommunityBallot> with WidgetsBindingOb
       final phase = state.ballot?.phaseAt(_now);
       final open = phase == VotingPhase.open && !state.ballot!.hasVoted && !state.needsVoteCheck;
       return Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          titleSpacing: 4,
-          title: CommunityBackTo(label: shortAssociationName(widget.associationName)),
+        appBar: dWidgetTitleBar(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Biểu quyết', maxLines: 1, style: AppTypography.bodySemiBold),
+              Text(
+                widget.associationName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption,
+              ),
+            ],
+          ),
         ),
         bottomNavigationBar: open ? _BallotSubmitBar(state: state, confirm: _confirm) : null,
         body: RefreshIndicator(

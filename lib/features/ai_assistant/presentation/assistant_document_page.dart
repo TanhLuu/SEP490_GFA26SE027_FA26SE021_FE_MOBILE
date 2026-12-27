@@ -1,3 +1,5 @@
+import '../../../app/theme/app_typography.dart';
+import '../../../core/widgets/d_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/bloc/load_bloc.dart';
@@ -20,7 +22,14 @@ class AssistantDocumentPage extends StatelessWidget {
   final AssistantDocument document;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(document.title)),
+    appBar: dWidgetTitleBar(
+      Text(
+        document.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.bodySemiBold,
+      ),
+    ),
     body: ProtectedDocumentView(
       child: BlocProvider(
         create: (_) =>

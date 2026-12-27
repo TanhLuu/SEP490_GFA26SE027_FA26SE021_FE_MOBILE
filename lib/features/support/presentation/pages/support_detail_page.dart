@@ -1,3 +1,4 @@
+import '../../../../core/widgets/d_list.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -71,7 +72,7 @@ class _SupportDetailViewState extends State<_SupportDetailView> {
           child: page!,
         ),
         child: Scaffold(
-          appBar: AppBar(),
+          appBar: dLargeTitleBar('Yêu cầu hỗ trợ'),
           body: Column(
             children: [
               Expanded(
