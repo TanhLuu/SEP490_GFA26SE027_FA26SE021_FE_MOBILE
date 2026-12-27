@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:bizconnect_mobile/features/community/community_api.dart';
+import '../../../../core/widgets/d_list.dart';
 import '../../domain/networking_repository.dart';
 
 import '../networking_identity.dart';
@@ -39,7 +40,7 @@ class CompanyProfilePage extends StatelessWidget {
         builder: (context, state) {
           final own = ownCompanyId(context).toLowerCase() == companyId.toLowerCase();
           return Scaffold(
-            appBar: AppBar(),
+            appBar: dLargeTitleBar('Hồ sơ doanh nghiệp'),
             body: DiscoveryCompanyProfileList(
               company: state.data?.company,
               companyId: companyId,

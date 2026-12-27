@@ -79,7 +79,11 @@ class CompanyCard extends StatelessWidget {
                   Expanded(
                     child: FilledButton(
                       onPressed: () => showPersonalBusinessCard(context, companyId),
-                      child: const Text('Chia sẻ danh thiếp'),
+                      // Shrinks with large text instead of being cut in the pill.
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Chia sẻ danh thiếp'),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),

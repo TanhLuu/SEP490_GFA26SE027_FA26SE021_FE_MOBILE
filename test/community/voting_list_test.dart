@@ -101,7 +101,7 @@ void main() {
   ) async {
     await show(tester);
     expect(find.textContaining('Đang mở · Chưa bỏ phiếu'), findsOneWidget);
-    expect(find.textContaining('Đóng lúc 17:00 20/12/2026 (dự kiến)'), findsOneWidget);
+    expect(find.textContaining('Đóng lúc 20/12/2026 17:00 (dự kiến)'), findsOneWidget);
     await select(tester, 'Chờ bỏ phiếu', 'Đã bỏ phiếu');
     expect(find.textContaining('Đang mở · Đã bỏ phiếu'), findsOneWidget);
     source.now = source.deadline;
@@ -121,7 +121,7 @@ void main() {
     expect(find.text('Đào tạo'), findsOneWidget);
     expect(
       find.text(
-        'Đã kết thúc · Chưa bỏ phiếu\nĐã đóng lúc 15:00 20/12/2026\nDự kiến đóng lúc 17:00 20/12/2026',
+        'Đã kết thúc · Chưa bỏ phiếu\nĐã đóng lúc 20/12/2026 15:00\nDự kiến đóng lúc 20/12/2026 17:00',
       ),
       findsOneWidget,
     );
@@ -161,7 +161,7 @@ void main() {
     await select(tester, 'Chờ bỏ phiếu', 'Đã kết thúc');
     expect(find.text('Hội phí'), findsOneWidget);
     expect(
-      find.textContaining('Đã kết thúc · Chưa bỏ phiếu\nĐóng lúc 17:00 20/12/2026 (dự kiến)'),
+      find.textContaining('Đã kết thúc · Chưa bỏ phiếu\nĐóng lúc 20/12/2026 17:00 (dự kiến)'),
       findsOneWidget,
     );
     expect(find.text('Đã hủy'), findsOneWidget);

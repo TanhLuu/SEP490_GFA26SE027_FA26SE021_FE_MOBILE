@@ -22,6 +22,14 @@ class VerificationCaseView {
   /// The owner opened it to add optional documents: it never suspends, and the owner can cancel it until it is decided.
   final bool selfSubmitted;
 
+  /// The platform waits for the owner's documents. The owner's own optional documents are not a request to answer, and
+  /// an optional request past its deadline is closed by the platform: nothing is left to do.
+  bool get asksOwner =>
+      record.kind == 'REVERIFICATION' &&
+      record.status == 'AWAITING_OWNER' &&
+      !selfSubmitted &&
+      (record.enforced || !overdue);
+
   /// The platform closed an unanswered request for optional documents at its deadline.
   bool get closedByDeadline {
     final due = DateTime.tryParse(record.dueAt ?? ''),

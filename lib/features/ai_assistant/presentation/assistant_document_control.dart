@@ -42,7 +42,10 @@ class AssistantDocumentControl extends StatelessWidget {
     final label = state.selectedDocumentIds == null
         ? 'Tất cả tài liệu (${state.documents.length})'
         : 'Đã chọn ${state.selectedDocumentIds!.length}/${state.documents.length} tài liệu';
-    final notice = state.documentsFailure != null
+    final stopped = state.documentsFailure?.standing ?? false;
+    final notice = stopped
+        ? null
+        : state.documentsFailure != null
         ? 'Chưa tải được tài liệu. Vui lòng tải lại.'
         : state.documentsReady && state.documents.isEmpty
         ? 'Hiệp hội chưa có tài liệu đang hoạt động.'

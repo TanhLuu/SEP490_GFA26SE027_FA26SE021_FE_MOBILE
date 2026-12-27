@@ -78,8 +78,8 @@ void main() {
     tester,
   ) async {
     await rejectWhileConfirming(tester, _session(closedAt: '2026-10-29T10:00:00Z'));
-    expect(find.textContaining('Đã đóng lúc 17:00 29/10/2026'), findsOneWidget);
-    expect(find.textContaining('Dự kiến đóng lúc 19:00 29/10/2026'), findsOneWidget);
+    expect(find.textContaining('Đã đóng lúc 29/10/2026 17:00'), findsOneWidget);
+    expect(find.textContaining('Dự kiến đóng lúc 29/10/2026 19:00'), findsOneWidget);
     expect(find.text('Phiên biểu quyết đã đóng'), findsOneWidget);
     expect(find.textContaining('Bạn chưa bỏ phiếu trong phiên này.'), findsOneWidget);
     expect(find.textContaining('Đã hết thời gian họp.'), findsOneWidget);
@@ -121,7 +121,7 @@ void main() {
     (tester) async {
       repository.resultFailure = const AppFailure(FailureCategory.notFound);
       await show(tester, _session(visibility: null));
-      expect(find.textContaining('Đóng lúc 19:00 29/10/2026 (dự kiến)'), findsOneWidget);
+      expect(find.textContaining('Đóng lúc 29/10/2026 19:00 (dự kiến)'), findsOneWidget);
       expect(find.textContaining('Đã đóng lúc'), findsNothing);
       expect(find.text('Hiện chưa có kết quả để hiển thị.'), findsOneWidget);
       expect(find.text('Hiệp hội chưa công bố kết quả.'), findsNothing);
@@ -215,7 +215,7 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Đã đóng lúc 19:00 29/10/2026'), findsOneWidget);
+    expect(find.textContaining('Đã đóng lúc 29/10/2026 19:00'), findsOneWidget);
     expect(find.textContaining('Dự kiến đóng lúc'), findsNothing);
     await tester.scrollUntilVisible(find.text('Tỷ lệ tham gia: 70.0%'), 180);
     expect(find.text('Kết quả đã công bố'), findsOneWidget);

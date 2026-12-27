@@ -22,14 +22,22 @@ class _MembershipPackageSections extends StatelessWidget {
       final scheduledTerms = state.terms.where(isScheduled).toList()
         ..sort((a, b) => (a.subscription.startsAt ?? '').compareTo(b.subscription.startsAt ?? ''));
       final pastTerms = state.terms.where((r) => !isPending(r) && !isScheduled(r)).toList();
-      final canBuy = const ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].contains(member.status);
+      final suspended = member.status == 'SUSPENDED';
+      // The server refuses packages and benefits while the association or the company is stopped.
+      final stopped = const {
+        'TENANT_NOT_ACTIVE',
+        'COMPANY_NOT_ACTIVE',
+      }.contains(state.failure?.code);
+      final canBuy = !stopped && const ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].contains(member.status);
       final end = DateTime.tryParse((member.currentTermEndsAt ?? ''));
       final paidTermOpen = member.status == 'ACTIVE' && end != null && end.isAfter(now);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (state.busy) const LinearProgressIndicator(),
-          if (state.failure != null)
+          if (stopped)
+            InlineAlert(tone: AlertTone.warning, message: workflowFailure(state.failure!))
+          else if (state.failure != null)
             RecordError(
               failure: state.failure!,
               reload: () => bloc.add(PackagePurchaseLoadRequested()),
@@ -37,12 +45,13 @@ class _MembershipPackageSections extends StatelessWidget {
             ),
           if (state.notice != null) InlineAlert(tone: AlertTone.warning, message: state.notice!),
           MembershipSections(
+            suspended: suspended,
             // Without a running package there are no benefits yet: the next step is to pick one.
             needsPayment:
                 showPackages ||
                 pendingTerms.isNotEmpty ||
                 const ['PENDING_FEE', 'EXPIRED'].contains(member.status),
-            overview: [_MembershipPackageOverview(benefits: benefits)],
+            overview: [_MembershipPackageOverview(benefits: benefits, stopped: stopped)],
             packages: [
               _MembershipPackages(
                 state: state,
@@ -51,6 +60,7 @@ class _MembershipPackageSections extends StatelessWidget {
                 pendingTerms: pendingTerms,
                 scheduledTerms: scheduledTerms,
                 canBuy: canBuy,
+                stopped: stopped,
                 paidTermOpen: paidTermOpen,
                 onRenew: () => renewCurrentMembership(context, bloc, benefits, state),
                 onBuy: (offer) =>
@@ -58,13 +68,17 @@ class _MembershipPackageSections extends StatelessWidget {
               ),
             ],
             history: [
-              if (pastTerms.isNotEmpty || historyFooter != null) ...[
+              if (suspended && historyFooter != null) ...[
+                historyFooter!,
+                const SizedBox(height: AppSpacing.s3),
+              ],
+              if (pastTerms.isNotEmpty || (historyFooter != null && !suspended)) ...[
                 const SizedBox(height: AppSpacing.s3),
                 MembershipPackagePanelTermHistory(
                   terms: pastTerms,
                   busy: state.busy,
                   id: bloc.id,
-                  footer: historyFooter,
+                  footer: suspended ? null : historyFooter,
                 ),
               ],
               if (pastTerms.isEmpty && historyFooter == null)

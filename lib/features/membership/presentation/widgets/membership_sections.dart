@@ -11,21 +11,26 @@ class MembershipSections extends StatefulWidget {
     required this.packages,
     required this.history,
     this.needsPayment = false,
+    this.suspended = false,
   });
 
   final List<Widget> overview, packages, history;
   final bool needsPayment;
+
+  /// A suspended membership opens on the history, where the reason is.
+  final bool suspended;
 
   @override
   State<MembershipSections> createState() => _MembershipSectionsState();
 }
 
 class _MembershipSectionsState extends State<MembershipSections> {
-  late int selected = widget.needsPayment ? 1 : 0;
+  late int selected = widget.suspended ? 2 : (widget.needsPayment ? 1 : 0);
 
   @override
   void didUpdateWidget(MembershipSections oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.suspended) return;
     if (widget.needsPayment && !oldWidget.needsPayment) selected = 1;
   }
 

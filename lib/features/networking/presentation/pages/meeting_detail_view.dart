@@ -26,7 +26,7 @@ class _MeetingDetailView extends StatelessWidget {
     final meeting = this.meeting, mine = this.mine;
     final editable = mine != null && meeting?.editableAt(DateTime.now()) == true;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: dLargeTitleBar('Lịch hẹn'),
       // Design D: the answer the meeting is waiting for stays in reach at the bottom.
       bottomNavigationBar: answer
           ? _MeetingAnswerBar(decline: onCancel, bloc: bloc, state: state)

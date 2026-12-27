@@ -82,17 +82,7 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
       // Not knowing is not a reason to interrupt; the company page still shows the request.
       return;
     }
-    final request = views
-        .where(
-          (view) =>
-              caseKind(view) == 'REVERIFICATION' &&
-              caseStatus(view) == 'AWAITING_OWNER' &&
-              // The owner's own optional documents are not a request to answer.
-              !view.selfSubmitted &&
-              // Optional documents past the deadline: the platform closes the request, nothing is left to do.
-              (caseOf(view).enforced || !view.overdue),
-        )
-        .firstOrNull;
+    final request = views.where((view) => view.asksOwner).firstOrNull;
     if (request == null || !mounted || !identical(session, widget.session)) return;
     final codes = [for (final item in request.requestedDocuments) item.code]..sort();
     final shown = _shown[session] ??= <String>{};
@@ -108,7 +98,9 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
       builder: (dialogContext) => AlertDialog(
         icon: Icon(
           Icons.assignment_late_outlined,
-          color: request.overdue ? AppColors.danger : AppColors.warning,
+          color: request.overdue || caseOf(request).suspendedByCase
+              ? AppColors.danger
+              : AppColors.warning,
         ),
         title: const Text('Cần bổ sung giấy tờ'),
         content: Column(
@@ -118,6 +110,9 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
             Text(
               // Only a request for mandatory documents suspends the company (MSG87); an optional one only asks.
               switch ((request.overdue, caseOf(request).enforced)) {
+                _ when caseOf(request).suspendedByCase =>
+                  'Doanh nghiệp đang bị tạm đình chỉ vì thiếu giấy tờ (hạn nộp $due). '
+                      'Nộp đủ và được duyệt thì doanh nghiệp tự hoạt động lại.',
                 (true, true) =>
                   'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Doanh nghiệp bị tạm đình chỉ cho đến '
                       'khi hồ sơ được nộp và duyệt.',

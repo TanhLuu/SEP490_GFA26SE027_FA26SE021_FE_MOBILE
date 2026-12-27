@@ -33,7 +33,7 @@ class _CaseDecision extends StatelessWidget {
             message: [
               item.decisionReason.isEmpty ? item.reason : item.decisionReason,
               ?verificationDeadline(view),
-              if (status == 'AWAITING_OWNER' && !view.overdue)
+              if (status == 'AWAITING_OWNER' && !view.overdue && !item.suspendedByCase)
                 item.enforced
                     ? 'Quá hạn hoặc bị từ chối, doanh nghiệp sẽ bị tạm đình chỉ.'
                     : 'Không nộp hoặc bị từ chối sẽ không bị tạm đình chỉ. Có thể nộp những giấy tờ bạn có, ít nhất 1 tệp.',
