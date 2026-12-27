@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:url_launcher/url_launcher.dart';
-
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+
+import '../../../../core/platform/payment_browser.dart';
 
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/loading_button.dart';
@@ -90,7 +90,7 @@ class _EventFeePaymentSectionState extends State<EventFeePaymentSection>
                   final verified = bloc.state.payUrl;
                   if (verified != null) {
                     // PayOS opens in a Custom Tab over the app, like membership payments.
-                    await launchUrl(Uri.parse(verified), mode: LaunchMode.inAppBrowserView);
+                    await openPaymentPage(Uri.parse(verified));
                   }
                 },
                 child: const Text('Mở trang thanh toán'),

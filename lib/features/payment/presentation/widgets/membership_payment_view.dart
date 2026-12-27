@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/theme/app_spacing.dart';
 
 import '../../domain/payment_repository.dart';
 import '../../../../core/widgets/d_list.dart';
+import '../../../../core/platform/payment_browser.dart';
 import '../../../../core/widgets/inline_alert.dart';
 import '../../../../core/widgets/record_widgets.dart';
 import 'package:bizconnect_mobile/features/company/company_api.dart';
@@ -66,7 +66,7 @@ class _MembershipPaymentViewState extends State<MembershipPaymentView> with Widg
         setState(() => _launchError = 'Đường dẫn thanh toán không hợp lệ.');
         return;
       }
-      if (!await launchUrl(uri, mode: LaunchMode.inAppBrowserView) && mounted) {
+      if (!await openPaymentPage(uri) && mounted) {
         setState(
           () => _launchError = 'Chưa mở được PayOS. Bạn có thể thử lại cùng khoản thanh toán.',
         );
