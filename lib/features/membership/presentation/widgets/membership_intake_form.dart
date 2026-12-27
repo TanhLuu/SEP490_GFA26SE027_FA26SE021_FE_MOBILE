@@ -1,3 +1,4 @@
+import '../../../../core/widgets/d_list.dart';
 import '../../domain/membership_repository.dart';
 import '../bloc/intake_bloc.dart';
 import '../bloc/association_directory_bloc.dart';
@@ -103,7 +104,7 @@ class _MembershipIntakePageState extends State<MembershipIntakeForm> {
       final directory = context.watch<AssociationDirectoryBloc>().state;
       final locked = state.busy || state.uncertain || _sheetOpen;
       return Scaffold(
-        appBar: AppBar(),
+        appBar: dLargeTitleBar(''),
         body: ListView(
           controller: _scroll,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),

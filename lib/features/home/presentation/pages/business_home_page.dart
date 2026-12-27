@@ -32,6 +32,7 @@ class BusinessHomePage extends StatelessWidget {
         events: _maybe(context),
         community: _maybe(context),
         networking: _maybe(context),
+        verification: _maybe(context),
       ),
       child: const _HomeActivation(),
     );

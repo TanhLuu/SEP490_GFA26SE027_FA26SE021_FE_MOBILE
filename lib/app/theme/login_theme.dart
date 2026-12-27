@@ -58,7 +58,7 @@ abstract final class LoginTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size(AppSpacing.minTouchTarget, 52),
           backgroundColor: Colors.transparent,
-          foregroundColor: palette.textInverse,
+          foregroundColor: palette.onPrimary,
           disabledBackgroundColor: Colors.transparent,
           disabledForegroundColor: palette.textInverseMuted,
           shadowColor: Colors.transparent,

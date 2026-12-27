@@ -57,7 +57,7 @@ class MembershipPackagePanelTermRow extends StatelessWidget {
             const SizedBox(width: AppSpacing.s2),
             StatusBadge(
               label: term.replacedAt != null ? 'Đã kết thúc sớm' : statusLabel(status),
-              tone: statusToneOf(status),
+              tone: term.replacedAt != null ? StatusTone.neutral : statusToneOf(status),
             ),
             Icon(Icons.chevron_right_rounded, color: AppColors.textPlaceholder),
           ],

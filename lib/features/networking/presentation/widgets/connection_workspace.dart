@@ -101,9 +101,8 @@ class _ConnectionWorkspaceState extends State<ConnectionWorkspace> {
     final own = ownCompanyId(context);
     final tenant = context.watch<CommunityScopeBloc>().state.current?.tenantId ?? '';
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: InkWell(
+      appBar: dWidgetTitleBar(
+        InkWell(
           onTap: _showDetails,
           borderRadius: AppRadius.lg,
           child: Row(

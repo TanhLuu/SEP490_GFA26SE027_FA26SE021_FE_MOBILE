@@ -13,9 +13,9 @@ void main() {
     expect(formatMoney(-1234567.6), '-1.234.568 ₫');
     expect(formatMoney(1234567, currency: 'đ'), '1.234.567 đ');
   });
-  test('Verification facts keep the time before the day', () {
+  test('Instants read as day then time everywhere', () {
     final instant = DateTime.utc(2026, 11, 13, 18, 2, 3);
-    expect(formatTimeFirst(instant), '01:02 14/11/2026');
-    expect(formatTimeFirst(null), '—');
+    expect(formatDateTime(instant), '14/11/2026 01:02');
+    expect(formatVietnamDay(instant), '14/11/2026');
   });
 }

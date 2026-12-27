@@ -29,6 +29,7 @@ import '../../features/notification/presentation/notification_routes.dart';
 import '../../features/payment/presentation/payment_routes.dart';
 import '../../features/support/presentation/support_routes.dart';
 import 'business_shell.dart';
+import 'unknown_page.dart';
 
 /// Where an authenticated account may be, decided only from the IAM-resolved access context.
 /// BUSINESS_OWNER → Business shell; SUPER_ADMIN / ASSOCIATION_ADMIN → Web-only notice;
@@ -97,6 +98,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
     initialLocation: AuthRoutePaths.splash,
     refreshListenable: _StreamListenable(authBloc.stream),
     redirect: (context, state) => resolveRedirect(authBloc.state, state.matchedLocation),
+    errorBuilder: (_, _) => const UnknownPage(),
     routes: [
       GoRoute(path: AuthRoutePaths.splash, builder: (_, _) => const SplashPage()),
       GoRoute(path: AuthRoutePaths.welcome, redirect: (_, _) => AuthRoutePaths.login),

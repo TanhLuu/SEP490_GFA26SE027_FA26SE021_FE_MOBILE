@@ -82,14 +82,8 @@ String formatConversationTime(DateTime? instant, {DateTime? now}) {
       : '${_two(at.day)}/${_two(at.month)} $time';
 }
 
-String formatTimeFirst(DateTime? instant, {String missing = '—'}) {
-  if (instant == null) return missing;
-  final at = vietnamWallTime(instant);
-  return '${formatClock(instant)} ${_two(at.day)}/${_two(at.month)}/${at.year}';
-}
-
 String formatVietnamDay(DateTime? instant) {
   if (instant == null) return '';
   final at = vietnamWallTime(instant);
-  return '${at.day} tháng ${at.month}, ${at.year}';
+  return '${_two(at.day)}/${_two(at.month)}/${at.year}';
 }

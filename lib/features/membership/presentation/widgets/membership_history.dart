@@ -99,11 +99,8 @@ class _MembershipHistoryState extends State<MembershipHistory> {
               return Column(
                 children: items.indexed.map((entry) {
                   final (index, item) = entry;
-                  final instant = DateTime.tryParse(item.occurredAt);
-                  final at = instant == null ? null : vietnamWallTime(instant);
-                  final date = at == null
-                      ? 'Chưa có thời điểm'
-                      : '${at.day}/${at.month}/${at.year} ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+                  final date =
+                      formatDateTime(DateTime.tryParse(item.occurredAt)) ?? 'Chưa có thời điểm';
                   final event = item.eventType;
                   final title =
                       const {

@@ -8,6 +8,7 @@ class _MembershipPackages extends StatelessWidget {
     required this.pendingTerms,
     required this.scheduledTerms,
     required this.canBuy,
+    required this.stopped,
     required this.paidTermOpen,
     required this.onRenew,
     required this.onBuy,
@@ -16,7 +17,7 @@ class _MembershipPackages extends StatelessWidget {
   final MembershipAllowancesState benefits;
   final MembershipRecord member;
   final List<PackageSubscriptionView> pendingTerms, scheduledTerms;
-  final bool canBuy, paidTermOpen;
+  final bool canBuy, stopped, paidTermOpen;
   final VoidCallback onRenew;
   final ValueChanged<PackageOffer> onBuy;
   @override
@@ -67,7 +68,18 @@ class _MembershipPackages extends StatelessWidget {
               onBuy: () => onBuy(offer),
               state: state,
             ),
-        ] else if (!state.busy &&
+        ] else if (member.status == 'SUSPENDED')
+          Text(
+            'Tư cách hội viên đang tạm ngưng nên chưa mua hoặc gia hạn được gói. '
+            'Xem lý do ở mục Lịch sử và liên hệ hiệp hội.',
+            style: AppTypography.bodyMedium,
+          )
+        else if (stopped)
+          Text(
+            'Danh sách gói sẽ hiện lại khi được hoạt động trở lại.',
+            style: AppTypography.bodyMedium,
+          )
+        else if (!state.busy &&
             state.failure == null &&
             state.offers.isEmpty &&
             pendingTerms.isEmpty)

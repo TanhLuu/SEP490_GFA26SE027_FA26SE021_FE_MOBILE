@@ -86,12 +86,18 @@ class _ApplicationView extends StatelessWidget {
                 children: [
                   RecordFacts(
                     row: state.application.displayValues(),
-                    fields: const {
+                    fields: {
                       'tenantName': 'Hiệp hội',
                       'decisionReason': 'Ghi chú / lý do từ chối',
                       'submittedAt': 'Ngày gửi',
                       'expiresAt': 'Hạn xét duyệt',
-                      'reviewedAt': 'Ngày duyệt',
+                      'reviewedAt':
+                          const {
+                            'WITHDRAWN': 'Ngày rút',
+                            'REJECTED': 'Ngày từ chối',
+                            'EXPIRED': 'Ngày hết hạn',
+                          }[state.application.status] ??
+                          'Ngày duyệt',
                     },
                   ),
                   if (state.application.status == 'APPROVED') ...[

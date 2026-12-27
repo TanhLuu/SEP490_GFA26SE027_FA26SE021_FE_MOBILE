@@ -11,6 +11,8 @@ enum TodayKind {
   connection,
   application,
   invitation,
+  documents,
+  suspension,
 }
 
 /// Where a dated line stands against now: not started, running between its start and its end, or
@@ -67,8 +69,13 @@ final class TodayItem {
 
   String? get tintTenantId => sourceTenantId ?? tenantId;
 
-  /// Fees come first among the tasks: they hold membership rights.
-  bool get urgent => kind == TodayKind.fee || kind == TodayKind.plan;
+  /// What holds the company's or the membership's rights comes first among the tasks.
+  bool get urgent => const {
+    TodayKind.documents,
+    TodayKind.suspension,
+    TodayKind.fee,
+    TodayKind.plan,
+  }.contains(kind);
 }
 
 /// The week laid out for the Home page: every dated line in time order, the tasks without a

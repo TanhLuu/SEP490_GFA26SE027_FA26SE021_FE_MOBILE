@@ -1,3 +1,4 @@
+import '../../../../core/widgets/d_list.dart';
 import '../../../../core/bloc/load_bloc.dart';
 import 'package:flutter/material.dart';
 
@@ -31,7 +32,7 @@ class NewsDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final article = this.article;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: dLargeTitleBar('Tin tức'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
         children: [

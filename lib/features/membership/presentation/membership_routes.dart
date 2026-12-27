@@ -8,8 +8,10 @@ const invitationsPath = '/memberships/invitations';
 const intakePath = '/memberships/apply';
 const applicationsPath = '/memberships/applications';
 
+String membershipDetailPath(String id) => '/memberships/detail/$id';
+
 /// A membership opened on its "Gói hội viên" section.
-String membershipPackagesPath(String id) => '/memberships/detail/$id?section=packages';
+String membershipPackagesPath(String id) => '${membershipDetailPath(id)}?section=packages';
 
 List<RouteBase> membershipRoutes() => [
   GoRoute(path: membershipsPath, builder: (_, _) => const MembershipPage()),

@@ -40,6 +40,11 @@ const _codeMessages = {
   'MESSAGE_ATTACHMENT_STORAGE_UNAVAILABLE': 'Chưa thể truy cập tệp. Vui lòng thử lại sau.',
   'ATTACHMENT_NOT_FOUND': 'Tệp không còn tồn tại hoặc bạn không có quyền xem.',
 
+  'ACTIVE_COMPANY_REQUIRED':
+      'Doanh nghiệp của bạn đang bị tạm đình chỉ hoặc chưa được duyệt nên chưa dùng được Thị trường.',
+  'ACTIVE_MEMBERSHIP_REQUIRED':
+      'Tư cách hội viên của bạn ở hiệp hội này chưa hoạt động (chưa mua gói, hết hạn hoặc đang tạm ngưng). '
+      'Mở Hiệp hội để xem lý do.',
   'ACTIVE_COMPANIES_REQUIRED': 'Cả hai doanh nghiệp phải đang hoạt động để kết nối.',
   'CONNECTION_RETRY_COOLDOWN':
       'Chưa thể kết nối trong thời gian chờ 15 phút. Vui lòng thử lại sau.',

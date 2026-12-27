@@ -16,8 +16,8 @@ class FailureNotice extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      InlineAlert(tone: AlertTone.danger, message: message),
-      if (onRetry != null)
+      InlineAlert(tone: failure.standing ? AlertTone.warning : AlertTone.danger, message: message),
+      if (onRetry != null && !failure.standing)
         Padding(
           padding: const EdgeInsets.only(top: AppSpacing.s2),
           child: OutlinedButton(onPressed: onRetry, child: const Text('Thử lại')),

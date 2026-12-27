@@ -1,8 +1,11 @@
 part of 'networking_home_page.dart';
 
 class _NetworkingHomeBody extends StatefulWidget {
-  const _NetworkingHomeBody({required this.tenantId});
+  const _NetworkingHomeBody({required this.tenantId, this.blocked});
   final String tenantId;
+
+  /// Said once in place of the lists, which would all be refused for this reason.
+  final AppFailure? blocked;
 
   @override
   State<_NetworkingHomeBody> createState() => _NetworkingHomeBodyState();
@@ -54,20 +57,26 @@ class _NetworkingHomeBodyState extends State<_NetworkingHomeBody> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
       children: [
-        DiscoveryMarketSearch(onTap: () => _go('$networkingNeedsPath?search=1')),
-        const SizedBox(height: 14),
-        NetworkingToolGrid(open: _go),
-        const SizedBox(height: 14),
-        SegmentedChoice<String>(
-          options: const [('', 'Gợi ý cho bạn'), ('BUY', 'Cần mua'), ('SELL', 'Đang bán')],
-          selected: _choice,
-          onChanged: _choose,
-        ),
-        const SizedBox(height: 6),
-        if (_choice.isEmpty)
-          _HomeSuggestions(tenantId: widget.tenantId, posts: _posts, open: _go)
-        else
-          _HomePosts(tenantId: widget.tenantId, posts: _posts, needType: _choice, open: _go),
+        if (widget.blocked case final blocked?) ...[
+          FailureNotice(failure: blocked, message: networkingMessage(blocked)),
+          const SizedBox(height: 14),
+          NetworkingToolGrid(open: _go),
+        ] else ...[
+          DiscoveryMarketSearch(onTap: () => _go('$networkingNeedsPath?search=1')),
+          const SizedBox(height: 14),
+          NetworkingToolGrid(open: _go),
+          const SizedBox(height: 14),
+          SegmentedChoice<String>(
+            options: const [('', 'Gợi ý cho bạn'), ('BUY', 'Cần mua'), ('SELL', 'Đang bán')],
+            selected: _choice,
+            onChanged: _choose,
+          ),
+          const SizedBox(height: 6),
+          if (_choice.isEmpty)
+            _HomeSuggestions(tenantId: widget.tenantId, posts: _posts, open: _go)
+          else
+            _HomePosts(tenantId: widget.tenantId, posts: _posts, needType: _choice, open: _go),
+        ],
       ],
     ),
   );

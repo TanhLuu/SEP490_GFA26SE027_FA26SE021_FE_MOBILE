@@ -215,4 +215,6 @@ String todayAction(TodayKind kind) => switch (kind) {
   TodayKind.survey => 'Trả lời khảo sát',
   TodayKind.meeting => 'Trả lời lịch hẹn',
   TodayKind.event => 'Xem sự kiện',
+  TodayKind.documents => 'Nộp giấy tờ',
+  TodayKind.suspension => 'Xem lý do tạm ngưng',
 };

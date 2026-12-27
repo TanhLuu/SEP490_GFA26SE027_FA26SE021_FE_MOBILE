@@ -87,6 +87,7 @@ class BusinessShell extends StatelessWidget {
                   events: _maybe<EventRepository>(context),
                   community: _maybe<CommunityRepository>(context),
                   networking: _maybe<NetworkingRepository>(context),
+                  verification: context.read<VerificationRepository>(),
                 ),
               ),
               BlocProvider(
