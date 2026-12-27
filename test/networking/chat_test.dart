@@ -43,10 +43,11 @@ class FakeChat implements NetworkingRepository {
   }
 
   @override
-  Future<RealtimeSubscription?> watchConversation(
+  RealtimeSubscription? watchConversation(
     String conversationId,
-    void Function() onMessage,
-  ) async => null;
+    void Function() onMessage, {
+    required void Function(bool live) onLive,
+  }) => null;
   @override
   Future<void> sendMessage(String companyId, String conversationId, String content) async {
     sent = content;

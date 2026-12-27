@@ -44,7 +44,6 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   bool _checkingStart = false;
   Timer? _timer;
   RealtimeSubscription? _realtime;
-  StreamSubscription<bool>? _connection;
 
   Future<void> _onLoad(ConversationLoadRequested event, Emitter<ConversationState> emit) async {
     emit(state.copy(loading: true));
@@ -264,34 +263,20 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     });
   }
 
-  /// Prefers the realtime hub; polls over HTTP only when it is unavailable or disconnected.
+  /// Prefers realtime; polls over HTTP only while its events cannot arrive.
   void _startPolling() {
     final conversation = state.conversation;
-    if (conversation == null) return;
-    _poll(true);
-    if (_realtime != null) return;
-    _repository
-        .watchConversation(
-          conversation.conversationId,
-          () => add(const ConversationRefreshMessagesRequested()),
-        )
-        .then((subscription) {
-          if (subscription == null) return;
-          if (isClosed) {
-            subscription.cancel();
-            return;
-          }
-          _realtime = subscription;
-          _poll(false);
-          // A message sent before the subscription was ready raised no event here.
-          add(const ConversationRefreshMessagesRequested());
-          _connection = _repository.realtimeConnection?.listen((connected) {
-            if (isClosed) return;
-            _poll(!connected);
-            // Catch up on anything sent while the hub was reconnecting.
-            if (connected) add(const ConversationRefreshMessagesRequested());
-          });
-        });
+    if (conversation == null || _realtime != null) return;
+    _realtime = _repository.watchConversation(
+      conversation.conversationId,
+      () => add(const ConversationRefreshMessagesRequested()),
+      onLive: (live) {
+        _poll(!live);
+        // Catch up on anything sent while no event could arrive.
+        if (live) add(const ConversationRefreshMessagesRequested());
+      },
+    );
+    _poll(_realtime?.live != true);
   }
 
   void _poll(bool enabled) {
@@ -311,7 +296,6 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   @override
   Future<void> close() {
     _timer?.cancel();
-    _connection?.cancel();
     _realtime?.cancel();
     return super.close();
   }

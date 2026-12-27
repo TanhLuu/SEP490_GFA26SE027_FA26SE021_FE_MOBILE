@@ -13,33 +13,24 @@ mixin NotificationLiveRefresh<S> on BlocBase<S> {
   void requestRefresh();
 
   RealtimeSubscription? _realtime;
-  StreamSubscription<bool>? _connection;
   StreamSubscription<void>? _changes;
   Timer? _timer;
   bool _started = false;
-  int _generation = 0;
 
   /// [followChanges]: also re-read after read / read-all done elsewhere in the app.
   void startLive({bool followChanges = true}) {
     if (_started) return;
     _started = true;
-    final generation = ++_generation;
     if (followChanges) _changes = repository.changes.listen((_) => requestRefresh());
-    _poll(true);
-    repository.watchCreated(requestRefresh).then((subscription) {
-      if (subscription == null) return;
-      if (isClosed || generation != _generation) {
-        subscription.cancel();
-        return;
-      }
-      _realtime = subscription;
-      _poll(false);
-      _connection = repository.realtimeConnection?.listen((connected) {
-        if (isClosed) return;
-        _poll(!connected);
-        if (connected) requestRefresh();
-      });
-    });
+    _realtime = repository.watchCreated(
+      requestRefresh,
+      onLive: (live) {
+        _poll(!live);
+        // Catch up on anything that changed while no event could arrive.
+        if (live) requestRefresh();
+      },
+    );
+    _poll(_realtime?.live != true);
   }
 
   void _poll(bool enabled) {
@@ -49,10 +40,10 @@ mixin NotificationLiveRefresh<S> on BlocBase<S> {
 
   Future<void> stopLive() async {
     _started = false;
-    _generation++;
     _timer?.cancel();
+    final realtime = _realtime?.cancel();
+    _realtime = null;
     await _changes?.cancel();
-    await _connection?.cancel();
-    await _realtime?.cancel();
+    await realtime;
   }
 }

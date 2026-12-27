@@ -4,32 +4,30 @@ mixin NetworkingTransport {
   ApiClient get api;
   RealtimeHub? get hub;
 
-  Stream<bool>? get realtimeConnection => hub?.connection;
-
   /// New messages in [conversationId] (metadata only; re-read through [messages]).
-  /// Resolves null when realtime is unavailable.
-  Future<RealtimeSubscription?> watchConversation(
+  /// Null when realtime is not configured.
+  RealtimeSubscription? watchConversation(
     String conversationId,
-    void Function() onMessage,
-  ) async => await hub?.listen(
-    'MessageSent',
+    void Function() onMessage, {
+    required void Function(bool live) onLive,
+  }) => hub?.listen(
+    const ['MessageSent'],
     (payload) {
       if ('${payload['conversationId']}'.toLowerCase() == conversationId.toLowerCase()) onMessage();
     },
     join: HubCall('Subscribe', [conversationId]),
     leave: HubCall('Unsubscribe', [conversationId]),
+    onLive: onLive,
   );
 
   /// New AI partner suggestions for the owner's Company.
-  Future<RealtimeSubscription?> watchRecommendations(
-    String companyId,
-    void Function() onUpdated,
-  ) async => await hub?.listen(
-    'RecommendationsUpdated',
-    (_) => onUpdated(),
-    join: HubCall('SubscribeRecommendations', [companyId]),
-    leave: HubCall('UnsubscribeRecommendations', [companyId]),
-  );
+  RealtimeSubscription? watchRecommendations(String companyId, void Function() onUpdated) =>
+      hub?.listen(
+        const ['RecommendationsUpdated'],
+        (_) => onUpdated(),
+        join: HubCall('SubscribeRecommendations', [companyId]),
+        leave: HubCall('UnsubscribeRecommendations', [companyId]),
+      );
 
   Future<CommunityPage<T>> _page<T>(
     String path,

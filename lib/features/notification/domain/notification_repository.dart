@@ -3,8 +3,6 @@ import 'notification_models.dart';
 
 /// The signed-in account's in-app inbox and Android push devices.
 abstract interface class NotificationRepository {
-  /// True/false when realtime (re)connects or drops; null when only HTTP polling is available.
-  Stream<bool>? get realtimeConnection;
   Stream<void> get changes;
   void refreshFromPush();
   Future<InAppNotification> get(String id);
@@ -17,5 +15,8 @@ abstract interface class NotificationRepository {
   Future<void> markRead(String notificationId);
   Future<void> markAllRead();
   Future<void> deleteAll(DateTime before);
-  Future<RealtimeSubscription?> watchCreated(void Function() onCreated);
+  RealtimeSubscription? watchCreated(
+    void Function() onChanged, {
+    required void Function(bool live) onLive,
+  });
 }

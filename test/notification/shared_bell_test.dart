@@ -9,6 +9,8 @@ import 'package:bizconnect_mobile/features/notification/notification_api.dart';
 class _Subscription implements RealtimeSubscription {
   int cancellations = 0;
   @override
+  bool live = false;
+  @override
   Future<void> cancel() async {
     cancellations++;
   }
@@ -16,11 +18,10 @@ class _Subscription implements RealtimeSubscription {
 
 class _Notifications implements NotificationRepository {
   int watches = 0, reads = 0;
-  final connection = Completer<RealtimeSubscription?>();
+  final subscription = _Subscription();
+  late void Function(bool live) onLive;
   @override
   Stream<void> get changes => const Stream.empty();
-  @override
-  Stream<bool>? get realtimeConnection => null;
   @override
   Future<int> unreadCount() async {
     reads++;
@@ -28,9 +29,13 @@ class _Notifications implements NotificationRepository {
   }
 
   @override
-  Future<RealtimeSubscription?> watchCreated(void Function() onCreated) {
+  RealtimeSubscription? watchCreated(
+    void Function() onChanged, {
+    required void Function(bool live) onLive,
+  }) {
     watches++;
-    return connection.future;
+    this.onLive = onLive;
+    return subscription;
   }
 
   @override
@@ -39,7 +44,7 @@ class _Notifications implements NotificationRepository {
 
 void main() {
   testWidgets(
-    'bells share one watcher/timer; a late realtime connection is cancelled after disposal',
+    'bells share one watcher/timer; the timer runs only while realtime is down; disposal cancels it',
     (tester) async {
       final repository = _Notifications();
       late UnreadNotificationsBloc bloc;
@@ -66,12 +71,16 @@ void main() {
       expect(repository.watches, 1);
       await tester.pump(const Duration(seconds: 61));
       expect(repository.reads, 3);
+      repository.onLive(true);
+      await tester.pump(const Duration(seconds: 61));
+      expect(repository.reads, 4);
+      repository.onLive(false);
+      await tester.pump(const Duration(seconds: 61));
+      expect(repository.reads, 5);
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      final subscription = _Subscription();
-      repository.connection.complete(subscription);
-      await tester.pump();
-      expect(subscription.cancellations, 1);
+      await tester.pump(const Duration(seconds: 61));
+      expect(repository.reads, 5);
+      expect(repository.subscription.cancellations, 1);
     },
   );
 }
