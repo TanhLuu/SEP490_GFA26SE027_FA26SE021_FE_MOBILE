@@ -122,7 +122,7 @@ class _ApplicationView extends StatelessWidget {
               ],
               if (state.application.status == 'EXPIRED')
                 const Text(
-                  'Hiệp hội chưa xét duyệt trong 30 ngày nên yêu cầu đã hết hạn. Bạn có thể gửi yêu cầu mới.',
+                  'Yêu cầu gia nhập đã hết hạn. Doanh nghiệp có thể gửi yêu cầu gia nhập mới.',
                 ),
               if (state.application.status == 'WITHDRAWN')
                 const Text(

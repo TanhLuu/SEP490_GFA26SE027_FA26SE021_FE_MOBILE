@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 
-import '../../../community/domain/community_messages.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 import '../../domain/networking_repository.dart';
 import '../../domain/networking_messages.dart';
@@ -48,13 +47,7 @@ class ConnectionDetailPage extends StatelessWidget {
                   if (state.failure != null)
                     FailureNotice(
                       failure: state.failure!,
-                      message: networkingMessage(
-                        state.failure!,
-                        const CommunityCopy(
-                          notFound:
-                              'Không tìm thấy kết nối, hoặc doanh nghiệp của bạn không tham gia kết nối này.',
-                        ),
-                      ),
+                      message: networkingMessage(state.failure!),
                       onRetry: () =>
                           context.read<ConnectionDetailBloc>().add(ConnectionDetailLoadRequested()),
                     ),

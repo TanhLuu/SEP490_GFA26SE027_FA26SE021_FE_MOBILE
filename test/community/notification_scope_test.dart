@@ -192,7 +192,10 @@ void main() {
     tester,
   ) async {
     await open(tester, _target('ARTICLE'), suspended: true);
-    expect(find.text('Hiệp hội đang tạm ngưng'), findsOneWidget);
+    expect(
+      find.text('Hiệp hội đang tạm ngưng nên chưa xem được nội dung cộng đồng.'),
+      findsOneWidget,
+    );
     expect(find.text('Hà Nội'), findsOneWidget);
     expect(source.reads, isEmpty);
     source.suspended = false;

@@ -42,7 +42,10 @@ void main() {
       votingCopy,
     );
     expect(message('VOTING_DISABLED'), contains('chưa bật tính năng biểu quyết'));
-    expect(message('VOTING_NOT_ELIGIBLE'), contains('không có trong danh sách cử tri'));
+    expect(
+      message('VOTING_NOT_ELIGIBLE'),
+      contains('không thuộc danh sách tham gia phiên biểu quyết'),
+    );
     expect(message('VOTING_MEMBERSHIP_REQUIRED'), contains('hội viên còn hiệu lực'));
     expect(message('VOTING_ROLE_NOT_ALLOWED'), contains('chủ doanh nghiệp'));
     expect(

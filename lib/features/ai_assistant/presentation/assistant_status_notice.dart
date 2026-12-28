@@ -18,9 +18,9 @@ class AssistantAccessNotice extends StatelessWidget {
         : allowance == null
         ? 'Chưa có thông tin quyền dùng AI.'
         : !allowance.included
-        ? 'Gói hội viên hiện tại chưa bao gồm trợ lý AI.'
+        ? 'Gói hội viên chưa bao gồm trợ lý AI.'
         : allowance.remaining == 0
-        ? 'Bạn đã dùng hết lượt hỏi AI trong tháng này.'
+        ? 'Đã dùng hết lượt hỏi AI trong tháng của gói hội viên.'
         : null;
     if (text == null) return const SizedBox.shrink();
     return Padding(

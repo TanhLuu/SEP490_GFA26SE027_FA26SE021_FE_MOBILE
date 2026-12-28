@@ -66,7 +66,7 @@ class VerificationView extends StatelessWidget {
         if (textOf(values, key).trim() != (current[key] ?? '').trim())
           key: textOf(values, key).trim(),
     };
-    if (changed.isEmpty) return 'Chưa có thông tin nào khác với hiện tại.';
+    if (changed.isEmpty) return nothingChangedMessage;
     // The last answer was an error, perhaps after the request had been saved: look before sending again.
     if (bloc.state.failure != null) await bloc.ask(VerificationLoadRequested());
     final payload = {'reason': textOf(values, 'reason').trim(), ...changed};

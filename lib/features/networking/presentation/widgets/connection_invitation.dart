@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/error/failure_messages.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bizconnect_mobile/features/community/community_api.dart';
 
@@ -129,7 +130,7 @@ class _InvitationDialogState extends State<InvitationDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: const Text('Gửi lời mời kết nối'),
+    title: const Text('Gửi lời mời kết nối?'),
     content: SizedBox(
       width: 400,
       child: Column(
@@ -203,9 +204,9 @@ Future<void> invitePartner(BuildContext context, Connection connection, String o
   if (invite == null || !context.mounted) return;
   final bloc = context.read<ConnectionDetailBloc>();
   if (bloc.state.detail?.connection.version != connection.version) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Trạng thái kết nối đã thay đổi. Vui lòng kiểm tra lại.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Kết nối $changedNotice')));
     return;
   }
   await bloc.ask(

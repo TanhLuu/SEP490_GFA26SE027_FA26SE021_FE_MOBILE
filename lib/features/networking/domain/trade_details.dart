@@ -84,7 +84,7 @@ class TradeDetails {
     if (_invalid(quantity, 3, 999999999999)) return 'Số lượng phải dương, tối đa 3 số thập phân.';
     if ((quantity != null || price != null && priceBasis == 'PER_UNIT') &&
         (unitId == null || unitId!.isEmpty)) {
-      return 'Chọn đơn vị tính từ danh mục.';
+      return 'Vui lòng chọn đơn vị tính từ danh mục.';
     }
     if (!buying && minOrderQuantity != null) {
       if (_invalid(minOrderQuantity, 3, 999999999999)) {

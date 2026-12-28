@@ -16,7 +16,7 @@ class SupportDraftImage {
   String get contentType => types[name.split('.').last.toLowerCase()] ?? '';
   static String? validate(String name, int size) {
     if (!types.containsKey(name.split('.').last.toLowerCase())) {
-      return 'Chỉ chấp nhận ảnh PNG, JPG/JPEG hoặc WebP.';
+      return 'Loại tệp này không dùng được. Chỉ nhận PNG, JPEG hoặc WebP.';
     }
     if (size < 12 || size > maxBytes) return 'Mỗi ảnh phải có nội dung và không quá 2 MB.';
     return null;

@@ -14,7 +14,7 @@ class _PostContentFields extends StatelessWidget {
         enabled: enabled,
         maxLength: 250,
         decoration: const InputDecoration(labelText: 'Tiêu đề'),
-        validator: (v) => v == null || v.trim().isEmpty ? 'Nhập tiêu đề.' : null,
+        validator: (v) => v == null || v.trim().isEmpty ? 'Vui lòng nhập tiêu đề.' : null,
       ),
       const SizedBox(height: AppSpacing.s4),
       TextFormField(
@@ -26,7 +26,7 @@ class _PostContentFields extends StatelessWidget {
           labelText: 'Mô tả',
           hintText: 'Nhu cầu, quy cách, kỹ thuật hoặc chứng nhận cần có.',
         ),
-        validator: (v) => v == null || v.trim().isEmpty ? 'Nhập nội dung.' : null,
+        validator: (v) => v == null || v.trim().isEmpty ? 'Vui lòng nhập nội dung.' : null,
       ),
       const SizedBox(height: AppSpacing.s3),
     ],

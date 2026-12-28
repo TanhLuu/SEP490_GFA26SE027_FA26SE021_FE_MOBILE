@@ -102,13 +102,13 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
     final place = _place.text.trim();
     String? error;
     if (_title.text.trim().isEmpty) {
-      error = 'Nhập tiêu đề lịch hẹn.';
+      error = 'Vui lòng nhập tiêu đề lịch hẹn.';
     } else if (start == null || !start.isAfter(DateTime.now())) {
       error = 'Chọn thời gian bắt đầu ở tương lai.';
     } else if (_type == 'ONLINE' && !RegExp(r'^https?://\S+$').hasMatch(place)) {
-      error = 'Nhập đường dẫn họp trực tuyến (http/https).';
+      error = 'Vui lòng nhập đường dẫn họp trực tuyến (http/https).';
     } else if (_type == 'OFFLINE' && place.isEmpty) {
-      error = 'Nhập địa điểm gặp.';
+      error = 'Vui lòng nhập địa điểm gặp.';
     }
     setState(() => _error = error);
     if (error != null) return;

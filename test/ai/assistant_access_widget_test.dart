@@ -40,7 +40,7 @@ void main() {
       final repository = AccessAssistant()
         ..response = allowanceResponse(maximum: null, limit: 0, remaining: 0);
       await screen(tester, repository);
-      expect(find.text('Gói hội viên hiện tại chưa bao gồm trợ lý AI.'), findsOneWidget);
+      expect(find.text('Gói hội viên chưa bao gồm trợ lý AI.'), findsOneWidget);
       expect(find.text('Tôi có thể giúp gì?'), findsNothing);
       expect(find.text('Chưa kiểm tra được quyền dùng AI.'), findsNothing);
       final composer = find.byKey(const ValueKey('assistant-composer'));
@@ -56,7 +56,7 @@ void main() {
 
   testWidgets('exhausted quota is visible before the first question', (tester) async {
     await screen(tester, AccessAssistant()..response = allowanceResponse(remaining: 0));
-    expect(find.text('Bạn đã dùng hết lượt hỏi AI trong tháng này.'), findsOneWidget);
+    expect(find.text('Đã dùng hết lượt hỏi AI trong tháng của gói hội viên.'), findsOneWidget);
     expect(find.text('Tôi có thể giúp gì?'), findsNothing);
     sendDisabled(tester);
   });
@@ -93,11 +93,11 @@ void main() {
     ),
     (
       const AppFailure(FailureCategory.unauthorized, statusCode: 401),
-      'Phiên đăng nhập cần được xác thực lại.',
+      'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
     ),
     (
       const AppFailure(FailureCategory.server, code: 'AI_CONFIGURATION_INVALID', statusCode: 503),
-      'Cấu hình máy chủ AI chưa hợp lệ. Vui lòng liên hệ quản trị viên.',
+      'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
     ),
     (
       const AppFailure(FailureCategory.server, code: 'PLATFORM_QUOTA_UNAVAILABLE', statusCode: 503),

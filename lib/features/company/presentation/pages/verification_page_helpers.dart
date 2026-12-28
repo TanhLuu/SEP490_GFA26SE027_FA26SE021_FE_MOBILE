@@ -2,6 +2,7 @@ import '../../../../core/utils/date_format.dart';
 import '../../domain/company_profile_change.dart';
 import '../../domain/verification_case_view.dart';
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/error/failure_messages.dart';
 
 import '../../../../core/widgets/record_widgets.dart';
 
@@ -44,7 +45,7 @@ const selfSubmissionBlocks = {
 
 const verificationStatusLabels = {
   'AWAITING_OWNER': 'Chờ doanh nghiệp bổ sung',
-  'SUBMITTED': 'Đã nộp, chờ duyệt',
+  'SUBMITTED': 'Đang chờ nền tảng duyệt',
   'UNDER_REVIEW': 'Đang xem xét',
   'APPROVED': 'Đã duyệt',
   'REJECTED': 'Không được duyệt',
@@ -191,11 +192,14 @@ String verificationHistoryValue(CompanyProfileChange change, String key) {
   return value;
 }
 
+const nothingChangedMessage =
+    'Chưa có thay đổi nào. Vui lòng sửa ít nhất một thông tin trước khi gửi.';
+
 const verificationFailures = {
   'VERIFICATION_CASE_ALREADY_OPEN': 'Doanh nghiệp đang có một hồ sơ cùng loại chưa xử lý xong.',
   'VERIFICATION_CASE_NOT_EDITABLE': 'Hồ sơ đã được nộp hoặc đã đóng, không thể chỉnh sửa.',
-  'INVALID_VERIFICATION_TRANSITION': 'Trạng thái hồ sơ vừa thay đổi. Hãy tải lại.',
-  'CHANGE_REQUEST_EMPTY': 'Chưa có thông tin nào khác với hiện tại.',
+  'INVALID_VERIFICATION_TRANSITION': 'Hồ sơ $changedNotice',
+  'CHANGE_REQUEST_EMPTY': nothingChangedMessage,
   'LEGAL_CHANGE_DOCUMENT_REQUIRED':
       'Thay đổi tên pháp lý, mã số thuế hoặc ngày thành lập cần kèm giấy tờ chứng minh.',
   'REQUESTED_DOCUMENTS_MISSING':
@@ -210,19 +214,22 @@ const verificationFailures = {
   'DOCUMENT_TYPE_MANDATORY':
       'Giấy tờ này vừa chuyển thành bắt buộc; nền tảng sẽ gửi yêu cầu nộp. Hãy tải lại.',
   'VERIFICATION_DOCUMENT_TYPES_LIMIT': 'Mỗi hồ sơ tối đa 10 loại giấy tờ. Hãy nộp hồ sơ này trước.',
-  'VERIFICATION_SUPPLEMENT_REQUIRED': 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
+  'VERIFICATION_SUPPLEMENT_REQUIRED':
+      'Chưa có thay đổi nào. Vui lòng sửa thông tin hoặc giấy tờ trước khi gửi.',
   'DOCUMENT_TYPE_FILE_LIMIT_REACHED':
       'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',
   'DOCUMENT_TYPE_NOT_REQUESTED': 'Chỉ nộp các loại giấy tờ được yêu cầu.',
   'DOCUMENT_LIMIT_REACHED':
       'Hồ sơ tối đa 20 tệp. Xóa bớt tệp cũ (nền tảng vẫn xem được lần nộp trước) trước khi tải thêm.',
-  'COMPANY_TAX_ID_IN_USE': 'Mã số thuế đã được đăng ký trên hệ thống.',
+  'COMPANY_TAX_ID_IN_USE':
+      'Mã số thuế này đã có trên hệ thống. Vui lòng kiểm tra lại hoặc liên hệ hỗ trợ.',
   'COMPANY_TAX_ID_INVALID':
       'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456787-001 với chi nhánh, và phải đúng chữ số kiểm tra.',
   'COMPANY_NOT_ACTIVE': 'Doanh nghiệp đang bị đình chỉ nên chưa thực hiện được thao tác này.',
-  'CONCURRENCY_CONFLICT': 'Hồ sơ vừa được cập nhật. Hãy tải lại rồi thử lại.',
-  'REGISTRATION_DOCUMENT_TYPE_INVALID': 'Chỉ nhận tệp PDF, PNG hoặc JPG.',
-  'REGISTRATION_DOCUMENT_SIZE_INVALID': 'Tệp phải lớn hơn 0 và không quá 10 MB.',
+  'CONCURRENCY_CONFLICT': 'Hồ sơ $changedNotice',
+  'REGISTRATION_DOCUMENT_TYPE_INVALID':
+      'Loại tệp này không dùng được. Chỉ nhận PDF, PNG hoặc JPEG.',
+  'REGISTRATION_DOCUMENT_SIZE_INVALID': 'Tệp phải có nội dung và không quá 10 MB.',
 };
 
 String verificationFailure(AppFailure failure) =>

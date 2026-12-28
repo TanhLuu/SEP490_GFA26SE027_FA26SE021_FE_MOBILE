@@ -97,7 +97,7 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
   Future<void> _pick(String kind) async {
     if (_picking || context.read<ConversationBloc>().state.sending) return;
     if (_files.length >= 5) {
-      setState(() => _attachmentError = 'Mỗi tin nhắn tối đa 5 tệp.');
+      setState(() => _attachmentError = 'Chỉ thêm được 5 tệp vì mỗi tin nhắn nhận tối đa 5 tệp.');
       return;
     }
     final image = kind == 'image';
@@ -132,7 +132,7 @@ class _ConversationViewState extends State<ConnectionConversationView> with Widg
       final invalid = ChatFilePolicy.validate(picked.name, picked.size);
       if (invalid != null) throw StateError(invalid);
       final bytes = picked.bytes;
-      if (bytes == null) throw StateError('Mỗi tệp tối đa 10 MB.');
+      if (bytes == null) throw StateError(ChatFilePolicy.sizeMessage);
       final changed = ChatFilePolicy.validate(picked.name, bytes.length);
       if (changed != null) throw StateError(changed);
       setState(() => _files.add(ChatDraftFile(picked!.name, bytes)));

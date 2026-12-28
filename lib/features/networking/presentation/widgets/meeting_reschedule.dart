@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/d_list.dart';
 import '../../../../core/widgets/inline_alert.dart';
+import '../../domain/networking_messages.dart';
 import '../../domain/networking_models.dart';
 import '../bloc/networking_blocs.dart';
 import 'meeting_overlap.dart';
@@ -53,7 +54,7 @@ class _MeetingRescheduleState extends State<MeetingReschedule> {
       return;
     }
     if (start == widget.meeting.startsAt && end == widget.meeting.endsAt) {
-      setState(() => _error = 'Hãy chọn thời gian khác lịch hiện tại.');
+      setState(() => _error = meetingTimeUnchangedMessage);
       return;
     }
     if (!await confirmMeetingOverlap(context, start, end, excluding: widget.meeting.meetingId) ||
