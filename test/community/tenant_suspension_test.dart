@@ -85,7 +85,10 @@ void main() {
     scope.add(CommunityScopeLoadRequested());
     await tester.pumpAndSettle();
     expect(find.text('Nội dung cộng đồng'), findsNothing);
-    expect(find.text('Hiệp hội đang tạm ngưng'), findsOneWidget);
+    expect(
+      find.text('Hiệp hội đang tạm ngưng nên chưa xem được nội dung cộng đồng.'),
+      findsOneWidget,
+    );
     repository.status = 'ACTIVE';
     await tester.tap(find.text('Tải lại'));
     await tester.pumpAndSettle();

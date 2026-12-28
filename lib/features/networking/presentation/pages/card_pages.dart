@@ -188,9 +188,7 @@ class _ResolveCardPanelState extends State<_ResolveCardPanel> {
                   tone: AlertTone.danger,
                   message: networkingMessage(
                     state.failure!,
-                    const CommunityCopy(
-                      notFound: 'QR không hợp lệ hoặc doanh nghiệp hiện không khả dụng.',
-                    ),
+                    const CommunityCopy(notFound: invalidCardCodeMessage),
                   ),
                 ),
             ],

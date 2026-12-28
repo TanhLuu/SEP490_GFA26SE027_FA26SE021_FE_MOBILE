@@ -50,7 +50,9 @@ class _RegistrationDocumentsPanel extends StatelessWidget {
             for (final type in state.documentTypes.where((x) => x.isRequired == true))
               RegistrationDocumentTypeStatus(type: type, state: state),
             if (!state.documentsComplete)
-              const Text('Cần tải đủ từng loại giấy tờ bắt buộc trước khi nộp hồ sơ.'),
+              Text(
+                'Còn thiếu giấy tờ bắt buộc: ${state.missingDocumentTypes.map((x) => x.name).join(', ')}.',
+              ),
             const SizedBox(height: AppSpacing.s3),
             if (state.availableDocumentTypes.isEmpty)
               const Text('Đã đạt giới hạn. Gỡ tệp cần thay trước khi tải tệp mới.')

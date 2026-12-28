@@ -205,7 +205,7 @@ class _BlockAction extends StatelessWidget {
               'block',
               confirmTitle: 'Chặn doanh nghiệp này?',
               confirmMessage:
-                  'Hai bên không thể gửi tin nhắn. Cuộc trò chuyện vẫn được giữ. Sau khi bỏ chặn, cả hai bên cần chờ 15 phút để gửi lời mời mới.${state.detail!.connection.cancellationWarning}',
+                  'Hai bên sẽ không thể tiếp tục nhắn tin. Cuộc trò chuyện vẫn được giữ. Sau khi bỏ chặn, cả hai bên cần chờ 15 phút để gửi lời mời mới.${state.detail!.connection.cancellationWarning}',
             ),
     );
   }
@@ -229,7 +229,7 @@ class _EndConnectionAction extends StatelessWidget {
               'close',
               confirmTitle: 'Kết thúc kết nối?',
               confirmMessage:
-                  'Cuộc trò chuyện riêng sẽ đóng; hai bên không thể nhắn tin tiếp.${state.detail!.connection.cancellationWarning}',
+                  'Hai bên sẽ không thể tiếp tục nhắn tin.${state.detail!.connection.cancellationWarning}',
             ),
     );
   }

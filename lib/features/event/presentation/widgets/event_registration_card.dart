@@ -76,7 +76,7 @@ class EventRegistrationCard extends StatelessWidget {
           children.add(
             const InlineAlert(
               message:
-                  'Sự kiện đã đủ chỗ. Đăng ký lúc này sẽ vào danh sách chờ; doanh nghiệp được chuyển lên khi có chỗ trống trước khi đóng đăng ký.',
+                  'Sự kiện đã đủ chỗ. Doanh nghiệp sẽ vào danh sách chờ và được chuyển lên khi có chỗ trống trước giờ đóng đăng ký.',
             ),
           );
         }

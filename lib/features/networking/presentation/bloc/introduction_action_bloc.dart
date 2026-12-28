@@ -51,7 +51,7 @@ class IntroductionActionBloc extends Bloc<IntroductionActionEvent, IntroductionA
     final IntroductionActionSendRequested(:tenant, :from, :to, :message) = event;
     return event.settle(() async {
       if (from == null || to == null) {
-        emit(const IntroductionActionState(error: 'Chọn đủ hai doanh nghiệp.'));
+        emit(const IntroductionActionState(error: 'Vui lòng chọn đủ hai doanh nghiệp.'));
         return false;
       }
       if (from.toLowerCase() == to.toLowerCase()) {

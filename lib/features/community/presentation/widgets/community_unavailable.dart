@@ -32,12 +32,12 @@ class CommunityUnavailable extends StatelessWidget {
         EmptyNotice(
           title: association.associationStatus.isEmpty
               ? 'Chưa xác nhận trạng thái hiệp hội'
-              : 'Hiệp hội đang tạm ngưng',
+              : 'Hiệp hội đang tạm ngưng nên chưa xem được nội dung cộng đồng.',
           message: association.associationStatus.isEmpty
               ? 'Vui lòng tải lại để kiểm tra kết nối.'
               : fixedScope
               ? 'Nội dung sẽ mở lại khi hiệp hội hoạt động trở lại.'
-              : 'Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại. Bạn có thể chọn hiệp hội khác để tiếp tục.',
+              : 'Bạn có thể chọn hiệp hội khác để tiếp tục.',
         ),
         OutlinedButton(
           onPressed: () => context.read<CommunityScopeBloc>().add(CommunityScopeLoadRequested()),

@@ -42,7 +42,7 @@ extension _PaymentBlocRequests on PaymentBloc {
       return _snapshot(
         reconcile: false,
         notice: invoice.status == 'PAID'
-            ? 'Đã xác nhận thanh toán. Kỳ gói được cập nhật theo thời gian đã đăng ký.'
+            ? 'Đã xác nhận thanh toán. Gói được cập nhật theo thời gian đã đăng ký.'
             : 'Yêu cầu thanh toán đã được hủy. Gói đang sử dụng được giữ nguyên.',
       );
     }

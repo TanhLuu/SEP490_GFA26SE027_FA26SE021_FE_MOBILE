@@ -39,9 +39,10 @@ Future<void> companyPickLogo(BuildContext context) async {
     allowedExtensions: const ['png', 'jpg', 'jpeg'],
   );
   if (file == null) return;
-  if ((await file.length() ?? 0) > 2 * 1024 * 1024) {
+  final size = await file.length() ?? 0;
+  if (size == 0 || size > 2 * 1024 * 1024) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('Logo tối đa 2 MB. Hãy chọn ảnh nhỏ hơn.')),
+      const SnackBar(content: Text('Logo phải có nội dung và không quá 2 MB.')),
     );
     return;
   }

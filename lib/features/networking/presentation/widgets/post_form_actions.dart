@@ -25,7 +25,7 @@ extension _PostFormActions on _PostFormState {
       return;
     }
     if (_scopes.isEmpty) {
-      _update(() => _error = 'Chọn ít nhất một hiệp hội.');
+      _update(() => _error = 'Vui lòng chọn ít nhất một hiệp hội.');
       return;
     }
     final trade = _trade.currentState?.readInput();
@@ -66,7 +66,7 @@ extension _PostFormActions on _PostFormState {
       builder: (context) => AlertDialog(
         scrollable: true,
         title: const Text('Xóa bản nháp?'),
-        content: const Text('Bản nháp bị xóa hẳn và không khôi phục được.'),
+        content: const Text('Bản nháp sẽ bị xóa. Không thể hoàn tác.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
           FilledButton(

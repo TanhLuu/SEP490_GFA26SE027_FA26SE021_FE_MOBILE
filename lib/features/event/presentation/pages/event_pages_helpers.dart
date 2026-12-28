@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/failure_messages.dart';
 import '../../../community/domain/community_messages.dart';
 
 import '../../../payment/domain/payment_repository.dart';
@@ -27,13 +28,12 @@ PaymentRepository? eventPaymentRepository(BuildContext context) {
 
 const eventFeeCopy = CommunityCopy(
   forbidden: 'Tài khoản không có quyền thanh toán hóa đơn này.',
-  notFound: 'Không tìm thấy hóa đơn phí tham dự.',
-  conflict: 'Hóa đơn không còn ở trạng thái có thể thanh toán. Kéo xuống để tải lại.',
+  conflict: 'Hóa đơn $changedNotice',
   unavailable: 'Cổng thanh toán đang gián đoạn. Vui lòng thử lại sau.',
 );
 
 const eventVenueCopy = CommunityCopy(
-  validation: 'Mã QR không đúng định dạng. Hãy quét mã ban tổ chức đang chiếu.',
+  validation: invalidVenueCodeMessage,
   forbidden:
       'Mã QR không hợp lệ hoặc đã hết hạn (mã đổi sau mỗi 30 giây), hoặc doanh nghiệp/hội viên không còn đủ điều kiện. Hãy quét lại mã đang chiếu; nếu vẫn lỗi, liên hệ hiệp hội.',
   notFound: 'Không tìm thấy đăng ký của doanh nghiệp cho sự kiện này.',

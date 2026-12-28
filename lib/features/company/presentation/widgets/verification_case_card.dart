@@ -88,7 +88,7 @@ class _CaseCardState extends State<VerificationCaseCard> {
       } else if (picked.skipped > 0) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(skippedDocumentsMessage(uploaded, picked.skipped))));
+        ).showSnackBar(SnackBar(content: Text(skippedDocumentsMessage(uploaded))));
       }
     } catch (error) {
       if (mounted) {

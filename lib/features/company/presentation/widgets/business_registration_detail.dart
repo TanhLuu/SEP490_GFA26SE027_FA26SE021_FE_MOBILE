@@ -109,7 +109,7 @@ class _RegistrationDetailState extends State<BusinessRegistrationDetail> {
       if (picked.skipped > 0 && mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(skippedDocumentsMessage(uploaded, picked.skipped))));
+        ).showSnackBar(SnackBar(content: Text(skippedDocumentsMessage(uploaded))));
       }
     } catch (error) {
       if (mounted) {

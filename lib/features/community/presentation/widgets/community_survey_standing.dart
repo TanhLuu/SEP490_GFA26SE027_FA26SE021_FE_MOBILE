@@ -26,10 +26,10 @@ class CommunitySurveyStanding extends StatelessWidget {
         : 'Doanh nghiệp đã trả lời khảo sát này';
     final detail = [
       if (closed && survey.status == 'SCHEDULED') 'Khảo sát chưa đến thời gian nhận câu trả lời.',
-      if (closed && survey.status == 'CLOSED') 'Khảo sát không còn nhận câu trả lời.',
+      if (closed && survey.status == 'CLOSED') 'Khảo sát không còn nhận phản hồi vì đã đóng.',
       if (cancelled && submitted)
         'Doanh nghiệp đã trả lời trước khi khảo sát bị hủy. Nội dung khảo sát và câu trả lời không còn được hiển thị.',
-      if (cancelled && !submitted) 'Khảo sát không còn nhận câu trả lời.',
+      if (cancelled && !submitted) 'Khảo sát không còn nhận phản hồi vì đã bị hủy.',
       if (cancelled && survey.cancellationReason != null) 'Lý do: ${survey.cancellationReason}',
       if (submitted && !cancelled && !survey.anonymousResponse && survey.submittedAt != null)
         'Đã gửi lúc ${when(survey.submittedAt)}.',
