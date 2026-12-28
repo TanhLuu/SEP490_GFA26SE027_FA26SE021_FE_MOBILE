@@ -77,7 +77,7 @@ void main() {
     expect(currentEditor(tester).state.result?.businessNeedId, 'draft-1');
     expect(currentEditor(tester).state.result?.status, 'DRAFT');
     expect(find.text('Đã lưu bản nháp, chưa đăng được.'), findsOneWidget);
-    expect(find.textContaining('Đã hết hạn mức'), findsOneWidget);
+    expect(find.textContaining('Đã dùng hết hạn mức'), findsOneWidget);
     expect(find.text('Mở trình soạn bài'), findsNothing);
 
     repository.activationFailure = null;

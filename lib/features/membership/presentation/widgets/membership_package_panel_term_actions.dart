@@ -66,7 +66,7 @@ class MembershipPackagePanelTermActions extends StatelessWidget {
               : () async {
                   final confirmed = await showConfirmSheet(
                     context,
-                    title: 'Hủy yêu cầu mua / gia hạn gói?',
+                    title: 'Hủy yêu cầu mua hoặc gia hạn gói?',
                     message:
                         'Chỉ hủy khoản chưa nhận tiền. Gói đang sử dụng và thời hạn đã thanh toán được giữ nguyên; bạn vẫn ở lại hiệp hội.',
                     confirmLabel: 'Hủy yêu cầu',

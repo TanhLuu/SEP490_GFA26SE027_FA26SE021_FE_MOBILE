@@ -59,7 +59,7 @@ void main() {
     final r = _Repository(), c = IntroductionActionBloc(r, 'own');
     addTearDown(c.close);
     expect(await c.ask(IntroductionActionSendRequested('tenant', null, 'other', '')), isFalse);
-    expect(c.state.error, 'Chọn đủ hai doanh nghiệp.');
+    expect(c.state.error, 'Vui lòng chọn đủ hai doanh nghiệp.');
     expect(await c.ask(IntroductionActionSendRequested('tenant', 'own', 'OWN', '')), isFalse);
     expect(c.state.error, 'Hai doanh nghiệp phải khác nhau.');
     expect(r.calls, isEmpty);

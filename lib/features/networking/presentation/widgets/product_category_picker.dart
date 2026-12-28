@@ -57,7 +57,7 @@ class _ProductCategoryPickerState extends State<ProductCategoryPicker> {
               : state.loading
               ? 'Đợi tải danh mục sản phẩm.'
               : leafId == null
-              ? 'Chọn danh mục sản phẩm đang bật.'
+              ? 'Vui lòng chọn danh mục sản phẩm đang bật.'
               : null,
           builder: (field) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

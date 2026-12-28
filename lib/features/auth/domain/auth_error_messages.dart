@@ -1,6 +1,10 @@
 import '../../../core/error/app_failure.dart';
 import '../../../core/error/failure_messages.dart';
 
+/// Email, authenticator and recovery codes share one wording.
+const invalidCodeMessage =
+    'Mã không đúng, đã hết hạn hoặc đã được sử dụng. Vui lòng kiểm tra lại hoặc dùng mã khác.';
+
 /// Vietnamese copy for IAM ProblemDetails `code` values (same wording as the Web client).
 const _codeMessages = <String, String>{
   'INVALID_CREDENTIALS': 'Email hoặc mật khẩu không đúng.',
@@ -11,9 +15,9 @@ const _codeMessages = <String, String>{
       'Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.',
   'ACCOUNT_SUSPENDED': 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.',
   'WEB_ONLY_ACCOUNT':
-      'Tài khoản quản trị (quản trị nền tảng, quản trị hoặc nhân sự hiệp hội) chỉ đăng nhập trên trang web BizConnect. Ứng dụng này dành cho doanh nghiệp.',
+      'Tài khoản quản trị hoặc nhân sự hiệp hội chỉ đăng nhập trên trang web BizConnect.',
   'DEVICE_REVOKED': 'Thiết bị này đã bị thu hồi quyền truy cập.',
-  'EMAIL_ALREADY_REGISTERED': 'Email này đã được sử dụng để đăng ký.',
+  'EMAIL_ALREADY_REGISTERED': 'Email này đã có tài khoản BizConnect. Vui lòng dùng email khác.',
   'INVALID_EMAIL': 'Email không hợp lệ.',
   'INVALID_DISPLAY_NAME': 'Họ và tên không hợp lệ.',
   'INVALID_PHONE': 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.',
@@ -24,15 +28,14 @@ const _codeMessages = <String, String>{
   'PASSWORD_REQUIRES_LOWERCASE': 'Mật khẩu cần có chữ thường.',
   'PASSWORD_REQUIRES_DIGIT': 'Mật khẩu cần có chữ số.',
   'PASSWORD_REQUIRES_NON_ALPHANUMERIC': 'Mật khẩu cần có ký tự đặc biệt.',
-  'INVALID_ACTION_TOKEN': 'Mã không hợp lệ, đã được sử dụng hoặc đã hết hạn.',
-  'MFA_INVALID_CODE': 'Mã xác thực không đúng. Vui lòng thử lại.',
-  'INVALID_VERIFICATION_CODE':
-      'Mã xác minh không đúng hoặc đã hết hạn. Kiểm tra lại email, hoặc bấm "Gửi lại mã".',
+  'INVALID_ACTION_TOKEN': invalidCodeMessage,
+  'MFA_INVALID_CODE': invalidCodeMessage,
+  'INVALID_VERIFICATION_CODE': invalidCodeMessage,
   'VERIFICATION_CODE_LOCKED':
-      'Bạn đã nhập sai mã quá 5 lần nên mã này không còn dùng được. Bấm "Gửi lại mã" để nhận mã mới.',
-  'MFA_CODE_REPLAYED': 'Mã này đã được sử dụng. Vui lòng chờ mã mới.',
-  'MFA_RECOVERY_CODE_INVALID': 'Mã khôi phục không đúng hoặc đã được sử dụng.',
-  'MFA_CHALLENGE_INVALID': 'Phiên xác thực đã hết hạn. Vui lòng đăng nhập lại.',
+      'Bạn đã nhập sai mã quá 5 lần nên mã này không còn dùng được. Hãy gửi lại mã mới.',
+  'MFA_CODE_REPLAYED': invalidCodeMessage,
+  'MFA_RECOVERY_CODE_INVALID': invalidCodeMessage,
+  'MFA_CHALLENGE_INVALID': 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   'MFA_CHALLENGE_ALREADY_COMPLETED': 'Phiên xác thực đã được hoàn tất. Vui lòng đăng nhập lại.',
   'VALIDATION_ERROR': 'Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.',
 };

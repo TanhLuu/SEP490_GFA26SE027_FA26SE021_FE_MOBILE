@@ -37,6 +37,5 @@ Future<PickedDocuments> pickDocumentFiles(int room) async {
 String partialUploadMessage(int uploaded, int total, {bool replaced = false}) =>
     'Đã tải $uploaded/$total tệp.${replaced ? ' Hồ sơ vừa được đóng hoặc thay đổi ở nơi khác. Hãy kiểm tra lại trước khi tải tiếp.' : ''}';
 
-String skippedDocumentsMessage(int uploaded, int skipped) =>
-    'Hồ sơ nhận tối đa ${RegistrationDocumentPolicy.maxFiles} tệp, mỗi loại tối đa ${RegistrationDocumentPolicy.maxFilesPerType} tệp. '
-    'Đã tải $uploaded tệp, bỏ qua $skipped tệp còn lại.';
+String skippedDocumentsMessage(int uploaded) =>
+    'Chỉ thêm được $uploaded tệp vì hồ sơ nhận tối đa ${RegistrationDocumentPolicy.maxFiles} tệp, mỗi loại tối đa ${RegistrationDocumentPolicy.maxFilesPerType} tệp.';

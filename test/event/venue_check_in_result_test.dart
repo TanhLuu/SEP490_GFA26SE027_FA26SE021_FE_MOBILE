@@ -139,7 +139,7 @@ void main() {
     venue.add(VenueCheckInSubmitted('invalid'));
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('Đây không phải mã QR'), findsOneWidget);
+    expect(find.textContaining('Mã QR không hợp lệ hoặc đã hết hạn.'), findsOneWidget);
     expect(find.text('Quét QR tại sự kiện'), findsOneWidget);
   });
 

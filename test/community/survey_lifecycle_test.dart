@@ -92,7 +92,7 @@ void main() {
       repository.surveyData = _survey(status: status);
       await submit(tester);
       expect(find.text(title), findsOneWidget);
-      expect(find.textContaining('Khảo sát không còn nhận câu trả lời.'), findsOneWidget);
+      expect(find.textContaining('Khảo sát không còn nhận phản hồi vì đã'), findsOneWidget);
       if (status == 'CANCELLED') {
         expect(find.textContaining('Nội dung cần điều chỉnh.'), findsOneWidget);
       }

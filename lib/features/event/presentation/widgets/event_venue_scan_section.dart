@@ -27,14 +27,8 @@ class EventVenueScanSection extends StatelessWidget {
           AlertTone.info,
           'Doanh nghiệp đã được điểm danh trước đó.',
         ),
-        VenueCheckInOutcome.notVenueCode => (
-          AlertTone.warning,
-          'Đây không phải mã QR điểm danh sự kiện của BizConnect.',
-        ),
-        VenueCheckInOutcome.otherEvent => (
-          AlertTone.warning,
-          'Mã QR này thuộc sự kiện khác. Hãy quét mã tại sự kiện bạn đang xem.',
-        ),
+        VenueCheckInOutcome.notVenueCode ||
+        VenueCheckInOutcome.otherEvent => (AlertTone.warning, invalidVenueCodeMessage),
         null when state.failure != null => (
           AlertTone.danger,
           communityMessage(state.failure!, eventVenueCopy),

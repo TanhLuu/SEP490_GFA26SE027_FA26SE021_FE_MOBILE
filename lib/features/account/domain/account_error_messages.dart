@@ -1,4 +1,5 @@
 import '../../../core/error/app_failure.dart';
+import '../../../core/error/failure_messages.dart';
 import '../../auth/domain/auth_error_messages.dart';
 
 /// Vietnamese copy for IAM codes returned by the self-service endpoints. Falls back to the shared
@@ -7,7 +8,7 @@ const _accountMessages = <String, String>{
   'CURRENT_PASSWORD_INVALID': 'Mật khẩu hiện tại không đúng.',
   'PASSWORD_UNCHANGED': 'Mật khẩu mới phải khác mật khẩu hiện tại.',
   'ACCOUNT_NOT_ELIGIBLE': 'Tài khoản hiện không thể thực hiện thao tác này.',
-  'RESOURCE_NOT_FOUND': 'Mục này không còn tồn tại. Vui lòng tải lại danh sách.',
+  'RESOURCE_NOT_FOUND': notFoundMessage,
   'MFA_ALREADY_ENABLED': 'Xác thực hai lớp đã được bật cho tài khoản.',
   'MFA_NOT_ENABLED': 'Xác thực hai lớp chưa được bật.',
   'MFA_SETUP_NOT_FOUND': 'Phiên thiết lập đã hết hạn. Vui lòng bắt đầu lại.',

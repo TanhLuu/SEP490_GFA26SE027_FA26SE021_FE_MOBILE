@@ -58,9 +58,7 @@ class CompanyDocumentsSection extends StatelessWidget {
           );
         }
       } else if (picked.skipped > 0) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(skippedDocumentsMessage(uploaded, picked.skipped))),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(skippedDocumentsMessage(uploaded))));
       } else if (uploaded > 0) {
         messenger.showSnackBar(
           const SnackBar(content: Text('Đã tải tệp. Bấm “Nộp hồ sơ” ở phía trên để gửi duyệt.')),

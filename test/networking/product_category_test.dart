@@ -159,7 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(form.currentState!.validate(), isFalse);
     await tester.pump();
-    expect(find.text('Chọn danh mục sản phẩm đang bật.'), findsOneWidget);
+    expect(find.text('Vui lòng chọn danh mục sản phẩm đang bật.'), findsOneWidget);
   });
   testWidgets('MOB-CATEGORY-006 [N] required picker accepts saved active leaf', (tester) async {
     final form = GlobalKey<FormState>();

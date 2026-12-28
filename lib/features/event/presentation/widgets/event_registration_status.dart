@@ -25,7 +25,10 @@ class _EventRegistrationStatus extends StatelessWidget {
     }
     if (registration.status == RegistrationStatus.waitlisted) {
       children.add(
-        const InlineAlert(message: 'Sự kiện đã đủ chỗ. Doanh nghiệp đang trong danh sách chờ.'),
+        const InlineAlert(
+          message:
+              'Sự kiện đã đủ chỗ. Doanh nghiệp đang ở danh sách chờ và được chuyển lên khi có chỗ trống trước giờ đóng đăng ký.',
+        ),
       );
     }
     if (registration.status == RegistrationStatus.confirmed) {

@@ -48,7 +48,7 @@ class NoticeListPage extends StatelessWidget {
       child: Scaffold(
         appBar: businessAppBar(context, AppBar(title: const Text('Thông báo từ hiệp hội'))),
         body: PagedListView<MemberNotice>(
-          copy: noticeCopy,
+          copy: const CommunityCopy(),
           emptyTitle: 'Chưa có thông báo',
           emptyMessage: 'Thông báo hiệp hội gửi tới doanh nghiệp sẽ xuất hiện tại đây.',
           itemBuilder: (context, notice) => Card(
@@ -117,7 +117,7 @@ class NoticeDetailPage extends StatelessWidget {
                   if (state.failure != null)
                     FailureNotice(
                       failure: state.failure!,
-                      message: communityMessage(state.failure!, noticeCopy),
+                      message: communityMessage(state.failure!),
                       onRetry: () => context.read<LoadBloc<MemberNotice>>().add(LoadRequested()),
                     ),
                   if (notice != null)

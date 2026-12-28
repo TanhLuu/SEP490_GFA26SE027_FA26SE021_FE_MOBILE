@@ -117,10 +117,10 @@ class _RequiredDocumentsPromptState extends State<RequiredDocumentsPrompt>
                   'Hạn nộp giấy tờ xác minh doanh nghiệp đã qua ($due). Doanh nghiệp bị tạm đình chỉ cho đến '
                       'khi hồ sơ được nộp và duyệt.',
                 (false, true) =>
-                  'Doanh nghiệp cần nộp giấy tờ xác minh trước $due. Quá hạn hoặc bị từ chối, '
+                  'Nền tảng yêu cầu doanh nghiệp nộp giấy tờ trước $due. Quá hạn hoặc bị từ chối, '
                       'doanh nghiệp sẽ bị tạm đình chỉ.',
                 (_, false) =>
-                  'Doanh nghiệp được đề nghị bổ sung giấy tờ trước $due. Không nộp sẽ không bị tạm đình chỉ.',
+                  'Nền tảng yêu cầu doanh nghiệp nộp giấy tờ trước $due. Không nộp sẽ không bị tạm đình chỉ.',
               },
             ),
             if (names.isNotEmpty) ...[

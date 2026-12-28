@@ -7,9 +7,9 @@ void main() {
     String message(String code, CommunityCopy copy) =>
         communityMessage(AppFailure(FailureCategory.forbidden, code: code, statusCode: 403), copy);
     expect(message('SURVEY_MEMBERSHIP_REQUIRED', surveyCopy), contains('hội viên'));
-    expect(message('SURVEY_NOT_IN_AUDIENCE', surveyCopy), contains('đối tượng'));
+    expect(message('SURVEY_NOT_IN_AUDIENCE', surveyCopy), contains('danh sách tham gia khảo sát'));
     expect(message('EVENT_MEMBERS_ONLY', eventCopy), contains('hội viên'));
-    expect(message('EVENT_INVALID_VENUE_CODE', eventCopy), contains('quét mã mới'));
+    expect(message('EVENT_INVALID_VENUE_CODE', eventCopy), contains('quét lại mã điểm danh'));
     expect(message('UNKNOWN', eventCopy), eventCopy.forbidden);
   });
 }
