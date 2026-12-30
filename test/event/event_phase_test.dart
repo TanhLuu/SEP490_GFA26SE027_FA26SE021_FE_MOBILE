@@ -71,7 +71,7 @@ void main() {
     },
   );
 
-  testWidgets('MOB-EVENT-023 [B] a full event offers its waitlist, a free public event says so', (
+  testWidgets('MOB-EVENT-023 [B] a full event offers its waitlist, a public one is for members', (
     tester,
   ) async {
     final event = EventDetail.fromJson({
@@ -94,6 +94,6 @@ void main() {
       ),
     );
     expect(find.text('Vào danh sách chờ'), findsOneWidget);
-    expect(find.text('sự kiện công khai'), findsOneWidget);
+    expect(find.text('dành cho hội viên'), findsOneWidget);
   });
 }

@@ -45,11 +45,7 @@ class EventJoinBar extends StatelessWidget {
                   style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  event.paymentRequired
-                      ? 'mỗi doanh nghiệp'
-                      : event.visibility == 'PUBLIC'
-                      ? 'sự kiện công khai'
-                      : 'dành cho hội viên',
+                  event.paymentRequired ? 'mỗi doanh nghiệp' : 'dành cho hội viên',
                   style: AppTypography.caption,
                 ),
               ],
