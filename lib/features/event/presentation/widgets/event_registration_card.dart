@@ -28,9 +28,15 @@ part 'event_registration_status.dart';
 part 'event_registration_pending_fee.dart';
 
 class EventRegistrationCard extends StatelessWidget {
-  const EventRegistrationCard({super.key, required this.state, required this.event});
+  const EventRegistrationCard({
+    super.key,
+    required this.state,
+    required this.event,
+    this.membershipActive = true,
+  });
   final EventDetailState state;
   final EventDetail event;
+  final bool membershipActive;
 
   Future<void> _cancel(BuildContext context) async {
     final confirmed = await showConfirmSheet(
@@ -71,7 +77,18 @@ class EventRegistrationCard extends StatelessWidget {
               : 'Đăng ký đã hủy lúc ${when(registration.cancelledAt)}. Có thể đăng ký lại khi sự kiện còn nhận đăng ký.',
         ),
       );
-      if (open) {
+      if (open && !membershipActive) {
+        children.add(
+          InlineAlert(
+            tone: AlertTone.warning,
+            message: 'Chỉ hội viên đang hoạt động mới đăng ký được sự kiện.',
+            action: TextButton(
+              onPressed: () => openMembershipOf(context, context.read<EventDetailBloc>().tenantId),
+              child: const Text('Xem gói và hội phí'),
+            ),
+          ),
+        );
+      } else if (open) {
         if (event.phaseAt(now) == EventPhase.full) {
           children.add(
             const InlineAlert(

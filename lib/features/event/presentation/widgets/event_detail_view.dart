@@ -18,9 +18,17 @@ import 'event_registration_card.dart';
 /// An event (design D): the association's color as a full-width header with the date and title,
 /// the facts and registration below, and the price with "Đăng ký" pinned at the bottom.
 class EventDetailView extends StatelessWidget {
-  const EventDetailView({super.key, required this.associationName, required this.tenantId});
+  const EventDetailView({
+    super.key,
+    required this.associationName,
+    required this.tenantId,
+    required this.membershipActive,
+  });
   final String associationName;
   final String tenantId;
+
+  /// Everyone may read a public event, but only an active member is offered to register.
+  final bool membershipActive;
 
   @override
   Widget build(BuildContext context) => BlocBuilder<EventDetailBloc, EventDetailState>(
@@ -30,6 +38,7 @@ class EventDetailView extends StatelessWidget {
       final registration = state.registration;
       final canRegister =
           event != null &&
+          membershipActive &&
           (registration == null || !registration.active) &&
           event.registrationOpenAt(DateTime.now());
       return Scaffold(
@@ -46,7 +55,13 @@ class EventDetailView extends StatelessWidget {
             EventTopBar(tenantId: tenantId),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: () => bloc.ask(EventDetailLoadRequested()),
+                onRefresh: () {
+                  // The membership may have been renewed meanwhile; the register action follows it.
+                  if (!membershipActive) {
+                    context.read<CommunityScopeBloc>().add(CommunityScopeLoadRequested());
+                  }
+                  return bloc.ask(EventDetailLoadRequested());
+                },
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.zero,
@@ -109,7 +124,11 @@ class EventDetailView extends StatelessWidget {
                                     'Hiệp hội đang hủy sự kiện và đối chiếu các khoản đã thanh toán. Vui lòng không chuyển thêm tiền.',
                               )
                             else
-                              EventRegistrationCard(state: state, event: event),
+                              EventRegistrationCard(
+                                state: state,
+                                event: event,
+                                membershipActive: membershipActive,
+                              ),
                           ],
                         ],
                       ),

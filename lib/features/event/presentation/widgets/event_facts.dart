@@ -108,7 +108,7 @@ class EventFacts extends StatelessWidget {
         event.paymentRequired
             ? (event.feeAmount == null ? 'Chưa có thông tin phí' : formatMoney(event.feeAmount!))
             : 'Miễn phí',
-        event.capacity == null ? 'Không giới hạn chỗ' : '${event.capacity} chỗ',
+        event.capacity == null ? 'Chưa đặt số chỗ' : '${event.capacity} chỗ',
       ),
       if (event.registeredCount != null)
         fact(
