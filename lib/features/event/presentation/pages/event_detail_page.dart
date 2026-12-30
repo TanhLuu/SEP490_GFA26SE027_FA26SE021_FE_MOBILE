@@ -27,7 +27,11 @@ class EventDetailPage extends StatelessWidget {
           EventDetailBloc(context.read<EventRepository>(), association.tenantId, eventId)
             ..add(EventDetailLoadRequested()),
       child: _ReloadOnResume(
-        child: EventDetailView(associationName: association.name, tenantId: association.tenantId),
+        child: EventDetailView(
+          associationName: association.name,
+          tenantId: association.tenantId,
+          membershipActive: association.membershipStatus == 'ACTIVE',
+        ),
       ),
     ),
   );

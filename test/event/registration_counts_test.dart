@@ -157,7 +157,7 @@ void main() {
     expect(find.textContaining('Còn 43 chỗ'), findsOneWidget);
   });
 
-  testWidgets('unlimited free event hides empty queues and does not invent a remaining capacity', (
+  testWidgets('free event without saved seats hides empty queues and invents no remaining seats', (
     tester,
   ) async {
     await showFacts(
