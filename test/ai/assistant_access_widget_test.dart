@@ -127,7 +127,7 @@ void main() {
   testWidgets('malformed successful response shows a configuration error and cannot send', (
     tester,
   ) async {
-    final repository = AccessAssistant()..response = allowanceResponse(maximum: null);
+    final repository = AccessAssistant()..response = allowanceResponse(maximum: 0);
     await screen(tester, repository);
     expect(
       find.text('Thông tin hạn mức AI chưa hợp lệ. Vui lòng thử lại hoặc liên hệ quản trị viên.'),

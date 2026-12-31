@@ -47,7 +47,18 @@ void main() {
     }
   });
 
-  for (final maximum in [null, 0, -1, 100.0, '100', true]) {
+  test('positive allowance without a character cap means the AI service is not reachable', () {
+    expect(
+      () => assistantAllowanceFromJson(allowanceResponse(maximum: null)),
+      throwsA(
+        isA<AppFailure>()
+            .having((e) => e.code, 'code', 'AI_CONFIGURATION_INVALID')
+            .having((e) => e.category, 'category', FailureCategory.server),
+      ),
+    );
+  });
+
+  for (final maximum in [0, -1, 100.0, '100', true]) {
     test('positive allowance rejects an unverified character cap: $maximum', () {
       expect(
         () => assistantAllowanceFromJson(allowanceResponse(maximum: maximum)),
@@ -113,7 +124,7 @@ void main() {
   });
 
   test('invalid positive allowance cannot create or send a question', () async {
-    final repository = AccessAssistant()..response = allowanceResponse(maximum: null);
+    final repository = AccessAssistant()..response = allowanceResponse(maximum: 0);
     final bloc = await loaded(repository);
     expect(bloc.state.allowanceFailure?.code, 'AI_ALLOWANCE_INVALID_RESPONSE');
     expect(bloc.state.canSend('Question'), isFalse);
