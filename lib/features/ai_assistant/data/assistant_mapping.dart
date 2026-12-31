@@ -29,9 +29,10 @@ AssistantAllowance assistantAllowanceFromJson(Json value) {
     throw invalid;
   }
   // A zero AI allowance legitimately has no question-length configuration.
-  // A positive allowance must still carry a verified, positive character limit.
-  if ((maximum != null && (maximum is! int || maximum <= 0)) || (limit > 0 && maximum == null)) {
-    throw invalid;
+  if (maximum != null && (maximum is! int || maximum <= 0)) throw invalid;
+  // The server still lists the benefits while AI is down, but cannot give the character limit then.
+  if (limit > 0 && maximum == null) {
+    throw const AppFailure(FailureCategory.server, code: 'AI_CONFIGURATION_INVALID');
   }
   return AssistantAllowance(maximum as int?, limit, remaining, limit > 0);
 }
