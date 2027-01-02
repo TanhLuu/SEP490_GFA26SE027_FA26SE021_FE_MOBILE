@@ -1,8 +1,16 @@
 name: Mobile CI
-
+#   checks  -> format, analyze, tests (the only job a pull request runs)
+#   apk     -> signed APK, at the same time as checks; stored as an image nobody deploys yet
+#   publish -> only when both passed: that image becomes `latest`, GitHub Release, VPS
+# The APK travels between jobs inside that image, never as an Actions artifact (no GitHub storage quota).
+# Changes to documentation alone run nothing.
 on:
   push:
     branches: [main]
+    paths-ignore: ["**/*.md"]
+  pull_request:
+    branches: [develop, main]
+    paths-ignore: ["**/*.md"]
   workflow_dispatch:
 
 permissions:
@@ -10,31 +18,27 @@ permissions:
 
 concurrency:
   group: mobile-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never interrupt a run that may be publishing; of the pushes that wait, only the newest runs.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Matches the tracked .metadata revision and Dart ^3.12.0.
+  FLUTTER_VERSION: "3.44.0"
 
 jobs:
-  # One GitHub-hosted job: checks -> signed APK -> download image -> Release.
-  # The APK never leaves the runner through artifacts (no GitHub storage quota).
-  quality:
-    name: Format, analyze, build and publish APK
+  checks:
+    name: Format, analyze and test
+    # develop -> main brings only changes already checked on their way into develop.
+    if: github.head_ref != 'develop'
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
-    permissions:
-      contents: write   # GitHub Release
-      packages: write   # bizconnect-apk image
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
         with:
-          distribution: temurin
-          java-version: "17"
-      # GitHub-hosted runners start empty: keep Gradle's downloads between runs so a build does not
-      # fetch every Android/Kotlin artifact again from Maven Central (which rate-limits shared runner IPs).
-      - uses: gradle/actions/setup-gradle@v5
+          persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
-          # Matches the tracked .metadata revision and Dart ^3.12.0.
-          flutter-version: "3.44.0"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - name: Fetch locked dependencies
@@ -46,6 +50,35 @@ jobs:
         run: flutter analyze --no-pub
       - name: Run widget and logic tests
         run: flutter test --no-pub
+
+  apk:
+    name: Build signed APK
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write   # bizconnect-apk image
+    outputs:
+      image: ${{ steps.image.outputs.name }}   # empty when the APK must not be published
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      # GitHub-hosted runners start empty: keep Gradle's downloads between runs so a build does not
+      # fetch every Android/Kotlin artifact again from Maven Central (which rate-limits shared runner IPs).
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Fetch locked dependencies
+        run: flutter pub get --enforce-lockfile
       - name: Bound Android build memory on the hosted runner
         run: |
           mkdir -p "$HOME/.gradle"
@@ -140,7 +173,7 @@ jobs:
           size=$(du -h BizConnect.apk | cut -f1)
           printf '### APK\n\nBizConnect.apk (%s), signed=%s, versionCode=%s\n' "$size" "${{ steps.signing.outputs.signed }}" "$GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
 
-      # ---- Publish (only signed APKs, only from main) -------------------------------------
+      # ---- Store for the publish job (only signed APKs, only from main) -------------------
       - name: Image name
         id: image
         if: steps.signing.outputs.signed == 'true' && github.ref == 'refs/heads/main'
@@ -164,10 +197,8 @@ jobs:
         with:
           images: ${{ steps.image.outputs.name }}
           flavor: latest=false
-          tags: |
-            type=ref,event=branch,prefix=branch-
-            type=sha,format=long
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+          # No `latest` yet: the VPS would pick it up before the checks have passed.
+          tags: type=sha,format=long
       - name: Build and publish APK download image
         if: steps.image.outcome == 'success'
         uses: docker/build-push-action@v7
@@ -177,14 +208,41 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+      - name: Remove local APK copies
+        if: always()
+        run: rm -f BizConnect.apk deploy/apk/BizConnect.apk
+
+  publish:
+    name: Publish APK and roll out
+    needs: [checks, apk]
+    if: needs.apk.outputs.image != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write   # GitHub Release
+      packages: write   # bizconnect-apk image
+    env:
+      IMAGE: ${{ needs.apk.outputs.image }}
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Release the tested image as latest
+        run: docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:branch-main" "$IMAGE:sha-$GITHUB_SHA"
       - name: Publish APK to Releases
-        if: steps.image.outcome == 'success'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          apk="$GITHUB_WORKSPACE/BizConnect.apk"
+          apk="$RUNNER_TEMP/BizConnect.apk"
+          # The container is only created, never started, to copy the file out.
+          container=$(docker create "$IMAGE:sha-$GITHUB_SHA")
+          docker cp "$container:/usr/share/nginx/html/download/BizConnect.apk" "$apk"
+          docker rm "$container" > /dev/null
           tag="mobile-${GITHUB_RUN_NUMBER}"
           notes="${RUNNER_TEMP}/mobile-release-notes.md"
           test -s "$apk"
@@ -205,7 +263,6 @@ jobs:
       - name: Roll out the download page on the VPS
         # Skipped without the VPS settings; the VPS cron picks the image up within 10 minutes.
         # The dedicated command deploys/verifies this APK without updating the whole stack.
-        if: steps.image.outcome == 'success'
         env:
           VPS_SSH_TARGET: ${{ vars.VPS_SSH_TARGET }}
           VPS_SSH_PORT: ${{ vars.VPS_SSH_PORT }}
@@ -227,6 +284,3 @@ jobs:
           ssh -i "$dir/key" -p "${VPS_SSH_PORT:-22}" -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
               -o ConnectTimeout=20 -o ServerAliveInterval=30 "$VPS_SSH_TARGET" "apk $GITHUB_SHA" < /dev/null
-      - name: Remove local APK copies
-        if: always()
-        run: rm -f BizConnect.apk deploy/apk/BizConnect.apk
