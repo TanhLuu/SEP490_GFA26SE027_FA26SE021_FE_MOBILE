@@ -60,7 +60,8 @@ jobs:
       contents: read
       packages: write   # bizconnect-apk image
     outputs:
-      image: ${{ steps.image.outputs.name }}   # empty when the APK must not be published
+      # Only a flag: GitHub drops an output that contains a secret's text, and the image name does.
+      stored: ${{ steps.image.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -215,15 +216,15 @@ jobs:
   publish:
     name: Publish APK and roll out
     needs: [checks, apk]
-    if: needs.apk.outputs.image != ''
+    if: needs.apk.outputs.stored == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write   # GitHub Release
       packages: write   # bizconnect-apk image
-    env:
-      IMAGE: ${{ needs.apk.outputs.image }}
     steps:
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bizconnect-apk" >> "$GITHUB_ENV"
       - name: Log in to GHCR
         uses: docker/login-action@v4
         with:
